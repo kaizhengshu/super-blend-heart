@@ -1,0 +1,7 @@
+﻿id: sc-map-wire
+track: base
+title: 地图、overrides、doctor 一致
+note: 底座维护 · 接线级 · 改地图/doctor 时再跑
+checks:
+  - map-wire
+  - bh-doctor

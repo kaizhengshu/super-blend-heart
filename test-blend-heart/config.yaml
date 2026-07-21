@@ -1,0 +1,12 @@
+# 哪些场景常跑
+
+base:
+  frequency: rare
+  note: 改底座/地图/流程约定时再跑
+
+delivery:
+  frequency: often
+  note: 日常与 nightly 主轨道
+
+# 默认命令：接线冒烟（base 子集）
+default_command: node run.mjs

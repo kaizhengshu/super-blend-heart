@@ -1,0 +1,114 @@
+﻿{
+    "purpose":  "omo_study",
+    "repo":  "design-blend-heart/omo",
+    "source":  "https://github.com/code-yeongyu/oh-my-openagent",
+    "startedAt":  "2026-07-20T04:51:40.2669391+08:00",
+    "deadline":  "2026-07-20T07:51:39.7240137+08:00",
+    "intervalSeconds":  480,
+    "status":  "done",
+    "currentIndex":  20,
+    "lastCompleted":  "aggregate",
+    "modules":  [
+                    {
+                        "id":  "overview",
+                        "file":  "modules/00-overview.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "plugin-entry",
+                        "file":  "modules/01-plugin-entry.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "managers-hooks-tools",
+                        "file":  "modules/02-managers-hooks-tools.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "plugin-hooks-surface",
+                        "file":  "modules/03-plugin-hooks-surface.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "hooks-catalog",
+                        "file":  "modules/04-hooks-catalog.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "agent-sisyphus",
+                        "file":  "modules/05-agent-sisyphus.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "agents-specialists",
+                        "file":  "modules/06-agents-specialists.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "model-categories",
+                        "file":  "modules/07-model-categories.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "tools-skill",
+                        "file":  "modules/08-tools-skill.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "tools-task-slash",
+                        "file":  "modules/09-tools-task-slash.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "background-delegate",
+                        "file":  "modules/10-background-delegate.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "team-mode",
+                        "file":  "modules/11-team-mode.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "config-ssot",
+                        "file":  "modules/12-config-ssot.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "mcp",
+                        "file":  "modules/13-mcp.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "ultrawork-loops",
+                        "file":  "modules/14-ultrawork-loops.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "agents-md-rules",
+                        "file":  "modules/15-agents-md-rules.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "cli-install-doctor",
+                        "file":  "modules/16-cli-install-doctor.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "multi-harness",
+                        "file":  "modules/17-multi-harness.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "bh-crosswalk",
+                        "file":  "modules/18-bh-crosswalk.md",
+                        "status":  "done"
+                    },
+                    {
+                        "id":  "aggregate",
+                        "file":  "modules/19-aggregate.md",
+                        "status":  "done"
+                    }
+                ],
+    "notes":  "Loop sentinel: AGENT_LOOP_TICK_omo_study. On wake: execute next pending module per PLAN.md. Stop if now\u003edeadline or all done 鈫?write FINAL-AGGREGATE.md."
+}

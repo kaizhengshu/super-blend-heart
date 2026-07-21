@@ -1,0 +1,58 @@
+# 底座约定与系统地图的发现 INDEX（主体是 path 索引）
+# 开题：@bh-welcome + config/packs.yaml；怎么做：modules/<pack>/
+# vendor 薄包装（diagram / superpowers hourly）不进本表 → plugin/hourly-skills/
+# 契约：standards/platform/base-index.md
+# 接入：① 加正文 ② entries: 登记 ③ 放入 presets.base
+# 谁用：进入流程后的入口 Agent 声明 presets.base 的 id+summary；按 when 再 read path。
+
+base_index_version: 1
+
+presets:
+  base:
+    - cap-project-map
+    - cap-systems-graph
+    - cap-paths
+    - cap-java-backend
+    - cap-conventions
+    - cap-delivery-audit
+    - bh-hourly-cross-impact
+
+entries:
+  # 开题怎么选：standards/dev/pack-routing.md（welcome 指针；不进本 INDEX）
+
+  cap-project-map:
+    summary: 本机子系统映射表（系统/路径/角色/栈；勿提交）
+    path: config/project_map.md
+    when: 需要系统ID、本机路径、登记业务仓或核对地图时
+
+  cap-systems-graph:
+    summary: 系统间调用边（edge_id）
+    path: config/systems-graph.md
+    when: 跨系统改动或影响分析时
+
+  cap-paths:
+    summary: 路径约定（产物根 / 本机 project_map「路径」列 / 相对 blend-heart）
+    path: standards/dev/paths.md
+    when: 落盘产物、解析业务仓路径或写交接路径时
+
+  cap-java-backend:
+    summary: 公司 Java/后台约定索引（按表按需读单文件）
+    path: docs/stacks/java/README.md
+    when: 改 Java 后端或写服务端接口/单测时
+
+  cap-conventions:
+    summary: 开发约定（coding/review/git）
+    path: standards/dev/conventions.md
+    when: 写业务代码或开 PR 前
+
+  cap-delivery-audit:
+    summary: 结案交付审计 12 项
+    path: standards/dev/delivery-audit.md
+    when: 交付收口、结案时
+
+  # 公司自建 hourly（与系统地图配套）；vendor 薄包装不进本表 → 见 plugin/hourly-skills/ 与 Pack
+  bh-hourly-cross-impact:
+    summary: 跨项目影响分析（按需）
+    path: plugin/hourly-skills/cross-impact/SKILL.md
+    when: 触及 ≥2 个系统ID 或契约变更时
+    kind: hourly

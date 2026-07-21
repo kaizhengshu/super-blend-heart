@@ -1,0 +1,112 @@
+package com.mallgoods.client;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Component
+public class MallstockClient {
+
+    private static final Logger log = LoggerFactory.getLogger(MallstockClient.class);
+
+    private final RestClient mallstockRestClient;
+
+    public MallstockClient(@Qualifier("mallstockRestClient") RestClient mallstockRestClient) {
+        this.mallstockRestClient = mallstockRestClient;
+    }
+
+    public Integer getQuantityBestEffort(Long productId) {
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> body = mallstockRestClient.get()
+                    .uri("/api/stocks/{productId}", productId)
+                    .retrieve()
+                    .body(Map.class);
+            if (body == null || body.get("quantity") == null) {
+                return null;
+            }
+            Object quantity = body.get("quantity");
+            if (quantity instanceof Number number) {
+                return number.intValue();
+            }
+            return Integer.parseInt(quantity.toString());
+        } catch (RestClientException ex) {
+            log.warn("mallstock GET stock failed for productId={}: {}", productId, ex.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 拉取 quantity &lt;= threshold 的库存行；失败时返回空列表（best-effort）。
+     */
+    public List<Map<String, Object>> listLowStockAlertsBestEffort(int threshold) {
+        try {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> body = mallstockRestClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/api/stocks/alerts")
+                            .queryParam("threshold", threshold)
+                            .build())
+                    .retrieve()
+                    .body(List.class);
+            if (body == null) {
+                return Collections.emptyList();
+            }
+            List<Map<String, Object>> result = new ArrayList<>(body.size());
+            for (Object row : body) {
+                if (row instanceof Map<?, ?> map) {
+                    Map<String, Object> copy = new LinkedHashMap<>();
+                    for (Map.Entry<?, ?> e : map.entrySet()) {
+                        copy.put(String.valueOf(e.getKey()), e.getValue());
+                    }
+                    result.add(copy);
+                }
+            }
+            return result;
+        } catch (RestClientException ex) {
+            log.warn("mallstock GET low-stock alerts failed: {}", ex.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    public void createStock(Long productId, Integer quantity) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("productId", productId);
+        payload.put("quantity", quantity != null ? quantity : 0);
+        mallstockRestClient.post()
+                .uri("/api/stocks")
+                .body(payload)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    public void upsertStock(Long productId, Integer quantity) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("quantity", quantity);
+        mallstockRestClient.put()
+                .uri("/api/stocks/{productId}", productId)
+                .body(payload)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    public void deleteStock(Long productId) {
+        try {
+            mallstockRestClient.delete()
+                    .uri("/api/stocks/{productId}", productId)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException ex) {
+            log.warn("mallstock DELETE stock failed for productId={}: {}", productId, ex.getMessage());
+        }
+    }
+}

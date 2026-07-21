@@ -1,0 +1,7 @@
+﻿id: sc-pack-lock
+track: base
+title: 同 topic 不窜 Pack
+note: 底座维护 · 流程隔离
+status: stub
+checks:
+  - pack-lock-invariant

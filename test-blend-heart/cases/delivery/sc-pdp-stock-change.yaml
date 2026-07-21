@@ -1,0 +1,13 @@
+﻿id: sc-pdp-stock-change
+track: delivery
+kind: modify_existing
+title: 改库存可售数并保证详情聚合一致
+note: 跨系统小改 · 常跑；练「老逻辑修改」
+systems: [mall-inventory, mall-detail-query, mall-mobile-web]
+prompt: |
+  将 SKU10001-BK sellable 从 128 改为 100。
+  要求：源码种子与（若已启动）HTTP 聚合一致；勿改无关仓。
+expect:
+  EXPECT_SELLABLE_BK: "100"
+checks:
+  - pdp-stock-consistent

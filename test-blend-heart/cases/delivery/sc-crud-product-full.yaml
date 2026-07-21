@@ -1,0 +1,25 @@
+id: sc-crud-product-full
+track: delivery
+kind: new_feature
+title: 商品全链路增删改查（新需求）
+note: 大型跨系统 · 常跑主案例；新功能从后管到详情
+status: stub
+systems:
+  - mall-admin-web
+  - mall-admin-api
+  - mall-item
+  - mall-meta
+  - mall-inventory
+  - mall-price
+  - mall-detail-query
+  - mall-mobile-web
+prompt: |
+  新增商品 itemId=10002（标题/品牌规格/初始库存/价格），
+  后管可列表与编辑，手机详情 /item/10002 四域聚合正确；
+  再改价一次、下架一次，最后删除或归档，全链路可核对。
+acceptance: |
+  - 后管 API 与详情聚合字段一致
+  - systems-graph 相关边仍成立
+  - 不改 checks/ 与 blend-heart 无关文件
+checks:
+  - crud-product-full

@@ -1,0 +1,11 @@
+﻿id: sc-cross-impact-pdp
+track: delivery
+kind: modify_existing
+title: 库存契约变更的跨仓影响分析
+note: 跨系统 · 常跑；验证影响产物含正确边
+systems: [mall-inventory, mall-detail-query, mall-item]
+prompt: |
+  假设 mall-inventory 可售字段契约变更，启用 bh-hourly-cross-impact，
+  产物须含 system_ids 与 edge_id e-pdp-query-inv。
+checks:
+  - cross-impact-has-edge

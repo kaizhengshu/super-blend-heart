@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "bh-welcome",
+  "permission": {
+    "*": "allow",
+    "skill": {
+      "*": "deny",
+      "test-common-skill": "allow"
+    }
+  },
+  "plugin": [
+    "./plugins/bh-pack-skills.js",
+    "./plugins/bh-session-welcome.js",
+    "./plugins/bh-dev-runtime.js"
+  ],
+  "skills": {
+    "paths": [
+      "C:\\super-blend-heart\\blend-heart\\.opencode\\skills\\common"
+    ]
+  }
+}

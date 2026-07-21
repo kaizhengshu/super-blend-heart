@@ -1,0 +1,16 @@
+code: example-method
+kind: method_pack
+name: "Example Method Pack (template)"
+description: "复制为 modules/<code>/；并在 config/packs.yaml 登记"
+version: "0.0.0"
+enabled_by_default: false
+depends_on: [core]
+workflow:
+  id: example-method
+  stages:
+    - id: stage-one
+      agent: bh-agent-example
+      outputs: [../design-docs/<pack>/<topic>/]
+  gates: []
+provides:
+  artifact_map: {}

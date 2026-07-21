@@ -1,0 +1,35 @@
+# 忽略编辑器 / OS
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+*.log
+
+# 本地覆盖（勿提交）
+config/project_map.md
+config/overrides.local.yaml
+
+# 产物旁挂
+design-docs/
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+**/secrets/**
+
+# 依赖（含宿主插件本地安装）
+**/node_modules/
+
+# BMAD 用户配置（实体在 vendor/_bmad；根 _bmad 为本地 junction）
+vendor/_bmad/config.user.toml
+vendor/_bmad/custom/config.user.toml
+_bmad/config.user.toml
+_bmad/custom/config.user.toml
+
+# 根目录 _bmad 仅为指向 vendor/_bmad 的本地 junction（勿当实体目录提交）
+/_bmad
+
+vendor/**/*.zip
+docs/superpowers/

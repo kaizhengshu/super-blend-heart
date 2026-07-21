@@ -1,0 +1,58 @@
+# Pack 定义与挂载真源（开题选型表）
+# - 开题：@bh-welcome 按 route_id 选 → 插件写入 user.yaml 的 active_pack → reload
+# - 挂载：bh-pack-skills 读本文件 + active_pack，注入 skills.paths / permission.skill
+# - 怎么做：modules/<pack>/（阶段正文；chat 无阶段）；约定与地图：config/base-index.yaml
+# - 能力开关：config/bh-dev-assist.yaml（仅 bh-dev-assist）
+# - 怎么选：standards/dev/pack-routing.md
+# 字段：label · entry · entry_type(agent|skill) · agent?(会话主 Agent) · output · skills · allow? · route_id
+
+packs_version: 1
+
+# 所有 Pack 共用挂载（再叠加各 pack.skills）
+common_skills:
+  - .opencode/skills/common
+
+packs:
+  # 自由对话：小改 / 问答，不绑方法论阶段
+  chat:
+    label: "随便聊聊、小改"
+    entry: bh-chat
+    entry_type: agent
+    agent: bh-chat
+    output: ../design-docs/chat
+    skills: []
+    route_id: "0"
+
+  # 公司默认：日常开发助手（多仓、可交接）
+  bh-dev-assist:
+    label: "bh-dev-assist — 多仓、可交接，适合大多数开发任务 (默认推荐)"
+    entry: bh-dev-assist
+    entry_type: agent
+    agent: bh-dev-assist
+    output: ../design-docs/bh-dev-assist
+    skills: []
+    route_id: "1"
+
+  # 官方 BMAD；投影 plugin/hourly-skills/bmad
+  bmad:
+    label: "BMAD · 角色多、文档重、要从需求梳到落地时"
+    entry: bmad-help
+    entry_type: skill
+    agent: bh-bmad
+    output: ../design-docs/bmad-output
+    skills:
+      - plugin/hourly-skills/bmad
+    allow:
+      - "bmad-*"
+    route_id: "2"
+
+  # 官方 Superpowers；投影 plugin/hourly-skills/superpowers
+  superpowers:
+    label: "Superpowers · 先想清楚再写：澄清 → 计划 → 小步做"
+    entry: using-superpowers
+    entry_type: skill
+    agent: bh-superpowers
+    output: ../design-docs/superpowers
+    skills:
+      - plugin/hourly-skills/superpowers
+    route_id: "3"

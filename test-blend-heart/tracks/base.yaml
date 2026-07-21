@@ -1,0 +1,12 @@
+# 底座维护轨 —— 改完结构/流程后应趋稳，不必天天跑
+# 触发：改 AGENTS / doctor / Pack 约定 / 夹具地图时
+frequency: rare
+description: 结构是否生成对、流程是否与预期一致
+cases:
+  - sc-env-up
+  - sc-map-wire
+  - sc-pdp-chain
+  - sc-day1-topic
+  - sc-delivery-audit
+  - sc-pack-lock
+  - sc-prodlike-pdp-e2e

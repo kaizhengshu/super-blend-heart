@@ -1,0 +1,33 @@
+code: superpowers
+kind: method_pack
+name: "Superpowers（官方技能方法论）"
+description: "obra/superpowers v6.1.1；挂载 plugin/hourly-skills/superpowers（vendor 为镜像）"
+version: "6.1.1"
+enabled_by_default: true
+depends_on: [core]
+source:
+  kind: official_vendor
+  version: "6.1.1"
+  vendor_path: vendor/superpowers
+  # 升级时对照上游发行名：obra/superpowers（外网 URL 不入库）
+workflow:
+  id: superpowers
+  help_skill: using-superpowers
+  gates: [human_approve_design_spec, human_approve_plan]
+  stages:
+    - id: brainstorm
+      official_skills: [brainstorming]
+      outputs: [../design-docs/superpowers/specs]
+    - id: plan
+      official_skills: [writing-plans]
+      outputs: [../design-docs/superpowers/plans]
+    - id: execute
+      official_skills: [subagent-driven-development, executing-plans, test-driven-development]
+    - id: review
+      official_skills: [requesting-code-review, verification-before-completion]
+    - id: finish
+      official_skills: [finishing-a-development-branch]
+provides:
+  artifact_map:
+    specs: ../design-docs/superpowers/specs
+    plans: ../design-docs/superpowers/plans

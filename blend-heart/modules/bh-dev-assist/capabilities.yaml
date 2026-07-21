@@ -1,0 +1,66 @@
+# 派活意图类 → 工人 + I/O 合约（bh-dev-assist）
+# stage id 必须 ∊ module.yaml.workflow.stages
+# 维护时同步 bh-plan / bh-build / bh-dev-assist 的 permission.task
+
+version: 2
+
+defaults:
+  one_task_one_system: true
+  parallel_allowed:
+    - [backend, frontend]
+
+categories:
+  - id: research
+    title: 需求澄清 / 摸现状
+    summary: 主聊澄清（含历史摸底）；产出 clarify.md
+    stages: [align, plan]
+    agents: [bh-worker-researcher]
+    inputs: [topic_dir, system_hints, modifying_existing]
+    outputs: [clarify.md]
+
+  - id: design
+    title: 写规格（SDD）
+    summary: 根据澄清写总/分规格；编码以此为准
+    stages: [plan]
+    agents: [bh-worker-analysis]
+    inputs: [clarify.md, system_ids, base_index]
+    outputs: [spec.md, "specs/<system_id>.md"]
+
+  - id: backend
+    title: 后端改代码
+    summary: 一系统一工；对照规格实现
+    stages: [execute]
+    agents: [bh-worker-backend]
+    inputs: [spec.md, "specs/<system_id>.md", "plans/<system_id>.md", agents_md, system_id]
+    outputs: [repo_code, change_notes, short_conclusion]
+
+  - id: frontend
+    title: 前端改代码
+    summary: 一系统一工；对照规格实现；可与 backend 并行
+    stages: [execute]
+    agents: [bh-worker-frontend]
+    inputs: [spec.md, "specs/<system_id>.md", "plans/<system_id>.md", agents_md, system_id]
+    outputs: [repo_code, change_notes, short_conclusion]
+
+  - id: gateway_test
+    title: 网关假处理 / 后端单测
+    summary: 按待办；gateway optional；unit-test 做 JUnit
+    stages: [execute]
+    agents: [bh-worker-gateway, bh-worker-unittest]
+    inputs: [spec.md, "specs/<system_id>.md", system_id]
+    outputs: [stub_or_tests, short_conclusion]
+
+  - id: validate
+    title: 对照规格验收
+    summary: 对照 spec 与验收波
+    stages: [verify]
+    agents: [bh-worker-validation]
+    inputs: [spec.md, specs_dir, plan_acceptance, change_summary]
+    outputs: [validation_record, short_conclusion]
+
+  - id: consult
+    title: 约定 / 影响咨询
+    summary: 不改代码；读栈约定或按需 cross-impact
+    stages: [align, plan, execute]
+    agents: []
+    notes: base-index / docs/stacks + bh-hourly-cross-impact

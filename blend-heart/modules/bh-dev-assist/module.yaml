@@ -1,0 +1,65 @@
+code: bh-dev-assist
+kind: method_pack
+name: "日常开发助手（跨系统）"
+description: "意图对齐 → 澄清/规格 → 计划落盘 → 人批准 → /bh-start-work 按系统执行 → 验收收口"
+version: "0.11.0"
+enabled_by_default: true
+depends_on: [core]
+workflow:
+  id: bh-dev-assist
+  entry_agent: bh-dev-assist
+  modes:
+    - id: new
+      title: 新开题
+    - id: modify
+      title: 续跑 / 修改已有 topic
+  stages:
+    - id: align
+      title: 意图对齐
+      gate: human_confirm_align
+    - id: plan
+      title: 计划落盘
+      outputs:
+        - ../design-docs/bh-dev-assist/<topic>/clarify.md
+        - ../design-docs/bh-dev-assist/<topic>/spec.md
+        - ../design-docs/bh-dev-assist/<topic>/specs/
+        - ../design-docs/bh-dev-assist/<topic>/plan.md
+        - ../design-docs/bh-dev-assist/<topic>/plans/
+        - ../design-docs/bh-dev-assist/<topic>/agent_status.json
+    - id: approved
+      title: 人批准计划
+      gate: human_approve_plan
+    - id: execute
+      title: 按系统执行
+      notes: "一 task 一系统；允许 backend∥frontend；工人禁递归 task"
+    - id: verify
+      title: 验收波
+      max_auto_retry: 2
+    - id: deliver
+      title: 交付 / 交接
+      outputs:
+        - ../design-docs/bh-dev-assist/<topic>/feedback.md
+        - ../design-docs/bh-dev-assist/<topic>/handoff.md
+    - id: done
+      title: 完成
+  gates:
+    - human_confirm_align
+    - human_approve_plan
+provides:
+  agents:
+    - bh-dev-assist
+  workers:
+    - bh-worker-researcher
+    - bh-worker-analysis
+    - bh-worker-backend
+    - bh-worker-frontend
+    - bh-worker-gateway
+    - bh-worker-unittest
+    - bh-worker-validation
+  artifact_map:
+    clarify: clarify.md
+    spec: spec.md
+    system_specs: specs/
+    plan: plan.md
+    system_plans: plans/
+    status: agent_status.json

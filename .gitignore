@@ -1,0 +1,51 @@
+# 工作区根忽略
+
+# 产物旁挂（运行结果不入库）
+design-docs/bh-dev-assist/**
+!design-docs/bh-dev-assist/README.md
+!design-docs/bh-dev-assist/.gitkeep.md
+design-docs/bmad-output/planning-artifacts/*
+!design-docs/bmad-output/planning-artifacts/.gitkeep.md
+design-docs/bmad-output/implementation-artifacts/*
+!design-docs/bmad-output/implementation-artifacts/.gitkeep.md
+design-docs/superpowers/specs/*
+!design-docs/superpowers/specs/.gitkeep.md
+design-docs/superpowers/plans/*
+!design-docs/superpowers/plans/.gitkeep.md
+
+# 旧语义槽（若误建）
+design-docs/requirements/
+design-docs/design/
+design-docs/implementation/
+design-docs/test/
+design-docs/verify/
+
+# 业务仓/产物依赖
+**/node_modules/
+**/target/
+**/dist/
+project/**/node_modules/
+project/**/target/
+test-blend-heart/**/node_modules/
+test-blend-heart/**/target/
+
+# 本机工具缓存（Maven / 运行日志等，勿入库）
+.tools/
+
+# 本机 MySQL 数据与证书（勿入库）
+tools/mysql-data/
+
+# 第三方嵌套仓（oh-my-openagent 自有 .git；请单独 clone，勿当普通子目录提交）
+design-blend-heart/omo/
+
+# IDE / 本机状态（可选本地；默认不入库）
+.cursor/
+.superpowers/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# 待人工删除的锁定残留（旧 project/ 目录）
+project/
+project/_DELETE_ME_*/

@@ -1,0 +1,12 @@
+﻿id: sc-env-up
+layer: L0
+title: 夹具环境就绪
+preconditions:
+  - test-blend-heart/test-project/mall-admin-api 与 mall-admin-web 存在
+  - （可选）infra docker compose up
+steps:
+  - checks/core/env-fixture-present.mjs
+  - checks/core/api-pom-present.mjs
+  - checks/core/web-package-present.mjs
+asserts:
+  - 双仓骨架文件齐全

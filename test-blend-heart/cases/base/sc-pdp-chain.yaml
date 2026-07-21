@@ -1,0 +1,7 @@
+﻿id: sc-pdp-chain
+track: base
+title: 详情链路多仓骨架登记正确
+note: 底座维护 · 夹具拓扑 · 增删仓位时再跑
+checks:
+  - pdp-chain-present
+  - map-wire

@@ -1,0 +1,7 @@
+﻿id: sc-prodlike-pdp-e2e
+track: base
+title: 依赖起来后详情 HTTP 冒烟
+note: 底座维护 · 环境冒烟 · compose 变更时再跑
+status: stub
+checks:
+  - pdp-http-smoke

@@ -1,0 +1,9 @@
+﻿id: sc-env-up
+track: base
+title: 测试仓与夹具目录齐全
+note: 底座维护 · 结构级 · 趋稳后少跑
+checks:
+  - env-fixture-present
+  - api-pom-present
+  - web-package-present
+  - pdp-chain-present

@@ -1,0 +1,19 @@
+{
+  "started_at": "2026-07-16T04:46:40.828Z",
+  "bh_root": "C:\\super-blend-heart\\blend-heart",
+  "tbh_root": "C:\\super-blend-heart\\test-blend-heart",
+  "track": "case",
+  "results": [
+    {
+      "id": "sc-map-wire",
+      "status": "pass",
+      "track": "base"
+    }
+  ],
+  "finished_at": "2026-07-16T04:46:41.148Z",
+  "summary": {
+    "failed": 0,
+    "skipped": 0,
+    "total": 1
+  }
+}

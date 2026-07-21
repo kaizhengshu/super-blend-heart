@@ -1,0 +1,9 @@
+# 跨系统交付轨 —— 应常常跑的主战场
+# 触发：日常回归 / 重大需求前后 / nightly
+frequency: often
+description: 真实复杂增删改查；含新需求与老历史改造
+cases:
+  - sc-pdp-stock-change
+  - sc-cross-impact-pdp
+  - sc-crud-product-full
+  - sc-legacy-price-promo

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01 · 完整底座结构 · blend-heart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/show.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a href="../index.html">汇报册</a><span class="sep">/</span>
+      <span>01 完整底座结构</span>
+      <span class="sep">·</span>
+      <a href="02-dev-flow.html">下一张 →</a>
+    </nav>
+    <div class="header">
+      <p class="header-eyebrow">01 · 分区架构 · 全量结构清单</p>
+      <h1>完整底座结构</h1>
+      <p class="subtitle">路径相对 <code>blend-heart/</code>。本页收齐目录 / 五轴 / Skill 三槽 / 配置·模块·宿主·约定·文档·验证·仓外；运行时步骤见 02–04。</p>
+    </div>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1180 1480" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100%" height="100%" fill="#f4f7fb"/>
+
+        <rect x="20" y="16" width="1140" height="72" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.8"/>
+        <text x="590" y="44" fill="#0f1c2e" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">OpenCode 宿主 · 工作区打开 blend-heart/</text>
+        <text x="590" y="68" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">AGENTS.md · README.md · tui.json · .opencode/opencode.json（default_agent=bh-welcome · plugin×3）· 黑盒档位 L0</text>
+
+        <text x="20" y="114" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600">扩展五轴 · standards/platform/extensibility.md · 新能力必须落入其一并登记</text>
+        <rect x="20" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="128" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">1 Module</text>
+        <text x="128" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">core · java · 模板</text>
+        <rect x="248" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="356" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">2 Method Pack</text>
+        <text x="356" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">chat · assist · bmad · SP</text>
+        <rect x="476" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="584" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">3 Agent</text>
+        <text x="584" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">主角色 + 7 工人</text>
+        <rect x="704" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="812" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">4 Skill</text>
+        <text x="812" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">自动 · hourly · vendor</text>
+        <rect x="932" y="124" width="228" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="1046" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">5 Tool</text>
+        <text x="1046" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">bh-doctor · 路由/runtime</text>
+
+        <!-- config -->
+        <rect x="20" y="196" width="370" height="300" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="36" y="224" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">config/ · 配置真源</text>
+        <text x="36" y="252" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">packs.yaml — Pack SSOT · route 0–3</text>
+        <text x="36" y="274" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">user.yaml — active_pack · enabled_packs</text>
+        <text x="36" y="296" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">base-index.yaml — presets.base 七项</text>
+        <text x="36" y="318" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-dev-assist.yaml — runtime/gates/features</text>
+        <text x="36" y="340" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-dev-assist.example.yaml — 模板</text>
+        <text x="36" y="362" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">project_map.md — 系统→路径（勿提交）</text>
+        <text x="36" y="384" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">project_map.example.md — 拷贝模板</text>
+        <text x="36" y="406" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">systems-graph.md — 调用边（可共享）</text>
+        <text x="36" y="440" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">开题 / 日选 / 发现 / 门禁开关</text>
+        <text x="36" y="464" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">加载管道细节 → 03</text>
+        <text x="36" y="480" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif"></text>
+
+        <!-- modules -->
+        <rect x="405" y="196" width="370" height="300" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="421" y="224" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">modules/ · 怎么做（正文）</text>
+        <text x="421" y="252" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Method Pack</text>
+        <text x="421" y="274" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">chat/ · README（无阶段）</text>
+        <text x="421" y="296" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">bh-dev-assist/ module.yaml · outline</text>
+        <text x="421" y="318" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">  capabilities.yaml · _template/*</text>
+        <text x="421" y="340" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">bmad/ · module.yaml · README</text>
+        <text x="421" y="362" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">superpowers/ · module.yaml · README</text>
+        <text x="421" y="392" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">领域 Module</text>
+        <text x="421" y="414" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">core/ · java/（→ stacks/java）</text>
+        <text x="421" y="436" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">_template/ · _template-method/</text>
+        <text x="421" y="468" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">须登记 packs.yaml 或 base-index</text>
+
+        <!-- opencode -->
+        <rect x="790" y="196" width="370" height="300" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="806" y="224" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">.opencode/ · 宿主投影</text>
+        <text x="806" y="252" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">agents/ 主：welcome chat assist</text>
+        <text x="806" y="274" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">  plan build bmad superpowers</text>
+        <text x="806" y="296" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">default-dev-agents/ 工人×7</text>
+        <text x="806" y="318" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">commands/ start-work · stop · handoff</text>
+        <text x="806" y="340" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">plugins/ ①②③ + stub（勿注册）</text>
+        <text x="806" y="362" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">lib/ mount · route · topic · runtime/*</text>
+        <text x="806" y="384" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">skills/common · skills/shared</text>
+        <text x="806" y="406" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">opencode.json · package.json</text>
+        <text x="806" y="440" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">给人用入口；重逻辑在 lib</text>
+        <text x="806" y="464" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">职责明细 → 04 · 挂载 → 03</text>
+
+        <!-- skill slots -->
+        <rect x="20" y="516" width="570" height="240" rx="8" fill="rgba(26,95,180,0.06)" stroke="#1a5fb4"/>
+        <text x="36" y="544" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">Skill 三槽 · standards/platform/skills.md</text>
+        <text x="36" y="576" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif">① 自动 · .opencode/skills/</text>
+        <text x="36" y="598" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">common/（packs common_skills）· shared/（占位）</text>
+        <text x="36" y="628" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif">② 按需 · plugin/hourly-skills/</text>
+        <text x="36" y="650" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">bmad/（~47）· superpowers/（14）</text>
+        <text x="36" y="672" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">cross-impact · diagram-design</text>
+        <text x="36" y="702" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif">③ 官方镜像 · vendor/ · _bmad junction</text>
+        <text x="36" y="724" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">BMAD-METHOD · superpowers · diagram-design</text>
+
+        <!-- base-index -->
+        <rect x="610" y="516" width="550" height="240" rx="8" fill="rgba(26,95,180,0.06)" stroke="#1a5fb4"/>
+        <text x="626" y="544" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">base-index · presets.base（全量）</text>
+        <text x="626" y="576" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">cap-project-map → project_map.md</text>
+        <text x="626" y="598" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">cap-systems-graph → systems-graph.md</text>
+        <text x="626" y="620" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">cap-paths → standards/dev/paths.md</text>
+        <text x="626" y="642" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">cap-java-backend → docs/stacks/java/</text>
+        <text x="626" y="664" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">cap-conventions → conventions.md</text>
+        <text x="626" y="686" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">cap-delivery-audit → delivery-audit.md</text>
+        <text x="626" y="708" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">bh-hourly-cross-impact → hourly SKILL</text>
+        <text x="626" y="736" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">暗挂无效 · 开题路由不进 INDEX</text>
+
+        <!-- standards -->
+        <rect x="20" y="776" width="370" height="280" rx="8" fill="#fff" stroke="rgba(15,28,46,0.14)"/>
+        <text x="36" y="804" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">standards/ · 约定全量</text>
+        <text x="36" y="832" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">platform/</text>
+        <text x="36" y="854" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">base-index · capabilities · co-building</text>
+        <text x="36" y="874" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">design-phase · extensibility · gates</text>
+        <text x="36" y="894" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">maintenance · naming · skills</text>
+        <text x="36" y="922" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">dev/</text>
+        <text x="36" y="944" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">pack-routing · pack-isolation · paths</text>
+        <text x="36" y="964" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">conventions · delivery-audit · systems-graph</text>
+        <text x="36" y="984" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">biz-repo-agents · biz-agents-template</text>
+        <text x="36" y="1004" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">task-frontmatter · collaboration</text>
+        <text x="36" y="1024" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">lessons-reflux · ai-usage · exploration…</text>
+        <text x="36" y="1044" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">git.md</text>
+
+        <!-- docs -->
+        <rect x="405" y="776" width="370" height="280" rx="8" fill="#fff" stroke="rgba(15,28,46,0.14)"/>
+        <text x="421" y="804" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">docs/ · 给人读全量</text>
+        <text x="421" y="832" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">howto/</text>
+        <text x="421" y="854" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">上手 · 开题与续跑 · 切换-Pack</text>
+        <text x="421" y="874" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">工作流-bh-dev-assist · 登记-业务系统</text>
+        <text x="421" y="894" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">试用-BMAD · Superpowers · diagram-design</text>
+        <text x="421" y="922" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">stacks/java/</text>
+        <text x="421" y="944" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">进仓 · 分层与包 · API与错误码</text>
+        <text x="421" y="964" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">持久化与事务 · 日志可观测与安全</text>
+        <text x="421" y="984" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">测试与质量门禁 · 与底座协作</text>
+        <text x="421" y="1012" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">maintainers/</text>
+        <text x="421" y="1034" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">底座维护.md</text>
+
+        <!-- verify + plugin -->
+        <rect x="790" y="776" width="370" height="280" rx="8" fill="#fff" stroke="rgba(15,28,46,0.14)"/>
+        <text x="806" y="804" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">plugin · verification · scripts</text>
+        <text x="806" y="832" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">plugin/tools/bh-doctor/</text>
+        <text x="806" y="854" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">scripts/ bh-topic-init · check · migrate</text>
+        <text x="806" y="876" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">verification/scripts/</text>
+        <text x="806" y="898" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">run-l0 · plugins-flow · resolve-mount</text>
+        <text x="806" y="918" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">topic-contract · continue-topic</text>
+        <text x="806" y="938" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">runtime slice1–3 · compaction</text>
+        <text x="806" y="958" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">doctor-proximity · capabilities</text>
+        <text x="806" y="978" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">sim FEBE×10 · allpacks×3</text>
+        <text x="806" y="1004" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">checks/core · scenarios/*.yaml</text>
+        <text x="806" y="1034" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">真套件多在 test-blend-heart/</text>
+
+        <!-- outside -->
+        <rect x="20" y="1076" width="1140" height="140" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.6"/>
+        <text x="36" y="1108" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">底座外（关联，不在本仓）</text>
+        <text x="36" y="1136" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">产物 · ../design-docs/&lt;pack&gt;/&lt;topic&gt;/（packs.yaml output）</text>
+        <text x="36" y="1160" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">设计记忆 · ../design-blend-heart/ · 验收夹具 · ../test-blend-heart/</text>
+        <text x="36" y="1184" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">业务仓 · 系统 ID → project_map（夹具例：mall-admin → mallgoods → mallstock）</text>
+        <text x="36" y="1204" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">会话三分法：开题 packs.yaml · 怎么做 modules/&lt;pack&gt; · 约定与地图 base-index.yaml</text>
+
+        <rect x="20" y="1236" width="1140" height="220" rx="8" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.12)"/>
+        <text x="36" y="1268" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">Agent 全名单（结构位 · 用法见 02）</text>
+        <text x="36" y="1296" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">主：bh-welcome · bh-chat · bh-dev-assist · bh-plan · bh-build · bh-bmad · bh-superpowers</text>
+        <text x="36" y="1320" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">工人：researcher · analysis · backend · frontend · gateway · unittest · validation</text>
+        <text x="36" y="1352" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">lib 全名单（结构位 · 职责见 04）</text>
+        <text x="36" y="1380" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-pack-mount-lib · bh-route-lib · bh-topic-contract-lib · bh-dev-assist-config</text>
+        <text x="36" y="1404" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-dev-runtime/ create-runtime · topic-stage · continuation · background · proximity · compaction-preserve</text>
+        <text x="36" y="1436" fill="#6b7c94" font-size="12" font-family="'Geist', sans-serif">下一张 02：怎么用（开题→四 Pack→assist 全阶段/工人/产物）· 页下表为同内容展开</text>
+      </svg>
+    </div>
+
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">顶层目录</h3>
+    <table class="iface-table">
+      <thead><tr><th>路径</th><th>角色</th></tr></thead>
+      <tbody>
+        <tr><td><code>AGENTS.md</code></td><td>会话控制面摘要</td></tr>
+        <tr><td><code>README.md</code></td><td>人读入口 · Pack/产物地图</td></tr>
+        <tr><td><code>tui.json</code></td><td>TUI 宿主配置</td></tr>
+        <tr><td><code>config/</code></td><td>Pack / 日选 / INDEX / 地图 / runtime 开关</td></tr>
+        <tr><td><code>modules/</code></td><td>Pack 与领域模块正文</td></tr>
+        <tr><td><code>.opencode/</code></td><td>Agent / 命令 / 插件 / lib / skills</td></tr>
+        <tr><td><code>plugin/</code></td><td>hourly-skills · tools/bh-doctor</td></tr>
+        <tr><td><code>vendor/</code> · <code>_bmad/</code></td><td>官方镜像 / BMAD junction</td></tr>
+        <tr><td><code>standards/</code></td><td>platform 契约 + dev 约定 + git</td></tr>
+        <tr><td><code>docs/</code></td><td>howto · stacks/java · maintainers</td></tr>
+        <tr><td><code>verification/</code> · <code>scripts/</code></td><td>检查、仿真、topic CLI</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">Pack 挂载表（packs.yaml）</h3>
+    <table class="iface-table">
+      <thead><tr><th>route</th><th>pack</th><th>入口</th><th>主 Agent</th><th>产物根</th><th>skills</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>chat</td><td>bh-chat</td><td>@bh-chat</td><td>../design-docs/chat</td><td>[] + common</td></tr>
+        <tr><td>1</td><td>bh-dev-assist</td><td>bh-dev-assist</td><td>@bh-dev-assist</td><td>../design-docs/bh-dev-assist</td><td>[] + common</td></tr>
+        <tr><td>2</td><td>bmad</td><td>bmad-help（skill）</td><td>@bh-bmad</td><td>../design-docs/bmad-output</td><td>hourly/bmad · allow bmad-*</td></tr>
+        <tr><td>3</td><td>superpowers</td><td>using-superpowers</td><td>@bh-superpowers</td><td>../design-docs/superpowers</td><td>hourly/superpowers</td></tr>
+      </tbody>
+    </table>
+    <p class="diagram-caption"><code>common_skills</code>：<code>.opencode/skills/common</code> · 选型见 <code>standards/dev/pack-routing.md</code></p>
+
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">assist topic 模板（modules/bh-dev-assist/_template/）</h3>
+    <table class="iface-table">
+      <thead><tr><th>文件</th><th>用途</th></tr></thead>
+      <tbody>
+        <tr><td><code>clarify.md</code></td><td>澄清种子</td></tr>
+        <tr><td><code>spec.md</code> / <code>specs-system.md</code></td><td>总规格 / 分系统规格种子</td></tr>
+        <tr><td><code>plan.md</code> / <code>plans-system.md</code></td><td>薄计划 / 分系统计划种子</td></tr>
+        <tr><td><code>agent_status.json</code></td><td>stage / active_system / 续跑指针</td></tr>
+      </tbody>
+    </table>
+
+    <div class="footer">
+      <span>01 · 全量结构</span>
+      <span>图 + 表 · 正交 02–04</span>
+    </div>
+  </div>
+</body>
+</html>

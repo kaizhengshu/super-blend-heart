@@ -1,0 +1,23 @@
+server:
+  port: 8082
+
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/mall_stock?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: mall
+    password: mall
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+  type-aliases-package: com.mallstock.entity
+
+logging:
+  level:
+    com.mallstock: INFO

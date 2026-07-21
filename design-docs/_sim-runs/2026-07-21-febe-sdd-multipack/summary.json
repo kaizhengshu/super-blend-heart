@@ -1,0 +1,153 @@
+{
+  "run": "2026-07-21-febe-sdd-multipack",
+  "packCounts": {
+    "chat": 2,
+    "bh-dev-assist": 4,
+    "bmad": 2,
+    "superpowers": 2
+  },
+  "rows": [
+    {
+      "n": 1,
+      "title": "后管商品列表展示可售库存角标",
+      "pack": "chat",
+      "topic": "sim-01-admin-stock-badge",
+      "task_id": "t-20260721-fe88",
+      "check_ok": true,
+      "score": "18/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-01-retro.md",
+      "dir": "../design-docs/chat/sim-01-admin-stock-badge"
+    },
+    {
+      "n": 2,
+      "title": "后管改库存联动商品页刷新",
+      "pack": "bh-dev-assist",
+      "topic": "sim-02-admin-stock-edit",
+      "task_id": "t-20260721-8396",
+      "check_ok": true,
+      "score": "20/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-02-retro.md",
+      "dir": "../design-docs/bh-dev-assist/sim-02-admin-stock-edit"
+    },
+    {
+      "n": 3,
+      "title": "品牌 CRUD 前后端契约对齐",
+      "pack": "bmad",
+      "topic": "sim-03-brand-crud-contract",
+      "task_id": "t-20260721-4f5c",
+      "check_ok": true,
+      "score": "18/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-03-retro.md",
+      "dir": "../design-docs/bmad-output/sim-03-brand-crud-contract"
+    },
+    {
+      "n": 4,
+      "title": "新建商品时初始化库存",
+      "pack": "superpowers",
+      "topic": "sim-04-goods-stock-create",
+      "task_id": "t-20260721-a9c8",
+      "check_ok": true,
+      "score": "18/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-04-retro.md",
+      "dir": "../design-docs/superpowers/sim-04-goods-stock-create"
+    },
+    {
+      "n": 5,
+      "title": "类目名快改",
+      "pack": "chat",
+      "topic": "sim-05-category-quick-fix",
+      "task_id": "t-20260721-1466",
+      "check_ok": true,
+      "score": "18/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-05-retro.md",
+      "dir": "../design-docs/chat/sim-05-category-quick-fix"
+    },
+    {
+      "n": 6,
+      "title": "低库存横幅提示",
+      "pack": "bh-dev-assist",
+      "topic": "sim-06-stock-low-banner",
+      "task_id": "t-20260721-eb1c",
+      "check_ok": true,
+      "score": "20/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-06-retro.md",
+      "dir": "../design-docs/bh-dev-assist/sim-06-stock-low-banner"
+    },
+    {
+      "n": 7,
+      "title": "删商品级联清库存",
+      "pack": "bmad",
+      "topic": "sim-07-goods-delete-cascade",
+      "task_id": "t-20260721-b4de",
+      "check_ok": true,
+      "score": "18/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-07-retro.md",
+      "dir": "../design-docs/bmad-output/sim-07-goods-delete-cascade"
+    },
+    {
+      "n": 8,
+      "title": "商品详情页展示实时库存",
+      "pack": "bh-dev-assist",
+      "topic": "sim-08-goods-detail-stock",
+      "task_id": "t-20260721-6776",
+      "check_ok": true,
+      "score": "20/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-08-retro.md",
+      "dir": "../design-docs/bh-dev-assist/sim-08-goods-detail-stock"
+    },
+    {
+      "n": 9,
+      "title": "库存批量调整",
+      "pack": "superpowers",
+      "topic": "sim-09-stock-batch-adjust",
+      "task_id": "t-20260721-c404",
+      "check_ok": true,
+      "score": "18/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-09-retro.md",
+      "dir": "../design-docs/superpowers/sim-09-stock-batch-adjust"
+    },
+    {
+      "n": 10,
+      "title": "商品-库存对账视图",
+      "pack": "bh-dev-assist",
+      "topic": "sim-10-goods-stock-audit",
+      "task_id": "t-20260721-05cc",
+      "check_ok": true,
+      "score": "20/20",
+      "retro": "../design-docs/_sim-runs/2026-07-21-febe-sdd-multipack/iter-10-retro.md",
+      "dir": "../design-docs/bh-dev-assist/sim-10-goods-stock-audit"
+    }
+  ],
+  "optimizations": [
+    {
+      "id": "OPT-assert-workers",
+      "priority": "P0",
+      "action": "assert-bh-dev-assist-capabilities：校验 agents 为 bh-worker-* 且 stages 含 align（非仅 intent）",
+      "evidence": "命名已迁 bh-worker；断言仍弱"
+    },
+    {
+      "id": "OPT-retire-legacy-sim",
+      "priority": "P1",
+      "action": "旧 sim-opencode-10-topics / sim-bh-dev-assist-5rounds 的 S1–S9 桩改为委托本脚本或标 deprecated",
+      "evidence": "legacy_redundancy 维度；旧脚本仍写 delivery-report"
+    },
+    {
+      "id": "OPT-continue-workflow-label",
+      "priority": "P1",
+      "action": "续跑列表 UI/文案强制带 workflow + system_ids",
+      "evidence": "continue_list / 多 Pack 易串"
+    },
+    {
+      "id": "OPT-prompt-dispatch-template",
+      "priority": "P1",
+      "action": "bh-build 提示词增加派活填空模板（目标/系统/必读规格/禁止/是否∥）",
+      "evidence": "默认流程派活质量"
+    },
+    {
+      "id": "OPT-howto-pack-matrix",
+      "priority": "P2",
+      "action": "howto 增加「FE↔BE 跨仓选 Pack」对照表",
+      "evidence": "覆盖所有 pack 的选型成本"
+    }
+  ]
+}

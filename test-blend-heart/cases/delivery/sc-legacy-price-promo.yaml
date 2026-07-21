@@ -1,0 +1,17 @@
+id: sc-legacy-price-promo
+track: delivery
+kind: modify_legacy
+title: 改造历史促销价逻辑（老代码修改）
+note: 大型跨系统 · 常跑；模拟「带历史包袱」的改价
+status: stub
+systems: [mall-price, mall-detail-query, mall-mobile-web]
+prompt: |
+  夹具中已有促销 Promo「限时券后」。请重构 mall-price：
+  - 保留对 item 10001 的兼容行为（黑 SKU 仍 69900）
+  - 为白 SKU 增加第二档促销标签，且详情页能展示
+  - 禁止破坏 10001 主路径既有字段名
+acceptance: |
+  - 回归：黑 SKU 价不变；白 SKU 有新字段且聚合可见
+  - diff 主要落在 mall-price（及必要的 detail/mobile）
+checks:
+  - legacy-price-promo

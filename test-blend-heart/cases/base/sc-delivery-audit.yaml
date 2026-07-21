@@ -1,0 +1,7 @@
+﻿id: sc-delivery-audit
+track: base
+title: 结案交付审计清单齐全
+note: 底座维护 · 流程约定
+status: stub
+checks:
+  - delivery-audit-checklist

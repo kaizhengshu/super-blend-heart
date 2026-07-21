@@ -1,0 +1,5 @@
+id: sc-map-wire
+checks:
+  - config/project_map.md 存在（本机；可由 example 复制）
+  - project_map 含 mall-admin / mallgoods / mallstock 且路径可解析
+  - systems-graph 含对应节点与边

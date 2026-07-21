@@ -1,0 +1,9 @@
+﻿id: sc-day1-topic
+track: base
+title: Day-1 开题产物落盘符合约定
+track_note: 底座维护 · 流程是否与预期一致
+status: stub
+prompt: |
+  以 @dev-coordinator 开题 topic=fixture-day1-smoke，mode=new，只验产物结构。
+checks:
+  - day1-topic-present

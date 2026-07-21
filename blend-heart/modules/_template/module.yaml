@@ -1,0 +1,9 @@
+code: example
+name: "Example Module (template)"
+description: "复制为 modules/<code>/；改 code/name/provides"
+version: "0.0.0"
+enabled_by_default: false
+depends_on: [core]
+provides:
+  docs: []
+  # capability: cap-example   # 若进基座 INDEX，同步写 base-index.yaml
