@@ -22,6 +22,7 @@ import {
   buildRouteAppliedMessage,
   buildRouteQuestionSpec,
   buildSpokenBootInstruction,
+  buildWelcomeVisibleText,
   flushPromptBarSync,
   isContinueMenuChoice,
   listSwitchableAgents,
@@ -48,6 +49,8 @@ const awaitingContinue = new Set();
 const autoStarted = new Set();
 /** 开题口播已注入/已确认说出 → 之后安静等人，禁止再 prompt / forceGuide */
 const guideSpoken = new Set();
+/** 已向 Zen V2 调度过开题（不等同于助手已口播；超时可再补一次） */
+const bootScheduled = new Set();
 /** 本会话最多强制切一次 welcome UI，避免反复切 Agent 触发模型循环 */
 const guideForcedOnce = new Set();
 /**
@@ -57,6 +60,19 @@ const guideForcedOnce = new Set();
  */
 const pinnedAgent = new Map();
 let lastAt = 0;
+
+function coldStartDebugPath(root) {
+  return path.join(root, ".opencode/bh-cold-start-debug.log");
+}
+
+function coldStartLog(root, line) {
+  const msg = `[${new Date().toISOString()}] ${line}\n`;
+  try {
+    fs.appendFileSync(coldStartDebugPath(root), msg, "utf8");
+  } catch {
+    // ignore
+  }
+}
 
 function sessionStatePath(root) {
   return path.join(root, ".opencode/bh-welcome-session.json");
@@ -187,7 +203,7 @@ function applyPinnedAgent(sessionID, output) {
 }
 
 const ECHO_SYSTEM =
-  "你是 bh-welcome。开场与 Pack 无关。选定后必须反馈选了什么，再请人说需求或确认已有需求，确认后自动往下。按用户消息开题正文执行；用 question 展示选项；选定后 bh_choose_route。已应用则勿再调路由。简体中文。";
+  "你是融核智能助手（bh-welcome）。开场须含「融核智能助手」与「/bh-start-topic」。开场与 Pack 无关。选定后必须反馈选了什么，再请人说需求或确认已有需求，确认后自动往下。按用户消息开题正文执行；用 question 展示选项；选定后 bh_choose_route。已应用则勿再调路由。简体中文。禁止长推理。";
 
 async function switchToPackAgent(client, sessionID, serverUrl, root, agent, fromAgent) {
   if (!agent) return null;
@@ -236,50 +252,128 @@ function messageRole(msg) {
   return (
     msg?.info?.role ||
     msg?.role ||
+    msg?.type ||
     msg?.message?.role ||
     msg?.message?.info?.role ||
     ""
   );
 }
 
+function v2ContentText(msg) {
+  const content = msg?.content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter((c) => c && (c.type === "text" || typeof c.text === "string"))
+    .map((c) => c.text || "")
+    .join("\n")
+    .trim();
+}
+
+function looksLikeSpokenGuide(blob) {
+  if (!blob) return false;
+  if (
+    blob.includes("本回合必须执行") ||
+    blob.includes("【开题 · 固定格式") ||
+    blob.includes("【开题引导") ||
+    blob.includes("[blend-heart:boot]")
+  ) {
+    return false;
+  }
+  return (
+    blob.includes("融核智能助手") ||
+    blob.includes("/bh-start-topic") ||
+    blob.includes("先带你选这趟怎么走") ||
+    blob.includes("这趟怎么干") ||
+    blob.includes("我是开题引导") ||
+    blob.includes("我是 blend-heart 的开题引导") ||
+    /c1\s*\/\s*0\s*\/\s*1\s*\/\s*2\s*\/\s*3/.test(blob) ||
+    /\bc\b.*继续|继续已有任务/.test(blob) ||
+    blob.includes("回复一个数字") ||
+    blob.includes("回数字") ||
+    blob.includes("等你回复") ||
+    blob.includes("在等你") ||
+    /选\s*0\s*1\s*2\s*3|0\s*1\s*2\s*3/.test(blob) ||
+    blob.includes("选一个数字")
+  );
+}
+
+async function fetchV2Messages(serverUrl, sessionID) {
+  const base = String(serverUrl || "").replace(/\/$/, "");
+  if (!base || !sessionID) return [];
+  try {
+    const res = await fetch(
+      `${base}/api/session/${encodeURIComponent(sessionID)}/message`,
+    );
+    if (!res.ok) return [];
+    const json = await res.json();
+    const list = json?.data ?? json;
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Zen 读的是 V2 `/api/session/:id/message`；V1 client.session.messages 可能空。
+ */
+async function collectSessionMessages(client, serverUrl, sessionID) {
+  /** @type {any[]} */
+  const out = [];
+  try {
+    const res = await client.session.messages({ path: { id: sessionID } });
+    out.push(...messageList(res));
+  } catch {
+    // ignore
+  }
+  const v2 = await fetchV2Messages(serverUrl, sessionID);
+  out.push(...v2);
+  return out;
+}
+
 /**
  * 助手是否已口播出开题引导（不要把「用户侧指令消息」误判为已引导）。
  */
-async function sessionHasSpokenGuide(client, sessionID) {
+async function sessionHasSpokenGuide(client, sessionID, serverUrl = null) {
   try {
-    const res = await client.session.messages({ path: { id: sessionID } });
-    for (const msg of messageList(res)) {
+    for (const msg of await collectSessionMessages(
+      client,
+      serverUrl,
+      sessionID,
+    )) {
       const role = String(messageRole(msg) || "").toLowerCase();
-      const blob = messageBlob(msg);
+      const blob = messageBlob(msg) || v2ContentText(msg);
       if (!blob) continue;
-      if (
-        blob.includes("本回合必须执行") ||
-        blob.includes("【开题引导") ||
-        blob.includes("[blend-heart:boot]")
-      ) {
-        continue;
-      }
       if (role && role !== "assistant" && role !== "ai") continue;
-      if (
-        blob.includes("先带你选这趟怎么走") ||
-        blob.includes("这趟怎么干") ||
-        blob.includes("我是 blend-heart 的开题引导") ||
-        /c1\s*\/\s*0\s*\/\s*1\s*\/\s*2\s*\/\s*3/.test(blob) ||
-        /\bc\b.*继续|继续已有任务/.test(blob) ||
-        blob.includes("回复一个数字") ||
-        blob.includes("回数字") ||
-        blob.includes("等你回复") ||
-        blob.includes("在等你") ||
-        /选\s*0\s*1\s*2\s*3|0\s*1\s*2\s*3/.test(blob) ||
-        blob.includes("选一个数字")
-      ) {
-        return true;
-      }
+      if (looksLikeSpokenGuide(blob)) return true;
     }
   } catch {
     // ignore
   }
   return false;
+}
+
+/** Zen 可见路径：V2 prompt（resume=true 才会跑出 assistant 气泡） */
+async function postV2Prompt(serverUrl, sessionID, text, opts = {}) {
+  const base = String(serverUrl || "").replace(/\/$/, "");
+  if (!base || !sessionID || !text) return false;
+  const resume = opts.resume !== false;
+  try {
+    const res = await fetch(
+      `${base}/api/session/${encodeURIComponent(sessionID)}/prompt`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          prompt: { text },
+          delivery: "steer",
+          resume,
+        }),
+      },
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 /** @deprecated 名称保留；实现改为「助手已口播」 */
@@ -357,28 +451,68 @@ function markGuideSpoken(sessionID) {
 const bootInFlight = new Set();
 
 /**
- * 启动开题：优先 session.prompt「开始」（触发 chat.message→injectBoot），
- * 再 TUI，再直接推口播指令。与手输 nihao/开始 同效果。
+ * 启动开题：优先 Zen V2 `/api/session/:id/prompt`（assistant 气泡可见），
+ * 再 V1 session.prompt「开始」、TUI、直接口播。避免只落 V1 user/synthetic 导致 Zen 空白。
  */
 async function ensureWelcomeGuide(client, directory, serverUrl, sessionID, reason = "") {
   if (!sessionID) return false;
   // 已选 Pack：绝不重开题
   if (routed.has(sessionID)) return true;
   if (guideSpoken.has(sessionID)) return true;
+  // 已向 V2 调度、尚在等助手气泡：勿连环重投（idle 会清 bootScheduled 再补）
+  if (bootScheduled.has(sessionID)) return false;
   if (bootInFlight.has(sessionID)) return false;
   bootInFlight.add(sessionID);
   const root = resolveBlendHeartRoot(directory);
+  coldStartLog(
+    root,
+    `ensureWelcome enter session=${sessionID} reason=${reason} serverUrl=${serverUrl || ""}`,
+  );
   try {
-    if (await sessionHasSpokenGuide(client, sessionID)) {
+    if (await sessionHasSpokenGuide(client, sessionID, serverUrl)) {
       markGuideSpoken(sessionID);
+      coldStartLog(root, `ensureWelcome already-spoken session=${sessionID}`);
       return true;
     }
     pinSessionAgent(sessionID, GUIDE_AGENT);
 
-    // A) 发真实用户消息「开始」→ 与手输相同，chat.message 会 injectBoot
+    const visible = buildWelcomeVisibleText(root);
+
+    // A) Zen 可见主路径：TUI append+submit「开始」→ 与手输相同，写入 V1 消息并驱动 UI
+    // （V2-only prompt 会出现在 /api/session/.../message，但 Zen Web 常不渲染）
+    if (!autoStarted.has(sessionID)) {
+      const submitted = await tuiAutoStart(client);
+      coldStartLog(
+        root,
+        `ensureWelcome tui-auto-start ok=${submitted} session=${sessionID}`,
+      );
+      if (submitted) {
+        autoStarted.add(sessionID);
+        bootScheduled.add(sessionID);
+        for (const wait of [600, 1200, 2000, 3500, 6000]) {
+          await sleep(wait);
+          if (guideSpoken.has(sessionID)) return true;
+          if (await sessionHasSpokenGuide(client, sessionID, serverUrl)) {
+            markGuideSpoken(sessionID);
+            void toastRouteHint(client, root);
+            coldStartLog(
+              root,
+              `ensureWelcome tui-spoken session=${sessionID} after=${wait}ms`,
+            );
+            return true;
+          }
+        }
+      }
+    }
+
+    // B) V1 session.prompt「开始」→ chat.message injectBoot（Zen 可读 V1）
     const triggered = await postText(client, sessionID, "开始", {
       synthetic: false,
     });
+    coldStartLog(
+      root,
+      `ensureWelcome v1-prompt「开始」ok=${triggered} session=${sessionID}`,
+    );
     try {
       await client.app?.log?.({
         body: {
@@ -391,35 +525,29 @@ async function ensureWelcomeGuide(client, directory, serverUrl, sessionID, reaso
       // ignore
     }
     if (triggered) {
-      await sleep(1800);
-      if (guideSpoken.has(sessionID)) return true;
-      if (await sessionHasSpokenGuide(client, sessionID)) {
-        markGuideSpoken(sessionID);
-        void toastRouteHint(client, root);
-        return true;
-      }
-    }
-
-    // B) TUI append+submit「开始」
-    if (!autoStarted.has(sessionID)) {
-      const submitted = await tuiAutoStart(client);
-      if (submitted) {
-        autoStarted.add(sessionID);
-        await sleep(1800);
+      bootScheduled.add(sessionID);
+      for (const wait of [800, 1600, 3000, 5000]) {
+        await sleep(wait);
         if (guideSpoken.has(sessionID)) return true;
-        if (await sessionHasSpokenGuide(client, sessionID)) {
+        if (await sessionHasSpokenGuide(client, sessionID, serverUrl)) {
           markGuideSpoken(sessionID);
+          void toastRouteHint(client, root);
+          coldStartLog(
+            root,
+            `ensureWelcome v1-spoken session=${sessionID} after=${wait}ms`,
+          );
           return true;
         }
       }
     }
 
-    // C) 直接把口播指令打进 session（模型照做）
+    // C) V1 直接口播指令（仍走 V1，保证 Zen 气泡）
     const boot = buildSpokenBootInstruction(root);
     const posted = await postText(client, sessionID, boot, { synthetic: false });
     if (posted) {
       markGuideSpoken(sessionID);
       void toastRouteHint(client, root);
+      coldStartLog(root, `ensureWelcome v1-direct-boot ok session=${sessionID}`);
       try {
         await client.app?.log?.({
           body: {
@@ -433,6 +561,38 @@ async function ensureWelcomeGuide(client, directory, serverUrl, sessionID, reaso
       }
       return true;
     }
+
+    // D) 兜底：V2 prompt（API 可见；部分客户端可渲染）
+    const v2Echo = [
+      "请立刻用助手气泡完整输出下面开场白（可微调标点），须含「融核智能助手」与「/bh-start-topic」。",
+      "输出正文后立刻调用一次 question（这趟怎么干：c/0/1/2/3），然后停住。禁止长推理。",
+      "",
+      visible,
+    ].join("\n");
+    const v2ok = await postV2Prompt(serverUrl, sessionID, v2Echo, {
+      resume: true,
+    });
+    coldStartLog(
+      root,
+      `ensureWelcome v2-prompt ok=${v2ok} session=${sessionID} reason=${reason}`,
+    );
+    if (v2ok) {
+      bootScheduled.add(sessionID);
+      for (const wait of [800, 2000, 4000]) {
+        await sleep(wait);
+        if (await sessionHasSpokenGuide(client, sessionID, serverUrl)) {
+          markGuideSpoken(sessionID);
+          void toastRouteHint(client, root);
+          return true;
+        }
+      }
+      coldStartLog(
+        root,
+        `ensureWelcome v2-scheduled-pending session=${sessionID}`,
+      );
+      return false;
+    }
+    coldStartLog(root, `ensureWelcome FAILED session=${sessionID}`);
     return false;
   } finally {
     bootInFlight.delete(sessionID);
@@ -727,12 +887,13 @@ async function tryApplyFromUserText(directory, text, client, serverUrl, opts = {
   };
 }
 
-export const BhSessionWelcome = async ({
+export const BhSessionWelcomePlugin = async ({
   client,
   directory,
   serverUrl,
 }) => {
   const root = resolveBlendHeartRoot(directory);
+  coldStartLog(root, `plugin loaded serverUrl=${serverUrl || ""} cwd=${directory}`);
   hydrateRouted(root);
 
   // reload 后：若本会话已选 Pack，恢复入口 Agent（勿再开题）
@@ -1073,7 +1234,7 @@ export const BhSessionWelcome = async ({
         return;
       }
 
-      // idle：已选 Pack / 已口播 → 安静；否则补开题
+      // idle：已选 Pack / 已口播 → 安静；否则补开题（含 V2 调度后超时仍空白）
       if (
         event.type === "permission.replied" ||
         event.type === "session.idle"
@@ -1084,6 +1245,14 @@ export const BhSessionWelcome = async ({
           !routed.has(sessionID) &&
           !guideSpoken.has(sessionID)
         ) {
+          // 已调度过一次仍未见口播：清 bootInFlight 互斥后用更短照抄提示补一次
+          if (bootScheduled.has(sessionID)) {
+            bootScheduled.delete(sessionID);
+            coldStartLog(
+              root,
+              `idle-retry after pending schedule session=${sessionID}`,
+            );
+          }
           void ensureWelcomeGuide(
             client,
             directory,
@@ -1296,3 +1465,6 @@ export default {
   id: "bh.session-welcome.server",
   server: BhSessionWelcomePlugin,
 };
+
+/** @deprecated 兼容旧命名 */
+export const BhSessionWelcome = BhSessionWelcomePlugin;

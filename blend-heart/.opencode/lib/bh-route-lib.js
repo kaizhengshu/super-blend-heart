@@ -334,12 +334,52 @@ export function buildRouteQuestionSpec(blendHeartRoot) {
 }
 
 /**
+ * 用户可见开场正文真源：`registry/welcome-boot.md`。
+ * @param {string} [blendHeartRoot]
+ * @returns {string}
+ */
+export function loadWelcomeBootMarkdown(blendHeartRoot) {
+  const root = blendHeartRoot || process.cwd();
+  const file = path.join(root, "registry/welcome-boot.md");
+  try {
+    const text = fs.readFileSync(file, "utf8").trim();
+    if (text) return text;
+  } catch {
+    // fall through
+  }
+  return [
+    "# 融核智能助手",
+    "",
+    "你好，我是 **融核智能助手**（blend-heart 开题引导）。",
+    "",
+    "请发送 `/bh-start-topic`，或回复 `c` / `0` / `1` / `2` / `3` 选择这趟怎么干。",
+  ].join("\n");
+}
+
+/**
+ * Zen 上应立刻可见的开场白（助手气泡优先照抄这段）。
+ * @param {string} [blendHeartRoot]
+ */
+export function buildWelcomeVisibleText(blendHeartRoot) {
+  const root = blendHeartRoot || process.cwd();
+  const boot = loadWelcomeBootMarkdown(root);
+  const mapSummary = summarizeProjectMap(root);
+  return [
+    boot,
+    "",
+    "系统表就这些：",
+    "",
+    mapSummary.markdown,
+  ].join("\n");
+}
+
+/**
  * 启动口播：固定开场格式（问好 → 系统表就这些 → 一次 question）。
  * @param {string} [blendHeartRoot]
  */
 export function buildSpokenBootInstruction(blendHeartRoot) {
   const root = blendHeartRoot || process.cwd();
-  const mapSummary = summarizeProjectMap(root);
+  const visible = buildWelcomeVisibleText(root);
   const q = buildRouteQuestionSpec(root);
   const optionLines = q.options
     .map((o) => `  - label=\`${o.label}\` description=${o.description}`)
@@ -347,15 +387,13 @@ export function buildSpokenBootInstruction(blendHeartRoot) {
   return [
     "【开题 · 固定格式 · 执行后停 · 勿扮 bh-chat】",
     "开场必须严格按下面对用户说的固定格式输出（可微调标点，勿加多余段落/箭头提示）。",
+    "正文须包含「融核智能助手」与「/bh-start-topic」（来自 registry/welcome-boot.md）。",
     "选定前勿调 bh_choose_route / bh_switch_agent；只调一次 question。",
+    "禁止长推理：先原样输出对用户正文，再调 question，然后停。",
     "",
     "## 对用户输出（照抄结构）",
     "",
-    "你好，我是开题引导。这趟我们先看一眼本机业务系统，再请你选路线。",
-    "",
-    "系统表就这些：",
-    "",
-    mapSummary.markdown,
+    visible,
     "",
     "（表后立刻调用 question，不要再写长说明。）",
     "",

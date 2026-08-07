@@ -15,7 +15,7 @@
   ],
   "skills": {
     "paths": [
-      "C:\\super-blend-heart\\blend-heart\\.opencode\\skills\\common"
+      ".opencode/skills/common"
     ]
   }
 }
