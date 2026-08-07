@@ -203,7 +203,7 @@ function applyPinnedAgent(sessionID, output) {
 }
 
 const ECHO_SYSTEM =
-  "你是 bh-welcome。开场与 Pack 无关。选定后必须反馈选了什么，再请人说需求或确认已有需求，确认后自动往下。按用户消息开题正文执行；用 question 展示选项；选定后 bh_choose_route。已应用则勿再调路由。简体中文。";
+  "你是融核智能助手（bh-welcome）。开场须含「融核智能助手」与「/bh-start-topic」。开场与 Pack 无关。选定后必须反馈选了什么，再请人说需求或确认已有需求，确认后自动往下。按用户消息开题正文执行；用 question 展示选项；选定后 bh_choose_route。已应用则勿再调路由。简体中文。禁止长推理。";
 
 async function switchToPackAgent(client, sessionID, serverUrl, root, agent, fromAgent) {
   if (!agent) return null;
@@ -477,45 +477,35 @@ async function ensureWelcomeGuide(client, directory, serverUrl, sessionID, reaso
     pinSessionAgent(sessionID, GUIDE_AGENT);
 
     const visible = buildWelcomeVisibleText(root);
-    // A0) Zen 主路径：V2 prompt + resume → 跑出 assistant 气泡（含融核 /bh-start-topic）
-    const v2Echo = [
-      "请立刻用助手气泡完整输出下面开场白（可微调标点），须含「融核智能助手」与「/bh-start-topic」。",
-      "输出正文后立刻调用一次 question（这趟怎么干：c/0/1/2/3），然后停住。禁止长推理。",
-      "",
-      visible,
-    ].join("\n");
-    const v2ok = await postV2Prompt(serverUrl, sessionID, v2Echo, {
-      resume: true,
-    });
-    coldStartLog(
-      root,
-      `ensureWelcome v2-prompt ok=${v2ok} session=${sessionID} reason=${reason}`,
-    );
-    if (v2ok) {
-      bootScheduled.add(sessionID);
-      // 短轮询：模型一出口播就标记，避免空等 45s
-      for (const wait of [600, 1200, 2000, 3000, 5000, 8000]) {
-        await sleep(wait);
-        if (guideSpoken.has(sessionID)) return true;
-        if (await sessionHasSpokenGuide(client, sessionID, serverUrl)) {
-          markGuideSpoken(sessionID);
-          void toastRouteHint(client, root);
-          coldStartLog(
-            root,
-            `ensureWelcome v2-spoken session=${sessionID} after=${wait}ms`,
-          );
-          return true;
-        }
-      }
-      // 已调度但尚未见到助手气泡：不 markGuideSpoken，允许 idle 时补一次
+
+    // A) Zen 可见主路径：TUI append+submit「开始」→ 与手输相同，写入 V1 消息并驱动 UI
+    // （V2-only prompt 会出现在 /api/session/.../message，但 Zen Web 常不渲染）
+    if (!autoStarted.has(sessionID)) {
+      const submitted = await tuiAutoStart(client);
       coldStartLog(
         root,
-        `ensureWelcome v2-scheduled-pending session=${sessionID}`,
+        `ensureWelcome tui-auto-start ok=${submitted} session=${sessionID}`,
       );
-      return false;
+      if (submitted) {
+        autoStarted.add(sessionID);
+        bootScheduled.add(sessionID);
+        for (const wait of [600, 1200, 2000, 3500, 6000]) {
+          await sleep(wait);
+          if (guideSpoken.has(sessionID)) return true;
+          if (await sessionHasSpokenGuide(client, sessionID, serverUrl)) {
+            markGuideSpoken(sessionID);
+            void toastRouteHint(client, root);
+            coldStartLog(
+              root,
+              `ensureWelcome tui-spoken session=${sessionID} after=${wait}ms`,
+            );
+            return true;
+          }
+        }
+      }
     }
 
-    // A) 发真实用户消息「开始」→ 与手输相同，chat.message 会 injectBoot
+    // B) V1 session.prompt「开始」→ chat.message injectBoot（Zen 可读 V1）
     const triggered = await postText(client, sessionID, "开始", {
       synthetic: false,
     });
@@ -535,44 +525,24 @@ async function ensureWelcomeGuide(client, directory, serverUrl, sessionID, reaso
       // ignore
     }
     if (triggered) {
-      await sleep(1800);
-      if (guideSpoken.has(sessionID)) return true;
-      if (await sessionHasSpokenGuide(client, sessionID, serverUrl)) {
-        markGuideSpoken(sessionID);
-        void toastRouteHint(client, root);
-        return true;
-      }
-    }
-
-    // B) TUI append+submit「开始」
-    if (!autoStarted.has(sessionID)) {
-      const submitted = await tuiAutoStart(client);
-      coldStartLog(
-        root,
-        `ensureWelcome tui-auto-start ok=${submitted} session=${sessionID}`,
-      );
-      if (submitted) {
-        autoStarted.add(sessionID);
-        await sleep(1800);
+      bootScheduled.add(sessionID);
+      for (const wait of [800, 1600, 3000, 5000]) {
+        await sleep(wait);
         if (guideSpoken.has(sessionID)) return true;
         if (await sessionHasSpokenGuide(client, sessionID, serverUrl)) {
           markGuideSpoken(sessionID);
+          void toastRouteHint(client, root);
+          coldStartLog(
+            root,
+            `ensureWelcome v1-spoken session=${sessionID} after=${wait}ms`,
+          );
           return true;
         }
       }
     }
 
-    // C) 直接把口播指令打进 session（模型照做）；同时再试一次 V2
+    // C) V1 直接口播指令（仍走 V1，保证 Zen 气泡）
     const boot = buildSpokenBootInstruction(root);
-    const v2boot = await postV2Prompt(serverUrl, sessionID, boot, {
-      resume: true,
-    });
-    if (v2boot) {
-      markGuideSpoken(sessionID);
-      void toastRouteHint(client, root);
-      coldStartLog(root, `ensureWelcome v2-direct-boot ok session=${sessionID}`);
-      return true;
-    }
     const posted = await postText(client, sessionID, boot, { synthetic: false });
     if (posted) {
       markGuideSpoken(sessionID);
@@ -590,6 +560,37 @@ async function ensureWelcomeGuide(client, directory, serverUrl, sessionID, reaso
         // ignore
       }
       return true;
+    }
+
+    // D) 兜底：V2 prompt（API 可见；部分客户端可渲染）
+    const v2Echo = [
+      "请立刻用助手气泡完整输出下面开场白（可微调标点），须含「融核智能助手」与「/bh-start-topic」。",
+      "输出正文后立刻调用一次 question（这趟怎么干：c/0/1/2/3），然后停住。禁止长推理。",
+      "",
+      visible,
+    ].join("\n");
+    const v2ok = await postV2Prompt(serverUrl, sessionID, v2Echo, {
+      resume: true,
+    });
+    coldStartLog(
+      root,
+      `ensureWelcome v2-prompt ok=${v2ok} session=${sessionID} reason=${reason}`,
+    );
+    if (v2ok) {
+      bootScheduled.add(sessionID);
+      for (const wait of [800, 2000, 4000]) {
+        await sleep(wait);
+        if (await sessionHasSpokenGuide(client, sessionID, serverUrl)) {
+          markGuideSpoken(sessionID);
+          void toastRouteHint(client, root);
+          return true;
+        }
+      }
+      coldStartLog(
+        root,
+        `ensureWelcome v2-scheduled-pending session=${sessionID}`,
+      );
+      return false;
     }
     coldStartLog(root, `ensureWelcome FAILED session=${sessionID}`);
     return false;
