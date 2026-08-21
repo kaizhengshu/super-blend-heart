@@ -10,7 +10,7 @@ import {
   findNearestAgentsMd,
   createAgentsProximityInjector,
   isUnderRoots,
-} from "../../.opencode/lib/bh-dev-runtime/agents-proximity.js";
+} from "../../.opencode/lib/bh-agents-proximity.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BH = path.resolve(__dirname, "../..");
@@ -45,7 +45,7 @@ try {
     blendHeartRoot: BH,
     enabled: true,
   });
-  // force process under FIX by temporarily using file under FIX â€” injector
+  // force process under FIX by temporarily using file under FIX â€?injector
   // jail allows parent of blend-heart; FIX is under BH/verification so under parentRoot
   const r1 = inj.processFilePath("s1", path.join(FIX, "sys", "a.js"));
   assert("first inject", r1.injected === true && Boolean(r1.snippet));
@@ -58,7 +58,7 @@ try {
 
   const doc = spawnSync(
     process.execPath,
-    ["plugin/tools/bh-doctor/index.mjs", "--json"],
+    ["tools/bh-doctor/index.mjs", "--json"],
     { cwd: BH, encoding: "utf8" },
   );
   const out = String(doc.stdout || "");

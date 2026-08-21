@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="420" viewBox="0 0 1100 420" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="400" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">续跑 / 失败怎么接着干</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">不要在跑史里改 prompt 碰运气。改账本的「接下来做什么」，再跑同一条作业</text>
+  
+  
+  <rect x="70" y="100" width="220" height="140" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="180" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">读账本</text>
+  <text x="180" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">topic-progress</text>
+<text x="180" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">summary / next</text>
+<text x="180" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">native_hint</text>
+  <path d="M300,170 L360,170" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="368" y="100" width="240" height="140" rx="8" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="488" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">定时或立即跑</text>
+  <text x="488" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">同一条 Job</text>
+<text x="488" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">独立会话</text>
+<text x="488" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">按 next 推进</text>
+  <path d="M618,170 L678,170" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="686" y="90" width="360" height="160" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="866" y="116" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">看执行历史</text>
+  <text x="866" y="138" text-anchor="middle" fill="#3d4f66" font-size="12">成功 → 更新账本，等下次</text>
+<text x="866" y="156" text-anchor="middle" fill="#3d4f66" font-size="12">失败 → 先改 next</text>
+<text x="866" y="174" text-anchor="middle" fill="#3d4f66" font-size="12">需人决定 → 融融 needs_user</text>
+  <path d="M866,250 V310 H180 V170" fill="none" stroke="#1a5fb4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+  <text x="430" y="338" fill="#1a5fb4" font-size="12">失败：改 next 后再跑，不新开一条续跑抢同一题</text>
+  
+</svg>

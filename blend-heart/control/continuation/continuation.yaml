@@ -1,0 +1,21 @@
+# 弱催办 · 本机主策略（有界 / 未完成信号 / 默认文案）
+# 路径：control/continuation/continuation.yaml
+# 挂不挂：registry/system-capabilities.yaml default ⊕ packs/<id>/system-capabilities.yaml → weak_continuation
+# 怎么催：本文件（次数 / 冷却 / incomplete / 默认文案）
+# Pack 可另写 packs/<id>/continuation.yaml，仅覆盖 nudge.message / nudge.agent。
+
+continuation_version: 1          # 配置格式版本，以后改字段时用来兼容
+
+max_nudges_per_session: 10       # 同一会话最多自动催几次；到顶后本会话不再自动催
+cooldown_ms: 45000               # 两次成功催办之间最少间隔（毫秒）
+idle_debounce_ms: 500            # 短时间多次 idle 先合并再判断，避免连响
+
+incomplete:                      # 「还没做完」怎么判断（Pack 不得覆盖）
+  kind: open_todos               # 可省略整段，默认即 open_todos；none=不看清单（慎用）
+
+nudge:                           # 默认催办；Pack 可用同名字段覆盖
+  message: |                     # 默认催办原文；Pack 覆盖后用 Pack 文案
+    [bh-weak-continuation] 还有未完成待办，请继续推进。
+  agent: null                    # 默认不指定 Agent；Pack 可覆盖
+
+clear_on_user_message: true      # 停催后要等真人再打字才恢复；Pack 不得覆盖

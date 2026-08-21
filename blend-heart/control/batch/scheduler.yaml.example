@@ -1,0 +1,9 @@
+# control/batch/scheduler.yaml · 调度器全局（非 job 字段）
+# 由 bh-scheduler 读取 · bh-console-api 可暴露只读/编辑
+
+scheduler_version: 1
+
+globalMaxRunning: 2
+heartbeatIntervalMs: 30000
+heartbeatStaleMs: 120000
+onGlobalBusy: queue   # queue | skip

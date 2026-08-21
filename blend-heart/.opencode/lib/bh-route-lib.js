@@ -15,17 +15,21 @@ import {
   resolveMount,
   setPackMountArmed,
   writeUserActivePack,
+  isPackDisabled,
+  resolveProjectMapPath,
+  PROJECT_MAP_REL,
 } from "./bh-pack-mount-lib.js";
 import {
   checkTopic,
   listTopicsNewestFirst,
   parseContinueChoice,
+  parseContinueCell,
   isContinueMenuChoice,
   buildContinueAskMessage,
   CONTRACT_FILE,
 } from "./bh-topic-contract-lib.js";
 
-export { readActivePack, parseContinueChoice, isContinueMenuChoice, buildContinueAskMessage };
+export { readActivePack, parseContinueChoice, parseContinueCell, isContinueMenuChoice, buildContinueAskMessage };
 
 /**
  * @typedef {{
@@ -81,18 +85,15 @@ export function buildRoutesFromPacks(blendHeartRoot) {
 }
 
 /**
- * 开题可选 Pack：packs.yaml ∩ user.enabled_packs（enabled 空则全列）。
+ * 开题可选 Pack：packs.yaml 减去 user.disabled_packs（空 = 全列）。
  * @param {string} blendHeartRoot
  * @returns {Route[]}
  */
 export function listOpenRouteChoices(blendHeartRoot) {
   const root = blendHeartRoot || process.cwd();
   const { user } = loadPackConfig(root);
-  const enabled = Array.isArray(user?.enabled_packs)
-    ? user.enabled_packs.map(String)
-    : [];
   return Object.values(buildRoutesFromPacks(root))
-    .filter((r) => enabled.length === 0 || enabled.includes(r.packId))
+    .filter((r) => !isPackDisabled(user, r.packId))
     .sort((a, b) =>
       String(a.id).localeCompare(String(b.id), undefined, { numeric: true }),
     );
@@ -100,27 +101,28 @@ export function listOpenRouteChoices(blendHeartRoot) {
 
 /**
  * 读本机 `config/project_map.md` 表行，供开题口播（不编造系统）。
- * 开场固定格式：完整五列表（系统/路径/角色/技术栈/探索指南）。
+ * 开场固定格式：三列表（系统/路径/探索指南）；角色与技术栈在各仓根 AGENTS.md。
  * @param {string} [blendHeartRoot]
- * @returns {{ ok: boolean, markdown: string, rows: Array<{id:string,path:string,role:string,stack:string,guide:string}> }}
+ * @returns {{ ok: boolean, markdown: string, rows: Array<{id:string,path:string,guide:string}> }}
  */
 export function summarizeProjectMap(blendHeartRoot) {
   const root = blendHeartRoot || process.cwd();
-  const file = path.join(root, "config/project_map.md");
-  if (!fs.existsSync(file)) {
+  const { abs: file, exists } = resolveProjectMapPath(root);
+  if (!exists) {
     return {
       ok: false,
       rows: [],
       markdown:
-        "（未找到 `config/project_map.md`。可按 `docs/howto/登记-业务系统.md` 从 example 复制后填写。）",
+        `（未找到 \`${PROJECT_MAP_REL}\`。可按 \`docs/howto/登记-业务系统.md\` 从 example 复制后填写。）`,
     };
   }
   const text = fs.readFileSync(file, "utf8");
-  /** @type {Array<{id:string,path:string,role:string,stack:string,guide:string}>} */
+  /** @type {Array<{id:string,path:string,guide:string}>} */
   const rows = [];
-  for (const line of text.split(/\r?\n/)) {
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\r$/, "");
     const m = line.match(
-      /^\|\s*([a-z][a-z0-9-]*)\s*\|\s*([^|]*)\|\s*([^|]*)\|\s*([^|]*)\|\s*([^|]*)\|/,
+      /^\|\s*([a-z][a-z0-9-]*)\s*\|\s*([^|]*)\|\s*([^|]*)\|/,
     );
     if (!m) continue;
     const id = m[1];
@@ -128,9 +130,7 @@ export function summarizeProjectMap(blendHeartRoot) {
     rows.push({
       id,
       path: String(m[2] || "").trim() || "-",
-      role: String(m[3] || "").trim() || "-",
-      stack: String(m[4] || "").trim() || "-",
-      guide: String(m[5] || "").trim() || "-",
+      guide: String(m[3] || "").trim() || "-",
     });
   }
   if (!rows.length) {
@@ -142,11 +142,9 @@ export function summarizeProjectMap(blendHeartRoot) {
     };
   }
   const lines = [
-    "| 系统 | 路径 | 角色 | 技术栈 | 探索指南 |",
-    "|------|------|------|--------|----------|",
-    ...rows.map(
-      (r) => `| ${r.id} | ${r.path} | ${r.role} | ${r.stack} | ${r.guide} |`,
-    ),
+    "| 系统 | 路径 | 探索指南 |",
+    "|------|------|----------|",
+    ...rows.map((r) => `| ${r.id} | ${r.path} | ${r.guide} |`),
   ];
   return { ok: true, rows, markdown: lines.join("\n") };
 }
@@ -167,12 +165,39 @@ function extraAliases(packId) {
   return [];
 }
 
-/** 短 alias（含纯数字）只允许全等，避免 `c1`.includes(`1`) 误匹配 */
+/**
+ * 短 alias（含纯数字）只允许全等，避免 `c1`.includes(`1`) 误匹配。
+ * 长文（开题注入 / 多段说明）禁止 alias 子串匹配，否则 boot 正文里的
+ * `chat` / `小改` 会误路由到闲聊 Pack（实机已复现）。
+ */
 function aliasMatches(normalized, alias) {
   if (!alias) return false;
   if (normalized === alias) return true;
   if (/^\d+$/.test(alias) || alias.length <= 2) return false;
-  return normalized.includes(alias);
+  // 人选通常是一行 label / 短名；超过阈值只接受「以 alias 开头」的明确选择
+  if (normalized.length > 96) {
+    return (
+      normalized.startsWith(`${alias} —`) ||
+      normalized.startsWith(`${alias} -`) ||
+      normalized.startsWith(`${alias}—`) ||
+      normalized.startsWith(`${alias}-`) ||
+      normalized.startsWith(`${alias}\n`)
+    );
+  }
+  // 短输入：允许整句包含 alias，但要求像独立词/标签（避免「你好」类误伤）
+  if (normalized.length <= 48) {
+    return (
+      normalized === alias ||
+      normalized.startsWith(`${alias} —`) ||
+      normalized.startsWith(`${alias} -`) ||
+      normalized.startsWith(`${alias}—`) ||
+      normalized.startsWith(`${alias}-`) ||
+      normalized.startsWith(`${alias} `) ||
+      normalized.endsWith(` ${alias}`) ||
+      normalized.includes(` ${alias} `)
+    );
+  }
+  return false;
 }
 
 /** @deprecated use buildRoutesFromPacks(root); kept for CLI list without root via lazy env */
@@ -222,6 +247,24 @@ export function parseRouteChoice(text, blendHeartRoot) {
     if (hit) return hit;
   }
 
+  // question 选项常用完整 label（或「短名 — …」）作为提交值
+  for (const route of Object.values(routes)) {
+    const lab = String(route.label || "").toLowerCase();
+    if (lab && (normalized === lab || normalized.startsWith(lab))) return route;
+    const short = shortFlowName(route.label).toLowerCase();
+    if (
+      short &&
+      short.length >= 2 &&
+      (normalized === short ||
+        normalized.startsWith(`${short} —`) ||
+        normalized.startsWith(`${short} -`) ||
+        normalized.startsWith(`${short}—`) ||
+        normalized.startsWith(`${short}-`))
+    ) {
+      return route;
+    }
+  }
+
   for (const route of Object.values(routes)) {
     for (const a of route.aliases) {
       if (aliasMatches(normalized, a.toLowerCase())) return route;
@@ -236,9 +279,9 @@ export function readActiveProfile(blendHeartRoot) {
 }
 
 export function resolveBlendHeartRoot(directory) {
-  if (fs.existsSync(path.join(directory, "config/packs.yaml"))) return directory;
+  if (fs.existsSync(path.join(directory, "registry/packs.yaml"))) return directory;
   const parent = path.dirname(directory);
-  if (fs.existsSync(path.join(parent, "config/packs.yaml"))) return parent;
+  if (fs.existsSync(path.join(parent, "registry/packs.yaml"))) return parent;
   return directory;
 }
 
@@ -301,7 +344,97 @@ export function buildRoutePrompt(blendHeartRoot) {
 }
 
 /**
- * OpenCode `question` 选项规格：供界面列出 label + description。
+ * Pack label 短名：取破折号前一段（弹窗 / 选后口播用）。
+ * 兼容 `—` / `–` / `-`（模型常把 yaml 里的 — 写成 ASCII -）。
+ * @param {string} [label]
+ */
+export function shortFlowName(label) {
+  const s = String(label || "").trim();
+  if (!s) return "当前流程";
+  const head = s.split(/\s*[—–-]\s*/, 2)[0]?.trim();
+  if (head) return head;
+  return s.length > 24 ? `${s.slice(0, 24)}…` : s;
+}
+
+/** 第二阶段：对人请说明需求（不提链接；BMAD 味：定位 → 下一步 → 怎么开口） */
+export const PHASE2_ASK =
+  "请陈述开发需求：要解决什么、拟改哪些业务系统；亦可直接提交相关文件。陈述完毕后继续。";
+
+/**
+ * 解析选 Pack 后口播文件路径（相对 packs/<id>/）。
+ * 真源：registry/packs.yaml → pack.welcome_after ?? defaults.welcome_after
+ * - false / null / "" → 关闭（返回 null）
+ * - 字符串 → 相对 packs/<id>/ 的文件；禁止 .. 逃逸
+ * @param {string} blendHeartRoot
+ * @param {string} packId
+ * @returns {string|null} 绝对路径，或 null（关闭/无配置）
+ */
+export function resolvePackWelcomeAfterPath(blendHeartRoot, packId) {
+  const id = String(packId || "").trim();
+  if (!id) return null;
+  let packsDoc = {};
+  let packDef = null;
+  try {
+    const cfg = loadPackConfig(blendHeartRoot);
+    packsDoc = cfg.packsDoc || {};
+    packDef = cfg.packs?.[id] || null;
+  } catch {
+    return null;
+  }
+  if (!packDef) return null;
+
+  const defaults =
+    packsDoc.defaults && typeof packsDoc.defaults === "object"
+      ? packsDoc.defaults
+      : {};
+  const raw =
+    packDef.welcome_after !== undefined
+      ? packDef.welcome_after
+      : defaults.welcome_after;
+
+  if (raw === false || raw == null) return null;
+  const rel = String(raw).trim().replace(/\\/g, "/");
+  if (!rel || rel === "false") return null;
+  if (path.isAbsolute(rel) || rel.split("/").includes("..")) return null;
+
+  const packRoot = path.resolve(blendHeartRoot, "packs", id);
+  const abs = path.resolve(packRoot, rel);
+  if (!abs.startsWith(packRoot + path.sep) && abs !== packRoot) return null;
+  return abs;
+}
+
+/**
+ * 读 Pack 选后口播正文；路径来自 registry 配置。不存在或空 → null。
+ * 可选占位：{{pack_id}} · {{label}} · {{short}}
+ * @param {string} blendHeartRoot
+ * @param {string} packId
+ * @param {{ label?: string, short?: string }} [ctx]
+ * @returns {string|null}
+ */
+export function loadPackWelcomeAfter(blendHeartRoot, packId, ctx = {}) {
+  const id = String(packId || "").trim();
+  if (!id) return null;
+  const abs = resolvePackWelcomeAfterPath(blendHeartRoot, id);
+  if (!abs || !fs.existsSync(abs)) return null;
+  let text = "";
+  try {
+    text = fs.readFileSync(abs, "utf8");
+  } catch {
+    return null;
+  }
+  text = String(text || "").trim();
+  if (!text) return null;
+  const label = String(ctx.label || id);
+  const short = String(ctx.short || shortFlowName(label));
+  return text
+    .replaceAll("{{pack_id}}", id)
+    .replaceAll("{{label}}", label)
+    .replaceAll("{{short}}", short);
+}
+
+/**
+ * OpenCode `question` 选项规格：界面只展示 label（description 留空，避免第二行 c/0/1/2/3）。
+ * 解析靠 label / 用户自填的 0–3/c（parseRouteChoice）。
  * @param {string} [blendHeartRoot]
  */
 export function buildRouteQuestionSpec(blendHeartRoot) {
@@ -311,79 +444,186 @@ export function buildRouteQuestionSpec(blendHeartRoot) {
 
   const continues = listTopicsNewestFirst(root, { limit: 1 });
   options.push({
-    label: "c",
-    description: continues.length
-      ? "继续已有任务 — 选后再发任务 ID 或题目录路径"
-      : "继续已有任务 — 选后再发任务 ID 或路径（当前列表可能为空）",
+    label: continues.length
+      ? "继续已有任务 — 下一屏选最近任务或手输 ID"
+      : "继续已有任务 — 下一屏手输任务 ID（暂无近期任务）",
+    description: "",
   });
 
   for (const r of listOpenRouteChoices(root)) {
     options.push({
-      label: String(r.id),
-      description: String(r.label || r.packId).slice(0, 120),
+      label: String(r.label || r.packId).slice(0, 240),
+      description: "",
     });
   }
 
   return {
-    header: "这趟怎么干",
-    question: "请选择这趟怎么干：",
+    header: "开发方式",
+    question: "请选择本次要用的开发方式（点选即可，勿用下方自由输入）。",
     multiple: false,
-    custom: true,
+    // 关闭 custom：自由输入只留给「任务名」，避免 Type your own 跨题串内容
+    custom: false,
     options,
   };
 }
 
+const BH_OPTIONS_PLACEHOLDER = "<!-- BH_OPTIONS -->";
+const DEFAULT_WELCOME_BOOT_REL = "registry/welcome-boot.md";
+
 /**
- * 启动口播：固定开场格式（问好 → 系统表就这些 → 一次 question）。
+ * 自动开题用户气泡固定扳机（精确匹配 → 宿主改写成 phase-1 payload）。
+ * 短、稳定、可 TUI append；勿改措辞除非同步改插件匹配。
+ */
+export const WELCOME_BOOT_TRIGGER =
+  "——融核。开发作业序列启动。请提交模式决议。";
+
+/** 第一阶段默认口播（welcome-boot 缺段时 fallback） */
+export const DEFAULT_PHASE1_SPOKEN = [
+  "——融核 · 基座待命——",
+  "",
+  "      ∧   ∧",
+  "     ╱ ╲ ╱ ╲",
+  "    │   ◉   │",
+  "     ╲_____╱",
+  "",
+  "你好，我是融核智能助手。",
+  "",
+  "接下来请选择：续跑已有任务，或新开一种开发方式。",
+].join("\n");
+
+/**
+ * @param {string} blendHeartRoot
+ * @returns {string|null} absolute path or null if disabled/missing
+ */
+export function resolveWelcomeBootPath(blendHeartRoot) {
+  const root = path.resolve(blendHeartRoot || process.cwd());
+  let raw = DEFAULT_WELCOME_BOOT_REL;
+  try {
+    const { packsDoc } = loadPackConfig(root);
+    if (
+      packsDoc &&
+      Object.prototype.hasOwnProperty.call(packsDoc, "welcome_boot")
+    ) {
+      raw = packsDoc.welcome_boot;
+    }
+  } catch {
+    /* keep default */
+  }
+  if (raw === false || raw == null) return null;
+  const rel = String(raw).trim().replace(/\\/g, "/");
+  if (!rel || rel === "false") return null;
+  if (path.isAbsolute(rel) || rel.split("/").includes("..")) return null;
+  const abs = path.resolve(root, rel);
+  if (!abs.startsWith(root + path.sep) && abs !== root) return null;
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return null;
+  return abs;
+}
+
+function formatRouteOptionLines(q) {
+  return (q.options || [])
+    .map((o) => `  - label=\`${o.label}\` description=${o.description}`)
+    .join("\n");
+}
+
+/**
+ * 从 welcome-boot.md 解析「对用户输出」段（到下一个 ## 为止）。
+ * @param {string} md
+ * @returns {string}
+ */
+export function extractSpokenExactFromBootMd(md) {
+  const text = String(md || "");
+  const m = text.match(
+    /##\s*对用户输出[^\n]*\n([\s\S]*?)(?=\n##\s|\n*$)/,
+  );
+  if (!m) return "";
+  /** @type {string[]} */
+  const body = [];
+  let blankPending = false;
+  for (const raw of m[1].split(/\r?\n/)) {
+    const l = raw.trimEnd();
+    const t = l.trim();
+    if (t.startsWith("（") || t.startsWith("(") || t.startsWith("<!--")) {
+      continue;
+    }
+    if (!t) {
+      // 保留段落空行（最多连续一行），避免口播挤成一坨
+      if (body.length && !blankPending) blankPending = true;
+      continue;
+    }
+    if (blankPending) {
+      body.push("");
+      blankPending = false;
+    }
+    body.push(l);
+  }
+  return body.join("\n").trim();
+}
+
+/**
+ * 宿主读 packs.yaml + welcome-boot，组装冷启动介绍 payload。
+ * 正式开题由 /bh-start-topic 触发，不在此强制 question。
+ *
+ * @param {string} [blendHeartRoot]
+ * @returns {{
+ *   spokenExact: string,
+ *   questionSpec: ReturnType<typeof buildRouteQuestionSpec>,
+ *   userPrompt: string,
+ *   bootPath: string|null,
+ * }}
+ */
+export function buildPhase1BootPayload(blendHeartRoot) {
+  const root = blendHeartRoot || process.cwd();
+  const questionSpec = buildRouteQuestionSpec(root);
+  const bootPath = resolveWelcomeBootPath(root);
+
+  let spokenExact = DEFAULT_PHASE1_SPOKEN;
+  if (bootPath) {
+    try {
+      const md = fs.readFileSync(bootPath, "utf8");
+      const extracted = extractSpokenExactFromBootMd(md);
+      if (extracted && extracted.includes("融核")) spokenExact = extracted;
+    } catch {
+      /* keep default */
+    }
+  }
+
+  // /bh-start-topic 后：口播已由宿主贴出；送模仅防复述
+  const userPrompt = [
+    "【基座导引 · 低延迟】宿主已展示开场口播。禁止长思考。禁止复述口播。",
+    "本回合对用户 0 字。停。",
+  ].join("\n");
+
+  return { spokenExact, questionSpec, userPrompt, bootPath };
+}
+
+/**
+ * 启动口播送模文案（= phase-1 userPrompt）。兼容旧调用名。
  * @param {string} [blendHeartRoot]
  */
 export function buildSpokenBootInstruction(blendHeartRoot) {
-  const root = blendHeartRoot || process.cwd();
-  const mapSummary = summarizeProjectMap(root);
-  const q = buildRouteQuestionSpec(root);
-  const optionLines = q.options
-    .map((o) => `  - label=\`${o.label}\` description=${o.description}`)
-    .join("\n");
-  return [
-    "【开题 · 固定格式 · 执行后停 · 勿扮 bh-chat】",
-    "开场必须严格按下面对用户说的固定格式输出（可微调标点，勿加多余段落/箭头提示）。",
-    "选定前勿调 bh_choose_route / bh_switch_agent；只调一次 question。",
-    "",
-    "## 对用户输出（照抄结构）",
-    "",
-    "你好，我是开题引导。这趟我们先看一眼本机业务系统，再请你选路线。",
-    "",
-    "系统表就这些：",
-    "",
-    mapSummary.markdown,
-    "",
-    "（表后立刻调用 question，不要再写长说明。）",
-    "",
-    "## question 参数",
-    `header: ${q.header}`,
-    `question: ${q.question}`,
-    "multiple: false",
-    "custom: true",
-    "options:",
-    optionLines,
-    "",
-    "## 人选后（不对开场改格式）",
-    "回 c → 请发任务 ID/路径再 bh_choose_route；回 0–3 → 立刻 bh_choose_route。",
-    "选完后反馈选了什么 + 要/确认需求，再按 Pack 往下。",
-    "勿输出「开始」；勿评论切 Agent。",
-  ].join("\n");
+  return buildPhase1BootPayload(blendHeartRoot).userPrompt;
 }
 
 
 export function applyContinueTopic(blendHeartRoot, continueText) {
   const hit = parseContinueChoice(blendHeartRoot, continueText);
   if (!hit) return null;
+  return applyContinueHit(blendHeartRoot, hit);
+}
+
+/**
+ * 已命中 topic item 的续跑 commit（免二次解析；弹窗直选/容错解析用）。
+ * @param {string} blendHeartRoot
+ * @param {object} hit listTopicsNewestFirst/parseContinueChoice/parseContinueCell 的命中项
+ */
+export function applyContinueHit(blendHeartRoot, hit) {
+  if (!hit || typeof hit !== "object") return null;
 
   const prev = readActivePack(blendHeartRoot);
-  const routeResult = applyPackRoute(blendHeartRoot, hit.workflow);
+  const routeResult = applyPackRoute(blendHeartRoot, hit.pack_id);
   const check = checkTopic(blendHeartRoot, {
     topic: path.basename(hit.dir),
-    workflow: hit.workflow,
+    pack_id: hit.pack_id,
     expectActive: true,
     audit: false,
     soft: true,
@@ -397,13 +637,15 @@ export function applyContinueTopic(blendHeartRoot, continueText) {
     kind: "continue",
     previous_pack: prev,
     active_pack: routeResult.active_pack,
-    packId: hit.workflow,
+    packId: hit.pack_id,
+    label: routeResult.label,
     agent: routeResult.agent,
     topic: hit.topic,
     task_id: hit.task_id,
     continue_id: hit.continue_id,
     dir: hit.dir,
     rel: hit.rel,
+    system_ids: Array.isArray(hit.system_ids) ? hit.system_ids : [],
     contract: contractRel,
     check_ok: check.ok,
     check_errors: check.errors,
@@ -413,45 +655,75 @@ export function applyContinueTopic(blendHeartRoot, continueText) {
   };
 }
 
-export function buildContinueAppliedMessage(result) {
+export function buildContinueAppliedMessage(result, blendHeartRoot) {
   const pack = result.active_pack || result.packId;
   const agent = result.agent || "build";
+  const root = blendHeartRoot || result.blendHeartRoot || process.cwd();
+  const mapSummary = summarizeProjectMap(root);
+  const label = result.label || pack;
+  const short = shortFlowName(label);
+  const prev = result.previous_pack ? `（此前 ${result.previous_pack}）` : "";
   const lines = [
-    "# 续跑已接上",
+    "——融核系统。",
     "",
-    `你已接上任务：**${result.topic}**（\`${result.task_id}\`）。`,
-    `- **Pack**：\`${pack}\`（此前 \`${result.previous_pack || "?"}\`）`,
-    `- **主 Agent**：\`${agent}\``,
-    `- **契约**：\`${result.contract}\``,
+    "续跑决议：已锁定。",
     "",
-    "## 对人必说（简体中文）",
-    "1. 反馈：已接上哪题、走哪条 Pack。",
-    "2. 先看进度（read 契约 / agent_status），用一两句说明当前到哪。",
-    "3. 请人确认：这趟还要完成什么；若题里已有目标，复述后请回「对/确认」或修正。",
-    "4. 确认后按该 Pack **自动往下推进**，不要让人猜下一步。",
+    `模式：${short}（${label}）${prev}`,
+    `入口 Agent：${agent}`,
+    `active_pack：${pack}`,
     "",
-    "## 工具侧（勿对用户念）",
-    `- 勿再调 bh_choose_route；左下角不是 \`${agent}\` 时再 bh_switch_agent。`,
-    `- 需要时 read \`${result.contract}\`。`,
+    "本题档案",
+    "",
+    `题名：${result.topic || ""}`,
+    `task_id：${result.task_id || ""}`,
   ];
+  if (result.rel) lines.push(`路径：${result.rel}`);
+  if (result.contract) lines.push(`契约：${result.contract}`);
+  const sys = Array.isArray(result.system_ids) ? result.system_ids : [];
+  lines.push(sys.length ? `系统：${sys.join("、")}` : "系统：暂不指定");
+  lines.push("", "本机已登记业务系统", "");
+  if (mapSummary.rows?.length) {
+    for (const r of mapSummary.rows) {
+      const guide = r.guide && r.guide !== "-" ? `  ${r.guide}` : "";
+      lines.push(`${r.id}  ${r.path}${guide}`);
+    }
+  } else if (mapSummary.markdown) {
+    lines.push(mapSummary.markdown);
+  } else {
+    lines.push("（暂无登记）");
+  }
+  lines.push("", "请确认本趟目标，或补充修正说明后继续。");
+  const packAfter = loadPackWelcomeAfter(root, pack, { label, short });
+  if (packAfter) {
+    lines.push("", "补充说明", "", String(packAfter).replace(/\*\*/g, ""));
+  }
   if (!result.check_ok && result.check_errors?.length) {
-    lines.push("", "检查提示：");
+    lines.push("", "⚠ 契约检查未完全通过：");
     for (const e of result.check_errors) {
       lines.push(`- [${e.code}] ${e.message}`);
     }
   }
+  lines.push("", "就绪。随后切入本 Pack 入口并装载技能树。");
   return lines.join("\n");
 }
 
 
-export function buildRouteAppliedMessage(result) {
+/**
+ * 选 Pack 后第二阶段口播：短名 + 系统表 + 收需求/文件。
+ * @param {object} result
+ * @param {string} [blendHeartRoot]
+ */
+export function buildRouteAppliedMessage(result, blendHeartRoot) {
   const pack = result.active_pack || result.packId;
   const agent = result.agent || "build";
   const label = result.label || pack;
+  const short = shortFlowName(label);
+  const root = blendHeartRoot || result.blendHeartRoot || process.cwd();
+  const mapSummary = summarizeProjectMap(root);
   const lines = [
     "# 开题选择已应用",
     "",
-    `用户已选好 Pack：**${label}**（\`active_pack=${pack}\`）。`,
+    `用户已选好 Pack：**${label}**（\`active_pack=${pack}\` · 短名「${short}」）。`,
     `- **入口**：\`${result.entry}\` (${result.entry_type || "?"})`,
     `- **主 Agent**：\`${agent}\``,
   ];
@@ -462,12 +734,32 @@ export function buildRouteAppliedMessage(result) {
   }
   lines.push(
     "",
-    "## 对人必说（简体中文 · 按序）",
-    `1. **反馈选择**：你已选好「${label}」，接下来走 \`${agent}\`。`,
-    "2. **对齐需求**（二选一）：",
-    "   - 本会话尚无实质需求 → 请人用几句话说：要做什么、改哪个系统、做到什么算完成；并说明说完就往下带。",
-    "   - 选 Pack 前已说过需求 → 复述要点，请回「对/确认」或直接改；确认后往下带。",
-    "3. **确认后自动推进**：按该 Pack 开场（访谈/澄清/计划等），不要干等、不要空问「还有吗」。",
+    "## 对人必说（简体中文 · 按序照抄结构）",
+    "",
+    `开发作业模式「${short}」已决议锁定。序列继续。`,
+    "",
+    "本机已登记的业务系统如下：",
+    "",
+    mapSummary.markdown,
+    "",
+    PHASE2_ASK,
+    "",
+    "若先前已陈述需求：复述要点，等候确认或修正后继续。",
+    "确认后进入该开发模式后续步骤。勿提链接。",
+  );
+
+  // Pack 自定义钩子：路径见 registry/packs.yaml defaults/pack.welcome_after
+  const packAfter = loadPackWelcomeAfter(root, pack, { label, short });
+  if (packAfter) {
+    lines.push(
+      "",
+      "## Pack 补充（对人照说；路径见 registry/packs.yaml → welcome_after）",
+      "",
+      packAfter,
+    );
+  }
+
+  lines.push(
     "",
     "## 工具侧（勿对用户念）",
     `- **不要**再调 bh_choose_route / bh_switch_agent（除非左下角不是 \`${agent}\`）。`,
@@ -494,21 +786,30 @@ export function buildRouteAppliedMessage(result) {
  * @returns {Promise<{ ok: boolean, method: string|null, error: string|null }>}
  */
 export async function reloadOpencodeInstance(client, opts = {}) {
-  const base =
-    opts.serverUrl != null
-      ? String(opts.serverUrl).replace(/\/$/, "")
-      : client?._baseUrl ||
-        client?.baseUrl ||
-        process.env.OPENCODE_SERVER_URL ||
-        "";
+  const clientBase = resolveClientBaseUrl(client);
+  const explicitBase =
+    opts.serverUrl != null ? String(opts.serverUrl).replace(/\/$/, "") : "";
   const directory = opts.directory || "";
+  if (clientBase && explicitBase && clientBase !== explicitBase) {
+    persistServerBase(directory, clientBase);
+  }
+  const persistedBase = readPersistedServerBase(directory);
+  const base =
+    persistedBase ||
+    clientBase ||
+    explicitBase ||
+    process.env.OPENCODE_SERVER_URL ||
+    "";
 
   const tryFetch = async (pathname) => {
     if (!base) return null;
     const url = new URL(pathname, base.endsWith("/") ? base : `${base}/`);
     if (directory) url.searchParams.set("directory", directory);
     const res = await fetch(url, { method: "POST" });
-    if (!res.ok) throw new Error(`${pathname} HTTP ${res.status}`);
+    const ct = String(res.headers?.get?.("content-type") || "").toLowerCase();
+    if (!res.ok || ct.includes("text/html")) {
+      throw new Error(`${pathname} HTTP ${res.status} ${ct || "no-json"}`);
+    }
     return pathname;
   };
 
@@ -774,7 +1075,8 @@ for ($i = 0; $i -lt ${n}; $i++) {
 function resolveUiMode() {
   const env = String(process.env.BH_AGENT_UI || "").toLowerCase();
   if (env === "api" || env === "keys" || env === "both") return env;
-  return process.platform === "win32" ? "keys" : "api";
+  // Windows Zen：只靠延后 Ctrl+. 时常左下角不同步；默认 both（API cycle + 按键兜底）
+  return process.platform === "win32" ? "both" : "api";
 }
 
 /** @type {Map<string, { fromAgent: string, agent: string, ordered: string[], done: boolean }>} */
@@ -850,40 +1152,46 @@ async function cyclePromptBarAgent(client, fromAgent, target, ordered, opts = {}
       method: null,
     };
   }
-  const n = (toIdx - fromIdx + ordered.length) % ordered.length;
+  const forward = (toIdx - fromIdx + ordered.length) % ordered.length;
+  const backward = (fromIdx - toIdx + ordered.length) % ordered.length;
+  const reverse = backward < forward;
+  const n = reverse ? backward : forward;
+  const cycleCommand = reverse ? "agent.cycle.reverse" : "agent.cycle";
   const mode = resolveUiMode();
   const notes = [];
 
   if (mode === "api" || mode === "both") {
     for (let i = 0; i < n; i++) {
-      const r = await executeTuiCommand(client, "agent.cycle");
+      const r = await executeTuiCommand(client, cycleCommand);
       if (!r.ok) {
         return {
           ok: false,
           steps: i,
           error: r.error || "tui agent.cycle failed",
-          method: "tui.publish agent.cycle",
+          method: `tui.publish ${cycleCommand}`,
         };
       }
       await sleep(40);
     }
-    notes.push(`api:agent.cycle?${n}`);
+    notes.push(`api:${cycleCommand}?${n}`);
   }
 
   if (mode === "keys" || mode === "both") {
     if (opts.deferKeys) {
       notes.push(`keys:deferred?${n}`);
     } else {
-      const r = await simulateZenAgentCycleKeys(n, false);
+      const r = await simulateZenAgentCycleKeys(n, reverse);
       if (!r.ok && mode === "keys") {
         return {
           ok: false,
           steps: 0,
           error: r.error || "keybd_event failed",
-          method: "keybd_event Ctrl+.",
+          method: reverse ? "keybd_event Ctrl+Shift+." : "keybd_event Ctrl+.",
         };
       }
-      if (r.ok) notes.push(`keys:Ctrl+.?${n}`);
+      if (r.ok) {
+        notes.push(`keys:${reverse ? "Ctrl+Shift+." : "Ctrl+."}?${n}`);
+      }
     }
   }
 
@@ -908,9 +1216,69 @@ async function cyclePromptBarAgent(client, fromAgent, target, ordered, opts = {}
  *
  * @param {any} client
  * @param {string} agentName
- * @param {{ sessionID?: string, serverUrl?: string|URL, blendHeartRoot?: string, fromAgent?: string }} [opts]
+ * @param {{ sessionID?: string, serverUrl?: string|URL, blendHeartRoot?: string, fromAgent?: string, allowCycle?: boolean }} [opts]
+ *        allowCycle 默认 true；开题强制 bh-welcome 时应 false——禁止 Tab/Ctrl+. 瞎循环（猜错 fromAgent 会落到随机 Pack Agent）
  * @returns {Promise<{ ok: boolean, uiSynced: boolean, method: string|null, error: string|null, steps: string[] }>}
  */
+/**
+ * 从 SDK client 兜底解析 server base URL（插件 reload 后 serverUrl 可能为空）。
+ * V1 client 内部是 hey-api client（_client.getConfig().baseUrl）。
+ */
+/** 持久化“真实 server base URL”，跨 reload 保留（reload 后 client baseUrl 会退化到 4096）。 */
+function persistServerBase(root, url) {
+  try {
+    if (root && url) {
+      fs.writeFileSync(path.join(root, ".opencode", "bh-server-base.txt"), String(url));
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function readPersistedServerBase(root) {
+  try {
+    if (!root) return "";
+    return fs.readFileSync(path.join(root, ".opencode", "bh-server-base.txt"), "utf8").trim();
+  } catch {
+    return "";
+  }
+}
+
+function resolveClientBaseUrl(client) {
+  try {
+    const inner = client?._client;
+    if (typeof inner?.getConfig === "function") {
+      const cfg = inner.getConfig();
+      const b = cfg && typeof cfg.baseUrl === "string" ? cfg.baseUrl : "";
+      if (b) return String(b).replace(/\/$/, "");
+    }
+  } catch {
+    // ignore
+  }
+  // SDK v2 createOpencodeClient：raw client 挂在 client.client
+  try {
+    const raw = client?.client;
+    if (typeof raw?.getConfig === "function") {
+      const cfg = raw.getConfig();
+      const b = cfg && typeof cfg.baseUrl === "string" ? cfg.baseUrl : "";
+      if (b) return String(b).replace(/\/$/, "");
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    if (typeof client?.getConfig === "function") {
+      const cfg = client.getConfig();
+      const b = cfg && typeof cfg.baseUrl === "string" ? cfg.baseUrl : "";
+      if (b) return String(b).replace(/\/$/, "");
+    }
+  } catch {
+    // ignore
+  }
+  const direct = client?._baseUrl || client?.baseUrl || "";
+  return direct ? String(direct).replace(/\/$/, "") : "";
+}
+
 export async function switchPrimaryAgent(client, agentName, opts = {}) {
   if (!agentName || !client) {
     return {
@@ -928,13 +1296,51 @@ export async function switchPrimaryAgent(client, agentName, opts = {}) {
   let sessionBound = false;
   let method = null;
 
+  const clientBase = resolveClientBaseUrl(client);
+  const explicitBase =
+    opts.serverUrl != null ? String(opts.serverUrl).replace(/\/$/, "") : "";
+  if (clientBase && explicitBase && clientBase !== explicitBase) {
+    persistServerBase(opts.blendHeartRoot, clientBase);
+  }
+  const persistedBase = readPersistedServerBase(opts.blendHeartRoot);
   const base =
-    opts.serverUrl != null
-      ? String(opts.serverUrl).replace(/\/$/, "")
-      : client._baseUrl ||
-        client.baseUrl ||
-        process.env.OPENCODE_SERVER_URL ||
-        "";
+    persistedBase || clientBase || explicitBase || process.env.OPENCODE_SERVER_URL || "";
+
+  try {
+    if (opts.blendHeartRoot) {
+      let rawCfg = "";
+      let innerCfg = "";
+      let clientCfg = "";
+      try {
+        if (typeof client?.client?.getConfig === "function")
+          clientCfg = String(client.client.getConfig()?.baseUrl || "");
+      } catch {}
+      try {
+        if (typeof client?._client?.getConfig === "function")
+          innerCfg = String(client._client.getConfig()?.baseUrl || "");
+      } catch {}
+      try {
+        if (typeof client?.getConfig === "function")
+          rawCfg = String(client.getConfig()?.baseUrl || "");
+      } catch {}
+      const sessionProto =
+        client?.session?.constructor?.name || "no-session";
+      const hasSwitchAgent =
+        typeof client?.session?.switchAgent === "function" ? "yes" : "no";
+      let fullCfg = "";
+      try {
+        if (typeof client?._client?.getConfig === "function")
+          fullCfg = JSON.stringify(client._client.getConfig());
+      } catch {}
+      const envUrl = process.env.OPENCODE_SERVER_URL || "";
+      fs.appendFileSync(
+        path.join(opts.blendHeartRoot, ".opencode", "bh-switch-debug.log"),
+        `${new Date().toISOString()} switch=${agentName} clientBase=${clientBase || ""} explicitBase=${explicitBase || ""} base=${base || ""} sid=${opts.sessionID || ""} _baseUrl=${client?._baseUrl || ""} baseUrl=${client?.baseUrl || ""} clientCfg=${clientCfg} innerCfg=${innerCfg} rawCfg=${rawCfg} session=${sessionProto} hasSwitchAgent=${hasSwitchAgent} envUrl=${envUrl} fullCfg=${fullCfg}\n`,
+      );
+    }
+  } catch {
+    // ignore
+  }
 
   // 0) 直接设 Agent（优先于 Tab/Ctrl+. 循环 —— 循环依赖 fromAgent，猜错会切到 BMAD 等错误位）
   if (base) {
@@ -945,13 +1351,23 @@ export async function switchPrimaryAgent(client, agentName, opts = {}) {
         body: JSON.stringify({ name: agentName }),
       });
       const text = await res.text().catch(() => "");
-      if (res.ok) {
+      const ct = String(
+        res.headers?.get?.("content-type") ||
+          res.headers?.["content-type"] ||
+          "",
+      ).toLowerCase();
+      const isJson =
+        ct.includes("application/json") ||
+        (text.trim().startsWith("{") && text.trim().endsWith("}"));
+      if (res.ok && isJson) {
         uiSynced = true;
         method = "POST /tui/set-agent";
         steps.push(`ui: ${method} ${res.status}`);
       } else {
-        errors.push(`/tui/set-agent ${res.status} ${text.slice(0, 160)}`);
-        steps.push(`ui: /tui/set-agent failed ${res.status}`);
+        errors.push(
+          `/tui/set-agent ${res.status} ${ct || "no-json"} ${text.slice(0, 120)}`,
+        );
+        steps.push(`ui: /tui/set-agent failed ${res.status} (not-json)`);
       }
     } catch (e) {
       errors.push(`/tui/set-agent: ${String(e?.message || e)}`);
@@ -980,8 +1396,31 @@ export async function switchPrimaryAgent(client, agentName, opts = {}) {
     }
   }
 
-  // 1) 会话绑定（不依赖 UI 循环）
-  if (opts.sessionID && base) {
+  // 1) 会话绑定（优先 SDK V2，确保后续 provider 回合用目标 Agent）
+  if (
+    opts.sessionID &&
+    typeof client.session?.switchAgent === "function"
+  ) {
+    try {
+      const res = await client.session.switchAgent({
+        sessionID: opts.sessionID,
+        agent: agentName,
+      });
+      if (res && typeof res === "object" && res.error) {
+        errors.push(`client.session.switchAgent: ${JSON.stringify(res.error)}`);
+        steps.push("session: SDK switchAgent failed");
+      } else {
+        sessionBound = true;
+        if (!method) method = "client.session.switchAgent";
+        steps.push("session: SDK switchAgent ok");
+      }
+    } catch (e) {
+      errors.push(`client.session.switchAgent: ${String(e?.message || e)}`);
+      steps.push("session: SDK switchAgent threw");
+    }
+  }
+
+  if (!sessionBound && opts.sessionID && base) {
     try {
       const res = await fetch(
         `${base}/api/session/${encodeURIComponent(opts.sessionID)}/agent`,
@@ -1006,48 +1445,11 @@ export async function switchPrimaryAgent(client, agentName, opts = {}) {
     }
   }
 
-  // noReply 会往会话塞 synthetic 消息、抢输入区焦点 —— 仅在尚未绑定时作兜底
-  // （启动自动「开始」前若先 noReply，Zen 上 appendPrompt 常会失败）
-  if (
-    !sessionBound &&
-    opts.sessionID &&
-    typeof client.session?.prompt === "function"
-  ) {
-    try {
-      const res = await client.session.prompt({
-        path: { id: opts.sessionID },
-        body: {
-          agent: agentName,
-          noReply: true,
-          parts: [
-            {
-              type: "text",
-              text: `[blend-heart] 主 Agent → ${agentName}`,
-              synthetic: true,
-            },
-          ],
-        },
-      });
-      if (res && typeof res === "object" && res.error) {
-        errors.push(`session.prompt(noReply): ${JSON.stringify(res.error)}`);
-        steps.push("session: noReply failed");
-      } else {
-        sessionBound = true;
-        if (!method) method = "session.prompt(noReply+agent)";
-        steps.push("session: noReply+agent ok");
-      }
-    } catch (e) {
-      errors.push(`session.prompt(noReply): ${String(e?.message || e)}`);
-      steps.push("session: noReply threw");
-    }
-  } else if (!opts.sessionID) {
-    steps.push("session: 无 sessionID，跳过 noReply");
-  } else if (sessionBound) {
-    steps.push("session: 已绑定，跳过 noReply（避免抢 TUI 焦点）");
-  }
-
   // 2) 仅当直接设 Agent 失败时，才回退 Tab/Ctrl+. 循环
-  if (!uiSynced) {
+  //    allowCycle===false：开题用，宁可左下角暂时不对，也绝不瞎 cycle 到随机 Agent
+  if (!uiSynced && opts.allowCycle === false) {
+    steps.push("ui: skip cycle（allowCycle=false，仅 set-agent / session bind）");
+  } else if (!uiSynced) {
     const ordered = await listCycleAgents(client, opts.blendHeartRoot);
     const fromAgent =
       opts.fromAgent || (await guessPromptBarAgent(client, opts.sessionID));
@@ -1072,7 +1474,9 @@ export async function switchPrimaryAgent(client, agentName, opts = {}) {
         ordered,
         { deferKeys },
       );
-      if (deferKeys && opts.sessionID) {
+      // both：API cycle 已成功时不再排队按键兜底，避免 flushPromptBarSync 二次 cycle 导致跳错 Agent
+      const apiSynced = cycled.ok && mode === "both";
+      if (deferKeys && opts.sessionID && !apiSynced) {
         queuePromptBarSync({
           sessionID: opts.sessionID,
           fromAgent,

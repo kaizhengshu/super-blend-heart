@@ -1,59 +1,67 @@
 # .opencode/plugins
 
-OpenCode 运行时插件（由 `.opencode/opencode.json` → `plugin` 列表加载）。  
-实现尽量在 [`../lib/`](../lib/README.md)；本目录只做入口与宿主接线。
+OpenCode 运行时插件入口（`.opencode/opencode.json` → `plugin[]`）。  
+实现在 [`../lib/`](../lib/README.md)；本目录只装配与挂 Hooks。
 
-## 生产三插件（`HOST_PLUGINS`）
+## 生产三插件（顺序固定）
 
-顺序固定：**挂载 → 欢迎 → 运行时**。真源：[`../lib/bh-route-lib.js`](../lib/bh-route-lib.js) 的 `HOST_PLUGINS`。
+真源：`lib/bh-route-lib.js` → `HOST_PLUGINS`（须与 `opencode.json` 一致）。
 
-### ① `bh-pack-skills.js` — 做什么
+```text
+① bh-pack-skills     挂载 skills / permission / Pack system（doc-index + nudge）
+        ↓
+② bh-session-welcome 开题选 Pack · 写 active_pack · 切入口 Agent
+        ↓
+③ bh-dev-runtime     共用能力 +（仅 bh-dev-assist）开发门禁/工具
+```
 
-按当前 Pack **挂载技能**，让宿主只加载该 Pack 允许的 skills。
+| 插件 | 作用 | 依赖 lib | 通用？ |
+|------|------|----------|--------|
+| `bh-pack-skills.js` | `config`：LoadResult → skills.paths；Pack 模式 `chat.params` → `input.system`（doc-index + 全局/Pack nudge） | load-result · pack-system · route(root) | 是 |
+| `bh-session-welcome.js` | 欢迎 Agent · `bh_choose_route` / `bh_switch_agent` · 续跑 topic · pin 主 Agent | route · pack-mount | 是（产品路由） |
+| `bh-dev-runtime.js` | 接线 `createRuntime` → tools/hooks/dispose | create-runtime | 入口通用；重逻辑见 yaml/Pack |
 
-| 项 | 说明 |
-|----|------|
-| 时机 | OpenCode `config` 阶段（及 server.connected 调试快照） |
-| 输入 | `config/user.yaml` 的 `active_pack` + `config/packs.yaml`（开题未选 Pack 时忽略，只挂 common） |
-| 动作 | `resolveGuideMount` 或 `resolveMount` → 写 `skills.paths`、放行 `permission.skill` |
-| 额外 | 仅本会话已选定 superpowers 时注入 bootstrap；开题欢迎语不随 Pack 变 |
-| 工具 | `bh_debug_pack_skills`（调试挂载结果） |
-| 真源 | `lib/bh-pack-mount-lib.js` |
+## 各插件速览
 
-### ② `bh-session-welcome.js` — 做什么
-
-**开题引导**：空会话进欢迎 Agent，人选 Pack 后写入日选并切到流程入口。
-
-| 项 | 说明 |
-|----|------|
-| 引导 | 进入 `@bh-welcome`（与 `default_agent` 对齐） |
-| 工具 | `bh_choose_route`（选 0–3 / Pack）· `bh_switch_agent`（切主 Agent） |
-| 动作 | 写 `user.active_pack` → reload（skills 由 ① 在 config 钩注入，**不改** `opencode.json`）→ 切入口 Agent |
-| 其它 | 续跑已有 topic；会话内钉死主 Agent，避免跑偏到 Build |
-| 真源 | `lib/bh-route-lib.js` |
-
-### ③ `bh-dev-runtime.js` — 做什么
-
-**仅 bh-dev-assist** 下的开发运行时：门禁、开工、邻近约定、压缩保全等。
+### ① `bh-pack-skills.js`
 
 | 项 | 说明 |
 |----|------|
-| 生效条件 | `active_pack === bh-dev-assist`；其它 Pack 加载但重逻辑 no-op |
-| 工具 | `bh_runtime_ensure_role` · `bh_runtime_start_work` · `bh_runtime_stop`；bg 开时 `bh_runtime_bg_*` |
-| Hooks | 批准前禁改业务文件 · 开工须 approved · 邻近 AGENTS.md · 压缩保全/恢复 |
-| 可选 | 弱续跑、Background（默认关，见 `config/bh-dev-assist.yaml`） |
-| 真源 | `lib/bh-dev-runtime/`（`create-runtime.js` 装配） |
+| 时机 | OpenCode `config` |
+| 开题未选 Pack | 只挂 common（+ local skills）；技能 deny |
+| 已选 Pack | `resolveLoadResult` → paths / permission.skill |
+| system | Pack 模式写入 `input.system`：`[bh-doc-index]` → `[bh-system-nudge]`（全局）→ `[bh-pack-system]`（Pack 叠加） |
+| 特例 | welcome / guide 不灌 Pack system |
 
-## 非生产 / 勿注册
+### ② `bh-session-welcome.js`
 
-### `bh-compaction-preserve.js` — 做什么
+| 项 | 说明 |
+|----|------|
+| 引导 | 启动 toast「融核启动」；仅 `/bh-start-topic` 后启用 `@bh-welcome`（默认 Agent 为 OpenCode `build`） |
+| 工具 | `bh_choose_route` · `bh_switch_agent` |
+| 动作 | 写 `pack-load.active_pack` → reload（**不改**盘上 opencode.json skills）→ 切入口 |
+| 其它 | 续跑已有 topic；会话内钉主 Agent |
 
-**什么都不做**（空 stub）。压缩保全已并入 ③ `bh-dev-runtime`（`features.compaction_preserve`）。  
-**不要**再写入 `opencode.json`。
+### ③ `bh-dev-runtime.js`
+
+| 项 | 说明 |
+|----|------|
+| 共用 | `platform.effective`：邻近 AGENTS、压缩保全、弱催办（任意 Pack 可开） |
+| 独有 | 仅 `active_pack === bh-dev-assist`：topic 门禁 · `bh_runtime_*` |
+| 工具 | `bh_runtime_ensure_role` · `bh_runtime_start_work`；弱催办开时另有 `bh_continuation_stop` |
 
 ## 切 Pack
 
-开题 `@bh-welcome` 回 `0`–`3`，或改 `config/user.yaml` 后**新开 session**。  
+开题回 `0`–`3`，或改 `control/pack-load.yaml` 后**新开 session**。  
 说明：[`docs/howto/切换-Pack.md`](../../docs/howto/切换-Pack.md)。
 
-体检：`node plugin/tools/bh-doctor/index.mjs`（含重复 plugin / HOST_PLUGINS / mount 一致性；`--json` 供 CI）。
+体检：`node tools/bh-doctor/index.mjs`（plugin 列表 / HOST_PLUGINS / mount）。
+
+## 核对结论（本次）
+
+| 结论 | 说明 |
+|------|------|
+| 三插件均在用 | 均列入 `opencode.json` + `HOST_PLUGINS` |
+| 无死插件 | 本目录无多余 `.js` |
+| 非通用 | ③ 重逻辑绑 bh-dev-assist（见 lib README） |
+| 关联删除 | 无生产引用的 `lib/bh-gate-lib.js` 已删（不在本目录） |

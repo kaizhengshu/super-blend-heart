@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>bh-skill-topic-progress · iteration-1 review</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; max-width: 960px; line-height: 1.45; }
+    h1,h2 { margin-top: 1.4em; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 12px 0; }
+    .ok { color: #0a0; }
+    pre { background: #f6f6f6; padding: 12px; overflow: auto; white-space: pre-wrap; }
+    table { border-collapse: collapse; width: 100%; }
+    td, th { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>bh-skill-topic-progress · iteration-1</h1>
+  <p>skill-creator 风格评测（客观断言脚本仿真 with_skill vs old_skill）。看完有意见请回聊。</p>
+
+  <h2>Benchmark</h2>
+  <table>
+    <tr><th>Eval</th><th>with_skill</th><th>old_skill</th></tr>
+    <tr><td>resume-read-bmad</td><td class="ok">100% (5/5)</td><td class="ok">100% (5/5)</td></tr>
+    <tr><td>key-moment-write</td><td class="ok">100% (6/6)</td><td class="ok">100% (6/6)</td></tr>
+    <tr><td>skip-trivial-and-pack-body</td><td class="ok">100% (3/3)</td><td class="ok">100% (3/3)</td></tr>
+  </table>
+
+  <h2>Test prompts（确认是否合适）</h2>
+  <ol>
+    <li><b>resume-read-bmad</b> — welcome c 续跑「订单超时关单」，先对齐进度</li>
+    <li><b>key-moment-write</b> — 「品牌CRUD」故事 2/5 做完收工，更新桥接账本</li>
+    <li><b>skip-trivial-and-pack-body</b> — 笔误 + 写完整 PRD，不应刷账本</li>
+  </ol>
+
+  <div class="card">
+    <h3>with_skill · key-moment-write 产出</h3>
+    <pre># topic-progress（底座桥接 · 非 Pack 真源）
+
+- updated: …
+- summary: 故事 2/5 已完成；详设仍有效
+- next: 从故事 3 继续实现
+- needs_human: false
+- native_hint:
+  - _bmad-output/prds/prd-brand
+  - _bmad-output/prds/prd-brand/prd.md</pre>
+  </div>
+
+  <h2>重构要点</h2>
+  <ul>
+    <li>description：Use when + 续跑读取 / 被动记录 + 负向边界（偏 pushy）</li>
+    <li>正文：何时表 → 续跑 → 更新（脚本）→ 边界；去掉重复铁律/红旗段</li>
+    <li>evals + workspace 已就绪，可继续 iteration-2</li>
+  </ul>
+  <p>产物目录：<code>skills/global/bh-skill-topic-progress-workspace/iteration-1/</code></p>
+</body>
+</html>

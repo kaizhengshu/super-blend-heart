@@ -1,0 +1,17 @@
+# registry/
+
+L2 **能力登记册** SSOT（机器可读）。
+
+| 文件 | 用途 |
+|------|------|
+| [`packs.yaml`](./packs.yaml) | 工作方式索引：route · entry · output · skills；顶层 `system_nudge` |
+| [`doc-index.yaml`](./doc-index.yaml) | 跨 Pack 文档发现 INDEX（约定/地图/按需 hourly） |
+| [`system-capabilities.yaml`](./system-capabilities.yaml) | **系统基础能力**清单（proximity / compaction）；Pack 加载开关在 `packs/*/system-capabilities.yaml` |
+| [`system-nudge.md`](./system-nudge.md) | 全 Pack 共用系统提示 → `input.system`（`[bh-system-nudge]`）；Pack 叠加见 `packs/*/system-nudge.md` |
+| [`welcome-boot.md`](./welcome-boot.md) | 开题 boot 提示词（宿主插 Pack options 后 `session.prompt`） |
+
+Pack 独有门禁 / 开工纪律由提示词约束；topic tools 由 `bh-dev-runtime` 在 active_pack=bh-dev-assist 时装配，**不进**系统基础能力清单。  
+团队脚本（doctor / topic）在 `tools/`，由人、CI 或会话主动调用，不进本目录 INDEX。  
+**批跑（P8）已退役**，待重设计；勿再加 `batch-jobs.yaml`。
+
+读取库：`.opencode/lib/bh-registry-lib.js` · `.opencode/lib/bh-platform-lib.js`

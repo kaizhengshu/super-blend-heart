@@ -15,12 +15,12 @@
       <span class="sep">·</span>
       <span>04 插件能力</span>
       <span class="sep">·</span>
-      <a href="../index.html">回目录</a>
+      <a href="05-bh-dev-assist.html">下一张 → 05 assist</a>
     </nav>
     <div class="header">
       <p class="header-eyebrow">04 · 职责泳道 · 全量机制清单</p>
       <h1>插件能力</h1>
-      <p class="subtitle">三插件 + lib + Tool + hooks + 压缩保全（已实现）。不重画开题全流程（02）与挂载公式细节（03）。</p>
+      <p class="subtitle">三插件 + lib + Tool + hooks + 压缩保全（已实现）。开题全流程见 02；默认 Pack 全景见 05。</p>
     </div>
 
     <div class="diagram-container">
@@ -50,8 +50,8 @@
         <text x="206" y="182" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">HOST 最先</text>
 
         <rect x="390" y="80" width="250" height="150" rx="8" fill="#fff" stroke="rgba(15,28,46,0.14)"/>
-        <text x="406" y="130" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">user + packs.yaml</text>
-        <text x="406" y="156" fill="#3d4f66" font-size="12" font-family="'Geist Mono', monospace">bh-pack-mount-lib</text>
+        <text x="406" y="130" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">user + registry/packs.yaml</text>
+        <text x="406" y="156" fill="#3d4f66" font-size="12" font-family="'Geist Mono', monospace">bh-load-result-lib</text>
         <text x="406" y="182" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">公式见 03</text>
 
         <rect x="650" y="80" width="300" height="150" rx="8" fill="#fff" stroke="rgba(15,28,46,0.14)"/>
@@ -104,16 +104,16 @@
 
         <rect x="390" y="420" width="250" height="170" rx="8" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.14)"/>
         <text x="406" y="470" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">agent_status / stage</text>
-        <text x="406" y="496" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">bh-dev-assist.yaml</text>
+        <text x="406" y="496" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">packs/*/system-capabilities.yaml</text>
         <text x="406" y="522" fill="#3d4f66" font-size="12" font-family="'Geist Mono', monospace">topic-stage-manager</text>
         <text x="406" y="548" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">+ continuation/bg/…</text>
 
         <rect x="650" y="420" width="300" height="170" rx="8" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.14)"/>
-        <text x="666" y="462" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">start_work / stop / ensure_role</text>
-        <text x="666" y="488" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">intent_block_edits</text>
-        <text x="666" y="514" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">require_approval · proximity</text>
+        <text x="666" y="462" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">start_work / ensure_role / stop</text>
+        <text x="666" y="488" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">proximity · compaction · weak续</text>
+        <text x="666" y="514" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">门禁：提示词（无 YAML 硬拦）</text>
         <text x="666" y="540" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">压缩保全（下框）</text>
-        <text x="666" y="566" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">弱续跑/后台默认关</text>
+        <text x="666" y="566" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">弱催办默认关</text>
 
         <rect x="960" y="420" width="190" height="170" rx="8" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.14)"/>
         <text x="1055" y="480" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">选 Pack</text>
@@ -121,19 +121,20 @@
 
         <!-- compaction -->
         <rect x="30" y="610" width="1120" height="220" rx="10" fill="#fff" stroke="#1a5fb4" stroke-width="1.8"/>
-        <text x="50" y="644" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">③ 能力块 · 压缩保全（已实现 · features.compaction_preserve 默认开）</text>
+        <text x="50" y="644" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">③ 能力块 · 压缩保全（compaction_preserve 默认开）</text>
         <text x="50" y="672" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">真源 lib/bh-dev-runtime/compaction-preserve.js · create-runtime 挂 hook · 勿注册 stub 插件</text>
         <text x="50" y="704" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">压缩前 experimental.session.compacting：写 compaction-checkpoint.json · stage/待办→prompt · toast</text>
         <text x="50" y="732" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">压缩后 autocontinue / session.compacted：切回 bh-plan|bh-build · 恢复提示（先读盘禁编造）· 冷却</text>
         <text x="50" y="760" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">不还原完整聊天史 · 只恢复角色 + 盘上指针 · 验证 test-bh-compaction-preserve.mjs</text>
-        <text x="50" y="796" fill="#6b7c94" font-size="12" font-family="'Geist', sans-serif">生产插件只有 ①②③ · HOST_PLUGINS 顺序固定 · compaction stub 空壳勿注册</text>
+        <text x="50" y="796" fill="#6b7c94" font-size="12" font-family="'Geist', sans-serif">生产插件只有 ①②③ · HOST_PLUGINS 顺序固定 · 压缩在 lib/compaction-preserve.js</text>
 
         <rect x="30" y="850" width="1120" height="200" rx="8" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.12)"/>
         <text x="50" y="884" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">lib / runtime 模块全量（接线真源）</text>
-        <text x="50" y="916" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-pack-mount-lib · bh-route-lib · bh-topic-contract-lib · bh-dev-assist-config.mjs</text>
-        <text x="50" y="944" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">create-runtime · topic-stage-manager · continuation-manager · background-manager</text>
-        <text x="50" y="972" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">agents-proximity · compaction-preserve</text>
-        <text x="50" y="1008" fill="#6b7c94" font-size="12" font-family="'Geist', sans-serif">CLI：plugin/tools/bh-doctor · scripts/bh-topic-{init,check,migrate}.mjs · 验证脚本见 01 表</text>
+        <text x="50" y="916" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-load-result-lib · bh-pack-mount-lib · bh-route-lib · bh-registry-lib · bh-platform-lib</text>
+        <text x="50" y="944" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-topic-contract-lib · bh-continuation · bh-compaction-preserve · threat</text>
+        <text x="50" y="972" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">create-runtime · topic-stage-manager · continuation-manager</text>
+        <text x="50" y="1000" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">agents-proximity · compaction-preserve</text>
+        <text x="50" y="1036" fill="#6b7c94" font-size="12" font-family="'Geist', sans-serif">CLI：tools/bh-doctor · tools/topic/* · 验证见 01 表（批跑 P8 已退役）</text>
       </svg>
     </div>
 
@@ -145,8 +146,7 @@
         <tr><td><code>bh_switch_agent</code></td><td>② / route-lib</td><td>切换主 Agent</td></tr>
         <tr><td><code>bh_runtime_ensure_role</code></td><td>③</td><td>按 stage 切 bh-plan / bh-build</td></tr>
         <tr><td><code>bh_runtime_start_work</code></td><td>③</td><td>开工；须 approved|execute|…（可 force）</td></tr>
-        <tr><td><code>bh_runtime_stop</code></td><td>③</td><td>停续跑</td></tr>
-        <tr><td><code>bh_runtime_bg_*</code></td><td>③</td><td>仅 <code>runtime.background.enabled=true</code> 时注册</td></tr>
+        <tr><td><code>bh_continuation_stop</code></td><td>③</td><td>弱催办能力开时：钉死本会话催办</td></tr>
       </tbody>
     </table>
 
@@ -154,13 +154,11 @@
     <table class="iface-table">
       <thead><tr><th>能力</th><th>行为</th></tr></thead>
       <tbody>
-        <tr><td>intent_block_edits</td><td>align/plan/approved 禁止改业务仓（只允许 design-docs）</td></tr>
-        <tr><td>require_approval</td><td>start_work 要求已批准（除非 force）</td></tr>
+        <tr><td>工人 task 门禁</td><td>工人 Agent 禁止再开 task</td></tr>
         <tr><td>proximity_agents</td><td>读写业务文件后注入邻近 AGENTS.md</td></tr>
-        <tr><td>session.compacting</td><td>压缩前 checkpoint + context</td></tr>
+        <tr><td>session.compacting</td><td>压缩前注入 stage / 待办</td></tr>
         <tr><td>compaction.autocontinue</td><td>压缩后恢复角色 + 读盘提示</td></tr>
-        <tr><td>continuation（默认关）</td><td>idle 弱续跑 · /bh-stop</td></tr>
-        <tr><td>background（默认关）</td><td>Background 子会话 + sleep 门禁</td></tr>
+        <tr><td>continuation（默认关）</td><td>idle 弱催办 · bh_continuation_stop</td></tr>
       </tbody>
     </table>
 
@@ -171,7 +169,6 @@
         <tr><td><code>plugins/bh-pack-skills.js</code></td><td>生产 ①</td></tr>
         <tr><td><code>plugins/bh-session-welcome.js</code></td><td>生产 ②</td></tr>
         <tr><td><code>plugins/bh-dev-runtime.js</code></td><td>生产 ③</td></tr>
-        <tr><td><code>plugins/bh-compaction-preserve.js</code></td><td>空 stub · <strong>勿注册</strong>（已并入 ③）</td></tr>
       </tbody>
     </table>
 
@@ -180,9 +177,11 @@
       <thead><tr><th>脚本</th><th>覆盖</th></tr></thead>
       <tbody>
         <tr><td><code>verify-opencode-plugins-flow.mjs</code></td><td>生产三插件加载面</td></tr>
-        <tr><td><code>test-resolve-mount.mjs</code></td><td>挂载公式</td></tr>
+        <tr><td><code>test-resolve-mount.mjs</code></td><td>挂载路径公式</td></tr>
+        <tr><td><code>test-resolve-load-result.mjs</code></td><td>LoadResult 五字段</td></tr>
+        <tr><td><code>test-registry-index.mjs</code></td><td>capabilities-index 对齐</td></tr>
         <tr><td><code>test-continue-topic-branches.mjs</code></td><td>续跑分支</td></tr>
-        <tr><td><code>test-bh-dev-runtime-slice1–3.mjs</code></td><td>开工 / 续跑 / background</td></tr>
+        <tr><td><code>test-bh-dev-runtime-slice1–2.mjs</code></td><td>开工 / 续跑（无 background）</td></tr>
         <tr><td><code>test-bh-compaction-preserve.mjs</code></td><td>压缩保全</td></tr>
         <tr><td><code>test-bh-doctor-proximity.mjs</code></td><td>邻近 AGENTS + doctor</td></tr>
         <tr><td><code>sim-opencode-10-febe-sdd.mjs</code></td><td>FE↔BE SDD×10</td></tr>

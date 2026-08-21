@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const capPath = path.join(ROOT, "modules/bh-dev-assist/capabilities.yaml");
+const capPath = path.join(ROOT, "packs/bh-dev-assist/dispatch.yaml");
 const text = fs.readFileSync(capPath, "utf8");
 
 function fail(m) {
@@ -11,7 +11,7 @@ function fail(m) {
   process.exit(1);
 }
 
-if (!/^version:\s*2\s*$/m.test(text)) fail("capabilities.yaml must have version: 2");
+if (!/^version:\s*2\s*$/m.test(text)) fail("dispatch.yaml must have version: 2");
 if (!/one_task_one_system:\s*true/.test(text)) fail("missing defaults.one_task_one_system");
 if (!/parallel_allowed:/.test(text) || !/backend/.test(text) || !/frontend/.test(text)) {
   fail("missing parallel_allowed backend/frontend");

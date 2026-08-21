@@ -1,0 +1,12 @@
+{
+  "name": "blend-heart-tech-share-preview",
+  "private": true,
+  "version": "1.0.0",
+  "type": "commonjs",
+  "scripts": {
+    "preview": "node preview-server.cjs"
+  },
+  "dependencies": {
+    "mammoth": "^1.9.0"
+  }
+}

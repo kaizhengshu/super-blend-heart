@@ -1,0 +1,14 @@
+# 压缩保全 · Pack 覆盖
+# 本机主策略：control/compaction-preserve/compaction-preserve.yaml
+# 挂不挂：system-capabilities → compaction_preserve
+# 合并：defaults ＜ 本机主策略 ＜ 本文件（read_in_order 以本文件为准；resume_hint 空则回退本机）
+
+compaction_preserve_version: 1    # 配置格式版本，以后改字段时用来兼容
+
+read_in_order: []                # 压缩后按序 read 的文件（相对 blend-heart 根或绝对路径；只列文件；可空）
+# 例：
+# read_in_order:
+#   - ../design-docs/<pack>/my-topic/plan.md
+#   - ../design-docs/<pack>/my-topic/agent_status.json
+
+resume_hint: ""                  # 读完后用人话确认什么（空则用本机主策略）

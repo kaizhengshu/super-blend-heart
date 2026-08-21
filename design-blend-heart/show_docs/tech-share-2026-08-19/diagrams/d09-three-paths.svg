@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="340" viewBox="0 0 1100 340" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="320" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">控制台先记住三条路</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">侧栏很长，日常其实就这三件事</text>
+  
+  
+  <rect x="36" y="100" width="330" height="190" rx="8" fill="#f0f9ff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="201" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">① 改进度</text>
+  <text x="201" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">研发任务 → 详情</text>
+<text x="201" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">改「当前进展」</text>
+<text x="201" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">改「接下来做什么」</text>
+  
+  <rect x="386" y="100" width="330" height="190" rx="8" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="551" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">② 配定时 / 立即跑</text>
+  <text x="551" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">详情顶栏「加入定时」</text>
+<text x="551" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">或模板 → 创建任务</text>
+<text x="551" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">我的任务里点执行</text>
+  
+  <rect x="736" y="100" width="330" height="190" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/>
+  <text x="901" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">③ 失败后续跑</text>
+  <text x="901" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">执行历史看报告</text>
+<text x="901" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">回账本改 next</text>
+<text x="901" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">同一 Job 再立即执行</text>
+  
+</svg>

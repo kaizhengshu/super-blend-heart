@@ -1,0 +1,18 @@
+# Pack 能力开关示例（写入 packs/<id>/system-capabilities.yaml）
+
+# 此处决定「挂不挂」弱催办；true=挂即运行；怎么催见 control/continuation/
+
+
+
+system_capabilities_version: 1
+
+
+
+capabilities:
+
+  proximity_agents: true
+
+  compaction_preserve: true
+
+  weak_continuation: false         # false=不挂；true=挂即 idle 催办
+

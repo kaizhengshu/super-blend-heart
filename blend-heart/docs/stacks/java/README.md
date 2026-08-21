@@ -1,8 +1,8 @@
 # Java / 后台栈约定（索引）
 
-> 公司 Java / 后台规范的**地图式入口**。能力 id：`cap-java-backend`（`config/base-index.yaml` · `presets.base`）。  
+> 公司 Java / 后台规范的**地图式入口**。文档 id：`doc-java-backend`（`packs/bh-dev-assist/doc-index.yaml`）。
 > 与仓内 `AGENTS.md` 冲突时以该仓为准。  
-> 模块声明：[`modules/java/`](../../../modules/java/)。
+> 栈 code：`java`（见 [`docs/stacks/README.md`](../README.md)）。
 
 ## 读取纪律
 
@@ -26,6 +26,6 @@
 
 | 项 | 说明 |
 |----|------|
-| 模块 | `modules/java` |
+| 栈 code | `java` |
 | 公司规范正文 | **各单文件待补充** |
-| base-index | `path` → 本 README；按上表再读单文件 |
+| doc-index | `path` → 本 README；按上表再读单文件 |

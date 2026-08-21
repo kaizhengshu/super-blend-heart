@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="400" viewBox="0 0 1100 400" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="380" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">融融监看：执行完空闲后，第二双眼睛怎么判</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">闲聊问法在「融融助手」；验收协议在「融融监看」。两套入口不要混</text>
+  
+  
+  <rect x="40" y="110" width="230" height="210" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="155" y="136" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">执行 Agent</text>
+  <text x="155" y="158" text-anchor="middle" fill="#3d4f66" font-size="12">按 Job 提示词干活</text>
+<text x="155" y="176" text-anchor="middle" fill="#3d4f66" font-size="12">写产物 / 更新账本</text>
+<text x="155" y="194" text-anchor="middle" fill="#3d4f66" font-size="12">会话空闲</text>
+  <path d="M278,210 L318,210" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/><text x="298" y="202" text-anchor="middle" fill="#1a5fb4" font-size="11">空闲</text>
+  
+  <rect x="326" y="100" width="280" height="230" rx="8" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="466" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">融融（可选）</text>
+  <text x="466" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">固定 JSON：answer</text>
+<text x="466" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">confirm / verified</text>
+<text x="466" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">needs_user 必须交给人</text>
+  <path d="M614,180 L654,180" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="662" y="90" width="390" height="250" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.4"/>
+  <text x="857" y="116" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">三种收口</text>
+  <text x="857" y="138" text-anchor="middle" fill="#3d4f66" font-size="12">verified = 本轮可收</text>
+<text x="857" y="156" text-anchor="middle" fill="#3d4f66" font-size="12">confirm = 代答后续还能问</text>
+<text x="857" y="174" text-anchor="middle" fill="#3d4f66" font-size="12">needs_user = 停，等人看对话留痕</text>
+  
+</svg>

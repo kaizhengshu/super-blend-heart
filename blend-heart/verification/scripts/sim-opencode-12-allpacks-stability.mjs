@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 全 Pack 稳定性 + 生成效果模拟（每 Pack ×3 = 12 题）
- * - 覆盖 packs.yaml：chat / bh-dev-assist / bmad / superpowers
+ * 全 Pack 稳定性 + 生成效果模拟（每 Pack ×3 = 15 题）
+ * - 覆盖 packs.yaml：chat / bh-dev-assist / bmad / superpowers / mattpocock
  * - 系统系统 ID 来自本机 project_map（mall-admin / mallgoods / mallstock）
  * - 真实调用：applyPackRoute → resolveMount → initTopic → 形态产物 → checkTopic
  * - 额外汇报：挂载稳定性、Pack 往返切换、doctor 前后对比
@@ -181,6 +181,43 @@ const SCENARIOS = [
     summary: "列表/详情展示 SKU 可售状态（goods+stock）。",
     lens: "tasks.md 可勾选；无业务代码。",
   },
+  // —— mattpocock ×3 ——
+  {
+    n: 13,
+    slug: "mp-brand-crud-spec",
+    title: "品牌 CRUD 规格化",
+    pack: "mattpocock",
+    intensity: "full",
+    systems: ["mall-admin", "mallgoods"],
+    fe: "mall-admin",
+    be: ["mallgoods"],
+    summary: "后管品牌页与 mallgoods API 对齐：grill-with-docs → to-spec → to-tickets。",
+    lens: "MP 主流程：对齐→规格→拆票。",
+  },
+  {
+    n: 14,
+    slug: "mp-stock-batch-tdd",
+    title: "库存批量调整 TDD",
+    pack: "mattpocock",
+    intensity: "full",
+    systems: ["mall-admin", "mallstock"],
+    fe: "mall-admin",
+    be: ["mallstock"],
+    summary: "批量加减库存行为以 tdd 红-绿-重构推进。",
+    lens: "tdd 驱动单行为。",
+  },
+  {
+    n: 15,
+    slug: "mp-stock-bug-diagnose",
+    title: "库存异常诊断",
+    pack: "mattpocock",
+    intensity: "full",
+    systems: ["mall-admin", "mallgoods", "mallstock"],
+    fe: "mall-admin",
+    be: ["mallgoods", "mallstock"],
+    summary: "库存回显异常，走 diagnosing-bugs 分阶段纪律循环。",
+    lens: "diagnosing-bugs 循环。",
+  },
 ];
 
 const PACK_META = {
@@ -188,6 +225,7 @@ const PACK_META = {
   "bh-dev-assist": { agent: "bh-dev-assist", route: "1", shape: "orch" },
   bmad: { agent: "bh-bmad", route: "2", shape: "bmad" },
   superpowers: { agent: "bh-superpowers", route: "3", shape: "sp" },
+  mattpocock: { agent: "bh-mattpocock", route: "4", shape: "mp" },
 };
 
 const EVAL_DIMS = [
@@ -223,7 +261,7 @@ function assertFeBe(sc) {
 function runDoctor() {
   const r = spawnSync(
     process.execPath,
-    [path.join(ROOT, "plugin/tools/bh-doctor/index.mjs"), "--json"],
+    [path.join(ROOT, "tools/bh-doctor/index.mjs"), "--json"],
     { cwd: ROOT, encoding: "utf8" },
   );
   let json = null;
@@ -319,6 +357,27 @@ function buildSpArtifacts(dir, sc, taskId) {
   writeSimMeta(dir, sc);
 }
 
+function buildMpArtifacts(dir, sc, taskId) {
+  write(
+    path.join(dir, "grilling.md"),
+    `# Grilling · ${sc.title}\n\n## Intent\n${sc.summary}\n\n## FE/BE\n- FE \`${sc.fe}\`\n- BE ${sc.be.map((s) => `\`${s}\``).join(", ")}\n\n> task_id: ${taskId}\n`,
+  );
+  write(
+    path.join(dir, "spec.md"),
+    `# Spec · ${sc.title}\n\n## 范围\n- ${sc.summary}\n\n## 跨系统契约\n- FE \`${sc.fe}\` → BE ${sc.be.map((s) => `\`${s}\``).join(", ")}\n\n## 验收\n- [x] 契约可读（模拟）\n`,
+  );
+  write(
+    path.join(dir, "tickets.md"),
+    `# Tickets · ${sc.title}\n\n- [x] T1 澄清（模拟）\n- [x] T2 契约（模拟）\n- [ ] T3 FE（跳过）\n- [ ] T4 BE（跳过）\n\nblocking: T2 → T3/T4\n`,
+  );
+  write(
+    path.join(dir, "verification.md"),
+    `# Verification\n\n| Check | Result |\n|-------|--------|\n| 契约可读 | pass |\n| 代码/测试 | n/a |\n`,
+  );
+  write(path.join(dir, "feedback.md"), `# Feedback · ${sc.title} (mattpocock)\n\n- 小步可组合\n`);
+  writeSimMeta(dir, sc);
+}
+
 function buildOrchSddArtifacts(dir, sc, taskId) {
   const systems = sc.systems;
   write(
@@ -378,7 +437,7 @@ function buildOrchSddArtifacts(dir, sc, taskId) {
     path.join(dir, "agent_status.json"),
     JSON.stringify(
       {
-        workflow: "bh-dev-assist",
+        pack_id: "bh-dev-assist",
         topic: sc.topicName,
         task_id: taskId,
         mode: "new",
@@ -409,6 +468,7 @@ function buildArtifacts(dir, sc, taskId) {
   if (shape === "chat") return buildChatArtifacts(dir, sc, taskId);
   if (shape === "bmad") return buildBmadArtifacts(dir, sc, taskId);
   if (shape === "sp") return buildSpArtifacts(dir, sc, taskId);
+  if (shape === "mp") return buildMpArtifacts(dir, sc, taskId);
   return buildOrchSddArtifacts(dir, sc, taskId);
 }
 
@@ -509,7 +569,7 @@ function evaluateRound(sc, check, continueList, routeResult, mountProbe, dir) {
   const hit = continueList.find((x) => x.topic === sc.topicName);
   dims.continue_list = {
     score: scoreDim(!!hit),
-    note: hit ? `workflow=${hit.workflow || "?"}` : "续跑未见",
+    note: hit ? `pack_id=${hit.pack_id || "?"}` : "续跑未见",
   };
 
   const total = EVAL_DIMS.reduce((s, k) => s + (dims[k]?.score || 0), 0);
@@ -538,7 +598,7 @@ function writeRetro(sc, evalResult) {
 
 function main() {
   fs.mkdirSync(RUN_DIR, { recursive: true });
-  const expectedPacks = ["chat", "bh-dev-assist", "bmad", "superpowers"];
+  const expectedPacks = ["chat", "bh-dev-assist", "bmad", "superpowers", "mattpocock"];
   const packCounts = Object.fromEntries(expectedPacks.map((p) => [p, 0]));
   const rows = [];
   const allEvals = [];
@@ -566,7 +626,7 @@ function main() {
     const topicName = `stab-${String(raw.n).padStart(2, "0")}-${raw.slug}`;
     const sc = { ...raw, topicName };
     packCounts[sc.pack] = (packCounts[sc.pack] || 0) + 1;
-    console.log(`\n==== Iter ${sc.n}/12 [${sc.pack}] ${sc.title} ====`);
+    console.log(`\n==== Iter ${sc.n}/${SCENARIOS.length} [${sc.pack}] ${sc.title} ====`);
 
     if (!assertFeBe(sc)) throw new Error(`scenario ${sc.n} FE/BE 不一致`);
 
@@ -577,12 +637,9 @@ function main() {
     if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
     const init = initTopic(ROOT, {
-      workflow: sc.pack,
+      pack_id: sc.pack,
       topic: topicName,
       system_ids: sc.systems,
-      mode: "new",
-      intensity: sc.intensity,
-      sensitivity: "normal",
       force: true,
       summary: sc.summary,
     });
@@ -591,7 +648,7 @@ function main() {
 
     const check = checkTopic(ROOT, {
       topic: topicName,
-      workflow: sc.pack,
+      pack_id: sc.pack,
       expectActive: true,
       audit: true,
     });
@@ -712,6 +769,7 @@ function main() {
     "- **bh-dev-assist**：SDD 全套（clarify/spec/plan/派活/验收/交接）+ stage=done。",
     "- **bmad**：prd/architecture/epics/stories 文档链。",
     "- **superpowers**：clarifying/design-plan/tasks/verification。",
+    "- **mattpocock**：grilling/spec/tickets/verification（ask-matt 路由）。",
     "",
     `产物根：\`design-docs/_sim-runs/${RUN_ID}/\` + 各 Pack output 下 \`stab-*\` topic。`,
     "",

@@ -6,7 +6,7 @@
 
 **Architecture:** `docs/` 只放**可复用知识与操作手册**；契约在 `standards/`；设计记忆在 `design-blend-heart/`；验收真源在 `test-blend-heart/`；Pack 产物在 `design-docs/`。空槽位用索引表「首篇再建」声明，不预建空目录。
 
-**Tech Stack:** Markdown 知识树；引用面：`README` / `howto` / `standards/platform/co-building.md` / `lessons-reflux.md` / `base-index.yaml`
+**Tech Stack:** Markdown 知识树；引用面：`README` / `howto` / `standards/platform/co-building.md` / `lessons-reflux.md` / `doc-index.yaml`
 
 ## Global Constraints
 
@@ -24,7 +24,7 @@
 | `howto/` | 9 | 人怎么用底座（Day1、切 Pack、试用） | README、modules、pack-routing、Day1 | **必须留** | 合理；有指针型 howto（共建/默认工作流）可接受 | **保留**；可选合并纯指针文 |
 | `maintainers/` | 1 | 改底座时的地图入口 | 根 README、AGENTS 迁出、maintenance | **必须留** | 合理（与会话红线分离） | **保留** |
 | `ops/` | 3 | 接入/运维操作 | Day1、co-building、biz-agents-template | **部分留** | `登记新业务系统` 合理；`验收体系计划` **错位** | **保留登记**；验收文迁出或改指针 |
-| `stacks/` | 1+java/8 | 公司技术栈约定（INDEX+单文件） | base-index `cap-java-backend`、modules/java | **必须留** | 已对齐地图式按需读 | **保留**；父 README 勿预建空子目录 |
+| `stacks/` | 1+java/8 | 公司技术栈约定（INDEX+单文件） | doc-index `doc-java-backend`、modules/java | **必须留** | 已对齐地图式按需读 | **保留**；父 README 勿预建空子目录 |
 | `cases/` | 1（仅 README） | 实战案例沉淀 | co-building、历史 CHANGELOG | **暂无必要** | 空壳占位违背「有正文再落盘」 | **删目录**；索引写「首篇再建」 |
 | `pitfalls/` | 0 | 踩坑回流 | co-building、lessons-reflux | **暂无必要** | 空目录无价值 | **删目录**；回流文改「首篇再建」 |
 | `domain/` | 0 | 领域知识 | co-building、docs/README 表 | **暂无必要** | 空目录 | **删目录**；README/共建表改「首篇再建」 |

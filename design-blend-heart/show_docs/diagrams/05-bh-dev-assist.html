@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05 · bh-dev-assist 全流程 · blend-heart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/show.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a href="../index.html">汇报册</a><span class="sep">/</span>
+      <a href="04-plugin-capabilities.html">← 04</a>
+      <span class="sep">·</span>
+      <span>05 bh-dev-assist</span>
+      <span class="sep">·</span>
+      <a href="../index.html">回目录</a>
+    </nav>
+    <div class="header">
+      <p class="header-eyebrow">05 · Method Pack 全景 · SDD + 派活 + Runtime</p>
+      <h1>bh-dev-assist 完整流程</h1>
+      <p class="subtitle">默认跨系统交付 Pack：开题 → 澄清/规格 → 批准 → 开工 → 一工一系统 → 验收 → 交接。真源 <code class="mono">packs/bh-dev-assist/</code>。</p>
+    </div>
+
+    <div class="prose">
+      <p><strong>一句话：</strong>薄壳 <code>@bh-dev-assist</code> 按 stage 切到 <code>@bh-plan</code>（说清楚）或 <code>@bh-build</code>（按规格干）；工人吃契约、吐产物；编码真源是 <code>spec.md</code> / <code>specs/</code>，推进真源是 <code>plan.md</code>。</p>
+    </div>
+
+    <!-- A. 总览架构 -->
+    <h3 style="margin:1.25rem 0 0.5rem;font-size:1rem;">A · 总览架构</h3>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1180 720" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+          </marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f4f7fb"/>
+
+        <rect x="40" y="24" width="200" height="56" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="140" y="48" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">@bh-welcome</text>
+        <text x="140" y="68" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">选 Pack · 回 1</text>
+
+        <path d="M240,52 H300" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#a)"/>
+
+        <rect x="300" y="24" width="240" height="56" rx="8" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4" stroke-width="1.8"/>
+        <text x="420" y="48" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">@bh-dev-assist</text>
+        <text x="420" y="68" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">薄壳 · 按 stage 切角色</text>
+
+        <path d="M540,52 H600" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#a)"/>
+
+        <rect x="600" y="16" width="250" height="36" rx="6" fill="#fff" stroke="#1a5fb4"/>
+        <text x="725" y="40" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">align / plan / approved → @bh-plan</text>
+        <rect x="600" y="58" width="250" height="36" rx="6" fill="#fff" stroke="#1a5fb4"/>
+        <text x="725" y="82" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">execute / verify / deliver → @bh-build</text>
+
+        <path d="M850,52 H910" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#a)"/>
+
+        <rect x="910" y="24" width="230" height="56" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="1025" y="48" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">bh-dev-runtime</text>
+        <text x="1025" y="68" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">门禁 · 开工 · 续跑 · 压缩</text>
+
+        <!-- plan / build columns -->
+        <rect x="40" y="120" width="540" height="280" rx="10" fill="#fff" stroke="#1a5fb4"/>
+        <text x="60" y="150" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">规划期 · @bh-plan</text>
+        <text x="60" y="178" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">1. align：对齐目标 / 非目标 / 系统 ID / 红线</text>
+        <text x="60" y="204" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">2. 派 bh-worker-researcher 主聊 → clarify.md</text>
+        <text x="60" y="230" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">3. 人确认澄清后 → 派 bh-worker-analysis</text>
+        <text x="60" y="256" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">4. 写 spec.md + specs/&lt;系统&gt;.md（编码真源）</text>
+        <text x="60" y="282" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">5. 落薄 plan.md + plans/（推进真源）</text>
+        <text x="60" y="308" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">6. 人批准计划且规格 → stage=approved</text>
+        <text x="60" y="340" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">禁：未批准改业务仓 · 自己冒充执行</text>
+        <text x="60" y="368" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">permission.task：researcher · analysis</text>
+
+        <rect x="600" y="120" width="540" height="280" rx="10" fill="rgba(26,95,180,0.06)" stroke="#1a5fb4" stroke-width="1.8"/>
+        <text x="620" y="150" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">执行期 · @bh-build</text>
+        <text x="620" y="178" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">1. /bh-start-work → stage=execute</text>
+        <text x="620" y="204" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">2. 读 plan 待办；填契约派工人</text>
+        <text x="620" y="230" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">3. 一 task 一系统；BE ∥ FE 可并行</text>
+        <text x="620" y="256" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">4. gateway? · unittest · 勾待办</text>
+        <text x="620" y="282" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">5. verify：validation 对照规格</text>
+        <text x="620" y="308" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">6. deliver：自写 feedback/handoff</text>
+        <text x="620" y="340" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">禁：大改规格 · 派规划工人 · 套娃 task</text>
+        <text x="620" y="368" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">permission：backend · frontend · gateway · unittest · validation</text>
+
+        <!-- workers strip -->
+        <rect x="40" y="424" width="1100" height="120" rx="10" fill="#fff" stroke="#1a5fb4"/>
+        <text x="60" y="454" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">工人（default-dev-agents · 禁再开 task）</text>
+        <text x="60" y="484" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">researcher → clarify · analysis → spec/specs · backend ∥ frontend → 代码</text>
+        <text x="60" y="508" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">gateway（可选桩）· unittest（JUnit）· validation（对照规格）· consult=读约定/cross-impact（无工人）</text>
+        <text x="60" y="532" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">已删：analysis-history（并入 researcher）· report（deliver 归 build）</text>
+
+        <!-- artifacts -->
+        <rect x="40" y="564" width="1100" height="130" rx="10" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.12)"/>
+        <text x="60" y="594" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">产物根 · ../design-docs/bh-dev-assist/&lt;topic&gt;/</text>
+        <text x="60" y="624" fill="#0f1c2e" font-size="12" font-family="'Geist Mono', monospace">task-topic.md · clarify.md · spec.md · specs/ · plan.md · plans/ · agent_status.json</text>
+        <text x="60" y="650" fill="#0f1c2e" font-size="12" font-family="'Geist Mono', monospace">validation-record · feedback.md · handoff.md · compaction-checkpoint.json</text>
+        <text x="60" y="676" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">业务仓代码不在 design-docs；路径来自 project_map 系统 ID → 仓根 AGENTS.md</text>
+      </svg>
+    </div>
+    <p class="diagram-caption">A：人只认 welcome / assist；对内 plan·build + 工人 + runtime；盘上题目录与业务仓分离。</p>
+
+    <!-- B. 阶段流水线 -->
+    <h3 style="margin:1.5rem 0 0.5rem;font-size:1rem;">B · 七阶段流水线（SDD）</h3>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1180 560" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+          </marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f4f7fb"/>
+
+        <!-- stage boxes in a row wrapping -->
+        <rect x="30" y="30" width="150" height="88" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="105" y="58" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">align</text>
+        <text x="105" y="80" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">对齐意图</text>
+        <text x="105" y="100" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">门禁·人对齐</text>
+
+        <path d="M180,74 H210" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#b)"/>
+
+        <rect x="210" y="30" width="150" height="88" rx="8" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4" stroke-width="1.8"/>
+        <text x="285" y="58" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">plan</text>
+        <text x="285" y="80" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">澄清→规格→计划</text>
+        <text x="285" y="100" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">clarify·spec·plan</text>
+
+        <path d="M360,74 H390" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#b)"/>
+
+        <rect x="390" y="30" width="150" height="88" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="465" y="58" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">approved</text>
+        <text x="465" y="80" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">人批准</text>
+        <text x="465" y="100" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">计划∧规格</text>
+
+        <path d="M540,74 H570" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#b)"/>
+
+        <rect x="570" y="30" width="150" height="88" rx="8" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4" stroke-width="1.8"/>
+        <text x="645" y="52" fill="#1a5fb4" font-size="11" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">/bh-start-work</text>
+        <text x="645" y="74" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">execute</text>
+        <text x="645" y="96" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">一工一系统</text>
+
+        <path d="M720,74 H750" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#b)"/>
+
+        <rect x="750" y="30" width="130" height="88" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="815" y="58" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">verify</text>
+        <text x="815" y="80" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">验收波</text>
+        <text x="815" y="100" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">retry≤2</text>
+
+        <path d="M880,74 H910" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#b)"/>
+
+        <rect x="910" y="30" width="110" height="88" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="965" y="58" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">deliver</text>
+        <text x="965" y="80" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">交接</text>
+        <text x="965" y="100" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">build 自写</text>
+
+        <path d="M1020,74 H1050" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#b)"/>
+
+        <rect x="1050" y="30" width="100" height="88" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="1100" y="68" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">done</text>
+
+        <!-- SDD dual track -->
+        <rect x="30" y="150" width="1120" height="180" rx="10" fill="#fff" stroke="#1a5fb4"/>
+        <text x="50" y="180" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">SDD 双轨（plan 阶段核心）</text>
+
+        <rect x="50" y="200" width="520" height="110" rx="8" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4"/>
+        <text x="70" y="230" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif">编码 / 验收真源</text>
+        <text x="70" y="256" fill="#3d4f66" font-size="12" font-family="'Geist Mono', monospace">spec.md + specs/&lt;系统ID&gt;.md</text>
+        <text x="70" y="280" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">行为 · 边界 · 跨系统契约 · 可测验收</text>
+        <text x="70" y="300" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">码农 / validation 只认这个</text>
+
+        <rect x="600" y="200" width="520" height="110" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="620" y="230" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif">推进 / 备忘真源</text>
+        <text x="620" y="256" fill="#3d4f66" font-size="12" font-family="'Geist Mono', monospace">plan.md + plans/&lt;系统ID&gt;.md</text>
+        <text x="620" y="280" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">待办勾选 · 依赖顺序 · 验收波指针</text>
+        <text x="620" y="300" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">不与规格抢「做什么长什么样」</text>
+
+        <!-- hard gates -->
+        <rect x="30" y="350" width="1120" height="180" rx="10" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.12)"/>
+        <text x="50" y="380" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">硬门禁（workflow-outline）</text>
+        <text x="50" y="412" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">① 澄清：clarify「人确认」须对话点头后才能勾；未确认不得写规格 / 不得批开工</text>
+        <text x="50" y="440" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">② 分系统：几个系统 → 几份 specs/ + plans/；禁止只写总文件塞满多仓细节</text>
+        <text x="50" y="468" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">③ 开工：仅 /bh-start-work（或人明确「按计划开工」）后进入 execute</text>
+        <text x="50" y="496" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">④ 执行：一 task 一系统；工人禁再开 task；BE∥FE 见 dispatch.parallel_allowed</text>
+        <text x="50" y="520" fill="#6b7c94" font-size="12" font-family="'Geist', sans-serif">简单路径：单仓小改可薄计划直改；停 /bh-stop · 交接 /bh-handoff · 弱续跑/BG 默认关</text>
+      </svg>
+    </div>
+    <p class="diagram-caption">B：七阶段 + SDD 双轨 + 四条硬门；stage id 以 module.yaml 为准（align…done）。</p>
+
+    <!-- C. 派活 -->
+    <h3 style="margin:1.5rem 0 0.5rem;font-size:1rem;">C · 派活契约（dispatch.yaml）</h3>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1180 420" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100%" height="100%" fill="#f4f7fb"/>
+        <text x="40" y="36" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">编排填 inputs → task(工人) → 工人吐 outputs → 短结论交回</text>
+
+        <rect x="40" y="56" width="160" height="100" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="120" y="86" fill="#1a5fb4" font-size="11" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">research</text>
+        <text x="120" y="108" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">researcher</text>
+        <text x="120" y="130" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">→ clarify.md</text>
+        <text x="120" y="146" fill="#6b7c94" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">align|plan</text>
+
+        <rect x="220" y="56" width="160" height="100" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="300" y="86" fill="#1a5fb4" font-size="11" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">design</text>
+        <text x="300" y="108" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">analysis</text>
+        <text x="300" y="130" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">→ spec + specs/</text>
+        <text x="300" y="146" fill="#6b7c94" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">plan</text>
+
+        <rect x="400" y="56" width="160" height="100" rx="8" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4" stroke-width="1.8"/>
+        <text x="480" y="86" fill="#1a5fb4" font-size="11" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">backend</text>
+        <text x="480" y="108" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">bh-worker-backend</text>
+        <text x="480" y="130" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">∥ frontend</text>
+        <text x="480" y="146" fill="#6b7c94" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">execute</text>
+
+        <rect x="580" y="56" width="160" height="100" rx="8" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4" stroke-width="1.8"/>
+        <text x="660" y="86" fill="#1a5fb4" font-size="11" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">frontend</text>
+        <text x="660" y="108" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">bh-worker-frontend</text>
+        <text x="660" y="130" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">∥ backend</text>
+        <text x="660" y="146" fill="#6b7c94" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">execute</text>
+
+        <rect x="760" y="56" width="180" height="100" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="850" y="86" fill="#1a5fb4" font-size="11" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">gateway_test</text>
+        <text x="850" y="108" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">gateway · unittest</text>
+        <text x="850" y="130" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">optional / JUnit</text>
+        <text x="850" y="146" fill="#6b7c94" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">execute</text>
+
+        <rect x="960" y="56" width="180" height="100" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="1050" y="86" fill="#1a5fb4" font-size="11" font-family="'Geist Mono', monospace" font-weight="600" text-anchor="middle">validate</text>
+        <text x="1050" y="108" fill="#0f1c2e" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">validation</text>
+        <text x="1050" y="130" fill="#6b7c94" font-size="10" font-family="'Geist', sans-serif" text-anchor="middle">→ 验收记录</text>
+        <text x="1050" y="146" fill="#6b7c94" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">verify</text>
+
+        <rect x="40" y="180" width="1100" height="100" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="60" y="212" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600">bh-build 派活填空（每次 task）</text>
+        <text x="60" y="240" fill="#0f1c2e" font-size="12" font-family="'Geist Mono', monospace">目标 · 系统ID（唯一）· 必读(spec+specs+plans+AGENTS) · 禁止 · 是否∥ · 交回短结论</text>
+        <text x="60" y="264" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">实例顺序仍看本题 plan.md 待办；配置管 category / stages / parallel_allowed</text>
+
+        <rect x="40" y="300" width="1100" height="90" rx="8" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.12)"/>
+        <text x="60" y="332" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600">runtime 边界</text>
+        <text x="60" y="360" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">工人再开 task → 拒 · intent/align 拦业务仓 edit · start-work 校验 plan 待办 · 弱续跑/BG 默认关 · 压缩保全 checkpoint</text>
+        <text x="60" y="382" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">不做硬路由自动选工人（契约层 + 编排用脑）</text>
+      </svg>
+    </div>
+    <p class="diagram-caption">C：菜单在 dispatch.yaml；编排填契约；runtime 只限人/防套娃，不替模型选题。</p>
+
+    <!-- tables -->
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">角色与权限</h3>
+    <table class="iface-table">
+      <thead><tr><th>角色</th><th>阶段</th><th>可派工人</th><th>职责</th></tr></thead>
+      <tbody>
+        <tr><td><code>@bh-welcome</code></td><td>开题</td><td>—</td><td>选 Pack / 续跑 cN</td></tr>
+        <tr><td><code>@bh-dev-assist</code></td><td>全</td><td>researcher · analysis</td><td>薄壳；按 stage 切 plan/build</td></tr>
+        <tr><td><code>@bh-plan</code></td><td>align → approved</td><td>researcher · analysis</td><td>澄清→规格→薄计划→催批</td></tr>
+        <tr><td><code>@bh-build</code></td><td>execute → deliver</td><td>backend · frontend · gateway · unittest · validation</td><td>按待办派工；验收；自写交接</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">工人 I/O（dispatch v2）</h3>
+    <table class="iface-table">
+      <thead><tr><th>category</th><th>agent</th><th>stages</th><th>outputs</th></tr></thead>
+      <tbody>
+        <tr><td>research</td><td>bh-worker-researcher</td><td>align, plan</td><td>clarify.md</td></tr>
+        <tr><td>design</td><td>bh-worker-analysis</td><td>plan</td><td>spec.md · specs/&lt;id&gt;.md</td></tr>
+        <tr><td>backend</td><td>bh-worker-backend</td><td>execute</td><td>repo_code · 短结论（∥ FE）</td></tr>
+        <tr><td>frontend</td><td>bh-worker-frontend</td><td>execute</td><td>repo_code · 短结论（∥ BE）</td></tr>
+        <tr><td>gateway_test</td><td>gateway · unittest</td><td>execute</td><td>桩 / JUnit</td></tr>
+        <tr><td>validate</td><td>bh-worker-validation</td><td>verify</td><td>validation_record</td></tr>
+        <tr><td>consult</td><td>（无）</td><td>align|plan|execute</td><td>stacks / cross-impact</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">命令与开题</h3>
+    <table class="iface-table">
+      <thead><tr><th>入口</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td><code>node scripts/bh-topic-init.mjs --workflow bh-dev-assist --topic … --system-ids a,b</code></td><td>种子 clarify/spec/plan/plans/status</td></tr>
+        <tr><td><code>/bh-start-work</code></td><td>批准后开工 → execute · @bh-build</td></tr>
+        <tr><td><code>/bh-stop</code></td><td>停弱续跑 / 自动推进</td></tr>
+        <tr><td><code>/bh-handoff</code></td><td>写 handoff.md</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">SSOT 文件</h3>
+    <table class="iface-table">
+      <thead><tr><th>文件</th><th>角色</th></tr></thead>
+      <tbody>
+        <tr><td><code>packs/bh-dev-assist/workflow-outline.md</code></td><td>人读流程真源 · stage SSOT</td></tr>
+        <tr><td><code>packs/bh-dev-assist/dispatch.yaml</code></td><td>派活菜单 + I/O 合约</td></tr>
+        <tr><td><code>packs/*/system-capabilities.yaml</code></td><td>共用能力挂不挂（proximity / compaction / weak_continuation）</td></tr>
+        <tr><td><code>control/continuation/</code> · <code>compaction-preserve/</code></td><td>弱催办 / 压缩怎么跑</td></tr>
+        <tr><td><code>registry/packs.yaml</code> route <code>1</code></td><td>开题挂载 · 产物根</td></tr>
+        <tr><td><code>.opencode/plugins/bh-dev-runtime.js</code></td><td>topic tools + 共用 hooks；门禁靠提示词</td></tr>
+      </tbody>
+    </table>
+
+    <div class="footer">
+      <span>05 · bh-dev-assist 全景</span>
+      <span>对齐 workflow-outline · dispatch v2</span>
+    </div>
+  </div>
+</body>
+</html>

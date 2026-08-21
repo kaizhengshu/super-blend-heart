@@ -1,0 +1,40 @@
+# 文档发现 INDEX — 跨 Pack 工作流必备（约定 / 系统地图）
+# 开题：@bh-welcome + registry/packs.yaml；怎么做：packs/<pack>/
+# Pack 特有 → packs/<pack>/doc-index.yaml；vendor 薄包装不进本表
+# 契约：standards/platform/doc-index.md
+# 正文在 config/ · standards/ · skills/ · docs/ 等；本文件只做登记
+
+doc_index_version: 1
+
+entries:
+  doc-project-map:
+    summary: 本机业务系统映射表（系统/路径/探索指南；勿提交）
+    path: config/project_map.md
+    when: 需要系统ID、本机路径、登记业务仓或核对地图时
+
+  doc-paths:
+    summary: 路径约定（开题题目录 / project_map「路径」列 / 相对 blend-heart）
+    path: standards/dev/paths.md
+    when: 开题落盘、解析业务仓路径或写交接路径时
+
+  doc-conventions:
+    summary: 开发约定（coding/review/git）
+    path: standards/dev/conventions.md
+    when: 写业务代码或开PR前必读
+
+  doc-delivery-audit:
+    summary: 结案交付审计（跨 Pack 治理）
+    path: standards/dev/delivery-audit.md
+    when: 交付收口、结案时
+
+  bh-hourly-code-wiki:
+    summary: 代码 Wiki（md + Mermaid 知识库）
+    path: skills/hourly/code-wiki/README.md
+    when: 要为任意仓建文档型知识库、架构图或模块深读材料时
+    kind: hourly
+
+  bh-update-topic-progress:
+    summary: 题进度桥接账本（续跑读 / 可交接进度写 topic-progress.md）
+    path: skills/hourly/bh-update-topic-progress/SKILL.md
+    when: 续跑接题、或设计/分享/子任务/子代理完成等需更新 topic-progress 时
+    kind: hourly

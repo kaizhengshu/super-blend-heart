@@ -1,0 +1,19 @@
+doc_index_version: 1
+
+# bh-dev-assist 特有发现（公共 INDEX 见 registry/doc-index.yaml）
+entries:
+  bh-dev-assist-workflow:
+    summary: bh-dev-assist 主路径与阶段（澄清→计划→开工→验收）
+    path: packs/bh-dev-assist/workflow-outline.md
+    when: 不清楚本 Pack 阶段怎么走、规格/计划落哪、何时 start-work 时
+
+  doc-java-backend:
+    summary: 公司 Java/后台约定索引（按表按需读单文件）
+    path: docs/stacks/java/README.md
+    when: 改 Java 后端或写服务端接口/单测时
+
+  bh-hourly-cross-impact:
+    summary: 跨项目影响分析（按需）
+    path: skills/hourly/cross-impact/SKILL.md
+    when: 触及 ≥2 个系统ID 或契约变更时
+    kind: hourly

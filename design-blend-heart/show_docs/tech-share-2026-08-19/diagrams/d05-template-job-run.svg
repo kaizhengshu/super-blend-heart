@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="360" viewBox="0 0 1100 360" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="340" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">三层不要混：样板 → 作业 → 这一次</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">模板只说「跑什么」；我的任务说「何时、绑哪题」；执行历史是每一次触发</text>
+  
+  
+  <rect x="50" y="100" width="280" height="200" rx="8" fill="#f8fafc" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="190" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">任务模板</text>
+  <text x="190" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">Code Review / 单测 / 续跑</text>
+<text x="190" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">不含研发Id</text>
+<text x="190" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">不能点立即执行</text>
+  <path d="M340,200 L390,200" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/><text x="365" y="192" text-anchor="middle" fill="#1a5fb4" font-size="11">创建</text>
+  
+  <rect x="400" y="100" width="300" height="200" rx="8" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="550" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">我的任务 Job</text>
+  <text x="550" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">jobs.yaml 一条规则</text>
+<text x="550" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">可绑研发Id = 续跑</text>
+<text x="550" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">启用 / 立即执行</text>
+  <path d="M710,200 L760,200" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/><text x="735" y="192" text-anchor="middle" fill="#1a5fb4" font-size="11">触发</text>
+  
+  <rect x="770" y="100" width="280" height="200" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="910" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">执行历史 Run</text>
+  <text x="910" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">1 次触发 = 1 条 Run</text>
+<text x="910" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">1 Run 绑 1 道题</text>
+<text x="910" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">日志 + 融融报告</text>
+  
+</svg>

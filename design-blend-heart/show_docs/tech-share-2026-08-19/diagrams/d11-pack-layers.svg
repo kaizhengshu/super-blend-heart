@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="360" viewBox="0 0 1100 360" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="340" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">Pack 两层：登记是索引，正文是做法</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">开题选项来自登记层；阶段、模板、派活写在内容层。控制台只读预览，改完要提交仓库</text>
+  
+  
+  <rect x="80" y="100" width="440" height="210" rx="8" fill="#f0f9ff" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="300" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">登记层  registry/packs.yaml</text>
+  <text x="300" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">开题显示的名字（label）</text>
+<text x="300" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">入口 Agent / 产物根</text>
+<text x="300" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">挂哪些技能</text>
+  
+  <rect x="580" y="100" width="440" height="210" rx="8" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="800" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">内容层  packs/&lt;id&gt;/</text>
+  <text x="800" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">workflow-outline 怎么做</text>
+<text x="800" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">dispatch 派谁干</text>
+<text x="800" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">welcome-after 选完说什么</text>
+  
+</svg>

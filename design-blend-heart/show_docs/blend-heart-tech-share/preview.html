@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>blend-heart · 技术分享</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --ink: #141c24;
+      --muted: #4a5c6c;
+      --soft: #7a8b99;
+      --paper: #dce6ec;
+      --sheet: #f4f7f8;
+      --line: rgba(20, 28, 36, 0.12);
+      --teal: #0f6c82;
+      --heart: #e11d48;
+      --ok: #1f7a4d;
+      --spine: #eef3f5;
+      --font-display: "Fraunces", "Noto Serif SC", serif;
+      --font-serif: "Noto Serif SC", "Songti SC", serif;
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --spine-w: 360px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 80% 45% at 0% 0%, rgba(225, 29, 72, 0.08), transparent 52%),
+        radial-gradient(ellipse 50% 40% at 100% 8%, rgba(15, 108, 130, 0.12), transparent 48%),
+        repeating-linear-gradient(-18deg, transparent, transparent 22px, rgba(15, 108, 130, 0.035) 22px, rgba(15, 108, 130, 0.035) 23px),
+        var(--paper);
+    }
+    .skip {
+      position: absolute;
+      left: -999px;
+      top: 0;
+    }
+    .skip:focus { left: 1rem; top: 1rem; z-index: 9; background: #fff; padding: 0.4rem 0.7rem; }
+    .app {
+      display: grid;
+      grid-template-columns: var(--spine-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .spine {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 1.35rem 0 1.1rem;
+      border-right: 1px solid var(--line);
+      background: color-mix(in srgb, var(--spine) 88%, transparent);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .brand {
+      text-decoration: none;
+      color: inherit;
+      padding: 0 1.15rem 0.85rem;
+      display: block;
+    }
+    .brand-mark {
+      font-family: var(--font-display);
+      font-size: 1.72rem;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      font-weight: 600;
+    }
+    .brand-mark span { color: var(--heart); }
+    .brand-sub {
+      margin-top: 0.4rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.16em;
+    }
+    .live {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.7rem;
+      color: var(--muted);
+      padding: 0 1.15rem 0.75rem;
+    }
+    .dot {
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 0 rgba(31, 122, 77, 0.55);
+      animation: pulse 2.4s ease-out infinite;
+    }
+    .dot.off { background: var(--soft); animation: none; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(31, 122, 77, 0.45); }
+      70% { box-shadow: 0 0 0 8px rgba(31, 122, 77, 0); }
+    }
+    .toc {
+      overflow-x: hidden;
+      overflow-y: auto;
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 0.15rem 0.55rem 1.4rem 0.7rem;
+      -webkit-overflow-scrolling: touch;
+    }
+    .group-label {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--teal);
+      padding: 0.55rem 0.45rem 0.28rem;
+      margin-top: 0.35rem;
+      background: var(--spine);
+      text-decoration: none;
+    }
+    .group-label:hover { color: var(--ink); }
+    .chap, .sec {
+      display: block;
+      width: 100%;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      font: inherit;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 2px;
+      text-decoration: none;
+      position: relative;
+    }
+    .chap {
+      padding: 0.36rem 0.5rem 0.36rem 0.55rem;
+      font-size: 0.9rem;
+    }
+    .sec.d2 {
+      padding: 0.16rem 0.4rem 0.16rem 1.05rem;
+      font-size: 0.76rem;
+      line-height: 1.4;
+      color: var(--soft);
+    }
+    .sec.d3 {
+      padding: 0.12rem 0.3rem 0.12rem 1.7rem;
+      font-size: 0.7rem;
+      line-height: 1.4;
+      color: #6e7f8c;
+    }
+    .chap:hover, .sec:hover { color: var(--ink); }
+    .chap.active { color: var(--ink); font-weight: 600; }
+    .chap.active::before, .sec.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.3rem;
+      bottom: 0.3rem;
+      width: 2px;
+      background: var(--heart);
+    }
+    .sec.active { color: var(--teal); }
+    .sec.active::before { top: 0.2rem; bottom: 0.2rem; background: var(--teal); }
+    .menu-btn {
+      display: none;
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--sheet);
+      font: inherit;
+      padding: 0.35rem 0.7rem;
+      margin: 0 1.15rem 0.6rem;
+      cursor: pointer;
+    }
+    .stage {
+      min-width: 0;
+      position: relative;
+    }
+    .progress {
+      position: sticky;
+      top: 0;
+      height: 3px;
+      background: transparent;
+      z-index: 3;
+    }
+    .progress > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--heart), var(--teal));
+    }
+    .book {
+      max-width: 46.5rem;
+      margin: 1.6rem auto 4.5rem;
+      padding: 0 0 3.2rem;
+      background: var(--sheet);
+      border: 1px solid var(--line);
+    }
+    .chapter {
+      padding: 2.35rem 2.4rem 1.6rem;
+    }
+    .chapter + .chapter {
+      border-top: 1px solid var(--line);
+      padding-top: 2.6rem;
+    }
+    .chapter-head { margin-bottom: 1.1rem; }
+    .kicker {
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      color: var(--teal);
+      margin: 0 0 0.45rem;
+    }
+    .chapter-head h1, .chapter-cover .prose > h1:first-child {
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      margin: 0;
+    }
+    .chapter-cover { padding-top: 2.6rem; }
+    .prose { font-size: 0.98rem; line-height: 1.78; color: var(--ink); }
+    .prose > *:first-child { margin-top: 0; }
+    .prose h1, .prose h2, .prose h3 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.35;
+      scroll-margin-top: 1.2rem;
+    }
+    .chapter { scroll-margin-top: 0.6rem; }
+    .prose h1 { font-size: 1.75rem; margin: 0 0 1rem; }
+    .prose h2 { font-size: 1.26rem; margin: 2rem 0 0.7rem; padding-top: 0.85rem; border-top: 1px solid var(--line); }
+    .prose h3 { font-size: 1.04rem; color: var(--teal); margin: 1.4rem 0 0.45rem; }
+    .prose p { margin: 0.7rem 0; }
+    .prose a { color: var(--teal); }
+    .prose ul, .prose ol { margin: 0.5rem 0 0.8rem; padding-left: 1.2rem; }
+    .prose li { margin: 0.28rem 0; }
+    .prose code {
+      font-size: 0.86em;
+      background: rgba(15, 108, 130, 0.08);
+      padding: 0.05em 0.32em;
+    }
+    .prose pre {
+      overflow: auto;
+      background: #14202a;
+      color: #e6eef2;
+      padding: 0.9rem 1rem;
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+    .prose td, .prose th { overflow-wrap: anywhere; }
+    .prose pre code { background: none; color: inherit; padding: 0; }
+    .prose table { width: 100%; border-collapse: collapse; margin: 0.9rem 0 1.2rem; font-size: 0.88rem; }
+    .prose th, .prose td { border: 1px solid var(--line); padding: 0.42rem 0.55rem; vertical-align: top; }
+    .prose th { background: #14303a; color: #f4f8fa; font-weight: 500; text-align: left; }
+    .prose tr:nth-child(even) td { background: rgba(15, 108, 130, 0.04); }
+    .prose blockquote {
+      margin: 1rem 0;
+      padding: 0.15rem 0 0.15rem 0.9rem;
+      border-left: 2px solid var(--heart);
+      color: var(--muted);
+    }
+    .prose figure {
+      margin: 1.15rem 0 1.4rem;
+    }
+    .prose figure img, .prose p > img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--line);
+    }
+    .prose figcaption {
+      margin-top: 0.45rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .prose .mermaid {
+      background: #eef4f5;
+      padding: 0.85rem 0.6rem;
+      margin: 1rem 0;
+      overflow: auto;
+    }
+    .err { color: var(--heart); }
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .spine {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(92vw, 380px);
+        height: 100vh;
+        min-height: 0;
+        overflow: hidden;
+        transform: translateX(-105%);
+        transition: transform 0.22s ease;
+        z-index: 8;
+        background: var(--spine);
+        box-shadow: 8px 0 24px rgba(20, 28, 36, 0.12);
+      }
+      body.toc-open .spine { transform: none; }
+      .menu-btn { display: inline-flex; }
+      .book { margin: 0.8rem 0.7rem 2.5rem; }
+      .chapter { padding: 1.3rem 1.05rem 1.2rem; }
+      .scrim {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(20, 28, 36, 0.35);
+        z-index: 7;
+      }
+      body.toc-open .scrim { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .dot { animation: none; }
+      .spine { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#book">跳到正文</a>
+  <div class="scrim" id="scrim"></div>
+  <div class="app">
+    <aside class="spine" id="spine">
+      <a class="brand" href="#g1">
+        <div class="brand-mark">blend-heart 融核进化——万法皆插件提效实践</div>
+      </a>
+      <div class="live"><span class="dot" id="dot"></span><span id="live">打开目录</span></div>
+      <button class="menu-btn" type="button" id="menuBtn">目录</button>
+      <nav class="toc" id="toc" aria-label="文章目录"></nav>
+    </aside>
+    <div class="stage">
+      <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+      <article class="book" id="book"></article>
+    </div>
+  </div>
+  <script type="application/json" id="bh-book">null</script>
+  <script>
+    const tocEl = document.getElementById("toc");
+    const bookEl = document.getElementById("book");
+    const live = document.getElementById("live");
+    const dot = document.getElementById("dot");
+    const bar = document.getElementById("bar");
+    const menuBtn = document.getElementById("menuBtn");
+    const scrim = document.getElementById("scrim");
+
+    let catalog = [];
+    let mtimes = {};
+    let headingIndex = [];
+    let mermaidReady = false;
+    let observer = null;
+
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "loose",
+      theme: "base",
+      themeVariables: {
+        primaryColor: "#e8f4f6",
+        primaryTextColor: "#141c24",
+        primaryBorderColor: "#0f6c82",
+        lineColor: "#0f6c82",
+        fontFamily: "Noto Sans SC, sans-serif",
+      },
+    });
+    mermaidReady = true;
+    marked.setOptions({ gfm: true, breaks: false });
+
+    function setLive(ok, text) {
+      live.textContent = text;
+      dot.classList.toggle("off", !ok);
+    }
+
+    function slug(text) {
+      return String(text || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[`*_]/g, "")
+        .replace(/[^\w\u4e00-\u9fff]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 56);
+    }
+
+    function stripFirstH1(md) {
+      return String(md || "").replace(/^#[^#].*\n+/, "");
+    }
+
+    function headingList(md) {
+      const body = stripFirstH1(md);
+      const out = [];
+      let fence = false;
+      for (const line of body.split(/\r?\n/)) {
+        if (/^```/.test(line)) {
+          fence = !fence;
+          continue;
+        }
+        if (fence) continue;
+        const m = /^(#{2,3})\s+(.+)$/.exec(line);
+        if (m) out.push({ depth: m[1].length, title: m[2].trim() });
+      }
+      return out;
+    }
+
+    function closeMenu() {
+      document.body.classList.remove("toc-open");
+    }
+
+    function headingId(chapId, title, used) {
+      let id = chapId + "--" + (slug(title) || "s");
+      let n = 2;
+      while (used.has(id)) {
+        id = chapId + "--" + slug(title) + "-" + n;
+        n += 1;
+      }
+      used.add(id);
+      return id;
+    }
+
+    function rewriteLinks(root) {
+      root.querySelectorAll("a[href]").forEach((a) => {
+        const href = a.getAttribute("href") || "";
+        if (href.startsWith("#") || href.startsWith("http") || href.startsWith("data:")) return;
+        const hit = catalog.find((c) => href.endsWith(c.file) || href.includes(c.file));
+        if (hit) {
+          a.setAttribute("href", "#" + hit.id);
+          if (/\.md|\.docx/i.test(a.textContent)) a.textContent = hit.title;
+        }
+      });
+    }
+
+    function wrapFigures(root) {
+      root.querySelectorAll("p > img:only-child").forEach((img) => {
+        const p = img.parentElement;
+        const fig = document.createElement("figure");
+        const cap = document.createElement("figcaption");
+        const alt = img.getAttribute("alt") || "";
+        fig.appendChild(img);
+        if (alt) {
+          cap.textContent = alt;
+          fig.appendChild(cap);
+        }
+        p.replaceWith(fig);
+      });
+    }
+
+    function mermaidBlocks(root) {
+      root.querySelectorAll("pre > code.language-mermaid").forEach((code) => {
+        const div = document.createElement("div");
+        div.className = "mermaid";
+        div.textContent = code.textContent;
+        code.parentElement.replaceWith(div);
+      });
+    }
+
+    function assignHeadingIds(prose, chapId, headings) {
+      const used = new Set([chapId]);
+      const els = [...prose.querySelectorAll("h2, h3")];
+      return headings.map((h, i) => {
+        const id = headingId(chapId, h.title, used);
+        if (els[i]) els[i].id = id;
+        return { id, title: h.title, depth: h.depth };
+      });
+    }
+
+    function tocLink(cls, item) {
+      const a = document.createElement("a");
+      cls.split(/\s+/).filter(Boolean).forEach((c) => a.classList.add(c));
+      a.href = "#" + item.id;
+      a.dataset.target = item.id;
+      a.textContent = item.title;
+      return a;
+    }
+
+    function harvestSections() {
+      catalog.forEach((ch) => {
+        const root = document.getElementById(ch.id);
+        if (!root) return;
+        const prose = root.querySelector(".prose") || root;
+        const used = new Set([ch.id]);
+        const sections = [];
+        prose.querySelectorAll("h2, h3").forEach((el) => {
+          const title = (el.textContent || "").trim();
+          if (!title) return;
+          const depth = el.tagName === "H2" ? 2 : 3;
+          if (!el.id) el.id = headingId(ch.id, title, used);
+          else used.add(el.id);
+          sections.push({ id: el.id, title, depth });
+        });
+        ch.sections = sections;
+      });
+    }
+
+    function renderToc() {
+      tocEl.innerHTML = "";
+      let lastGroup = "";
+      catalog.forEach((ch) => {
+        if (ch.group !== lastGroup) {
+          lastGroup = ch.group;
+          tocEl.appendChild(tocLink("group-label", { id: ch.id, title: ch.group }));
+        }
+        (ch.sections || []).forEach((sec) => {
+          tocEl.appendChild(tocLink(sec.depth === 3 ? "sec d3" : "sec d2", sec));
+        });
+      });
+    }
+
+    function mdToHtml(markdown, chapId) {
+      const html = marked.parse(markdown || "");
+      const wrap = document.createElement("div");
+      wrap.innerHTML = html;
+      wrap.querySelectorAll("h1").forEach((h) => h.remove());
+      mermaidBlocks(wrap);
+      wrapFigures(wrap);
+      rewriteLinks(wrap);
+      const sections = assignHeadingIds(wrap, chapId, headingList(markdown));
+      return { html: wrap.innerHTML, sections };
+    }
+
+    async function drawMermaid() {
+      if (!mermaidReady) return;
+      const nodes = bookEl.querySelectorAll(".mermaid");
+      if (!nodes.length) return;
+      nodes.forEach((n, i) => {
+        n.removeAttribute("data-processed");
+        n.id = "mmd-" + i;
+      });
+      try {
+        await mermaid.run({ nodes });
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function collectHeadings() {
+      headingIndex = [];
+      catalog.forEach((ch) => {
+        headingIndex.push({ id: ch.id, el: document.getElementById(ch.id) });
+        (ch.sections || []).forEach((sec) => {
+          headingIndex.push({ id: sec.id, el: document.getElementById(sec.id) });
+        });
+      });
+    }
+
+    function setActive(id) {
+      tocEl.querySelectorAll(".chap, .sec, .group-label").forEach((el) => {
+        el.classList.toggle("active", el.dataset.target === id);
+      });
+    }
+
+    function installObserver() {
+      if (observer) observer.disconnect();
+      observer = new IntersectionObserver(
+        (entries) => {
+          const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+          if (!vis.length) return;
+          const id = vis[0].target.id;
+          if (id) setActive(id);
+        },
+        { rootMargin: "-12% 0px -70% 0px", threshold: [0, 0.2, 0.6] },
+      );
+      headingIndex.forEach((h) => {
+        if (h.el) observer.observe(h.el);
+      });
+    }
+
+    function scrollToHash() {
+      const raw = decodeURIComponent((location.hash || "#g1").slice(1));
+      const alias = { p1: "g1", p2: "g4", p3: "g5" };
+      const id = alias[raw] || raw;
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView();
+        setActive(id);
+      } else {
+        const chap = document.getElementById("g1");
+        if (chap) chap.scrollIntoView();
+      }
+    }
+
+    function renderBook(chapters, { keepScroll } = {}) {
+      const y = keepScroll ? window.scrollY : null;
+      catalog = chapters.map((ch) => ({
+        id: ch.id,
+        title: ch.title,
+        group: ch.group,
+        file: ch.file,
+        sections: [],
+      }));
+
+      bookEl.innerHTML = "";
+      chapters.forEach((ch, idx) => {
+        const section = document.createElement("section");
+        section.className = "chapter" + (ch.id === "cover" ? " chapter-cover" : "");
+        section.id = ch.id;
+
+        const md = ch.error ? `# 读不到文件\n\n${ch.file}\n\n${ch.error}` : ch.markdown || "";
+        const usedMd = ch.id === "cover" ? md : stripFirstH1(md);
+
+        if (ch.id !== "cover") {
+          const head = document.createElement("header");
+          head.className = "chapter-head";
+          head.innerHTML = `<p class="kicker">${ch.group}</p><h1>${ch.title}</h1>`;
+          section.appendChild(head);
+        }
+
+        const prose = document.createElement("div");
+        prose.className = "prose";
+        if (ch.id === "cover") {
+          prose.innerHTML = marked.parse(md);
+          mermaidBlocks(prose);
+          wrapFigures(prose);
+          rewriteLinks(prose);
+          const h1 = prose.querySelector("h1");
+          if (h1) h1.id = "cover-title";
+          catalog[idx].sections = assignHeadingIds(prose, ch.id, headingList(md));
+        } else {
+          const { html, sections } = mdToHtml(usedMd, ch.id);
+          catalog[idx].sections = sections;
+          prose.innerHTML = html;
+        }
+        section.appendChild(prose);
+        bookEl.appendChild(section);
+      });
+
+      harvestSections();
+      renderToc();
+      collectHeadings();
+      installObserver();
+
+      return drawMermaid().then(() => {
+        if (y != null) window.scrollTo(0, y);
+        else scrollToHash();
+      });
+    }
+
+    function readEmbedded() {
+      const el = document.getElementById("bh-book");
+      if (!el) return null;
+      const t = (el.textContent || "").trim();
+      if (!t || t === "null") return null;
+      try {
+        return JSON.parse(t);
+      } catch {
+        return null;
+      }
+    }
+
+    async function loadAll({ keepScroll } = {}) {
+      if (!keepScroll) {
+        const embedded = readEmbedded();
+        if (embedded && embedded.chapters && embedded.chapters.length) {
+          mtimes = embedded.mtimes || {};
+          await renderBook(embedded.chapters);
+          setLive(true, "全文");
+          return;
+        }
+      }
+      const res = await fetch("/api/book");
+      const data = await res.json();
+      mtimes = data.mtimes || {};
+      await renderBook(data.chapters || [], { keepScroll });
+      setLive(true, "全文");
+    }
+
+    function onScroll() {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? (window.scrollY / max) * 100 : 0;
+      bar.style.width = p + "%";
+    }
+
+    menuBtn.addEventListener("click", () => document.body.classList.toggle("toc-open"));
+    scrim.addEventListener("click", closeMenu);
+    tocEl.addEventListener("click", (e) => {
+      const a = e.target.closest("a");
+      if (a) closeMenu();
+    });
+    window.addEventListener("hashchange", () => {
+      scrollToHash();
+      closeMenu();
+    });
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    function applyMtimes(next) {
+      const shellChanged = mtimes._shell && next._shell && next._shell !== mtimes._shell;
+      const docChanged =
+        catalog.some((c) => mtimes[c.id] && next[c.id] && next[c.id] !== mtimes[c.id]) ||
+        Object.keys(next).some((k) => k !== "_shell" && mtimes[k] && next[k] !== mtimes[k]);
+      mtimes = next;
+      if (shellChanged) {
+        location.reload();
+        return;
+      }
+      if (docChanged) loadAll({ keepScroll: true });
+    }
+
+    try {
+      const es = new EventSource("/api/events");
+      es.onmessage = (ev) => {
+        const data = JSON.parse(ev.data || "{}");
+        if (data.mtimes) applyMtimes(data.mtimes);
+        setLive(true, "全文");
+      };
+      es.onerror = () => setLive(false, "推送断开，改用轮询");
+    } catch {
+      setLive(false, "改用轮询");
+    }
+    setInterval(async () => {
+      try {
+        const res = await fetch("/api/mtime");
+        const data = await res.json();
+        if (data.mtimes) applyMtimes(data.mtimes);
+      } catch {
+        /* ignore */
+      }
+    }, 2500);
+
+    loadAll().catch((e) => {
+      bookEl.innerHTML = `<section class="chapter"><p class="err">预览服务未启动。在本目录运行 node preview-server.cjs</p><pre>${e}</pre></section>`;
+    });
+    onScroll();
+  </script>
+</body>
+</html>

@@ -1,36 +1,112 @@
 /**
- * Pack mount resolver ??SSOT for skills.paths + permission.skill.
+ * Pack mount resolver — SSOT for skills.paths + permission.skill.
  * Spec: ../design-blend-heart/specs/2026-07-17-clean-base-hardcut-design.md
  *
- * Hard cut: user.yaml ??packs.yaml only (no active_profile / legacy).
+ * Hard cut: pack-load.yaml ⊕ packs.yaml only (no active_profile / legacy profiles).
+ * 兼容旧路径 control/session.yaml · control/user.yaml（只读回退）。
  */
 
 import fs from "node:fs";
 import path from "node:path";
 
+/** @type {string} */
+export const PACK_LOAD_YAML_REL = "control/pack-load.yaml";
+/** @deprecated 使用 PACK_LOAD_YAML_REL */
+export const SESSION_YAML_REL = PACK_LOAD_YAML_REL;
+
+/** 旧名候选（只读回退，按优先级） */
+const PACK_LOAD_LEGACY_RELS = [
+  "control/session.yaml",
+  "control/user.yaml",
+];
+
 /**
- * Indent-aware YAML subset for packs.yaml / user.yaml (no deps).
+ * 解析 Pack 装载选择文件：优先 pack-load.yaml，否则旧 session/user。
+ * @param {string} blendHeartRoot
+ * @returns {{ abs: string, rel: string, legacy: boolean }}
+ */
+export function resolvePackLoadYamlPath(blendHeartRoot) {
+  const primaryAbs = path.join(blendHeartRoot, PACK_LOAD_YAML_REL);
+  if (fs.existsSync(primaryAbs)) {
+    return { abs: primaryAbs, rel: PACK_LOAD_YAML_REL, legacy: false };
+  }
+  for (const rel of PACK_LOAD_LEGACY_RELS) {
+    const abs = path.join(blendHeartRoot, rel);
+    if (fs.existsSync(abs)) {
+      return { abs, rel, legacy: true };
+    }
+  }
+  return { abs: primaryAbs, rel: PACK_LOAD_YAML_REL, legacy: false };
+}
+
+/** @deprecated 使用 resolvePackLoadYamlPath */
+export function resolveSessionYamlPath(blendHeartRoot) {
+  return resolvePackLoadYamlPath(blendHeartRoot);
+}
+
+/** 本机业务仓通讯录（必填） */
+export const PROJECT_MAP_REL = "config/project_map.md";
+
+/**
+ * 解析 project_map 路径（仅 config/）。
+ * @param {string} blendHeartRoot
+ * @returns {{ abs: string, rel: string, legacy: boolean, exists: boolean }}
+ */
+export function resolveProjectMapPath(blendHeartRoot) {
+  const abs = path.join(blendHeartRoot, PROJECT_MAP_REL);
+  return {
+    abs,
+    rel: PROJECT_MAP_REL,
+    legacy: false,
+    exists: fs.existsSync(abs),
+  };
+}
+
+/**
+ * Indent-aware YAML subset for packs.yaml / pack-load.yaml (no deps).
  * @param {string} text
  * @returns {any}
  */
 export function parsePackYaml(text) {
-  const lines = String(text || "").split(/\r?\n/);
+  const lines = String(text || "").split(/\r\n|\n|\r/);
   /** @type {{ indent: number, value: any, type: 'map'|'list' }[]} */
   const stack = [{ indent: -1, value: {}, type: "map" }];
 
+  /** 去掉未引号标量行尾 `# comment`（引号内的 # 保留） */
+  const stripInlineComment = (raw) => {
+    const s = String(raw);
+    let inSingle = false;
+    let inDouble = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === "'" && !inDouble) inSingle = !inSingle;
+      else if (c === '"' && !inSingle) inDouble = !inDouble;
+      else if (c === "#" && !inSingle && !inDouble) {
+        if (i === 0 || /\s/.test(s[i - 1])) return s.slice(0, i).trimEnd();
+      }
+    }
+    return s;
+  };
+
   const parseScalar = (raw) => {
-    const s = String(raw).trim();
+    const s = stripInlineComment(String(raw)).trim();
     if (!s || s === "null" || s === "~") return null;
     if (s === "{}") return {};
     if (s === "[]") return [];
     if (s === "true") return true;
     if (s === "false") return false;
     if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
-    if (
-      (s.startsWith('"') && s.endsWith('"')) ||
-      (s.startsWith("'") && s.endsWith("'"))
-    ) {
+    if (s.startsWith('"') && s.endsWith('"')) {
+      try {
+        const v = JSON.parse(s);
+        if (typeof v === "string") return v;
+      } catch {
+        /* 非 JSON 转义，退化为原样内文 */
+      }
       return s.slice(1, -1);
+    }
+    if (s.startsWith("'") && s.endsWith("'")) {
+      return s.slice(1, -1).replace(/''/g, "'");
     }
     if (s.startsWith("[") && s.endsWith("]")) {
       const inner = s.slice(1, -1).trim();
@@ -52,8 +128,74 @@ export function parsePackYaml(text) {
     const parent = stack[stack.length - 1];
 
     if (trimmed.startsWith("- ")) {
-      const item = parseScalar(trimmed.slice(2));
+      const rest = trimmed.slice(2).trim();
       if (parent.type !== "list") continue;
+      const colonInRest = rest.indexOf(":");
+      if (
+        colonInRest > 0 &&
+        !rest.startsWith("[") &&
+        !rest.startsWith("{") &&
+        !rest.startsWith('"') &&
+        !rest.startsWith("'")
+      ) {
+        const child = {};
+        parent.value.push(child);
+        stack.push({ indent, value: child, type: "map" });
+        let key = rest.slice(0, colonInRest).trim();
+        if (
+          (key.startsWith('"') && key.endsWith('"')) ||
+          (key.startsWith("'") && key.endsWith("'"))
+        ) {
+          key = key.slice(1, -1);
+        }
+        const restVal = stripInlineComment(rest.slice(colonInRest + 1).trim()).trim();
+        if (restVal === "") {
+          const nested = {};
+          child[key] = nested;
+          stack.push({ indent, value: nested, type: "map" });
+        } else if (
+          restVal === "|" ||
+          restVal === "|-" ||
+          restVal === "|+" ||
+          restVal === ">" ||
+          restVal === ">-" ||
+          restVal === ">+"
+        ) {
+          const fold = restVal.startsWith(">");
+          /** @type {string[]} */
+          const blockLines = [];
+          let contentIndent = null;
+          let j = i + 1;
+          for (; j < lines.length; j++) {
+            const nl = lines[j];
+            if (!nl.trim()) {
+              if (contentIndent != null) blockLines.push("");
+              continue;
+            }
+            if (
+              /^\s*#/.test(nl) &&
+              (contentIndent == null || nl.match(/^ */)[0].length < contentIndent)
+            ) {
+              break;
+            }
+            const ni = nl.match(/^ */)[0].length;
+            if (ni <= indent) break;
+            if (contentIndent == null) contentIndent = ni;
+            blockLines.push(nl.slice(contentIndent));
+          }
+          i = j - 1;
+          while (blockLines.length && blockLines[blockLines.length - 1] === "") {
+            blockLines.pop();
+          }
+          child[key] = fold
+            ? blockLines.filter((l) => l !== "").join(" ")
+            : blockLines.join("\n");
+        } else {
+          child[key] = parseScalar(restVal);
+        }
+        continue;
+      }
+      const item = parseScalar(rest);
       parent.value.push(item);
       continue;
     }
@@ -67,12 +209,55 @@ export function parsePackYaml(text) {
     ) {
       key = key.slice(1, -1);
     }
-    const rest = trimmed.slice(colon + 1).trim();
+    // 行尾注释先剥掉，再判断空 / 块标量 / 标量
+    const rest = stripInlineComment(trimmed.slice(colon + 1).trim()).trim();
+
+    // 字面量/折叠块：message: |  /  >
+    if (
+      rest === "|" ||
+      rest === "|-" ||
+      rest === "|+" ||
+      rest === ">" ||
+      rest === ">-" ||
+      rest === ">+"
+    ) {
+      const fold = rest.startsWith(">");
+      /** @type {string[]} */
+      const blockLines = [];
+      let contentIndent = null;
+      let j = i + 1;
+      for (; j < lines.length; j++) {
+        const nl = lines[j];
+        if (!nl.trim()) {
+          if (contentIndent != null) blockLines.push("");
+          continue;
+        }
+        if (
+          /^\s*#/.test(nl) &&
+          (contentIndent == null || nl.match(/^ */)[0].length < contentIndent)
+        ) {
+          break;
+        }
+        const ni = nl.match(/^ */)[0].length;
+        if (ni <= indent) break;
+        if (contentIndent == null) contentIndent = ni;
+        blockLines.push(nl.slice(contentIndent));
+      }
+      i = j - 1;
+      while (blockLines.length && blockLines[blockLines.length - 1] === "") {
+        blockLines.pop();
+      }
+      parent.value[key] = fold
+        ? blockLines.filter((l) => l !== "").join(" ")
+        : blockLines.join("\n");
+      continue;
+    }
 
     if (rest === "") {
       let nextIndent = null;
       let nextTrim = null;
-      for (let j = i + 1; j < lines.length; j++) {
+      let j = i + 1;
+      for (; j < lines.length; j++) {
         const nl = lines[j];
         if (!nl.trim() || /^\s*#/.test(nl)) continue;
         nextIndent = nl.match(/^ */)[0].length;
@@ -88,6 +273,18 @@ export function parsePackYaml(text) {
         const arr = [];
         parent.value[key] = arr;
         stack.push({ indent, value: arr, type: "list" });
+      } else if (
+        nextTrim &&
+        nextIndent != null &&
+        nextIndent > indent &&
+        ((nextTrim.startsWith("[") && nextTrim.endsWith("]")) ||
+          (nextTrim.startsWith("{") && nextTrim.endsWith("}")))
+      ) {
+        // YAML flow collection can be indented on the following line:
+        //   disabled_packs:
+        //     [bh-dev-assist]
+        parent.value[key] = parseScalar(nextTrim);
+        i = j - 1;
       } else {
         const child = {};
         parent.value[key] = child;
@@ -113,31 +310,60 @@ export function loadYaml(filePath) {
 
 /**
  * @param {string} blendHeartRoot
- * @returns {{ user: any, packsDoc: any, packs: Record<string, any>, commonPaths: string[] }}
+ * @returns {{ user: any, packsDoc: any, packs: Record<string, any>, commonPaths: string[], packCommonPaths: string[] }}
  */
 export function loadPackConfig(blendHeartRoot) {
-  const packsPath = path.join(blendHeartRoot, "config/packs.yaml");
+  const packsPath = path.join(blendHeartRoot, "registry/packs.yaml");
   if (!fs.existsSync(packsPath)) {
     throw new Error(`missing packs.yaml: ${packsPath}`);
   }
   const packsDoc = loadYaml(packsPath) || {};
-  const user = loadYaml(path.join(blendHeartRoot, "config/user.yaml")) || {};
+  const sessionPath = resolvePackLoadYamlPath(blendHeartRoot).abs;
+  const user = loadYaml(sessionPath) || {};
   const packs = {
     ...(packsDoc.packs && typeof packsDoc.packs === "object"
       ? packsDoc.packs
       : {}),
   };
-  const experimental =
-    user.experimental_packs && typeof user.experimental_packs === "object"
-      ? user.experimental_packs
-      : {};
-  for (const [id, def] of Object.entries(experimental)) {
-    if (!packs[id]) packs[id] = { status: "experimental", ...def };
-  }
   const commonPaths = Array.isArray(packsDoc.common_skills)
     ? packsDoc.common_skills.map(String)
     : [];
-  return { user, packsDoc, packs, commonPaths };
+  const packCommonPaths = Array.isArray(packsDoc.pack_common_skills)
+    ? packsDoc.pack_common_skills.map(String)
+    : [];
+  return { user, packsDoc, packs, commonPaths, packCommonPaths };
+}
+
+/**
+ * 本机禁用名单（空 = 全开）。新 Pack 登记进 packs.yaml 即可用，无需改 pack-load.yaml。
+ * @param {Record<string, any>|null|undefined} user
+ * @returns {string[]}
+ */
+export function listDisabledPacks(user) {
+  return Array.isArray(user?.disabled_packs)
+    ? user.disabled_packs.map(String)
+    : [];
+}
+
+/**
+ * @param {Record<string, any>|null|undefined} user
+ * @param {string} packId
+ */
+export function isPackDisabled(user, packId) {
+  return listDisabledPacks(user).includes(String(packId));
+}
+
+/** 本机暂存桶相对路径（用户/系统生成，默认不入库） */
+export const LOCAL_SKILLS_REL = "skills/local";
+
+/**
+ * 是否挂载 skills/local/（默认开；pack-load.yaml `local_skills: false` 关闭）
+ * @param {Record<string, any>|null|undefined} user
+ */
+export function isLocalSkillsEnabled(user) {
+  const v = user?.local_skills;
+  if (v === false || v === 0 || v === "false" || v === "0") return false;
+  return true;
 }
 
 /**
@@ -146,10 +372,10 @@ export function loadPackConfig(blendHeartRoot) {
 export function resolveActivePackId(blendHeartRoot) {
   const { user, packs } = loadPackConfig(blendHeartRoot);
   if (user.active_pack && packs[user.active_pack]) {
-    return { packId: String(user.active_pack), source: "user.yaml" };
+    return { packId: String(user.active_pack), source: "pack-load.yaml" };
   }
   if (user.active_pack && !packs[user.active_pack]) {
-    return { packId: String(user.active_pack), source: "user.yaml+unknown" };
+    return { packId: String(user.active_pack), source: "pack-load.yaml+unknown" };
   }
   if (packs["bh-dev-assist"]) {
     return { packId: "bh-dev-assist", source: "default" };
@@ -193,15 +419,41 @@ export function listSkillNamesUnder(dir) {
   return [...new Set(names)].sort();
 }
 
-function pathRole(rel, commonPaths) {
+/**
+ * @param {string} rel
+ * @param {string[]} commonPaths
+ * @param {string[]} [packCommonPaths]
+ */
+function pathRole(rel, commonPaths, packCommonPaths = []) {
   const norm = rel.replace(/\\/g, "/");
+  if (
+    norm === LOCAL_SKILLS_REL ||
+    norm.startsWith(`${LOCAL_SKILLS_REL}/`) ||
+    norm.includes(`/${LOCAL_SKILLS_REL}/`) ||
+    norm.endsWith(`/${LOCAL_SKILLS_REL}`)
+  ) {
+    return "local";
+  }
   for (const c of commonPaths) {
     const cn = c.replace(/\\/g, "/");
-    if (norm === cn || norm.endsWith("/" + cn) || norm.includes("/skills/common")) {
+    if (norm === cn || norm.endsWith("/" + cn) || norm.includes("/skills/global")) {
       return "common";
     }
   }
+  for (const c of packCommonPaths) {
+    const cn = c.replace(/\\/g, "/");
+    if (norm === cn || norm.endsWith("/" + cn) || norm.startsWith(cn + "/")) {
+      return "pack_common";
+    }
+  }
   return "flow";
+}
+
+/** @param {string} prevRole @param {string} nextRole */
+function skillRoleWins(prevRole, nextRole) {
+  // flow > pack_common > local > common
+  const rank = { common: 0, local: 1, pack_common: 2, flow: 3 };
+  return (rank[nextRole] ?? 0) > (rank[prevRole] ?? 0);
 }
 
 function emptyMount(packId, source, extra = {}) {
@@ -216,9 +468,11 @@ function emptyMount(packId, source, extra = {}) {
     missing_paths: [],
     entry: null,
     entry_type: null,
+    agent: null,
     label: null,
     route_id: null,
     include_common: true,
+    local_skills: false,
     legacy_fallback: false,
     error: null,
     ...extra,
@@ -275,34 +529,58 @@ export function shouldMountActivePack(blendHeartRoot) {
 }
 
 /**
- * 开题专用挂载：只 common，技能全 deny。与盘上 active_pack 无关。
+ * Welcome / 未选 Pack：common_skills +（可选）skills/local。
+ * 不含 pack_common_skills。其余 skill 仍 deny。
  * @param {string} blendHeartRoot
  */
 export function resolveGuideMount(blendHeartRoot) {
-  let commonPaths = [".opencode/skills/common"];
+  /** @type {string[]} */
+  let commonPaths = [];
+  let localEnabled = true;
   try {
     const loaded = loadPackConfig(blendHeartRoot);
     if (Array.isArray(loaded.commonPaths) && loaded.commonPaths.length) {
       commonPaths = loaded.commonPaths.map(String);
     }
+    localEnabled = isLocalSkillsEnabled(loaded.user);
   } catch {
-    // keep default
+    // keep empty
   }
 
+  /** @type {string[]} */
+  const rels = [...commonPaths];
+  if (localEnabled) rels.push(LOCAL_SKILLS_REL);
+
   const existing = [];
-  for (const rel of commonPaths) {
-    const abs = path.resolve(blendHeartRoot, rel);
+  const seen = new Set();
+  for (const rel of rels) {
+    const norm = String(rel).replace(/\\/g, "/");
+    if (seen.has(norm)) continue;
+    seen.add(norm);
+    const abs = path.resolve(blendHeartRoot, norm);
     if (!fs.existsSync(abs)) continue;
-    existing.push({ rel: rel.replace(/\\/g, "/"), abs });
+    existing.push({ rel: norm, abs });
   }
+
+  const skillNames = [];
+  for (const e of existing) {
+    for (const name of listSkillNamesUnder(e.abs)) {
+      if (!skillNames.includes(name)) skillNames.push(name);
+    }
+  }
+  skillNames.sort();
+
+  /** @type {Record<string, string>} */
+  const skill_permission = { "*": "deny" };
+  for (const name of skillNames) skill_permission[name] = "allow";
 
   return {
     active_pack: "(guide)",
     source: "welcome-guide",
     paths: existing.map((e) => e.rel),
     paths_abs: existing.map((e) => e.abs),
-    skill_permission: { "*": "deny" },
-    skills: [],
+    skill_permission,
+    skills: skillNames,
     dropped: [],
     missing_paths: [],
     entry: null,
@@ -310,6 +588,8 @@ export function resolveGuideMount(blendHeartRoot) {
     label: null,
     route_id: null,
     include_common: true,
+    include_local: localEnabled,
+    include_pack_common: false,
     legacy_fallback: false,
     error: null,
   };
@@ -335,31 +615,30 @@ export function applyMountToHostOpencode(blendHeartRoot, mount) {
 }
 
 /**
+ * 按显式 packId 解析挂载（批跑 override · 不读 pack-load.yaml 的 active_pack）
  * @param {string} blendHeartRoot
+ * @param {string} packId
+ * @param {string} [source]
  */
-export function resolveMount(blendHeartRoot) {
+export function resolveMountForPack(blendHeartRoot, packId, source = "batch-override") {
   let loaded;
   try {
     loaded = loadPackConfig(blendHeartRoot);
   } catch (e) {
-    return emptyMount("bh-dev-assist", "error", {
+    return emptyMount(packId, source, {
       error: String(e?.message || e),
       legacy_fallback: false,
     });
   }
 
-  const { user, packs, commonPaths } = loaded;
-  const { packId, source } = resolveActivePackId(blendHeartRoot);
-  const enabled = Array.isArray(user.enabled_packs)
-    ? user.enabled_packs.map(String)
-    : [];
+  const { user, packs, commonPaths, packCommonPaths } = loaded;
   const pack = packs[packId];
 
   if (!pack) {
     return emptyMount(packId, source, { error: "unknown_pack" });
   }
 
-  if (enabled.length > 0 && !enabled.includes(packId)) {
+  if (isPackDisabled(user, packId) && source !== "batch-override") {
     return emptyMount(packId, source + "+disabled", {
       entry: pack.entry ? String(pack.entry) : null,
       entry_type: pack.entry_type ? String(pack.entry_type) : null,
@@ -370,6 +649,7 @@ export function resolveMount(blendHeartRoot) {
   }
 
   const includeCommon = pack.include_common !== false;
+  const includePackCommon = pack.include_pack_common !== false;
   const packSkills = Array.isArray(pack.skills) ? pack.skills.map(String) : [];
 
   const orderedRel = [];
@@ -383,6 +663,11 @@ export function resolveMount(blendHeartRoot) {
   if (includeCommon) {
     for (const c of commonPaths) pushRel(c);
   }
+  if (includePackCommon) {
+    for (const c of packCommonPaths) pushRel(c);
+  }
+  const localEnabled = isLocalSkillsEnabled(user);
+  if (localEnabled) pushRel(LOCAL_SKILLS_REL);
   for (const p of packSkills) pushRel(p);
 
   const missing_paths = [];
@@ -397,7 +682,7 @@ export function resolveMount(blendHeartRoot) {
     existing.push({
       rel,
       abs,
-      role: pathRole(rel, commonPaths),
+      role: pathRole(rel, commonPaths, packCommonPaths),
     });
   }
 
@@ -407,7 +692,9 @@ export function resolveMount(blendHeartRoot) {
   const dropped = [];
   const orderedForScan = [
     ...existing.filter((e) => e.role === "common"),
-    ...existing.filter((e) => e.role !== "common"),
+    ...existing.filter((e) => e.role === "local"),
+    ...existing.filter((e) => e.role === "pack_common"),
+    ...existing.filter((e) => e.role === "flow"),
   ];
   for (const entry of orderedForScan) {
     for (const name of listSkillNamesUnder(entry.abs)) {
@@ -416,7 +703,7 @@ export function resolveMount(blendHeartRoot) {
         nameOwner.set(name, { abs: entry.abs, role: entry.role });
         continue;
       }
-      if (prev.role === "common" && entry.role === "flow") {
+      if (skillRoleWins(prev.role, entry.role)) {
         dropped.push({ name, from: prev.abs, kept: entry.abs });
         nameOwner.set(name, { abs: entry.abs, role: entry.role });
       } else if (prev.abs !== entry.abs) {
@@ -446,12 +733,33 @@ export function resolveMount(blendHeartRoot) {
     missing_paths,
     entry: pack.entry ? String(pack.entry) : null,
     entry_type: pack.entry_type ? String(pack.entry_type) : null,
+    agent: pack.agent ? String(pack.agent) : null,
     label: pack.label ? String(pack.label) : null,
     route_id: pack.route_id != null ? String(pack.route_id) : null,
     include_common: includeCommon,
+    include_pack_common: includePackCommon,
+    local_skills: localEnabled,
     legacy_fallback: false,
     error: null,
   };
+}
+
+/**
+ * @param {string} blendHeartRoot
+ */
+export function resolveMount(blendHeartRoot) {
+  let loaded;
+  try {
+    loaded = loadPackConfig(blendHeartRoot);
+  } catch (e) {
+    return emptyMount("bh-dev-assist", "error", {
+      error: String(e?.message || e),
+      legacy_fallback: false,
+    });
+  }
+
+  const { packId, source } = resolveActivePackId(blendHeartRoot);
+  return resolveMountForPack(blendHeartRoot, packId, source);
 }
 
 /**
@@ -483,31 +791,6 @@ export function applyMountToConfig(config, mount) {
   }
 }
 
-export function writeMountDebug(blendHeartRoot, mount, source) {
-  const out = {
-    at: new Date().toISOString(),
-    source,
-    active_pack: mount.active_pack,
-    resolve_source: mount.source,
-    entry: mount.entry,
-    entry_type: mount.entry_type,
-    paths: mount.paths,
-    skills: mount.skills,
-    dropped: mount.dropped,
-    missing_paths: mount.missing_paths,
-    include_common: mount.include_common,
-    legacy_fallback: mount.legacy_fallback,
-    error: mount.error,
-  };
-  const file = path.join(blendHeartRoot, ".opencode/bh-pack-skills-debug.json");
-  try {
-    fs.writeFileSync(file, JSON.stringify(out, null, 2), "utf8");
-  } catch {
-    // ignore
-  }
-  return { file, out };
-}
-
 function setYamlScalar(text, key, value) {
   const re = new RegExp(`^(\\s*${key}:\\s*).*$`, "m");
   if (re.test(text)) return text.replace(re, `$1${value}`);
@@ -515,24 +798,40 @@ function setYamlScalar(text, key, value) {
 }
 
 /**
+ * 写入当前 Pack 选择到 control/pack-load.yaml（有默认即可跑；开题路由会更新）。
  * @param {string} blendHeartRoot
  * @param {string} packId
  */
-export function writeUserActivePack(blendHeartRoot, packId) {
-  const userPath = path.join(blendHeartRoot, "config/user.yaml");
-  const examplePath = path.join(blendHeartRoot, "config/user.yaml.example");
+export function writePackLoadActivePack(blendHeartRoot, packId) {
+  const primaryPath = path.join(blendHeartRoot, PACK_LOAD_YAML_REL);
+  const examplePath = path.join(blendHeartRoot, "control/pack-load.yaml.example");
+  const legacyCandidates = [
+    ...PACK_LOAD_LEGACY_RELS.map((rel) => path.join(blendHeartRoot, rel)),
+    path.join(blendHeartRoot, "control/session.yaml.example"),
+    path.join(blendHeartRoot, "control/user.yaml.example"),
+  ];
   let text;
-  if (fs.existsSync(userPath)) {
-    text = fs.readFileSync(userPath, "utf8");
-  } else if (fs.existsSync(examplePath)) {
-    text = fs.readFileSync(examplePath, "utf8");
+  if (fs.existsSync(primaryPath)) {
+    text = fs.readFileSync(primaryPath, "utf8");
   } else {
-    text = `active_pack: ${packId}\nenabled_packs:\n  - ${packId}\nexperimental_packs: {}\n`;
+    const hit = legacyCandidates.find((p) => fs.existsSync(p));
+    if (hit) text = fs.readFileSync(hit, "utf8");
+    else if (fs.existsSync(examplePath)) text = fs.readFileSync(examplePath, "utf8");
+    else text = `active_pack: ${packId}\ndisabled_packs: []\n`;
   }
   text = setYamlScalar(text, "active_pack", packId);
-  // ????????????user.yaml ??
   text = text.replace(/^\s*skills_extra:\s*.*\r?\n/gm, "");
-  fs.writeFileSync(userPath, text, "utf8");
+  fs.writeFileSync(primaryPath, text, "utf8");
+}
+
+/** @deprecated 使用 writePackLoadActivePack */
+export function writeSessionActivePack(blendHeartRoot, packId) {
+  return writePackLoadActivePack(blendHeartRoot, packId);
+}
+
+/** @deprecated 使用 writePackLoadActivePack */
+export function writeUserActivePack(blendHeartRoot, packId) {
+  return writePackLoadActivePack(blendHeartRoot, packId);
 }
 
 /** Legacy CLI aliases → pack id */

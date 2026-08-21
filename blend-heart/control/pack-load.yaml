@@ -1,0 +1,5 @@
+# Pack 装载选择（由控制台维护 disabled_packs）
+
+active_pack: mattpocock
+disabled_packs:
+  [bh-dev-assist]

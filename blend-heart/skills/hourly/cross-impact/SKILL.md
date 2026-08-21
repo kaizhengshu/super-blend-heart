@@ -2,7 +2,7 @@
 
 > skill_id: `bh-hourly-cross-impact`  
 > 类型：团队自写按需技能（全文在本目录，无 vendor）  
-> 相关：`config/project_map.md` · `config/systems-graph.md` · `standards/dev/collaboration.md`
+> 相关：`config/project_map.md` · 仓根 `AGENTS.md` · `standards/dev/collaboration.md`
 
 ## 说明
 
@@ -33,14 +33,13 @@
 ## 步骤
 
 1. 从 `config/project_map.md` 列出候选 **系统ID**（勿猜盘符）。  
-2. 打开 `config/systems-graph.md`，列出相关 **edge_id**（协议/契约）。  
+2. 对每个候选：读仓根 `AGENTS.md`（及探索指南若有），从中摘出依赖/被依赖关系（勿臆造底座内 graph 文件）。  
 3. 结合需求标记每个系统：Direct / Indirect / 无关。  
-4. 用本机 `config/project_map.md`「路径」列解析 Direct 路径；**必读**该仓根 `AGENTS.md`；探索指南列非 `-` 再读。  
+4. 用本机 `config/project_map.md`「路径」列解析 Direct 路径；深读相关模块代码核对待办契约。  
 5. 写入产物（相对 blend-heart）：  
    `../design-docs/design/YYYYMMDD-<topic>-impact.md`  
-   文中须引用 **系统ID** 与 **edge_id**（至少覆盖 Direct 相关边）。  
-6. **不要**用扫描结果直接改 `systems-graph.md`；仅可建议新边，交由人审后再改。  
-7. 交接开发：改动顺序（系统ID 列表）+ 是否需改 graph + 产物相对路径。
+   文中须引用 **系统ID**，并写清依赖方向与建议改动顺序。  
+6. 交接开发：改动顺序（系统ID 列表）+ 产物相对路径 + 未决问题。
 
 ## 产物最低字段
 
@@ -48,7 +47,7 @@
 
 - 变更假设 / 范围  
 - Direct / Indirect 系统ID  
-- 相关 edge_id  
+- 依赖关系摘要（来自 AGENTS / 代码，非底座 graph 文件）  
 - 建议改动顺序  
 - 未决问题（如有）
 
@@ -59,5 +58,5 @@
 | 方式 | 何时 |
 |------|------|
 | 本技能 `bh-hourly-cross-impact` | 多系统改动前的影响面梳理（推荐） |
-| `bh-hourly-superpowers` | 需要 brainstorming / plans 等方法论时再串启 |
-| 直接读 project_map / systems-graph | 仅查表、不写影响产物时 |
+| Pack `superpowers` | 需要 brainstorming / plans 等方法论时另开 Pack（勿中途窜） |
+| 直接读 `config/project_map.md` + 仓根 AGENTS | 仅查表、不写影响产物时 |

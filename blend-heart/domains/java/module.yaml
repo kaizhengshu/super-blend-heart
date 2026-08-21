@@ -1,9 +1,0 @@
-code: java
-name: "Java / Backend"
-description: "公司 Java 后台规范（docs/stacks/java）；能力 id=cap-java-backend"
-version: "0.2.0"
-enabled_by_default: true
-depends_on: [core]
-provides:
-  docs: [docs/stacks/java]
-  capability: cap-java-backend

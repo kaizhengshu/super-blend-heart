@@ -1,0 +1,89 @@
+# control/batch/jobs.yaml · 定时任务实例
+
+# 复制为 jobs.yaml 后由 bh-console-api 维护（Demo 阶段可手改验证）
+
+# Spec: design-blend-heart/specs/2026-08-06-控制台与跑批-design.md §4.1
+
+
+
+jobs_version: 1
+
+
+
+# 下方为字段示例（注释）；实际条目写在 jobs: 数组
+
+# --- prompt 任务（P1）---
+
+# - id: weekly-audit
+
+#   name: 每周交付审计
+
+#   enabled: false
+
+#   kind: prompt
+
+#   exec: agent
+
+#   agentId: build
+
+#   schedule: "0 0 * * 1"
+
+#   prompt: |
+
+#     按 delivery-audit 标准扫描本周可交付题目，输出审计摘要。
+
+#   skillPaths:
+
+#     - skills/hourly/code-wiki
+
+#   maxRetries: 3
+
+#   timeoutMs: null
+
+#   sessionMode: new
+
+
+
+# --- workflow / Pack 任务（P2）---
+
+# - id: goods-cr-friday
+
+#   name: 商品规格 · Code Review
+
+#   enabled: true
+
+#   kind: workflow
+
+#   exec: agent
+
+#   packId: bh-dev-assist
+
+#   topicId: 商品规格-t20260720-ab12
+
+#   continue: false
+
+#   schedule: "0 4 * * 5"
+
+#   prompt: |
+
+#     针对本题关联系统的当前改动做 Code Review，结论写入题目目录。
+
+#   maxRetries: 3
+
+#   timeoutMs: null
+
+#   sessionMode: new
+#   supervisor:
+#     enabled: false
+#     function: batch_supervisor
+#     # maxRounds: 8
+#     # maxClarifications: 12
+#   completionCheck:
+#     # maxAsks: 3
+#     # idleConfirmMs: 90000
+#     # closeJobOnSuccess: true
+
+
+
+jobs: []
+

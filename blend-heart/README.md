@@ -11,31 +11,38 @@
 
 | 你要 | 看 |
 |------|-----|
-| **开题**（选 Pack、挂载、切入口） | `@bh-welcome` + [`config/packs.yaml`](./config/packs.yaml) |
-| **怎么做**（阶段 / 门禁 / FP） | [`modules/bh-dev-assist/`](./modules/bh-dev-assist/)（默认 Pack） |
-| **底座约定与系统地图** | [`config/base-index.yaml`](./config/base-index.yaml)（声明 id+summary，按需读 path） |
+| **开题**（选 Pack、挂载、切入口） | `@bh-welcome` + [`registry/packs.yaml`](./registry/packs.yaml) |
+| **怎么做**（阶段 / 门禁 / FP） | [`packs/bh-dev-assist/`](./packs/bh-dev-assist/)（默认 Pack） |
+| **文档发现 INDEX** | [`registry/doc-index.yaml`](./registry/doc-index.yaml)（声明 id+summary，按需读 path） |
 
 ## Day-1（先做这个）
 
 → **[`docs/howto/上手.md`](./docs/howto/上手.md)**
 
+```powershell
+.\start-bh-web.bat
+```
+
+会启动控制台网页并打开 http://127.0.0.1:8787 （模拟模式，不连接 OpenCode）。
+
+本机地图仍需一次：
+
 ```bash
 cp config/project_map.example.md config/project_map.md
 # 编辑表中「路径」列后：
-node plugin/tools/bh-doctor/index.mjs
-# OpenCode 打开本目录 → @bh-welcome 选 1 → @bh-dev-assist 开一题
+node tools/bh-doctor/index.mjs
 ```
 
-成功标准：出现 `../design-docs/bh-dev-assist/<topic>/`。
+在 OpenCode 里 `/bh-start-topic` 选 1 开一题。成功标准：出现 `../design-docs/bh-dev-assist/<topic>/`。
 
 ## 常用入口
 
 | 用途 | 文件 |
 |------|------|
 | 会话规则（短） | [`AGENTS.md`](./AGENTS.md) |
-| Pack 挂载真源 | [`config/packs.yaml`](./config/packs.yaml) |
-| 流程阶段 | [`modules/bh-dev-assist/workflow-outline.md`](./modules/bh-dev-assist/workflow-outline.md) |
-| 底座 INDEX | [`config/base-index.yaml`](./config/base-index.yaml) |
+| Pack 挂载真源 | [`registry/packs.yaml`](./registry/packs.yaml) |
+| 流程阶段 | [`packs/bh-dev-assist/workflow-outline.md`](./packs/bh-dev-assist/workflow-outline.md) |
+| 底座 INDEX | [`registry/doc-index.yaml`](./registry/doc-index.yaml) |
 | **底座维护者** | [`docs/maintainers/底座维护.md`](./docs/maintainers/底座维护.md) |
 
 ## 进阶（按需）

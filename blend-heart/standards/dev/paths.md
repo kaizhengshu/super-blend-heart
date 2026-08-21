@@ -7,30 +7,28 @@
 | 目录 | 是什么 |
 |------|--------|
 | `blend-heart/` | **唯一底座**（本仓） |
-| `../design-docs/` | 任务旁挂产物（非底座） |
+| `../design-docs/` | 任务旁挂（非底座；开题题目录挂在此下） |
 | `../test-blend-heart/` | **官方验收夹具根**（非底座） |
 | 业务仓 | **底座之外**；本机 `project_map` 表「路径」列；**仓根必有 `AGENTS.md`**；`探索指南.md` 仅非标可选（[`biz-repo-agents.md`](./biz-repo-agents.md)） |
 
-## 唯一产物根（按当前 Pack）
+## 开题目录（底座可控）
 
-| 当前 workflow | 唯一落点（相对 blend-heart） |
-|---------------|------------------------------|
-| **chat** | `../design-docs/chat/<topic>/`（可选） |
-| **bh-dev-assist**（默认） | `../design-docs/bh-dev-assist/<topic>/` |
-| **bmad** | `../design-docs/bmad-output/<topic>/` |
-| **superpowers** | `../design-docs/superpowers/`（topic 子目录；升级 vendor 后可跑 link 脚本） |
-| diagram-design（hourly） | `../design-docs/diagrams/` |
+题目录挂靠根取自 [`registry/packs.yaml`](../../registry/packs.yaml) 当前 Pack 的 `output`（**挂靠用**，不是 Pack 正文白名单）：
 
-每个 topic 目录须有 **`task-topic.md`**（契约；目录名 === frontmatter `topic`）。见 [`task-frontmatter.md`](./task-frontmatter.md)。
+```text
+{packs.yaml → output}/<topic>/
+  task-topic.md       ← 底座契约（必须；见 task-frontmatter.md）
+  topic-progress.md   ← 底座桥接账本（可选；见 bh-update-topic-progress）
+  …                   ← Pack 运行正文：路径由 Pack / 技能 / vendor 自定，本文件不规定
+```
 
-跨 Pack 交接：在**目标 Pack 的唯一根**内放摘要拷贝；不要把产物写进另一个 Pack 的目录。
+| 谁 | 写什么 |
+|----|--------|
+| blend-heart | 建题 → `task-topic.md`；里程碑被动更新 `topic-progress.md` |
+| Pack | 方法论运行与正文产出（底座控不住具体路径） |
 
-| 其它 | 相对 blend-heart |
-|------|------------------|
-| 业务仓 | `config/project_map.md` 表「路径」列 |
-| 任务旁挂总根 | `../design-docs/` |
-
-禁止在可提交文档里写盘符绝对路径（`project_map.md` 私有文件除外）。
+续跑：读 `task-topic.md`（认 `pack_id`）→ 若有则读 `topic-progress.md` → 交 Pack。  
+同题禁止中途改 `pack_id`；换方法请新开题。
 
 ## project_map.md（本机私有）
 
@@ -38,11 +36,12 @@
 cp config/project_map.example.md config/project_map.md
 ```
 
-表列：`系统 | 路径 | 角色 | 技术栈 | 探索指南`。路径相对 `blend-heart/` 或绝对路径均可。**勿提交**。  
-共享拓扑用 [`config/systems-graph.md`](../../config/systems-graph.md)，不要靠提交私有 map 对齐全员。
+表列：`系统 | 路径 | 探索指南`。路径相对 `blend-heart/` 或绝对路径均可。角色与技术栈写在各仓根 `AGENTS.md`。**勿提交**。  
+跨系统依赖写在仓根 `AGENTS.md`（或团队知识库），不要靠提交私有 map 对齐全员。
 
 ## Agent 交接
 
-只写相对路径 + 系统ID，例如：`../design-docs/bh-dev-assist/order-filter/design.md`。
+写相对路径 + 系统 ID，例如题目录 `../design-docs/<pack-output>/<topic>/` 与涉及的 `system_id`。  
+Pack 正文路径以该 Pack / 技能为准，勿假定全在题目录内。
 
-任务级覆盖：`standards/dev/task-frontmatter.md`。
+任务契约：[`task-frontmatter.md`](./task-frontmatter.md)。

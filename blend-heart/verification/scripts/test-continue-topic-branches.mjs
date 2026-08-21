@@ -11,18 +11,24 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  applyContinueHit,
   applyContinueTopic,
   applyPackRoute,
   buildContinueAppliedMessage,
-  buildRoutePrompt,
+  buildRouteQuestionSpec,
   parseRouteChoice,
   readActivePack,
 } from "../../.opencode/lib/bh-route-lib.js";
+import {
+  buildContinuePickQuestionSpec,
+  buildIntentQuestionSpec,
+} from "../../.opencode/lib/bh-welcome-wizard-lib.js";
 import {
   buildContinuePromptSection,
   checkTopic,
   initTopic,
   listTopicsNewestFirst,
+  parseContinueCell,
   parseContinueChoice,
   CONTRACT_FILE,
 } from "../../.opencode/lib/bh-topic-contract-lib.js";
@@ -74,11 +80,9 @@ function setupFixtures() {
     const topic = `${FIX}-${pack}-t${i + 1}`;
     applyPackRoute(ROOT, pack);
     const init = initTopic(ROOT, {
-      workflow: pack,
+      pack_id: pack,
       topic,
-      system_ids: ["mall-item", "mall-price"],
-      mode: "new",
-      intensity: pack === "chat" ? "express" : "full",
+      system_ids: ["mall-admin", "mallgoods"],
       force: true,
       summary: `continue fixture ${pack}`,
     });
@@ -91,16 +95,16 @@ function setupFixtures() {
   const brokenTopic = `${FIX}-broken`;
   applyPackRoute(ROOT, "bh-dev-assist");
   const br = initTopic(ROOT, {
-    workflow: "bh-dev-assist",
+    pack_id: "bh-dev-assist",
     topic: brokenTopic,
-    system_ids: ["mall-item"],
+    system_ids: ["mall-admin"],
     force: true,
     summary: "broken for warn flag",
   });
   // corrupt topic field → T03
   write(
     br.contractPath,
-    `---\ntask_id: ${br.meta.task_id}\nworkflow: bh-dev-assist\ntopic: wrong-name\nsystem_ids:\n  - mall-item\nmode: new\nintensity: full\nsensitivity: normal\ncontract_version: 1\nlocked: true\n---\n\n# broken\n`,
+    `---\ntask_id: ${br.meta.task_id}\nworkflow: bh-dev-assist\ntopic: wrong-name\nsystem_ids:\n  - mall-admin\nmode: new\nintensity: full\nsensitivity: normal\ncontract_version: 1\nlocked: true\n---\n\n# broken\n`,
   );
   created.push({
     pack: "bh-dev-assist",
@@ -181,8 +185,8 @@ function runBranchMatrix(loop, fixtures) {
     listNoChat.every((x, i) => x.continue_id === `c${i + 1}`),
   );
 
-  const chatInDefault = listNoChat.some((x) => x.workflow === "chat" && String(x.topic).startsWith(FIX));
-  const chatInInclude = listChat.some((x) => x.workflow === "chat" && String(x.topic).startsWith(FIX));
+  const chatInDefault = listNoChat.some((x) => x.pack_id === "chat" && String(x.topic).startsWith(FIX));
+  const chatInInclude = listChat.some((x) => x.pack_id === "chat" && String(x.topic).startsWith(FIX));
   // 文档说续跑 c1，但默认列表排除 chat — 记为 gap（断言期望现状：默认无 chat）
   assert(
     `${prefix} default list excludes chat fixtures`,
@@ -246,8 +250,10 @@ function runBranchMatrix(loop, fixtures) {
   );
 
   const msg = buildContinueAppliedMessage(applied);
-  assert(`${prefix} applied msg has bh_switch_agent`, msg.includes("bh_switch_agent"));
+  assert(`${prefix} applied msg has continue lock`, msg.includes("续跑决议：已锁定"));
   assert(`${prefix} applied msg has contract`, msg.includes(CONTRACT_FILE));
+  assert(`${prefix} applied msg not asking manual agent click`, !msg.includes("左下角"));
+  assert(`${prefix} applied msg not leaking switch tool`, !msg.includes("bh_switch_agent"));
 
   assert(`${prefix} apply miss→null`, applyContinueTopic(ROOT, "zzz-miss-continue") === null);
 
@@ -255,10 +261,20 @@ function runBranchMatrix(loop, fixtures) {
   const broken = fixtures.find((f) => f.broken);
   touch(broken.dir);
   const list2 = listTopicsNewestFirst(ROOT, { limit: 30 });
-  const brokenRow = list2.find((x) => x.topic === broken.topic || path.basename(x.dir) === broken.topic);
-  // topic in meta is wrong-name but dir basename is cont-fix-broken
-  const brokenRow2 = list2.find((x) => path.basename(x.dir) === broken.topic);
-  assert(`${prefix} broken listed`, !!brokenRow2, "dir basename");
+  const brokenRow = list2.find(
+    (x) =>
+      x.topic === broken.topic ||
+      x.task_id === broken.task_id ||
+      path.basename(x.dir) === broken.task_id ||
+      path.basename(x.dir) === broken.topic,
+  );
+  // 新式目录名=task_id；meta.topic 被改成 wrong-name
+  const brokenRow2 = list2.find(
+    (x) =>
+      path.basename(x.dir) === broken.task_id ||
+      path.basename(x.dir) === broken.topic,
+  );
+  assert(`${prefix} broken listed`, !!brokenRow2, "dir basename=task_id");
   if (brokenRow2) {
     assert(`${prefix} broken contract_ok=false`, brokenRow2.contract_ok === false);
     const prompt = buildContinuePromptSection(ROOT);
@@ -293,16 +309,57 @@ function runBranchMatrix(loop, fixtures) {
     `cont=${prio1} route=${route1?.packId}`,
   );
 
-  // --- H. buildRoutePrompt 含续跑区 ---
-  const full = buildRoutePrompt(ROOT);
-  assert(`${prefix} route prompt has continue section`, full.includes("继续已有任务"));
-  assert(`${prefix} route prompt has new pack table`, full.includes("新开任务"));
+  // --- H. 两步开题：INTENT + CONTINUE_PICK ---
+  const intentSpec = buildIntentQuestionSpec(ROOT);
+  const pickSpec = buildContinuePickQuestionSpec(ROOT);
+  assert(
+    `${prefix} intent has continue section`,
+    intentSpec.options.some((o) => o.label.includes("继续已有任务")),
+  );
+  assert(
+    `${prefix} intent no continue-topic mixed`,
+    !intentSpec.options.some((o) => o.label.startsWith("续跑 ")),
+  );
+  assert(
+    `${prefix} intent has pack choices`,
+    intentSpec.options.some(
+      (o) =>
+        o.label.includes("日常开发") ||
+        o.label.includes("闲聊小改") ||
+        o.label.includes("BMAD") ||
+        o.label.includes("Superpowers"),
+    ),
+  );
+  assert(
+    `${prefix} continue pick lists topics`,
+    pickSpec.options.some((o) => o.label.startsWith("续跑 ")),
+  );
+
+  // --- H2. parseContinueCell 容错 ---
+  const contLabel = pickSpec.options.find((o) => o.label.startsWith("续跑 "));
+  if (contLabel) {
+    const cellHit = parseContinueCell(ROOT, contLabel.label);
+    assert(
+      `${prefix} parseContinueCell from label`,
+      !!cellHit && !!cellHit.task_id,
+      cellHit ? cellHit.task_id : "null",
+    );
+  }
+  assert(
+    `${prefix} parseContinueCell c1`,
+    parseContinueCell(ROOT, "c1")?.continue_id === "c1",
+  );
+  assert(`${prefix} parseContinueCell menu → null`, parseContinueCell(ROOT, "继续") === null);
+  assert(
+    `${prefix} parseContinueCell task_id`,
+    parseContinueCell(ROOT, nonChatFx.task_id)?.topic === nonChatFx.topic,
+  );
 
   // --- I. expect-active 对齐后 check ---
   const again = applyContinueTopic(ROOT, nonChatFx.task_id);
   const chk = checkTopic(ROOT, {
     topic: nonChatFx.topic,
-    workflow: nonChatFx.pack,
+    pack_id: nonChatFx.pack,
     expectActive: true,
   });
   assert(`${prefix} post-continue expectActive`, chk.ok && again?.active_pack === nonChatFx.pack);
@@ -312,18 +369,18 @@ function runBranchMatrix(loop, fixtures) {
   const top5 = listTopicsNewestFirst(ROOT, { limit: 5 });
   if (focus !== "chat") {
     const near = top5.some(
-      (x) => x.workflow === focus && String(x.topic).includes(FIX),
+      (x) => x.pack_id === focus && String(x.topic).includes(FIX),
     );
     assert(
       `${prefix} focus pack in top5 after retouch`,
       near,
-      `top5=${top5.map((x) => x.workflow + "/" + x.topic).join(", ")} focus=${focus}`,
+      `top5=${top5.map((x) => x.pack_id + "/" + x.topic).join(", ")} focus=${focus}`,
     );
   } else {
     assert(
       `${prefix} touch chat does not make chat default c1`,
-      top5[0]?.workflow !== "chat",
-      `top=${top5[0]?.workflow}`,
+      top5[0]?.pack_id !== "chat",
+      `top=${top5[0]?.pack_id}`,
     );
   }
 }
@@ -398,7 +455,7 @@ function main() {
     "| welcome: c1 vs `1`/`0`/pack 名 | ✅ |",
     "| default list 排除 chat | ✅（暴露产品缺口） |",
     "| includeChat 含 chat | ✅ |",
-    "| buildRoutePrompt 续跑区 | ✅ |",
+    "| 两步开题 INTENT + CONTINUE_PICK | ✅ |",
     "| 真机 reload / TUI toast | ❌ 未测 |",
     "| plugin tryApplyFromUserText 异步 | ❌ 未测 |",
     "",

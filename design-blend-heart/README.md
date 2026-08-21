@@ -23,6 +23,8 @@ design-blend-heart/
   plans/             ← 实现计划（可已执行完，作审计）
   archive/           ← 被取代的草案 / 过期笔记
   thinking/          ← 你的思考、核对清单、未定稿草稿
+  hermes/            ← Hermes Agent 架构参考（源码镜像 + 3 分钟速览）
+  omo-study/         ← Oh My OpenAgent 学习笔记
 ```
 
 ## 新开改造会话时

@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#f4f7fb}</style></head><body><?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="400" viewBox="0 0 1100 400" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="380" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">跑批怎么跑：谁点、谁排、谁执行、谁写历史</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">三个进程写不同文件。控制台不能伪造跑史；调度器不能改作业定义</text>
+  
+  
+  <rect x="36" y="110" width="190" height="210" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="131" y="136" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">你 / 控制台</text>
+  <text x="131" y="158" text-anchor="middle" fill="#3d4f66" font-size="12">点立即执行</text>
+<text x="131" y="176" text-anchor="middle" fill="#3d4f66" font-size="12">或到点了 cron</text>
+<text x="131" y="194" text-anchor="middle" fill="#3d4f66" font-size="12">改作业、启停</text>
+  <path d="M234,210 L270,210" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/><text x="252" y="202" text-anchor="middle" fill="#1a5fb4" font-size="11">HTTP</text>
+  
+  <rect x="278" y="110" width="200" height="210" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="378" y="136" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">bh-console-api</text>
+  <text x="378" y="158" text-anchor="middle" fill="#3d4f66" font-size="12">写 jobs.yaml</text>
+<text x="378" y="176" text-anchor="middle" fill="#3d4f66" font-size="12">写入队 trigger-queue</text>
+<text x="378" y="194" text-anchor="middle" fill="#3d4f66" font-size="12">不写 runs/</text>
+  <path d="M486,210 L522,210" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="530" y="110" width="210" height="210" rx="8" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="635" y="136" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">bh-scheduler</text>
+  <text x="635" y="158" text-anchor="middle" fill="#3d4f66" font-size="12">60 秒看一眼</text>
+<text x="635" y="176" text-anchor="middle" fill="#3d4f66" font-size="12">闸门：全局/同题</text>
+<text x="635" y="194" text-anchor="middle" fill="#3d4f66" font-size="12">写 runs/ 跑史</text>
+  <path d="M748,210 L784,210" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="792" y="110" width="260" height="210" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="922" y="136" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">Runner + OpenCode</text>
+  <text x="922" y="158" text-anchor="middle" fill="#3d4f66" font-size="12">独立会话干活</text>
+<text x="922" y="176" text-anchor="middle" fill="#3d4f66" font-size="12">心跳还活着</text>
+<text x="922" y="194" text-anchor="middle" fill="#3d4f66" font-size="12">融融可选验收</text>
+  
+</svg></body></html>

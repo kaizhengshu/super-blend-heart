@@ -1,0 +1,140 @@
+/**
+ * 对齐 Demo topicTimerStatus / jobForTopic / topicTimerActions
+ */
+
+export function jobForTopic(jobs, topicId) {
+  return (
+    jobs.find(
+      (j) =>
+        j.kind === "workflow" &&
+        j.continue === true &&
+        String(j.topicId || "") === String(topicId || ""),
+    ) || null
+  );
+}
+
+export function topicHasRunHistory(runs, topicId) {
+  return runs.some((r) => String(r.topicId || "") === String(topicId || ""));
+}
+
+export function topicTimerStatus(topic, jobs, runs) {
+  const enrolled = jobForTopic(jobs, topic.id);
+  if (enrolled) {
+    const cron = enrolled.schedule ? String(enrolled.schedule) : "";
+    return { kind: "enrolled", label: "已配置", hint: cron || enrolled.name || "" };
+  }
+  if (topicHasRunHistory(runs, topic.id)) {
+    return { kind: "has_runs", label: "有跑批记录", hint: "" };
+  }
+  return { kind: "none", label: "未配置", hint: "" };
+}
+
+export function topicShowRunHistory(jobs, runs, topicId) {
+  return !!jobForTopic(jobs, topicId) || topicHasRunHistory(runs, topicId);
+}
+
+export function enrollJobDefaults(topicId, topic) {
+  return {
+    kind: "workflow",
+    continue: true,
+    topicId: String(topicId),
+    packId: topic?.packId || topic?.pack_id || "bh-dev-assist",
+    name: `${topic?.title || topicId} · 续跑`,
+    schedule: "0 4 * * *",
+    maxRetries: 3,
+    timeoutMs: null,
+    sessionMode: "new",
+    enabled: true,
+    exec: "agent",
+    prompt: "续跑本题：读 topic-progress.md，按 next 推进并更新进度。",
+  };
+}
+
+const CRON_HUMAN = {
+  "0 4 * * *": "每天 04:00",
+  "0 3 * * *": "每天 03:00",
+  "0 2 * * *": "每天 02:00",
+  "0 2 * * 0": "每周日 02:00",
+  "0 0 * * 1": "每周一 00:00",
+};
+
+export function cronHuman(schedule) {
+  if (!schedule) return "";
+  const s = String(schedule).trim();
+  return CRON_HUMAN[s] || s;
+}
+
+export function cronHint(schedule) {
+  if (!schedule) return "";
+  const s = String(schedule);
+  if (s === "0 4 * * *") return "每天 04:00";
+  if (s === "0 2 * * *") return "每天 02:00";
+  if (s === "0 3 * * *") return "每天 03:00";
+  return s;
+}
+
+export function displayJobKind(job) {
+  return String(job?.kind) === "workflow" ? "pack" : String(job?.kind || "—");
+}
+
+const JOB_UI_STATUS = {
+  running: "运行中",
+  pending: "待跑",
+  completed: "已完成",
+  closed: "已关闭",
+};
+
+export function jobUiStatusLabel(status) {
+  return JOB_UI_STATUS[status] || status || "—";
+}
+
+export function displayJobTopicId(job) {
+  if (String(job?.kind) === "prompt") return "—";
+  const raw = job?.topicId;
+  const id =
+    raw != null && typeof raw === "object"
+      ? ""
+      : String(raw || "").trim();
+  if (!id || id === "[object Object]") {
+    return "执行时选题";
+  }
+  return id;
+}
+
+export function statusTagType(status) {
+  if (status === "running" || status === "pending_supervisor") return "warning";
+  if (status === "success") return "success";
+  if (status === "needs_user" || status === "incomplete") return "warning";
+  if (
+    status === "queued" ||
+    status === "skipped_overlap" ||
+    status === "skipped_topic_busy" ||
+    status === "skipped_global_busy" ||
+    status === "skipped_pack_busy" ||
+    status === "no_match" ||
+    status === "cancelled"
+  ) return "info";
+  if (status === "timeout" || status === "orphan_failed") return "danger";
+  return "danger";
+}
+
+export function runStatusLabel(v, batchCopy) {
+  const b = batchCopy?.runs || {};
+  if (v === "running") return b.statusRunning || "运行中";
+  if (v === "queued") return "排队中";
+  if (v === "success") return b.statusSuccess || "成功";
+  if (v === "failed" || v === "error" || v === "orphan_failed") return b.statusFailed || "失败";
+  if (v === "timeout") return "超时";
+  if (v === "cancelled") return "已取消";
+  if (v === "incomplete") return b.statusIncomplete || "未完成";
+  if (v === "pending_supervisor") return b.statusPendingSupervisor || "待融融验收";
+  if (v === "needs_user") return b.statusNeedsUser || "待你确认";
+  if (v === "supervisor_rejected") return b.statusSupervisorRejected || "验收未通过";
+  if (v === "supervisor_exhausted") return b.statusSupervisorExhausted || "验收轮次用尽";
+  if (v === "skipped_overlap") return "已跳过（重复执行）";
+  if (v === "skipped_topic_busy") return "已跳过（题目占用）";
+  if (v === "skipped_global_busy") return "已跳过（全局繁忙）";
+  if (v === "skipped_pack_busy") return "已跳过（Pack 占用）";
+  if (v === "no_match") return "未匹配题目";
+  return v || "—";
+}

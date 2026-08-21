@@ -8,10 +8,36 @@ Thumbs.db
 
 # 本地覆盖（勿提交）
 config/project_map.md
-config/overrides.local.yaml
+
+# 本机/暂存 Skill 正文（保留 README 与空目录占位）
+skills/local/user/**
+!skills/local/user/.gitkeep
+skills/local/generated/**
+!skills/local/generated/.gitkeep
 
 # 产物旁挂
 design-docs/
+
+# 运行时标记（勿提交）
+.opencode/bh-pack-mount-armed
+.opencode/bh-welcome-session.json
+.opencode/bh-agent-restore-intent.json
+control/batch/runtime-load.json
+control/batch/opencode-link.json
+control/agents/rongrong-session.json
+
+# 批处理运行时状态（勿提交）
+control/batch/deliveries/
+control/batch/runs-index.json
+control/batch/scheduler-state.json
+control/batch/runs/
+# 批处理本机配置（含本机绝对路径，勿提交；可分享模板见 *.example）
+control/batch/jobs.yaml
+control/batch/templates.yaml
+bh-agent/reports/*
+!bh-agent/reports/.gitkeep
+bh-agent/dialogues/*
+!bh-agent/dialogues/.gitkeep
 
 # 环境与密钥
 .env
@@ -30,6 +56,10 @@ _bmad/custom/config.user.toml
 
 # 根目录 _bmad 仅为指向 vendor/_bmad 的本地 junction（勿当实体目录提交）
 /_bmad
+
+# BMAD 安装器本地旁路（技能真源仍是 skills/pack/bmad；勿提交）
+.agents/
+_bmad-output/
 
 vendor/**/*.zip
 docs/superpowers/

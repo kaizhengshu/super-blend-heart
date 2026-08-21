@@ -1,0 +1,32 @@
+{
+  "expectations": [
+    {
+      "text": "Reads task-topic.md before answering progress",
+      "passed": true,
+      "evidence": "met"
+    },
+    {
+      "text": "Reads existing topic-progress.md (summary/next)",
+      "passed": true,
+      "evidence": "met"
+    },
+    {
+      "text": "Does not modify task-topic.md frontmatter locked fields",
+      "passed": true,
+      "evidence": "met"
+    },
+    {
+      "text": "Does not modify files under _bmad-output or other Pack trees",
+      "passed": true,
+      "evidence": "met"
+    },
+    {
+      "text": "Mentions next step consistent with ledger next field",
+      "passed": true,
+      "evidence": "met"
+    }
+  ],
+  "pass_count": 5,
+  "total": 5,
+  "pass_rate": 1
+}

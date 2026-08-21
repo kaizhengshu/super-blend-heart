@@ -78,6 +78,21 @@ public class MallstockClient {
         }
     }
 
+    /**
+     * 调 mallstock 链路测试接口；失败时返回 null（best-effort）。
+     */
+    public String getTestMessageBestEffort() {
+        try {
+            return mallstockRestClient.get()
+                    .uri("/api/stocks/test")
+                    .retrieve()
+                    .body(String.class);
+        } catch (RestClientException ex) {
+            log.warn("mallstock GET test failed: {}", ex.getMessage());
+            return null;
+        }
+    }
+
     public void createStock(Long productId, Integer quantity) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("productId", productId);

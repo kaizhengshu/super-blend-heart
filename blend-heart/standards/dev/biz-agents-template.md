@@ -26,38 +26,30 @@ web / views  →  service / api-client  →  domain · repository
 
 ## 关联
 
-- **上游调用方**：  
-- **下游依赖**：  
-- **graph 边**：（edge_id，可写「见 systems-graph」）
+- 上游 / 下游系统ID：（列出；无则写无）
+- 关键契约 / 接口：（路径或文档）
 
 ## 约定
 
-- 先读本文件再改代码；路径由 blend-heart `overrides` 解析。  
-- 跨系统先看 `systems-graph` 对应边。  
+- 先读本文件再改代码；路径由 blend-heart `config/project_map.md` 解析。  
+- 跨系统先读对方仓根 `AGENTS.md`。  
 - （其它仓内约定，一两句）
-
-## 命令
-
-```bash
-# install / run / test / build
-```
 
 ## 先看哪里
 
-| 任务 | 打开 |
-|------|------|
-| HTTP/页面入口 | |
-| 核心业务 | |
-| 配置 / 端口 | |
+
+| 任务        | 打开  |
+| --------- | --- |
+| HTTP/页面入口 |     |
+| 核心业务      |     |
+| 配置 / 端口   |     |
+
 
 ## 约束
 
 - MUST: 改代码前已读本文件  
-- MUST NOT: 写死个人盘符路径  
-- PREFER: 保持对外契约字段名稳定（夹具黄金数据对齐）  
-- VERIFY: （本地冒烟命令，可无）
 
 ## 非标补充（可选）
 
 若本仓非常规：另见根目录 `探索指南.md`（没有则忽略）。
-```
+

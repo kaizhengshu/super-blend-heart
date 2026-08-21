@@ -1,0 +1,40 @@
+# control/batch/platform-templates.yaml · 底座任务模板（只读）
+# Spec: design-blend-heart/specs/2026-08-06-控制台与跑批-design.md §7.1
+
+version: 1
+
+templates:
+  - id: tpl-platform-cr
+    name: Code Review
+    kind: prompt
+    agentId: build
+    schedule: "0 2 * * *"
+    maxRetries: 3
+    sessionMode: new
+    skillPaths:
+      - skills/pack/superpowers/requesting-code-review/
+    prompt: |
+      针对本题（{{topicDir}}）关联系统 {{systemIds}} 的当前改动做 Code Review。
+      读 {{topicProgressPath}} 了解进度；结论写入题目目录。
+
+  - id: tpl-platform-ut
+    name: 单元测试
+    kind: workflow
+    packId: bh-dev-assist
+    schedule: "0 3 * * *"
+    maxRetries: 3
+    sessionMode: new
+    prompt: |
+      为本题（{{topicDir}}）涉及模块补全或生成单元测试骨架。
+      优先覆盖 {{topicProgressPath}} 中 next 待验证路径；关联系统：{{systemIds}}。
+
+  - id: tpl-platform-continue
+    name: 续跑推进
+    kind: workflow
+    packId: bh-dev-assist
+    continue: true
+    schedule: "0 4 * * *"
+    maxRetries: 3
+    sessionMode: new
+    prompt: |
+      续跑本题：读 {{topicProgressPath}} 与 {{taskTopicPath}}，按 next 推进并更新进度。

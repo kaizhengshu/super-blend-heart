@@ -1,0 +1,46 @@
+# =============================================================================
+# 系统基础能力清单（二级控制 · 仅跨 Pack 可共用项）
+# =============================================================================
+# 作用：声明宿主里「可挂」的共用能力及 default（挂不挂的底线）。
+# 不管：.opencode/opencode.json 一级插件列表；也不管「怎么跑」的参数。
+# Pack 覆盖：packs/<id>/system-capabilities.yaml 里同 id 的 true/false
+#
+# default: true/false = 底线开关
+#   - true  → Pack 没写该 key（或根本没有 Pack 文件且 missing_pack_file=use_defaults）时「挂」该能力
+#   - false → 同上情况下「不挂」
+#   - Pack 显式写 true/false 时，以 Pack 为准（覆盖 default）
+#
+# 分层（不重复）：
+#   挂不挂 → 本清单 default ⊕ packs/*/system-capabilities.yaml
+#   怎么跑 → control/continuation|compaction-preserve/…
+#
+# 解析：.opencode/lib/bh-platform-lib.js → platform.effective
+# =============================================================================
+
+system_capabilities_version: 1
+
+# policy 由 bh-platform-lib 读取；非法值回退默认
+policy:
+  # 缺 packs/<id>/system-capabilities.yaml → use_defaults | fail
+  missing_pack_file: use_defaults
+  # Pack 出现未知能力 id → fail | warn | ignore
+  unknown_pack_key: fail
+
+capabilities:
+  # 读/改文件后注入邻近 AGENTS.md（跳过底座根）
+  proximity_agents:
+    summary: 读/改文件注入邻近 AGENTS.md（跳过底座根）
+    # 底线开关：无 Pack 覆盖时默认挂
+    default: true
+
+  # 会话压缩前保全 / 压缩后恢复（怎么跑见 control/compaction-preserve/）
+  compaction_preserve:
+    summary: 会话压缩前保全 / 压缩后恢复
+    # 底线开关：无 Pack 覆盖时默认挂
+    default: true
+
+  # idle 弱催办：挂上即按 control/continuation 参数催办
+  weak_continuation:
+    summary: session.idle 弱催办（挂即运行；参数见 control/continuation）
+    # 底线开关：无 Pack 覆盖时默认不挂（与各 Pack 惯例一致）
+    default: true

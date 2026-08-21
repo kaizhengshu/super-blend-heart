@@ -20,7 +20,7 @@
     <div class="header">
       <p class="header-eyebrow">02 · 流程分叉 · 全量用法清单</p>
       <h1>开发流程</h1>
-      <p class="subtitle">人视角全量：开题共用 → 四 Pack → assist 七阶段 / 工人 / 产物 / 命令 / howto。挂载公式见 03，插件职责见 04。</p>
+      <p class="subtitle">人视角全量：开题共用 → 四 Pack。默认 Pack 完整展开见 <a href="05-bh-dev-assist.html">05 · bh-dev-assist</a>。挂载公式见 03，插件职责见 04。</p>
     </div>
 
     <div class="diagram-container">
@@ -66,7 +66,7 @@
         <text x="46" y="638" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">产物 design-docs/chat</text>
         <text x="46" y="670" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">变大 → 新开回 welcome</text>
         <text x="46" y="694" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">选 1 走交付流程</text>
-        <text x="46" y="740" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">modules/chat/</text>
+        <text x="46" y="740" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">packs/chat/</text>
         <text x="46" y="800" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">试用文档：上手.md</text>
 
         <rect x="315" y="420" width="270" height="420" rx="10" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4" stroke-width="1.8"/>
@@ -81,7 +81,7 @@
         <text x="331" y="652" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">工人×7 · 一工一系统</text>
         <text x="331" y="676" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">BE∥FE 可并行</text>
         <text x="331" y="700" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">门禁 + 压缩保全（04）</text>
-        <text x="331" y="740" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">modules/bh-dev-assist/</text>
+        <text x="331" y="740" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">packs/bh-dev-assist/</text>
         <text x="331" y="800" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">howto/工作流-…</text>
 
         <rect x="600" y="420" width="270" height="420" rx="10" fill="#fff" stroke="#1a5fb4"/>
@@ -96,7 +96,7 @@
         <text x="616" y="654" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">architecture · epics…</text>
         <text x="616" y="678" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">实现：story · code-review</text>
         <text x="616" y="702" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">hourly ~47 skills</text>
-        <text x="616" y="740" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">modules/bmad/</text>
+        <text x="616" y="740" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">packs/bmad/</text>
         <text x="616" y="800" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">howto/试用-BMAD</text>
 
         <rect x="885" y="420" width="265" height="420" rx="10" fill="#fff" stroke="#1a5fb4"/>
@@ -111,7 +111,7 @@
         <text x="901" y="646" fill="#3d4f66" font-size="11" font-family="'Geist Mono', monospace">code-review · SDD</text>
         <text x="901" y="666" fill="#3d4f66" font-size="11" font-family="'Geist Mono', monospace">worktrees · skills…</text>
         <text x="901" y="694" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">hourly 14 skills</text>
-        <text x="901" y="740" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">modules/superpowers/</text>
+        <text x="901" y="740" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">packs/superpowers/</text>
         <text x="901" y="800" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">howto/试用-SP</text>
 
         <!-- assist expand -->
@@ -124,9 +124,9 @@
         <text x="50" y="1036" fill="#6b7c94" font-size="12" font-family="'Geist', sans-serif">续跑：欢迎页 cN · task-topic.md · 换 Pack：新开 session</text>
 
         <rect x="30" y="1080" width="1120" height="210" rx="8" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.12)"/>
-        <text x="50" y="1112" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">派活类别（capabilities.yaml）</text>
+        <text x="50" y="1112" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">派活类别（dispatch.yaml）</text>
         <text x="50" y="1144" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">research→researcher→clarify.md · design→analysis→spec(+specs/) · backend/frontend→代码</text>
-        <text x="50" y="1172" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">gateway_test→gateway+unittest · validate→validation · consult→base-index/stacks/cross-impact</text>
+        <text x="50" y="1172" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">gateway_test→gateway+unittest · validate→validation · consult→doc-index/stacks/cross-impact</text>
         <text x="50" y="1208" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">人侧文档入口（howto 全量）</text>
         <text x="50" y="1240" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">上手 · 开题与续跑 · 切换-Pack · 工作流-bh-dev-assist · 登记-业务系统</text>
         <text x="50" y="1268" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">试用-BMAD · 试用-Superpowers · 试用-diagram-design</text>

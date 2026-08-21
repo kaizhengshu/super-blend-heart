@@ -1,0 +1,12 @@
+<!--
+  全 Pack 共用系统提示示例。
+  复制/改写为 system-nudge.md；packs.yaml 顶层：
+    system_nudge: registry/system-nudge.md
+  false 关闭。无文件则跳过。
+
+  注入槽：input.system，标记 [bh-system-nudge]。
+  Pack 特有纪律另写 packs/<id>/system-nudge.md（pack_system_nudge）。
+-->
+
+- 续跑：先读本题 `task-topic.md`，有则读同目录 `topic-progress.md`。
+- 出现可交接进度时，立刻 `skill` 调用 `bh-update-topic-progress`（失败再 `read` `skills/hourly/bh-update-topic-progress/SKILL.md`）更新同目录 `topic-progress.md`：设计/规格/计划落地、对人分享或交接、阶段或子任务完成、子代理/工人交回、收工或 `needs_human`。琐碎改动与尚无题契约时不写；勿为账本改 Pack 原生树。

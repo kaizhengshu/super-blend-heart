@@ -1,0 +1,17 @@
+# control/batch/runner.yaml.example
+runner_version: 1
+
+opencode:
+  # 实连模式下由 Console API 自管 opencode serve（动态端口）；url 仅 legacy/文档
+  url: http://127.0.0.1:4096
+  mode: serve
+  startupTimeoutMs: 10000
+  pollIntervalMs: 2000
+  pollMaxMs: 600000
+  idleConfirmMs: 90000
+  completionMaxAsks: 3
+  # completionUserPrompt: "请说明本次是否已经做完。"  # 可选；与系统 JSON 段拼接
+
+webhook:
+  maxRetries: 3
+  retryDelayMs: 1000

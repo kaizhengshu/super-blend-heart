@@ -1,12 +1,13 @@
 /**
- * Slice ②: continuation shouldNudge / stop / event hook gating.
+ * Slice �? weak_continuation 默认关；引擎 stop/reset；无能力时不注册 stop 工具
  * Run: node verification/scripts/test-bh-dev-runtime-slice2.mjs
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createContinuationManager } from "../../.opencode/lib/bh-dev-runtime/continuation-manager.js";
+import { createContinuationManager } from "../../.opencode/lib/bh-continuation-manager.js";
 import { createRuntime } from "../../.opencode/lib/bh-dev-runtime/create-runtime.js";
-import { loadBhDevAssistConfig } from "../../.opencode/lib/bh-dev-assist-config.mjs";
+import { resolvePlatformEffective } from "../../.opencode/lib/bh-platform-lib.js";
+import { loadContinuationPolicy } from "../../.opencode/lib/bh-continuation-lib.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BH = path.resolve(__dirname, "../..");
@@ -20,50 +21,25 @@ function assert(name, cond) {
   }
 }
 
-const cm = createContinuationManager(BH);
-assert(
-  "shouldNudge execute+open",
-  cm.shouldNudge({
-    stage: "execute",
-    planText: "## 待办\n\n- [ ] 1. a\n",
-  }) === true,
-);
-assert(
-  "shouldNudge verify+open",
-  cm.shouldNudge({
-    stage: "verify",
-    planText: "- [ ] V1\n",
-  }) === true,
-);
-assert(
-  "shouldNudge all done",
-  cm.shouldNudge({
-    stage: "execute",
-    planText: "- [x] 1. a\n",
-  }) === false,
-);
-assert(
-  "shouldNudge plan stage",
-  cm.shouldNudge({
-    stage: "plan",
-    planText: "- [ ] 1. a\n",
-  }) === false,
-);
-
+const cm = createContinuationManager({ idleDebounceMs: 1, maxNudges: 5 });
 const sid = "sess-test-1";
 assert("not stopped initially", cm.isStopped(sid) === false);
+assert("not ready initially", cm.isReady(sid) === false);
+cm.markBusy(sid);
+assert("ready after busy", cm.isReady(sid) === true);
 cm.stop(sid);
 assert("stopped after stop()", cm.isStopped(sid) === true);
+cm.reset(sid);
+assert("reset clears stop only", cm.isStopped(sid) === false);
 cm.clear(sid);
-assert("cleared", cm.isStopped(sid) === false);
-
+assert("cleared", cm.isStopped(sid) === false && cm.isReady(sid) === false);
 cm.dispose();
 
-const cfg = loadBhDevAssistConfig(BH);
-assert(
-  "continuation default off in yaml",
-  cfg.runtime?.continuation?.enabled === false,
-);
+const plat = resolvePlatformEffective(BH, "bh-dev-assist");
+assert("weak_continuation off", plat.effective.weak_continuation === false);
+
+const policy = loadContinuationPolicy(BH, "bh-dev-assist");
+assert("policy control present", policy.controlMissing === false);
 
 const runtimeOff = createRuntime({ root: BH, client: null });
 assert(
@@ -71,18 +47,20 @@ assert(
   runtimeOff.continuationEnabled === false,
 );
 assert(
-  "event hook may exist for session.deleted cleanup",
-  runtimeOff.hooks.event == null || typeof runtimeOff.hooks.event === "function",
+  "no bh_continuation_stop when capability off",
+  !runtimeOff.tools.bh_continuation_stop,
 );
 assert(
-  "no continuation idle when off",
-  runtimeOff.continuationEnabled === false,
+  "event hook may exist for shared cleanup",
+  runtimeOff.hooks.event == null || typeof runtimeOff.hooks.event === "function",
 );
 
-// Force-check: if pack is bh-dev-assist, stop tool exists
 if (runtimeOff.runtimeEnabled) {
-  assert("has bh_runtime_stop", Boolean(runtimeOff.tools.bh_runtime_stop));
   assert("has start_work", Boolean(runtimeOff.tools.bh_runtime_start_work));
+  assert(
+    "no bh_runtime_stop alias when continuation cap off",
+    !runtimeOff.tools.bh_runtime_stop,
+  );
 }
 
 runtimeOff.dispose();

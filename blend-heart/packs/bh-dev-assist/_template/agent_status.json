@@ -1,8 +1,7 @@
 {
-  "workflow": "bh-dev-assist",
+  "pack_id": "bh-dev-assist",
   "topic": "",
   "stage": "align",
-  "mode": "new",
   "active_system": null,
   "verify_retry": 0,
   "next_agent": "bh-plan",

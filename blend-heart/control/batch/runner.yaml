@@ -1,0 +1,14 @@
+# control/batch/runner.yaml · Runner / OpenCode / webhook 全局
+runner_version: 1
+
+opencode:
+  url: http://127.0.0.1:4096
+  startupTimeoutMs: 10000
+  pollIntervalMs: 2000
+  pollMaxMs: 600000
+  idleConfirmMs: 10000
+  completionMaxAsks: 3
+
+webhook:
+  maxRetries: 3
+  retryDelayMs: 1000

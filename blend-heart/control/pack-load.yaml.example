@@ -1,0 +1,15 @@
+# Pack 装载选择（有默认即可跑，不必手改）
+# Copy to control/pack-load.yaml if missing (repo usually already has one).
+# 手改后须新开 session 才生效；开题 @bh-welcome 选路也会写入 active_pack。
+
+# 当前装载的 Pack ID（须在 registry/packs.yaml 已登记）
+# 常用：bh-dev-assist | chat | bmad | superpowers
+active_pack: bh-dev-assist
+
+# 本机不想出现的 Pack（空数组 = 全部开放，无需白名单）
+# 例：
+#   disabled_packs:
+#     - bmad
+disabled_packs: []
+
+# skills/local/ 目录存在则默认挂载；手改 yaml `local_skills: false` 仍可关闭（控制台不再同步该字段）

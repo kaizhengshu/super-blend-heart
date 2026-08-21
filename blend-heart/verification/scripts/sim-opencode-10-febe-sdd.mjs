@@ -317,7 +317,7 @@ function buildOrchSddArtifacts(dir, sc, taskId) {
     path.join(dir, "agent_status.json"),
     JSON.stringify(
       {
-        workflow: "bh-dev-assist",
+        pack_id: "bh-dev-assist",
         topic: sc.topicName,
         task_id: taskId,
         mode: "new",
@@ -451,7 +451,7 @@ function evaluateRound(sc, check, continueList, routeResult, dir) {
   const hit = continueList.find((x) => x.topic === sc.topicName);
   dims.continue_list = {
     score: scoreDim(!!hit),
-    note: hit ? `workflow=${hit.workflow || "?"}` : "续跑列表未见",
+    note: hit ? `pack_id=${hit.pack_id || "?"}` : "续跑列表未见",
   };
 
   const total = EVAL_DIMS.reduce((s, k) => s + (dims[k]?.score || 0), 0);
@@ -511,7 +511,7 @@ function collectOptimizations(allEvals) {
   opts.push({
     id: "OPT-retire-legacy-sim",
     priority: "P1",
-    action: "旧 sim-opencode-10-topics / sim-bh-dev-assist-5rounds 的 S1–S9 桩改为委托本脚本或标 deprecated",
+    action: "已删除 sim-opencode-10-topics / sim-bh-dev-assist-5rounds；SDD 回归统一用本脚本",
     evidence: "legacy_redundancy 维度；旧脚本仍写 delivery-report",
   });
   opts.push({
@@ -601,12 +601,9 @@ function main() {
     if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
     const init = initTopic(ROOT, {
-      workflow: sc.pack,
+      pack_id: sc.pack,
       topic: topicName,
       system_ids: sc.systems,
-      mode: "new",
-      intensity: sc.intensity,
-      sensitivity: "normal",
       force: true,
       summary: sc.summary,
     });
@@ -615,7 +612,7 @@ function main() {
 
     const check = checkTopic(ROOT, {
       topic: topicName,
-      workflow: sc.pack,
+      pack_id: sc.pack,
       expectActive: true,
       audit: true,
     });

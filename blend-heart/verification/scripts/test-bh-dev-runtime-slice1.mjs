@@ -1,11 +1,10 @@
 /**
- * Slice ① checks: config runtime merge, planHasTodos, ensureStartWork, plugin id.
+ * Slice ① checks: planHasTodos, ensureStartWork, plugin id.
  * Run: node verification/scripts/test-bh-dev-runtime-slice1.mjs
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { loadBhDevAssistConfig } from "../../.opencode/lib/bh-dev-assist-config.mjs";
 import { createTopicStageManager } from "../../.opencode/lib/bh-dev-runtime/topic-stage-manager.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,23 +27,12 @@ function rmrf(dir) {
 }
 
 try {
-  const cfg = loadBhDevAssistConfig(BH);
-  assert("runtime.enabled default/file", cfg.runtime?.enabled === true);
-  assert(
-    "runtime.continuation off",
-    cfg.runtime?.continuation?.enabled === false,
-  );
-  assert(
-    "runtime.gates.intent_block_edits",
-    cfg.runtime?.gates?.intent_block_edits === true,
-  );
-
   fs.mkdirSync(topicDir, { recursive: true });
   fs.writeFileSync(
     path.join(topicDir, "agent_status.json"),
     JSON.stringify(
       {
-        workflow: "bh-dev-assist",
+        pack_id: "bh-dev-assist",
         topic: FIX,
         stage: "plan",
         next_agent: "bh-plan",
@@ -110,6 +98,17 @@ try {
   assert("start-work ok on approved", started.ok === true);
   assert("stage execute", started.status?.stage === "execute");
   assert("agent bh-build", started.agent === "bh-build");
+
+  const taskIdDir = path.resolve(BH, "../design-docs/bh-dev-assist", `${FIX}-t20260818-gate`);
+  fs.mkdirSync(taskIdDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(taskIdDir, "task-topic.md"),
+    `---\ntask_id: ${FIX}-t20260818-gate\npack_id: bh-dev-assist\ntopic: ${FIX}-human\ncontract_version: 1\nlocked: true\n---\n`,
+    "utf8",
+  );
+  const byHuman = mgr.resolveTopic(`${FIX}-human`);
+  assert("resolveTopic by human name → task_id dir", byHuman?.dir === taskIdDir);
+  fs.rmSync(taskIdDir, { recursive: true, force: true });
 
   assert(
     "design-docs path",

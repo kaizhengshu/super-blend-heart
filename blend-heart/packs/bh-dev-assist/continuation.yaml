@@ -1,0 +1,9 @@
+# 弱催办 · bh-dev-assist 催办文案（可选覆盖）
+# 仅白名单：nudge.message / nudge.agent
+# 总闸与有界仍在 control/continuation/continuation.yaml
+
+continuation_version: 1
+
+nudge:
+  message: |
+    [bh-weak-continuation] 还有未完成待办，请继续按当前 plan/todo 推进；完成后勾选。停催用工具 bh_continuation_stop。

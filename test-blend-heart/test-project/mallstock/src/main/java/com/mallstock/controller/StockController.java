@@ -44,6 +44,12 @@ public class StockController {
         return result;
     }
 
+    /** 链路测试接口：固定返回 bmad（须在 /stocks/{productId} 之前） */
+    @GetMapping("/stocks/test")
+    public String stockTest() {
+        return "bmad";
+    }
+
     @GetMapping("/stocks/{productId}")
     public Map<String, Object> get(@PathVariable Long productId) {
         return toResponse(stockService.getByProductId(productId));

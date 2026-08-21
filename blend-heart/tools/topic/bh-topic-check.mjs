@@ -1,26 +1,37 @@
 #!/usr/bin/env node
 /**
- * 校验 topic 契约（task-topic.md）
+ * bh-topic-check — 校验 topic 契约（冷路径 CLI）
  *
- *   node scripts/bh-topic-check.mjs --topic 商品规格查询接口 [--workflow bh-dev-assist] [--expect-active] [--audit]
- *   node scripts/bh-topic-check.mjs --all [--expect-active] [--audit] [--json]
+ * 检查 `task-topic.md` 是否合法（字段、路径、可选 active / audit）。
+ * 不改盘；只报告。
+ *
+ * 逻辑真源：`.opencode/lib/bh-topic-contract-lib.js`
+ *   → `checkTopic` · `listTopicsNewestFirst`（未直接用）· `loadPackOutputs`
+ *
+ * Usage:
+ *   node tools/topic/bh-topic-check.mjs --topic merchant-crud [--pack bh-dev-assist]
+ *   node tools/topic/bh-topic-check.mjs --topic merchant-crud --expect-active --audit --json
+ *   node tools/topic/bh-topic-check.mjs --all [--expect-active] [--audit] [--json]
+ *
+ * 退出码：0 通过 · 1 参数错 · 2 契约未过
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
 import {
   checkTopic,
-  listTopicsNewestFirst,
   loadPackOutputs,
-} from "../.opencode/lib/bh-topic-contract-lib.js";
-import fs from "node:fs";
+} from "../../.opencode/lib/bh-topic-contract-lib.js";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+/** blend-heart 仓根 */
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 function arg(name, def = null) {
   const i = process.argv.indexOf(`--${name}`);
   if (i < 0) return def;
   return process.argv[i + 1] ?? def;
 }
+
 function flag(name) {
   return process.argv.includes(`--${name}`);
 }
@@ -30,8 +41,9 @@ const expectActive = flag("expect-active");
 const audit = flag("audit");
 const all = flag("all");
 const topic = arg("topic");
-const workflow = arg("workflow");
+const pack_id = arg("pack");
 
+/** 人读一行结果；`--json` 时静默（由调用方统一打 JSON） */
 function printResult(label, r) {
   if (wantJson) return;
   if (r.ok) {
@@ -57,11 +69,11 @@ if (all) {
       }
       const r = checkTopic(root, {
         topic: ent.name,
-        workflow: packId,
+        pack_id: packId,
         expectActive,
         audit,
       });
-      results.push({ topic: ent.name, workflow: packId, ...r, errors: r.errors });
+      results.push({ topic: ent.name, pack_id: packId, ...r, errors: r.errors });
       printResult(`${packId}/${ent.name}`, r);
       if (!r.ok) failed++;
     }
@@ -76,20 +88,20 @@ if (all) {
 
 if (!topic) {
   console.error(
-    "用法: node scripts/bh-topic-check.mjs --topic <名> [--workflow <pack>] [--expect-active] [--audit] [--json]\n  或: node scripts/bh-topic-check.mjs --all ...",
+    "用法: node tools/topic/bh-topic-check.mjs --topic <名> [--pack <pack_id>] [--expect-active] [--audit] [--json]\n  或: node tools/topic/bh-topic-check.mjs --all ...",
   );
   process.exit(1);
 }
 
 const r = checkTopic(root, {
   topic,
-  workflow: workflow || undefined,
+  pack_id: pack_id || undefined,
   expectActive,
   audit,
 });
 if (wantJson) {
   console.log(JSON.stringify(r, null, 2));
 } else {
-  printResult(`${r.workflow || "?"}/${topic}`, r);
+  printResult(`${r.pack_id || "?"}/${topic}`, r);
 }
 process.exit(r.ok ? 0 : 2);

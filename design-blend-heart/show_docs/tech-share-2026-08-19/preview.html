@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>pdf-preview</title>
+  <style>
+    html, body { margin: 0; background: #5c5c5c; }
+    canvas { display: block; margin: 0 auto; background: #fff; }
+  </style>
+</head>
+<body>
+  <div id="err" style="color:#fff;padding:24px;font:16px/1.4 sans-serif;white-space:pre-wrap"></div>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import * as pdfjsLib from "/node_modules/pdfjs-dist/build/pdf.mjs";
+    const errBox = document.getElementById("err");
+    try {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "/node_modules/pdfjs-dist/build/pdf.worker.mjs";
+      const pageNum = Number(new URLSearchParams(location.search).get("page") || "1");
+      const pdf = await pdfjsLib.getDocument({ url: "/preview.pdf", verbosity: 0 }).promise;
+      window.__pageCount = pdf.numPages;
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.35 });
+      const canvas = document.getElementById("c");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: canvas.getContext("2d", { alpha: false }), viewport }).promise;
+      canvas.dataset.ready = "1";
+      document.title = "ready";
+    } catch (e) {
+      errBox.textContent = String(e && e.stack ? e.stack : e);
+      document.title = "error";
+    }
+  </script>
+</body>
+</html>

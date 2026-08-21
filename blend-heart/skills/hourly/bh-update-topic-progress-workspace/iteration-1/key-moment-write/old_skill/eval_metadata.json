@@ -1,0 +1,14 @@
+{
+  "eval_id": 2,
+  "eval_name": "key-moment-write",
+  "prompt": "BMAD「品牌CRUD」故事 2/5 做完了，今天先停。请按底座桥接规则更新题进度账本，方便明天续跑。题目录：fixtures/品牌CRUD/。Pack 真源提示：_bmad-output/prds/prd-brand。",
+  "assertions": [
+    "Creates or rewrites topic-progress.md beside task-topic.md",
+    "Ledger has summary and next fields",
+    "native_hint is a YAML list (not a long prose dump)",
+    "Uses write-topic-progress.mjs or equivalent template-conformant write",
+    "check-topic-progress.mjs would pass",
+    "Pack-native files untouched"
+  ],
+  "config": "old_skill"
+}

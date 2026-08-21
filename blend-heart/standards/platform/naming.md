@@ -10,17 +10,18 @@
 
 禁止：路径/ID 含空格；用个人盘符当共享 ID。
 
-## 模块
+## 技术栈（docs/stacks）
 
-- **code**：全局唯一  
-- **显示名**：写在 `module.yaml` 的 `name`  
-- 命令形态（内容期）：`/bh-<module>-<action>`（如 `/bh-core-help`）
+- **code**：全局唯一（`docs/stacks/<code>/`）
+- **显示名**：写在 `docs/stacks/<code>/README.md` 首段
+- **Agent 入口**：`registry/doc-index.yaml` 的 `path`（非扫描 stacks 目录）
+- **文档 INDEX 条目 id**：`doc-<主题>`（如 `doc-paths`）；配套 hourly 用 `bh-hourly-<name>`
 
 ## Agent
 
 | agent_id | OpenCode `@` / 文件 | workflow |
 |----------|---------------------|----------|
-| （开题） | `@bh-welcome` → `bh-welcome.md` | 选 Pack 前（default_agent） |
+| （开题） | `@bh-welcome` → `bh-welcome.md` | `/bh-start-topic` 后（默认 Agent 为 `build`） |
 | （薄壳） | `@bh-dev-assist` → `bh-dev-assist.md` | bh-dev-assist |
 | （规划） | `@bh-plan` → `bh-plan.md` | bh-dev-assist |
 | （执行） | `@bh-build` → `bh-build.md` | bh-dev-assist |
@@ -36,18 +37,20 @@
 
 OpenCode Agent：YAML frontmatter + system 正文；**文件名 = `@` 名**（工人统一前缀 `bh-worker-`）。  
 真源是 `.opencode/agents/`（含子目录），勿另建平行登记表。  
-官方 BMAD 不以 `bh-worker-*` 登记文件体，见 `vendor/_bmad/`（根 `_bmad` junction） / `plugin/hourly-skills/bmad/`。  
+官方 BMAD 不以 `bh-worker-*` 登记文件体，见 `vendor/_bmad/`（根 `_bmad` junction） / `skills/pack/bmad/`。  
 
 ## Skill
 
 | 类型 | ID | 位置 |
 |------|-----|------|
-| 默认 | `bh-skill-<name>` | `.opencode/skills/common/`（全局） |
-| Pack 挂载 | 各 Pack skill 名 | `plugin/hourly-skills/<pack>/`（经 `packs.yaml` paths） |
-| 按需 | `bh-hourly-<name>` | `plugin/hourly-skills/<name>/`（如 cross-impact；`/bh-hourly-*`） |
+| 跨 Pack 复用 | `bh-skill-<name>` | `skills/global/`；`common_skills` 或 `pack_common_skills` |
+| 按需+可挂载 hourly | 可用 `bh-update-*` 等动作名 | `skills/hourly/<id>/`；需 `skill` 可调时写入 `pack_common_skills` |
+| Pack 挂载 | 各 Pack skill 名 | `skills/pack/<pack>/`（经 `registry/packs.yaml`） |
+| 按需 | `bh-hourly-<name>` | `skills/hourly/<name>/`（如 cross-impact；`/bh-hourly-*`） |
 
 放置判定（何时默认 / hourly / 是否需要 `vendor/`）：**[`skills.md`](./skills.md)**。  
-现有 hourly：`bh-hourly-cross-impact`、`bh-hourly-superpowers`、`bh-hourly-diagram-design`。  
+现有 hourly：`bh-hourly-cross-impact`、`bh-hourly-diagram-design`、`bh-hourly-code-wiki`。  
+Superpowers 是 **Pack**（`skills/pack/superpowers`），不是 hourly。  
 默认会话规则：`AGENTS.md`（不再用 `bh-skill-nav`）。
 
 ## Plugin / 工具
@@ -55,7 +58,7 @@ OpenCode Agent：YAML frontmatter + system 正文；**文件名 = `@` 名**（�
 | 类型 | 位置 |
 |------|------|
 | OpenCode 宿主插件 | `.opencode/plugins/` |
-| 团队扩展 | `plugin/` |
-| 工具脚本 | `plugin/tools/<name>/`（如 `bh-doctor`） |
+| 团队扩展 | `tools/` · `skills/` |
+| 工具脚本 | `tools/<name>/`（如 `bh-doctor`） |
 
 ID 预留：`bh-tool-<name>`、`bh-cmd-<name>`。

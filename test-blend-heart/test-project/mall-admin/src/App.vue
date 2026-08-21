@@ -29,6 +29,14 @@
         >
           类目
         </router-link>
+        <div class="menu-group">工具</div>
+        <router-link
+          class="menu-item"
+          to="/test"
+          :class="{ active: route.path === '/test' }"
+        >
+          连通测试
+        </router-link>
       </nav>
     </aside>
     <div class="main">
@@ -51,6 +59,7 @@ const route = useRoute()
 const crumb = computed(() => {
   if (route.path.startsWith('/brands')) return '基础数据 / 品牌'
   if (route.path.startsWith('/categories')) return '基础数据 / 类目'
+  if (route.path === '/test') return '工具 / 连通测试'
   if (route.path === '/products/new') return '商品中心 / 新建商品'
   if (route.path.includes('/edit')) return '商品中心 / 编辑商品'
   return '商品中心 / 商品管理'

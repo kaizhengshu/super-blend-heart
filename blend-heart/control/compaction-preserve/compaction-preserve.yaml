@@ -1,0 +1,10 @@
+# 压缩保全 · 本机主策略（跨 Pack 共用默认）
+# 路径：control/compaction-preserve/compaction-preserve.yaml
+# 挂不挂：registry/system-capabilities + packs/*/system-capabilities → compaction_preserve
+# Pack 可另写 packs/<id>/compaction-preserve.yaml 覆盖 read_in_order / resume_hint。
+
+compaction_preserve_version: 1    # 配置格式版本，以后改字段时用来兼容
+
+read_in_order: []                # 压缩后按序 read 的文件（相对 blend-heart 根或绝对路径；只列文件；可空）
+
+resume_hint: 先确认当前工作卡在哪、下一步做什么，再继续。   # 读完后用人话确认什么（可空；Pack 可覆盖）

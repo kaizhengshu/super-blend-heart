@@ -1,5 +1,5 @@
 # 派活意图类 → 工人 + I/O 合约（bh-dev-assist）
-# stage id 必须 ∊ module.yaml.workflow.stages
+# stage id 必须 ∊ workflow-outline.md 阶段表
 # 维护时同步 bh-plan / bh-build / bh-dev-assist 的 permission.task
 
 version: 2
@@ -23,7 +23,7 @@ categories:
     summary: 根据澄清写总/分规格；编码以此为准
     stages: [plan]
     agents: [bh-worker-analysis]
-    inputs: [clarify.md, system_ids, base_index]
+    inputs: [clarify.md, system_ids, doc_index]
     outputs: [spec.md, "specs/<system_id>.md"]
 
   - id: backend
@@ -63,4 +63,4 @@ categories:
     summary: 不改代码；读栈约定或按需 cross-impact
     stages: [align, plan, execute]
     agents: []
-    notes: base-index / docs/stacks + bh-hourly-cross-impact
+    notes: doc-index / docs/stacks + bh-hourly-cross-impact

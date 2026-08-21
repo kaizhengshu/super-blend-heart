@@ -35,8 +35,9 @@ test-blend-heart/**/target/
 # 本机 MySQL 数据与证书（勿入库）
 tools/mysql-data/
 
-# 第三方嵌套仓（oh-my-openagent 自有 .git；请单独 clone，勿当普通子目录提交）
+# 第三方嵌套仓（自有 .git；请单独 clone，勿当普通子目录提交）
 design-blend-heart/omo/
+design-blend-heart/hermes/source/
 
 # IDE / 本机状态（可选本地；默认不入库）
 .cursor/
@@ -49,3 +50,24 @@ Thumbs.db
 # 待人工删除的锁定残留（旧 project/ 目录）
 project/
 project/_DELETE_ME_*/
+
+# 本地备份与打包产物（勿入库）
+/super_back/
+/*.zip
+/*.bundle
+/*.log
+/$null
+
+# 临时探测 / 运行时状态（勿入库）
+/test.txt
+blend-heart/$null
+blend-heart/_tp.txt
+blend-heart/formatted_time.txt
+blend-heart/probe.txt
+blend-heart/.opencode/bh-cold-start-probe.json
+blend-heart/.opencode/bh-server-base.txt
+blend-heart/.opencode/live-cold-start/
+design-blend-heart/test_job_result/
+
+# Office 临时锁文件
+~$*.docx

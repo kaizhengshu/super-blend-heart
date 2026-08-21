@@ -5,7 +5,7 @@
  *   读写题目录下的 `agent_status.json`、校验 `plan.md` 待办、按 stage 映射主 Agent，
  *   以及「开工」校验（ensureStartWork）。门禁里「当前题」默认取最新的 bh-dev-assist topic。
  *
- * 盘上约定（题目录，如 `topics/<pack>/<topic>/`）：
+ * 盘上约定（题目录，如 `design-docs/bh-dev-assist/<task_id>/`；人读题名在 task-topic.md）：
  *   - agent_status.json：stage / next_agent / active_system / …
  *   - plan.md：须含「## 待办」与 `- [ ]` / `- [x]` 勾选行，方可开工
  *   - 开工完整性：clarify 已确认 + spec.md + 每系统 specs/ + plans/
@@ -21,7 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   listTopicsNewestFirst,
-  resolveTopicDir,
+  findTopicDirectory,
   parseFrontmatterFile,
   CONTRACT_FILE,
 } from "../bh-topic-contract-lib.js";
@@ -31,10 +31,9 @@ import { readActivePack } from "../bh-pack-mount-lib.js";
 export const PACK_ID = "bh-dev-assist";
 
 /**
- * 规划侧阶段：此时禁止改业务代码（只允许 design-docs），主 Agent 为 bh-plan。
- * 与 create-runtime 的 intent_block_edits 门禁配合。
+ * 规划侧阶段：主 Agent 为 bh-plan（硬拦业务改写已撤，纪律靠提示词）。
+ * `intent` 为旧 id，读盘兼容。
  */
-/** `intent` 为旧 id，读盘兼容 */
 export const PLAN_STAGES = new Set(["align", "intent", "plan", "approved"]);
 
 /**
@@ -172,20 +171,20 @@ export function createTopicStageManager(blendHeartRoot) {
 
   /**
    * 解析「当前题」目录。
-   * - 传了 topicName：按契约解析该题
-   * - 未传：在最新题列表里筛 workflow=bh-dev-assist，取第一条
+   * - 传了 topicName：按题名 / task_id / 目录名查找（新式目录=task_id）
+   * - 未传：在最新题列表里筛 pack_id=bh-dev-assist，取第一条
    *
    * @param {string} [topicName]
    * @returns {{ topic: string, dir: string } | null}
    */
   function resolveTopic(topicName) {
     if (topicName) {
-      const dir = resolveTopicDir(blendHeartRoot, PACK_ID, topicName);
-      if (!dir || !fs.existsSync(dir)) return null;
-      return { topic: topicName, dir };
+      const found = findTopicDirectory(blendHeartRoot, topicName, PACK_ID);
+      if (!found?.dir || !fs.existsSync(found.dir)) return null;
+      return { topic: topicName, dir: found.dir };
     }
     const list = listTopicsNewestFirst(blendHeartRoot, { limit: 40 }).filter(
-      (t) => t.workflow === PACK_ID,
+      (t) => t.pack_id === PACK_ID,
     );
     if (!list.length) return null;
     const top = list[0];
@@ -219,10 +218,9 @@ export function createTopicStageManager(blendHeartRoot) {
   function writeStatus(topicDir, patch) {
     const file = statusPath(topicDir);
     const prev = readStatus(topicDir) || {
-      workflow: PACK_ID,
+      pack_id: PACK_ID,
       topic: path.basename(topicDir),
       stage: "align",
-      mode: "new",
       active_system: null,
       verify_retry: 0,
       next_agent: "bh-plan",
@@ -329,7 +327,7 @@ export function createTopicStageManager(blendHeartRoot) {
     ) {
       return {
         ok: false,
-        error: `stage=${stage}，须先到 approved（人批准）再 /bh-start-work`,
+        error: `stage=${stage}，须先到 approved（人批准）再 /bh-dev-assist-start-work`,
         topic: resolved.topic,
         dir: resolved.dir,
         stage,

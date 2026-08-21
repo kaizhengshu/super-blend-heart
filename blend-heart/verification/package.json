@@ -1,0 +1,12 @@
+{
+  "name": "verification",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:p6-web": "node scripts/test-p6-web-e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

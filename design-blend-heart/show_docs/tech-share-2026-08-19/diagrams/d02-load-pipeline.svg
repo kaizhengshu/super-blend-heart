@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="380" viewBox="0 0 1100 380" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="360" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">开题装载：人选工作方式，算出一份结果交给宿主</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">插件不许自己拼技能路径。白天只走这一条出口：resolveLoadResult()</text>
+  
+  
+  <rect x="40" y="100" width="180" height="200" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="130" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">1. 人选择</text>
+  <text x="130" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">/bh-start-topic</text>
+<text x="130" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">选 0–3 或续跑</text>
+<text x="130" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">勾系统、填题名</text>
+  <path d="M228,200 L268,200" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="276" y="100" width="200" height="200" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="376" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">2. 写下选择</text>
+  <text x="376" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">control/</text>
+<text x="376" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">pack-load.yaml</text>
+<text x="376" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">active_pack</text>
+  <path d="M484,200 L524,200" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="532" y="90" width="250" height="220" rx="8" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="657" y="116" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">3. 算出装载结果</text>
+  <text x="657" y="138" text-anchor="middle" fill="#3d4f66" font-size="12">resolveLoadResult()</text>
+<text x="657" y="156" text-anchor="middle" fill="#3d4f66" font-size="12">技能路径 · Agent</text>
+<text x="657" y="174" text-anchor="middle" fill="#3d4f66" font-size="12">产物根 · 能力开关</text>
+  <path d="M790,200 L830,200" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="838" y="100" width="210" height="200" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="943" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">4. 宿主消费</text>
+  <text x="943" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">OpenCode 会话</text>
+<text x="943" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">只读这份结果</text>
+<text x="943" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">换宿主不必改登记</text>
+  
+</svg>

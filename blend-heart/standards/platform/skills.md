@@ -1,33 +1,42 @@
-# Skill / vendor 放置
+# Skill 放置
 
-受众：底座扩展贡献者。约定**能力文件放哪**。  
-Pack 挂载：[`config/packs.yaml`](../../config/packs.yaml)。底座 INDEX：[`base-index.md`](./base-index.md)。
+受众：底座扩展贡献者。  
+Pack 挂载：[`registry/packs.yaml`](../../registry/packs.yaml)。底座 INDEX：[`doc-index.md`](./doc-index.md)。
 
-## 三处各干什么
+## 四桶（R1 统一根 `skills/`）
 
-| 位置 | 加载 | 放什么 |
-|------|------|--------|
-| `.opencode/skills/` | 自动 | 极短、几乎每会话都用的可复用步骤 |
-| `plugin/hourly-skills/` | 显式启用 | 偶发、步骤多、或「入口 + 厚内容」 |
-| `vendor/` | 经 Pack / hourly 引用 | 官方整包镜像（Method Pack / 上游源码） |
+| 桶 | 路径 | 加载 | 放什么 |
+|----|------|------|--------|
+| global | `skills/global/` | 全局加载 | 跨 Pack 通用、正文宜短 |
+| hourly | `skills/hourly/<name>/` | 不自动加载，用户主动调用 | 个人 / 团队沉淀 |
+| local | `skills/local/` | 本机试写 | 个人沉淀，试稳再升格 |
+| pack | `skills/pack/<pack>/` | 工作方式需要 | 随 Pack 挂载的流程技能 |
 
-会话红线写在 `AGENTS.md`。
+会话红线：`AGENTS.md`。
 
-## 判定（按序）
+### global 挂载策略（仍是同一桶）
 
-1. **几乎每个会话都要用，且正文能压到很短？**  
-   → `.opencode/skills/` + `bh-skill-*`  
+| packs.yaml 键 | 何时挂 | 用途 |
+|---------------|--------|------|
+| `common_skills` | **非 Pack（welcome）也挂**；选 Pack 后同样挂 | 基座导引期就要用的跨 Pack 极短技能（通常 `skills/global`） |
+| `pack_common_skills` | 仅已选 Pack（`resolveMount`） | Pack 流程才要的跨 Pack 技能（可指 global 子路径或 hourly） |
 
-2. **仅特定场景、先启用再跑？**  
-   → `plugin/hourly-skills/<name>/` + `bh-hourly-*`  
+Welcome 另：`resolveGuideMount` 在 `local_skills` 未关时挂 `skills/local`（本机草稿）。
 
-3. **外来整包方法论（多 skill、靠覆盖升级）？**  
-   → `vendor/<pack>/` + `packs.yaml`；需要时在 `plugin/hourly-skills/` 留薄包装  
-   → 单技能工具向包：正文可在 hourly；**不**强制进 `base-index.yaml`
+二者不重复：差在「开题要不要」。`pack_common_skills` **不是**第五桶。
+
+## 快速判断（按序）
+
+1. **全局加载、开题就要** → `skills/global/`（实现：`common_skills` / `pack_common_skills`，见下）  
+2. **不自动加载、用户主动调用** → `skills/hourly/<id>/`  
+3. **个人沉淀、先自己测试** → `skills/local/user/` 或 `skills/local/generated/`；试稳再升格  
+4. **工作方式需要** → `skills/pack/<pack-id>/` + `registry/packs.yaml` 登记  
+5. **外来整包源码** → `vendor/`；正文不改，只投影到 pack/hourly
 
 ## 落地检查
 
 - [ ] 落入上表其一；ID 符合 [`naming.md`](./naming.md)  
-- [ ] 公司自建、与地图配套的 hourly → `base-index.yaml`；Pack 技能 → `packs.yaml`  
-- [ ] vendor 薄包装：留在 `plugin/hourly-skills/` + howto；不必进基座 INDEX  
-- [ ] 先搜后建见 [`co-building.md`](./co-building.md)  
+- [ ] 与地图配套的 hourly → `registry/doc-index.yaml`  
+- [ ] Pack 技能 → `registry/packs.yaml`，**不**重复写 global  
+- [ ] local 不写 packs / doc-index；升格后再登记  
+- [ ] 先搜后建见 [`co-building.md`](./co-building.md)

@@ -1,0 +1,7 @@
+doc_index_version: 1
+
+entries:
+  superpowers-workflow-map:
+    summary: Superpowers 接入壳与入口 skill / 产物根（本 Pack）
+    path: packs/superpowers/README.md
+    when: 使用 Superpowers、不清楚入口或产物根时

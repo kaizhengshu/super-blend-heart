@@ -1,7 +1,12 @@
 # 自由对话（chat）
 
-不是 Method Pack 流程，只是「直接说、直接改」的入口。
+轻量入口：直接说、直接改；无阶段流程。
 
-- 开题：`packs.yaml` → `route_id: "0"` → `@bh-chat`
-- 无阶段正文；需要约定与地图时按 `config/base-index.yaml` 按需查阅
-- 事情变大了：新开 session，回 `@bh-welcome` 选 1/2/3
+| | |
+|--|--|
+| 登记 | `registry/packs.yaml` → `route_id: "0"` · `agent: bh-chat` |
+| 产物 | `../design-docs/chat/`（可选 topic） |
+| 技能 | 无 Pack 专属树（仅 common） |
+| 发现 | 公共 doc-index；本 Pack `doc-index.yaml` 默认为空 |
+
+事情变大（多仓交接）：新开 session → `@bh-welcome` 选流程 Pack。

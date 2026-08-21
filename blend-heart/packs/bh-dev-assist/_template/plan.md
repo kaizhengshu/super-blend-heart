@@ -1,7 +1,7 @@
 # 总计划（薄）· {{topic}}
 
 > 人话：这页是「全局地图 + 可勾选待办」。细节进 `plans/<系统ID>.md`。  
-> 写完计划 → 人批准 → `/bh-start-work` 再改业务代码。  
+> 写完计划 → 人批准 → `/bh-dev-assist-start-work` 再改业务代码。  
 > 行为看规格、执行备忘看 plans。
 
 ## 目标
@@ -16,7 +16,8 @@
 
 | 系统 ID | 一句话 | 分规格 | 分计划 |
 |---------|--------|--------|--------|
-| | | [specs/xxx.md](./specs/xxx.md) | [plans/xxx.md](./plans/xxx.md) |
+<!-- bh-artifact-seed:systems -->
+<!-- /bh-artifact-seed:systems -->
 
 ## 依赖顺序
 
@@ -50,4 +51,4 @@
 
 - stage: align
 - active_system:
-- 下一步: 对齐意图后补全待办，等人批准再 `/bh-start-work`
+- 下一步: 对齐意图后补全待办，等人批准再 `/bh-dev-assist-start-work`

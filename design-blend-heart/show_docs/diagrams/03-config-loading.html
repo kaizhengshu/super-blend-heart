@@ -20,7 +20,7 @@
     <div class="header">
       <p class="header-eyebrow">03 · 数据管道 · 全量配置清单</p>
       <h1>配置加载</h1>
-      <p class="subtitle">config 全文件 · 挂载公式 · 宿主写入 · 两条触发 · base-index 旁路。人选步骤见 02；谁调用见 04。</p>
+      <p class="subtitle">config · control · registry 全文件 · <code>resolveLoadResult</code> 五字段 · 宿主写入 · 两条触发。人选步骤见 02；谁调用见 04。</p>
     </div>
 
     <div class="diagram-container">
@@ -32,10 +32,10 @@
         </defs>
         <rect width="100%" height="100%" fill="#f4f7fb"/>
 
-        <text x="30" y="36" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">STEP 1 · config/ 全量进管道</text>
+        <text x="30" y="36" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">STEP 1 · config/ + control/ + registry/</text>
 
         <rect x="30" y="52" width="270" height="168" rx="8" fill="#fff" stroke="#1a5fb4"/>
-        <text x="46" y="80" fill="#0f1c2e" font-size="14" font-weight="600" font-family="'Geist', sans-serif">user.yaml</text>
+        <text x="46" y="80" fill="#0f1c2e" font-size="14" font-weight="600" font-family="'Geist', sans-serif">control/pack-load.yaml</text>
         <text x="46" y="108" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">active_pack（日选）</text>
         <text x="46" y="130" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">enabled_packs</text>
         <text x="46" y="152" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">experimental_packs</text>
@@ -43,7 +43,7 @@
         <text x="46" y="202" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">人每天可只碰这一份</text>
 
         <rect x="315" y="52" width="270" height="168" rx="8" fill="#fff" stroke="#1a5fb4"/>
-        <text x="331" y="80" fill="#0f1c2e" font-size="14" font-weight="600" font-family="'Geist', sans-serif">packs.yaml</text>
+        <text x="331" y="80" fill="#0f1c2e" font-size="14" font-weight="600" font-family="'Geist', sans-serif">registry/packs.yaml</text>
         <text x="331" y="108" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">common_skills</text>
         <text x="331" y="130" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">packs.*：label entry</text>
         <text x="331" y="152" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">agent output skills</text>
@@ -51,39 +51,39 @@
         <text x="331" y="202" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">开题选型表 · 勿暗挂</text>
 
         <rect x="600" y="52" width="270" height="168" rx="8" fill="#fff" stroke="#1a5fb4"/>
-        <text x="616" y="80" fill="#0f1c2e" font-size="14" font-weight="600" font-family="'Geist', sans-serif">bh-dev-assist.yaml</text>
-        <text x="616" y="108" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">features.compaction_preserve</text>
-        <text x="616" y="130" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">runtime.enabled</text>
-        <text x="616" y="152" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">continuation / background</text>
-        <text x="616" y="174" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">gates.* 三门</text>
-        <text x="616" y="202" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">不进挂载公式 · 给 ③</text>
+        <text x="616" y="80" fill="#0f1c2e" font-size="14" font-weight="600" font-family="'Geist', sans-serif">packs/*/system-capabilities.yaml</text>
+        <text x="616" y="108" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">proximity_agents</text>
+        <text x="616" y="130" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">compaction_preserve</text>
+        <text x="616" y="152" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">weak_continuation</text>
+        <text x="616" y="174" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">（清单 ⊕ Pack 挂载）</text>
+        <text x="616" y="202" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">策略在 control/continuation|…</text>
 
         <rect x="885" y="52" width="265" height="168" rx="8" fill="#fff" stroke="#1a5fb4"/>
         <text x="901" y="80" fill="#0f1c2e" font-size="14" font-weight="600" font-family="'Geist', sans-serif">旁路配置</text>
-        <text x="901" y="108" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">base-index.yaml</text>
-        <text x="901" y="130" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">project_map.md</text>
-        <text x="901" y="152" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">systems-graph.md</text>
-        <text x="901" y="174" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">*.example 模板</text>
+        <text x="901" y="108" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">registry/doc-index.yaml</text>
+        <text x="901" y="130" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">config/project_map.md</text>
+        <text x="901" y="152" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">仓根 AGENTS / 知识库</text>
+        <text x="901" y="174" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">registry/system-capabilities.yaml</text>
         <text x="901" y="202" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">不进 skills.paths</text>
 
         <path d="M165,220 V250" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#a)"/>
         <path d="M450,220 V250" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#a)"/>
         <path d="M165,250 H450" stroke="#1a5fb4" stroke-width="1.5"/>
         <path d="M307,250 V278" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#a)"/>
-        <text x="470" y="246" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">assist.yaml → ③ · INDEX/地图 Agent 按需读</text>
+        <text x="470" y="246" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">system-capabilities → ③ · INDEX/地图 Agent 按需读</text>
 
-        <text x="30" y="306" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">STEP 2 · resolveMount（lib/bh-pack-mount-lib.js）</text>
+        <text x="30" y="306" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">STEP 2 · resolveLoadResult（lib/bh-load-result-lib.js）</text>
         <rect x="120" y="320" width="940" height="110" rx="10" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4" stroke-width="1.8"/>
-        <text x="590" y="358" fill="#0f1c2e" font-size="17" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">resolveMount(root)</text>
-        <text x="590" y="388" fill="#3d4f66" font-size="13" font-family="'Geist', sans-serif" text-anchor="middle">common_skills ⊕ packs[active_pack].skills → 有序路径列表</text>
-        <text x="590" y="414" fill="#6b7c94" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">叠加 allow（如 bmad-*）· 写 permission.skill 放行 · 插件 ① 在 config 调用</text>
+        <text x="590" y="358" fill="#0f1c2e" font-size="17" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">resolveLoadResult(root) → 五字段</text>
+        <text x="590" y="388" fill="#3d4f66" font-size="13" font-family="'Geist', sans-serif" text-anchor="middle">selection · tools · skills · contextPack · coreSlot</text>
+        <text x="590" y="414" fill="#6b7c94" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">内部 resolveMount · registry/toolsets · threatScan · 插件 ① applyLoadResultToConfig</text>
 
         <path d="M590,430 V458" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#a)"/>
 
         <text x="30" y="486" fill="#6b7c94" font-size="11" font-family="'Geist Mono', monospace">STEP 3 · 写入宿主 .opencode/opencode.json</text>
         <rect x="80" y="500" width="1020" height="120" rx="10" fill="#fff" stroke="#1a5fb4"/>
         <text x="100" y="534" fill="#0f1c2e" font-size="14" font-weight="600" font-family="'Geist', sans-serif">字段结果</text>
-        <text x="100" y="564" fill="#3d4f66" font-size="13" font-family="'Geist', sans-serif">skills.paths ← 挂载列表 · permission.skill 默认 deny + 挂载放行</text>
+        <text x="100" y="564" fill="#3d4f66" font-size="13" font-family="'Geist', sans-serif">skills.paths ← 运行时注入（磁盘 opencode.json 可不写 paths）</text>
         <text x="100" y="592" fill="#3d4f66" font-size="13" font-family="'Geist', sans-serif">plugin[] ← HOST_PLUGINS 三件套固定 · default_agent 保持 bh-welcome</text>
 
         <path d="M590,620 V648" stroke="#1a5fb4" stroke-width="1.5" marker-end="url(#a)"/>
@@ -101,42 +101,39 @@
 
         <rect x="30" y="836" width="1120" height="120" rx="8" fill="rgba(26,95,180,0.08)" stroke="#1a5fb4"/>
         <text x="50" y="868" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif">读者分工</text>
-        <text x="50" y="896" fill="#3d4f66" font-size="13" font-family="'Geist', sans-serif">① 读 user+packs → resolveMount · ② 写 user.active_pack · ③ 读 bh-dev-assist.yaml（仅 assist）</text>
-        <text x="50" y="924" fill="#3d4f66" font-size="13" font-family="'Geist', sans-serif">Agent 按 when 读 base-index path · 唯一读 yaml：lib/bh-dev-assist-config.mjs</text>
-        <text x="50" y="944" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">验证：verification/scripts/test-resolve-mount.mjs</text>
+        <text x="50" y="896" fill="#3d4f66" font-size="13" font-family="'Geist', sans-serif">① 读 pack-load+packs → resolveMount · ② 写 active_pack · ③ platform.effective + topic tools（assist）</text>
+        <text x="50" y="924" fill="#3d4f66" font-size="13" font-family="'Geist', sans-serif">Agent 按 when 读 doc-index path · 共用能力：bh-platform-lib；门禁：提示词</text>
+        <text x="50" y="944" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">验证：test-resolve-load-result.mjs · test-resolve-mount.mjs · test-registry-index.mjs</text>
       </svg>
     </div>
 
-    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">bh-dev-assist.yaml 开关（当前真源）</h3>
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">系统基础能力（挂不挂）</h3>
     <table class="iface-table">
       <thead><tr><th>键</th><th>默认</th><th>含义</th></tr></thead>
       <tbody>
-        <tr><td><code>features.compaction_preserve</code></td><td><span class="state-pill">on</span></td><td>压缩前 checkpoint + 压缩后恢复</td></tr>
-        <tr><td><code>runtime.enabled</code></td><td><span class="state-pill">on</span></td><td>assist 时装配 ③ 重逻辑</td></tr>
-        <tr><td><code>runtime.continuation</code></td><td><span class="state-pill off">off</span></td><td>idle 弱续跑</td></tr>
-        <tr><td><code>runtime.background</code></td><td><span class="state-pill off">off</span></td><td>Background 子会话</td></tr>
-        <tr><td><code>gates.intent_block_edits</code></td><td><span class="state-pill">on</span></td><td>align/plan/approved 禁改业务仓</td></tr>
-        <tr><td><code>gates.require_approval</code></td><td><span class="state-pill">on</span></td><td>开工须已批准（可 force）</td></tr>
-        <tr><td><code>gates.proximity_agents</code></td><td><span class="state-pill">on</span></td><td>读写业务文件后注入邻近 AGENTS.md</td></tr>
+        <tr><td><code>proximity_agents</code></td><td><span class="state-pill">on</span></td><td>读写业务文件后注入邻近 AGENTS.md</td></tr>
+        <tr><td><code>compaction_preserve</code></td><td><span class="state-pill">on</span></td><td>压缩前保全 / 压缩后恢复（怎么跑见 control/compaction-preserve）</td></tr>
+        <tr><td><code>weak_continuation</code></td><td><span class="state-pill off">off</span></td><td>Pack system-capabilities 挂载；参数见 control/continuation</td></tr>
       </tbody>
     </table>
+    <p class="diagram-caption">Pack 独有门禁 / 开工纪律由提示词约束；topic tools 在 assist 时由插件装配。</p>
 
-    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">base-index presets.base（全量）</h3>
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">registry/doc-index · 约定与地图</h3>
     <table class="iface-table">
       <thead><tr><th>id</th><th>path</th><th>when</th></tr></thead>
       <tbody>
-        <tr><td><code>cap-project-map</code></td><td>config/project_map.md</td><td>系统 ID / 本机路径 / 登记</td></tr>
-        <tr><td><code>cap-systems-graph</code></td><td>config/systems-graph.md</td><td>跨系统改动 / 影响</td></tr>
+        <tr><td><code>doc-project-map</code></td><td>config/project_map.md</td><td>系统 ID / 本机路径 / 登记</td></tr>
+        <tr><td>—</td><td>仓根 AGENTS / 知识库</td><td>跨系统改动 / 影响（仓根 AGENTS / 知识库）</td></tr>
         <tr><td><code>cap-paths</code></td><td>standards/dev/paths.md</td><td>产物路径 / 交接路径</td></tr>
         <tr><td><code>cap-java-backend</code></td><td>docs/stacks/java/README.md</td><td>Java / 后端</td></tr>
         <tr><td><code>cap-conventions</code></td><td>standards/dev/conventions.md</td><td>写业务代码 / PR 前</td></tr>
         <tr><td><code>cap-delivery-audit</code></td><td>standards/dev/delivery-audit.md</td><td>交付收口</td></tr>
-        <tr><td><code>bh-hourly-cross-impact</code></td><td>plugin/hourly-skills/cross-impact/SKILL.md</td><td>≥2 系统或契约变更</td></tr>
+        <tr><td><code>bh-hourly-cross-impact</code></td><td>skills/hourly/cross-impact/SKILL.md</td><td>≥2 系统或契约变更</td></tr>
       </tbody>
     </table>
-    <p class="diagram-caption">开题路由 <code>pack-routing.md</code> 不进 INDEX · vendor 薄包装经 Pack/hourly 引用，不单列。</p>
+    <p class="diagram-caption">开题路由 <code>pack-routing.md</code> 不进 INDEX · vendor 经 <code>skills/pack</code> 投影。</p>
 
-    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">Pack 字段（挂载用）</h3>
+    <h3 style="margin:1.5rem 0 0.6rem;font-size:1rem;">registry/packs.yaml 字段（挂载用）</h3>
     <table class="iface-table">
       <thead><tr><th>字段</th><th>含义</th></tr></thead>
       <tbody>

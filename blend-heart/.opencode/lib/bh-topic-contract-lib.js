@@ -10,15 +10,16 @@ import {
   loadPackConfig,
   parsePackYaml,
   readActivePack,
+  resolveProjectMapPath,
 } from "./bh-pack-mount-lib.js";
+import { runPackArtifactSeed } from "./bh-artifact-seed-lib.js";
+import { ensureTopicProgressSeed } from "./bh-topic-progress-lib.js";
 
 export const CONTRACT_FILE = "task-topic.md";
 export const CONTRACT_VERSION = 1;
 
 const TOPIC_BAD = /[\/\\:*?"<>|]/;
-const MODES = new Set(["new", "modify"]);
-const INTENSITIES = new Set(["express", "full"]);
-const SENSITIVITIES = new Set(["normal", "gated"]);
+const FORBIDDEN_META_KEYS = new Set(["workflow", "mode", "intensity", "sensitivity"]);
 
 /**
  * @param {string} text
@@ -42,17 +43,7 @@ export function parseFrontmatterFile(text) {
  */
 export function formatTaskTopicMarkdown(meta, body = "") {
   const lines = ["---"];
-  const order = [
-    "task_id",
-    "workflow",
-    "topic",
-    "system_ids",
-    "mode",
-    "intensity",
-    "sensitivity",
-    "contract_version",
-    "locked",
-  ];
+  const order = ["task_id", "pack_id", "topic", "system_ids", "contract_version", "locked"];
   const seen = new Set();
   for (const key of order) {
     if (!(key in meta)) continue;
@@ -120,8 +111,8 @@ export function loadPackOutputs(blendHeartRoot) {
 
 /** @param {string} blendHeartRoot */
 export function loadProjectMapSystemIds(blendHeartRoot) {
-  const p = path.join(blendHeartRoot, "config/project_map.md");
-  if (!fs.existsSync(p)) return new Set();
+  const { abs: p, exists } = resolveProjectMapPath(blendHeartRoot);
+  if (!exists) return new Set();
   const text = fs.readFileSync(p, "utf8");
   const ids = new Set();
   for (const line of text.split(/\r?\n/)) {
@@ -141,20 +132,46 @@ export function validateTopicName(topic) {
   return null;
 }
 
-export function newTaskId() {
+/**
+ * 题名 → 可作目录片段（保留中文；去非法字符；限长）。
+ * @param {string} topic
+ */
+export function slugifyTopicForDir(topic) {
+  let s = String(topic || "")
+    .trim()
+    .replace(TOPIC_BAD, "-")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (!s || s === "." || s === "..") s = "topic";
+  const chars = [...s];
+  if (chars.length > 48) {
+    s = chars.slice(0, 48).join("").replace(/-+$/g, "");
+  }
+  return s || "topic";
+}
+
+/**
+ * 一题一目录：目录名 = task_id =「题名片段-tYYYYMMDD-xxxx」（含题名，便于人找）。
+ * @param {string} [topic] 缺省时退回旧式 t-YYYYMMDD-xxxx
+ */
+export function newTaskId(topic) {
   const d = new Date();
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   const rand = crypto.randomBytes(2).toString("hex");
-  return `t-${y}${m}${day}-${rand}`;
+  const tail = `t${y}${m}${day}-${rand}`;
+  const name = String(topic || "").trim();
+  if (!name) return `t-${y}${m}${day}-${rand}`;
+  return `${slugifyTopicForDir(name)}-${tail}`;
 }
 
 /**
  * @param {string} blendHeartRoot
  * @param {string} absTopicDir
  */
-export function inferWorkflowFromPath(blendHeartRoot, absTopicDir) {
+export function inferPackIdFromPath(blendHeartRoot, absTopicDir) {
   const outputs = loadPackOutputs(blendHeartRoot);
   const norm = path.resolve(absTopicDir);
   for (const [packId, info] of Object.entries(outputs)) {
@@ -173,42 +190,137 @@ export function inferWorkflowFromPath(blendHeartRoot, absTopicDir) {
   return null;
 }
 
+/** @deprecated use inferPackIdFromPath */
+export const inferWorkflowFromPath = inferPackIdFromPath;
+
 /**
  * @param {string} blendHeartRoot
- * @param {string} workflow
- * @param {string} topic
+ * @param {string} packId
+ * @param {string} dirName 目录名（新式 = task_id；旧式可能 = topic）
  */
-export function resolveTopicDir(blendHeartRoot, workflow, topic) {
+export function resolveTopicDir(blendHeartRoot, packId, dirName) {
   const outputs = loadPackOutputs(blendHeartRoot);
-  const info = outputs[workflow];
+  const info = outputs[packId];
   if (!info) return null;
-  return path.join(info.outputAbs, topic);
+  return path.join(info.outputAbs, dirName);
+}
+
+/**
+ * 按题名 / task_id / 目录名查找题目录（新式目录=task_id；旧式目录=topic）。
+ * @param {string} blendHeartRoot
+ * @param {string} topicOrId
+ * @param {string} [packId]
+ * @returns {{ dir: string, pack_id: string } | null}
+ */
+export function findTopicDirectory(blendHeartRoot, topicOrId, packId = "") {
+  const key = String(topicOrId || "").trim();
+  if (!key) return null;
+  const outputs = loadPackOutputs(blendHeartRoot);
+  const packIds = packId
+    ? [packId]
+    : Object.keys(outputs);
+
+  for (const pid of packIds) {
+    const info = outputs[pid];
+    if (!info) continue;
+    const candidate = path.join(info.outputAbs, key);
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
+      return { dir: candidate, pack_id: pid };
+    }
+  }
+
+  /** @type {{ dir: string, pack_id: string, mtime_ms: number }[]} */
+  const hits = [];
+  for (const pid of packIds) {
+    const info = outputs[pid];
+    if (!info || !fs.existsSync(info.outputAbs)) continue;
+    let entries;
+    try {
+      entries = fs.readdirSync(info.outputAbs, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const ent of entries) {
+      if (!ent.isDirectory() || ent.name.startsWith(".")) continue;
+      if (
+        ["planning-artifacts", "implementation-artifacts", "specs", "plans"].includes(
+          ent.name,
+        )
+      ) {
+        continue;
+      }
+      const dir = path.join(info.outputAbs, ent.name);
+      const contractPath = path.join(dir, CONTRACT_FILE);
+      if (!fs.existsSync(contractPath)) continue;
+      let mtime_ms = 0;
+      try {
+        mtime_ms = fs.statSync(dir).mtimeMs;
+      } catch {
+        /* ignore */
+      }
+      const parsed = parseFrontmatterFile(fs.readFileSync(contractPath, "utf8"));
+      const meta = parsed?.meta || {};
+      if (
+        String(meta.topic || "") === key ||
+        String(meta.task_id || "") === key ||
+        ent.name === key
+      ) {
+        hits.push({ dir, pack_id: pid, mtime_ms });
+      }
+    }
+  }
+  hits.sort((a, b) => b.mtime_ms - a.mtime_ms);
+  return hits[0] ? { dir: hits[0].dir, pack_id: hits[0].pack_id } : null;
 }
 
 /**
  * @param {string} blendHeartRoot
  * @param {{ includeChat?: boolean, limit?: number }} [opts]
- * @returns {Array<{
- *   continue_id: string,
- *   task_id: string,
- *   topic: string,
- *   workflow: string,
- *   dir: string,
- *   rel: string,
- *   mtime_ms: number,
- *   mtime_iso: string,
- *   contract_ok: boolean,
- *   stage: string,
- *   open_todos: number,
- *   total_todos: number,
- *   progress_label: string,
- * }>}
  */
+/**
+ * 删除单个研发任务目录。
+ * @param {string} blendHeartRoot
+ * @param {string} topicOrId
+ * @param {string} [packId]
+ */
+export function deleteTopic(blendHeartRoot, topicOrId, packId = "") {
+  const found = findTopicDirectory(blendHeartRoot, topicOrId, packId);
+  if (!found) return { ok: false, code: "not_found" };
+  const outputs = loadPackOutputs(blendHeartRoot);
+  const base = path.resolve(outputs[found.pack_id]?.outputAbs || "");
+  const dir = path.resolve(found.dir);
+  if (!base || !dir.startsWith(base + path.sep)) {
+    return { ok: false, code: "out_of_scope" };
+  }
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+    return { ok: true, dir, pack_id: found.pack_id };
+  } catch (err) {
+    return { ok: false, code: "delete_failed", error: String(err?.message || err) };
+  }
+}
+
+/**
+ * 批量删除研发任务。
+ * @param {string} blendHeartRoot
+ * @param {string[]} topicOrIds
+ */
+export function deleteTopics(blendHeartRoot, topicOrIds) {
+  const ids = (Array.isArray(topicOrIds) ? topicOrIds : [topicOrIds])
+    .map((x) => String(x || "").trim())
+    .filter(Boolean);
+  const results = ids.map((id) => deleteTopic(blendHeartRoot, id));
+  return {
+    ok: results.every((r) => r.ok),
+    removed: results.filter((r) => r.ok).length,
+    results,
+  };
+}
 export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
   const includeChat = opts.includeChat === true;
   const limit = opts.limit ?? 20;
   const outputs = loadPackOutputs(blendHeartRoot);
-  /** @type {typeof listTopicsNewestFirst extends Function ? any[] : any[]} */
+  /** @type {any[]} */
   const items = [];
 
   for (const [packId, info] of Object.entries(outputs)) {
@@ -223,7 +335,6 @@ export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
     for (const ent of entries) {
       if (!ent.isDirectory()) continue;
       if (ent.name.startsWith(".")) continue;
-      // skip well-known non-topic dirs under pack roots
       if (["planning-artifacts", "implementation-artifacts", "specs", "plans"].includes(ent.name)) {
         continue;
       }
@@ -255,17 +366,16 @@ export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
           /* ignore */
         }
       } else {
-        // bare topic dir without contract — still list for migrate/续跑提示
-        meta = { topic: ent.name, workflow: packId, task_id: "" };
+        meta = { topic: ent.name, pack_id: packId, task_id: "" };
       }
 
       const topic = String(meta?.topic || ent.name);
-      const workflow = String(meta?.workflow || packId);
+      const pack_id = String(meta?.pack_id || packId);
       const task_id = String(meta?.task_id || "").trim() || `legacy-${packId}-${ent.name}`;
       const rel = path.relative(blendHeartRoot, dir).replace(/\\/g, "/");
       const check = checkTopic(blendHeartRoot, {
         topic: ent.name,
-        workflow: packId,
+        pack_id: packId,
         expectActive: false,
         audit: false,
         allowMissingContract: false,
@@ -276,7 +386,7 @@ export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
         continue_id: "",
         task_id,
         topic,
-        workflow,
+        pack_id,
         dir,
         rel,
         mtime_ms,
@@ -302,7 +412,7 @@ export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
  * @param {string} blendHeartRoot
  * @param {{
  *   topic: string,
- *   workflow?: string,
+ *   pack_id?: string,
  *   expectActive?: boolean,
  *   audit?: boolean,
  *   allowMissingContract?: boolean,
@@ -319,40 +429,28 @@ export function checkTopic(blendHeartRoot, opts) {
     return { ok: false, errors: [{ code: "T00", message: nameErr }], meta: null, dir: null };
   }
 
-  let workflow = opts.workflow ? String(opts.workflow) : "";
-  let dir = null;
-  if (workflow) {
-    dir = resolveTopicDir(blendHeartRoot, workflow, topicName);
-  } else {
-    // search all packs
-    const outputs = loadPackOutputs(blendHeartRoot);
-    for (const [packId, info] of Object.entries(outputs)) {
-      const candidate = path.join(info.outputAbs, topicName);
-      if (fs.existsSync(candidate)) {
-        workflow = packId;
-        dir = candidate;
-        break;
-      }
-    }
-  }
+  let pack_id = opts.pack_id ? String(opts.pack_id) : "";
+  const found = findTopicDirectory(blendHeartRoot, topicName, pack_id);
+  let dir = found?.dir || null;
+  if (found?.pack_id) pack_id = found.pack_id;
 
   if (!dir || !fs.existsSync(dir)) {
-    errors.push({ code: "T01", message: `topic 目录不存在: ${workflow || "?"}/${topicName}` });
+    errors.push({ code: "T01", message: `topic 目录不存在: ${pack_id || "?"}/${topicName}` });
     return { ok: false, errors, meta: null, dir };
   }
 
-  if (opts.skipChat && workflow === "chat") {
+  if (opts.skipChat && pack_id === "chat") {
     return { ok: true, errors: [], meta: null, dir, skipped: true };
   }
 
-  const inferred = inferWorkflowFromPath(blendHeartRoot, dir);
-  if (inferred && workflow && inferred !== workflow) {
+  const inferred = inferPackIdFromPath(blendHeartRoot, dir);
+  if (inferred && pack_id && inferred !== pack_id) {
     errors.push({
       code: "T05",
-      message: `路径所在 Pack=${inferred}，与声明 workflow=${workflow} 不一致`,
+      message: `路径所在 Pack=${inferred}，与声明 pack_id=${pack_id} 不一致`,
     });
   }
-  if (!workflow && inferred) workflow = inferred;
+  if (!pack_id && inferred) pack_id = inferred;
 
   const contractPath = path.join(dir, CONTRACT_FILE);
   const legacyPath = path.join(dir, "index.md");
@@ -383,69 +481,60 @@ export function checkTopic(blendHeartRoot, opts) {
   }
   const meta = parsed.meta;
   const basename = path.basename(dir);
-
-  if (String(meta.topic || "") !== basename) {
+  const tid = String(meta.task_id || "").trim();
+  const topicField = String(meta.topic || "").trim();
+  // 新式：目录名 = task_id（含题名）；旧式：目录名 = topic
+  const dirOk =
+    (tid && basename === tid) || (topicField && basename === topicField);
+  if (!dirOk) {
     errors.push({
       code: "T03",
-      message: `topic="${meta.topic}" 与目录名="${basename}" 不一致`,
+      message: `目录名="${basename}" 应等于 task_id="${tid}"（或旧式等于 topic="${topicField}"）`,
     });
   }
 
+  for (const key of FORBIDDEN_META_KEYS) {
+    if (key in meta) {
+      errors.push({ code: "T04", message: `禁止字段 ${key}（硬切）` });
+    }
+  }
+
   const { packs } = loadPackConfig(blendHeartRoot);
-  const wf = String(meta.workflow || "");
-  if (!wf || !packs[wf]) {
-    errors.push({ code: "T04", message: `未知 workflow: ${wf || "(空)"}` });
-  } else if (inferred && wf !== inferred) {
+  const pid = String(meta.pack_id || "");
+  if (!pid) {
+    errors.push({ code: "T04", message: "缺少 pack_id" });
+  } else if (!packs[pid]) {
+    errors.push({ code: "T04", message: `未知 pack_id: ${pid}` });
+  } else if (inferred && pid !== inferred) {
     errors.push({
       code: "T05",
-      message: `frontmatter.workflow=${wf} 与路径 Pack=${inferred} 不一致`,
+      message: `frontmatter.pack_id=${pid} 与路径 Pack=${inferred} 不一致`,
     });
   }
 
   if (opts.expectActive) {
     const active = readActivePack(blendHeartRoot);
-    if (wf && active !== wf) {
+    if (pid && active !== pid) {
       errors.push({
         code: "T06",
-        message: `active_pack=${active} 与 task workflow=${wf} 不符；请先切换 Pack`,
+        message: `active_pack=${active} 与 task pack_id=${pid} 不符；请先切换 Pack`,
       });
     }
   }
 
-  const mode = String(meta.mode || "");
-  const intensity = String(meta.intensity || "");
-  const sensitivity = String(meta.sensitivity || "");
-  if (mode && !MODES.has(mode)) {
-    errors.push({ code: "T07", message: `非法 mode: ${mode}` });
-  }
-  if (intensity && !INTENSITIES.has(intensity)) {
-    errors.push({ code: "T07", message: `非法 intensity: ${intensity}` });
-  }
-  if (sensitivity && !SENSITIVITIES.has(sensitivity)) {
-    errors.push({ code: "T07", message: `非法 sensitivity: ${sensitivity}` });
-  }
-
   const mapIds = loadProjectMapSystemIds(blendHeartRoot);
   const sys = Array.isArray(meta.system_ids) ? meta.system_ids.map(String) : [];
-  if (sys.length && mapIds.size) {
+  if (sys.length) {
     for (const id of sys) {
-      if (!mapIds.has(id)) {
+      if (mapIds.size && !mapIds.has(id)) {
         errors.push({ code: "T08", message: `system_id 未在 project_map: ${id}` });
       }
     }
   }
 
-  if (meta.locked === true || meta.locked === "true") {
-    // T09: locked topic must keep workflow matching pack root (already T05)
-  }
-
   if (opts.audit) {
-    // T10: all files under topic dir (already true by construction); warn if empty besides contract
     try {
-      const files = fs.readdirSync(dir);
-      if (files.length <= 1) {
-        // ok for early stage
-      }
+      fs.readdirSync(dir);
     } catch {
       /* ignore */
     }
@@ -457,34 +546,33 @@ export function checkTopic(blendHeartRoot, opts) {
     meta,
     dir,
     contractPath: filePath,
-    workflow: wf || inferred,
+    pack_id: pid || inferred,
   };
 }
 
 /**
  * @param {string} blendHeartRoot
  * @param {{
- *   workflow: string,
+ *   pack_id: string,
  *   topic: string,
  *   system_ids?: string[],
- *   mode?: string,
- *   intensity?: string,
- *   sensitivity?: string,
  *   force?: boolean,
  *   summary?: string,
  * }} opts
  */
 export function initTopic(blendHeartRoot, opts) {
-  const workflow = String(opts.workflow || "").trim();
+  const pack_id = String(opts.pack_id || "").trim();
   const topic = String(opts.topic || "").trim();
   const nameErr = validateTopicName(topic);
   if (nameErr) throw new Error(nameErr);
 
   const { packs } = loadPackConfig(blendHeartRoot);
-  if (!packs[workflow]) throw new Error(`未知 workflow: ${workflow}`);
+  if (!packs[pack_id]) throw new Error(`未知 pack_id: ${pack_id}`);
 
-  const dir = resolveTopicDir(blendHeartRoot, workflow, topic);
-  if (!dir) throw new Error(`无法解析产物根: ${workflow}`);
+  // 目录名 = task_id（含题名片段）；frontmatter.topic 仍为人读题名
+  const task_id = newTaskId(topic);
+  const dir = resolveTopicDir(blendHeartRoot, pack_id, task_id);
+  if (!dir) throw new Error(`无法解析产物根: ${pack_id}`);
 
   const contractPath = path.join(dir, CONTRACT_FILE);
   if (fs.existsSync(contractPath) && !opts.force) {
@@ -493,22 +581,34 @@ export function initTopic(blendHeartRoot, opts) {
 
   fs.mkdirSync(dir, { recursive: true });
 
+  const system_ids = Array.isArray(opts.system_ids)
+    ? opts.system_ids.map(String).filter(Boolean)
+    : [];
+
+  /** @type {Record<string, any>} */
   const meta = {
-    task_id: newTaskId(),
-    workflow,
+    task_id,
+    pack_id,
     topic,
-    system_ids: Array.isArray(opts.system_ids) ? opts.system_ids.map(String) : [],
-    mode: opts.mode || "new",
-    intensity: opts.intensity || "full",
-    sensitivity: opts.sensitivity || "normal",
     contract_version: CONTRACT_VERSION,
     locked: true,
   };
+  if (system_ids.length) meta.system_ids = system_ids;
 
   const body = opts.summary ? String(opts.summary).trim() : "";
   fs.writeFileSync(contractPath, formatTaskTopicMarkdown(meta, body), "utf8");
 
-  const seeded = seedBhDevAssistSkeleton(blendHeartRoot, dir, meta);
+  const { seeded, warnings } = runPackArtifactSeed(blendHeartRoot, pack_id, dir, meta, {
+    system_ids,
+  });
+
+  let progressSeeded = false;
+  try {
+    const seed = ensureTopicProgressSeed(dir, { blendHeartRoot });
+    progressSeeded = Boolean(seed.created);
+  } catch {
+    // 账本失败不阻断建题
+  }
 
   return {
     dir,
@@ -516,128 +616,9 @@ export function initTopic(blendHeartRoot, opts) {
     rel: path.relative(blendHeartRoot, dir).replace(/\\/g, "/"),
     meta,
     seeded,
+    warnings,
+    progressSeeded,
   };
-}
-
-/**
- * 日常开发助手开题时自动落总分计划骨架，避免空手写。
- * @param {string} blendHeartRoot
- * @param {string} topicDir
- * @param {Record<string, any>} meta
- */
-function seedBhDevAssistSkeleton(blendHeartRoot, topicDir, meta) {
-  if (String(meta.workflow) !== "bh-dev-assist") return [];
-  const tplRoot = path.join(blendHeartRoot, "modules", "bh-dev-assist", "_template");
-  /** @type {string[]} */
-  const created = [];
-  const topic = String(meta.topic || "");
-  const systems = Array.isArray(meta.system_ids) ? meta.system_ids.map(String) : [];
-
-  const planPath = path.join(topicDir, "plan.md");
-  if (!fs.existsSync(planPath)) {
-    let plan = "";
-    const tpl = path.join(tplRoot, "plan.md");
-    if (fs.existsSync(tpl)) {
-      plan = fs.readFileSync(tpl, "utf8").replaceAll("{{topic}}", topic);
-    } else {
-      plan = `# 总计划 · ${topic}\n\n## 目标\n\n- \n`;
-    }
-    if (systems.length) {
-      const rows = systems
-        .map(
-          (s) =>
-            `| ${s} |  | [specs/${s}.md](./specs/${s}.md) | [plans/${s}.md](./plans/${s}.md) |`,
-        )
-        .join("\n");
-      plan = plan.replace(
-        /\| 系统 ID \| 一句话 \| 分规格 \| 分计划 \|[\s\S]*?(?=\n## )/,
-        `| 系统 ID | 一句话 | 分规格 | 分计划 |\n|---------|--------|--------|--------|\n${rows}\n\n`,
-      );
-    }
-    fs.writeFileSync(planPath, plan, "utf8");
-    created.push("plan.md");
-  }
-
-  const plansDir = path.join(topicDir, "plans");
-  fs.mkdirSync(plansDir, { recursive: true });
-  const sysTplPath = path.join(tplRoot, "plans-system.md");
-  const sysTpl = fs.existsSync(sysTplPath)
-    ? fs.readFileSync(sysTplPath, "utf8")
-    : "# 分系统计划 · {{system_id}}\n";
-  for (const sys of systems) {
-    const p = path.join(plansDir, `${sys}.md`);
-    if (fs.existsSync(p)) continue;
-    fs.writeFileSync(p, sysTpl.replaceAll("{{system_id}}", sys), "utf8");
-    created.push(`plans/${sys}.md`);
-  }
-
-  const clarifyPath = path.join(topicDir, "clarify.md");
-  if (!fs.existsSync(clarifyPath)) {
-    const clarifyTpl = path.join(tplRoot, "clarify.md");
-    const clarify = fs.existsSync(clarifyTpl)
-      ? fs.readFileSync(clarifyTpl, "utf8").replaceAll("{{topic}}", topic)
-      : `# 需求澄清 · ${topic}\n`;
-    fs.writeFileSync(clarifyPath, clarify, "utf8");
-    created.push("clarify.md");
-  }
-
-  const specPath = path.join(topicDir, "spec.md");
-  if (!fs.existsSync(specPath)) {
-    const specTpl = path.join(tplRoot, "spec.md");
-    let spec = fs.existsSync(specTpl)
-      ? fs.readFileSync(specTpl, "utf8").replaceAll("{{topic}}", topic)
-      : `# 总规格（SDD）· ${topic}\n`;
-    if (systems.length) {
-      const rows = systems
-        .map((s) => `| ${s} | [specs/${s}.md](./specs/${s}.md) |`)
-        .join("\n");
-      spec = spec.replace(
-        /\| 系统 ID \| 规格 \|[\s\S]*?(?=\n## )/,
-        `| 系统 ID | 规格 |\n|---------|------|\n${rows}\n\n`,
-      );
-    }
-    fs.writeFileSync(specPath, spec, "utf8");
-    created.push("spec.md");
-  }
-
-  const specsDir = path.join(topicDir, "specs");
-  fs.mkdirSync(specsDir, { recursive: true });
-  const specsSysTplPath = path.join(tplRoot, "specs-system.md");
-  const specsSysTpl = fs.existsSync(specsSysTplPath)
-    ? fs.readFileSync(specsSysTplPath, "utf8")
-    : "# 分系统规格 · {{system_id}}\n";
-  for (const sys of systems) {
-    const p = path.join(specsDir, `${sys}.md`);
-    if (fs.existsSync(p)) continue;
-    fs.writeFileSync(p, specsSysTpl.replaceAll("{{system_id}}", sys), "utf8");
-    created.push(`specs/${sys}.md`);
-  }
-
-  const statusPath = path.join(topicDir, "agent_status.json");
-  if (!fs.existsSync(statusPath)) {
-    const statusTpl = path.join(tplRoot, "agent_status.json");
-    let status;
-    if (fs.existsSync(statusTpl)) {
-      status = JSON.parse(fs.readFileSync(statusTpl, "utf8"));
-    } else {
-      status = {};
-    }
-    status.workflow = "bh-dev-assist";
-    status.topic = topic;
-    status.task_id = meta.task_id;
-    status.mode = meta.mode || "new";
-    status.stage = "align";
-    status.active_system = systems[0] || null;
-    status.systems = systems;
-    if (status.rollback && !status.verify_retry) {
-      status.verify_retry = 0;
-      delete status.rollback;
-    }
-    fs.writeFileSync(statusPath, JSON.stringify(status, null, 2) + "\n", "utf8");
-    created.push("agent_status.json");
-  }
-
-  return created;
 }
 
 /**
@@ -671,17 +652,17 @@ export function migrateLegacyTopics(blendHeartRoot, opts = {}) {
         if (parsed?.meta && (parsed.meta.contract_version == null || !parsed.meta.task_id)) {
           actions.push({ kind: "enrich", dir, packId });
           if (write) {
+            /** @type {Record<string, any>} */
             const meta = {
               task_id: parsed.meta.task_id || newTaskId(),
-              workflow: parsed.meta.workflow || packId,
+              pack_id: parsed.meta.pack_id || packId,
               topic: parsed.meta.topic || ent.name,
-              system_ids: parsed.meta.system_ids || [],
-              mode: parsed.meta.mode || "new",
-              intensity: parsed.meta.intensity || "full",
-              sensitivity: parsed.meta.sensitivity || "normal",
               contract_version: CONTRACT_VERSION,
               locked: parsed.meta.locked != null ? parsed.meta.locked : true,
             };
+            if (Array.isArray(parsed.meta.system_ids) && parsed.meta.system_ids.length) {
+              meta.system_ids = parsed.meta.system_ids.map(String);
+            }
             fs.writeFileSync(dest, formatTaskTopicMarkdown(meta, parsed.body), "utf8");
           }
         }
@@ -691,31 +672,29 @@ export function migrateLegacyTopics(blendHeartRoot, opts = {}) {
         actions.push({ kind: "rename", from: legacy, to: dest, packId });
         if (write) {
           const parsed = parseFrontmatterFile(fs.readFileSync(legacy, "utf8"));
+          /** @type {Record<string, any>} */
           const meta = {
             task_id: parsed?.meta?.task_id || newTaskId(),
-            workflow: parsed?.meta?.workflow || packId,
+            pack_id: parsed?.meta?.pack_id || packId,
             topic: parsed?.meta?.topic || ent.name,
-            system_ids: parsed?.meta?.system_ids || [],
-            mode: parsed?.meta?.mode || "new",
-            intensity: parsed?.meta?.intensity || "full",
-            sensitivity: parsed?.meta?.sensitivity || "normal",
             contract_version: CONTRACT_VERSION,
             locked: true,
           };
+          if (Array.isArray(parsed?.meta?.system_ids) && parsed.meta.system_ids.length) {
+            meta.system_ids = parsed.meta.system_ids.map(String);
+          }
           fs.writeFileSync(dest, formatTaskTopicMarkdown(meta, parsed?.body || ""), "utf8");
           fs.unlinkSync(legacy);
         }
         continue;
       }
-      // bare dir with content
       const files = fs.readdirSync(dir).filter((n) => n !== "README.md");
       if (!files.length) continue;
       actions.push({ kind: "create", dir, packId, topic: ent.name });
       if (write) {
         initTopic(blendHeartRoot, {
-          workflow: packId,
+          pack_id: packId,
           topic: ent.name,
-          system_ids: [],
           force: true,
           summary: "（migrate 自动补契约，请核对 system_ids）",
         });
@@ -727,8 +706,6 @@ export function migrateLegacyTopics(blendHeartRoot, opts = {}) {
 }
 
 /**
- * 开题菜单上的「继续已有任务」（还不是具体题目标）。
- * 人选此项后应再发 task_id 或路径。
  * @param {string} text
  */
 export function isContinueMenuChoice(text) {
@@ -741,29 +718,34 @@ export function isContinueMenuChoice(text) {
     lower === "继续" ||
     lower === "续跑" ||
     raw === "继续已有任务" ||
+    raw.startsWith("继续已有任务") ||
     lower === "continue"
   );
 }
 
 /**
- * 从目录拼续跑条目（路径命中但不在最近列表时）。
  * @param {string} blendHeartRoot
  * @param {string} dir
  */
 function topicItemFromDir(blendHeartRoot, dir) {
   const abs = path.resolve(dir);
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) return null;
-  const workflow = inferWorkflowFromPath(blendHeartRoot, abs);
-  if (!workflow) return null;
+  const pack_id = inferPackIdFromPath(blendHeartRoot, abs);
+  if (!pack_id) return null;
   const topic = path.basename(abs);
   const contractPath = path.join(abs, CONTRACT_FILE);
-  let task_id = `legacy-${workflow}-${topic}`;
+  let task_id = `legacy-${pack_id}-${topic}`;
   let topicName = topic;
+  /** @type {string[]} */
+  let system_ids = [];
   if (fs.existsSync(contractPath)) {
     try {
       const parsed = parseFrontmatterFile(fs.readFileSync(contractPath, "utf8"));
       if (parsed?.meta?.task_id) task_id = String(parsed.meta.task_id);
       if (parsed?.meta?.topic) topicName = String(parsed.meta.topic);
+      if (Array.isArray(parsed?.meta?.system_ids)) {
+        system_ids = parsed.meta.system_ids.map(String);
+      }
     } catch {
       /* ignore */
     }
@@ -774,7 +756,8 @@ function topicItemFromDir(blendHeartRoot, dir) {
     continue_id: "",
     task_id,
     topic: topicName,
-    workflow,
+    pack_id,
+    system_ids,
     dir: abs,
     rel,
     mtime_ms: 0,
@@ -788,7 +771,6 @@ function topicItemFromDir(blendHeartRoot, dir) {
 }
 
 /**
- * Resolve continue target: task_id / topic 名 / 相对或绝对路径（不要用菜单词 c/继续）。
  * @param {string} blendHeartRoot
  * @param {string} text
  */
@@ -797,12 +779,19 @@ export function parseContinueChoice(blendHeartRoot, text) {
     .trim()
     .replace(/^["']|["']$/g, "");
   if (!raw) return null;
+
+  const cnMatch = /^c(\d+)$/i.exec(raw);
+  if (cnMatch) {
+    const list = listTopicsNewestFirst(blendHeartRoot, { limit: 50 });
+    const hit = list.find((x) => x.continue_id.toLowerCase() === raw.toLowerCase());
+    if (hit) return hit;
+  }
+
   if (isContinueMenuChoice(raw)) return null;
 
   const list = listTopicsNewestFirst(blendHeartRoot, { limit: 50 });
   const lower = raw.toLowerCase();
 
-  // 路径：绝对 / 相对 blend-heart / 指向 task-topic.md
   if (raw.includes("/") || raw.includes("\\") || path.isAbsolute(raw)) {
     /** @type {string[]} */
     const tries = [];
@@ -840,9 +829,10 @@ export function parseContinueChoice(blendHeartRoot, text) {
   );
   if (byRel) return byRel;
 
-  // 仅 topic 名：在各 Pack output 下试探目录
+  // 按目录名直达（新式 dir=task_id）；默认跳过 chat，与 listTopics 一致
   const outputs = loadPackOutputs(blendHeartRoot);
   for (const [packId, info] of Object.entries(outputs)) {
+    if (packId === "chat") continue;
     const candidate = path.join(info.outputAbs, raw);
     if (fs.existsSync(candidate)) {
       const hit = list.find((x) => path.resolve(x.dir) === path.resolve(candidate));
@@ -853,7 +843,7 @@ export function parseContinueChoice(blendHeartRoot, text) {
         continue_id: "",
         task_id: `legacy-${packId}-${raw}`,
         topic: raw,
-        workflow: packId,
+        pack_id: packId,
         dir: candidate,
         rel: path.relative(blendHeartRoot, candidate).replace(/\\/g, "/"),
         mtime_ms: 0,
@@ -867,7 +857,43 @@ export function parseContinueChoice(blendHeartRoot, text) {
 }
 
 /**
- * 选「继续」之后，请人发 task_id / 路径的口播文案。
+ * 宽容解析「任意一格答案」里的续跑目标（弹窗串题 / 手输 / 选项 label 通吃）。
+ * - c 序号优先直解（勿被 isContinueMenuChoice 的 c1 截胡）
+ * - 菜单键本身（继续 / c / 续跑…）不是目标 → null
+ * - 原样 task_id / 题名 / 路径 → parseContinueChoice
+ * - 弹窗续跑项 label（续跑 {task_id} · {topic} · …）→ 按 · 切段逐段试
+ * @param {string} blendHeartRoot
+ * @param {string} cell
+ */
+export function parseContinueCell(blendHeartRoot, cell) {
+  const raw = String(cell || "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  if (!raw) return null;
+
+  if (/^c\d+$/i.test(raw)) {
+    const bySeq = parseContinueChoice(blendHeartRoot, raw);
+    if (bySeq) return bySeq;
+  }
+  if (isContinueMenuChoice(raw)) return null;
+
+  const direct = parseContinueChoice(blendHeartRoot, raw);
+  if (direct) return direct;
+
+  const parts = raw
+    .split(/\s*[·•|]\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const part of parts) {
+    const p = part.replace(/^续跑\s*[:：]?\s*/, "").trim();
+    if (!p || p === raw || isContinueMenuChoice(p)) continue;
+    const hit = parseContinueChoice(blendHeartRoot, p);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
  * @param {string} blendHeartRoot
  */
 export function buildContinueAskMessage(blendHeartRoot) {
@@ -887,7 +913,7 @@ export function buildContinueAskMessage(blendHeartRoot) {
     lines.push("最近几题（可复制 ID / 题名 / 路径）：");
     for (const it of list) {
       lines.push(
-        `- \`${it.topic}\` · \`${it.task_id}\` · \`${it.rel}\` · ${it.progress_label || ""}`,
+        `- \`${it.topic}\` · \`${it.task_id}\` · \`${it.rel}\` · ${formatTodoProgress(it)}`,
       );
     }
     lines.push("");
@@ -899,14 +925,7 @@ export function buildContinueAskMessage(blendHeartRoot) {
 }
 
 /**
- * 读题目录进度：agent_status.stage + plan.md 勾选统计（开题导航 / question 用）。
  * @param {string} topicDir
- * @returns {{
- *   stage: string,
- *   open_todos: number,
- *   total_todos: number,
- *   progress_label: string,
- * }}
  */
 export function readTopicProgress(topicDir) {
   let stage = "?";
@@ -944,30 +963,39 @@ export function readTopicProgress(topicDir) {
 }
 
 /**
- * question / 续跑选项的短描述（≤120 字，给 OpenCode question UI）。
+ * 仅显示待办进度（不含 stage；底座无 stage 逻辑）。
+ * @param {{
+ *   open_todos?: number,
+ *   total_todos?: number,
+ * }} it
+ */
+export function formatTodoProgress(it) {
+  const total = Number(it?.total_todos ?? 0);
+  const open = Number(it?.open_todos ?? 0);
+  if (!Number.isFinite(total) || total <= 0) return "无待办";
+  return `待办 ${Math.max(0, total - open)}/${total}`;
+}
+
+/**
  * @param {{
  *   topic: string,
- *   workflow: string,
+ *   pack_id: string,
  *   contract_ok?: boolean,
  *   progress_label?: string,
  *   stage?: string,
  *   open_todos?: number,
  *   total_todos?: number,
+ *   system_ids?: string[],
  * }} it
  */
 export function formatContinueOptionDescription(it) {
   const warn = it.contract_ok === false ? "⚠" : "";
-  const wf = it.workflow || "?";
+  const pack = it.pack_id || "?";
   const systems = Array.isArray(it.system_ids)
     ? it.system_ids.slice(0, 3).join("+")
     : "";
-  const progress =
-    it.progress_label ||
-    (it.stage
-      ? `stage=${it.stage} · 待办缺${it.open_todos ?? "?"}`
-      : "");
-  // 给人看的短句：Pack + 题 + 进度（防串 Pack）
-  const parts = [`${warn}${wf}`, it.topic];
+  const progress = formatTodoProgress(it);
+  const parts = [`${warn}${pack}`, it.topic];
   if (systems) parts.push(systems);
   if (progress) parts.push(progress);
   return parts.join(" · ").slice(0, 120);

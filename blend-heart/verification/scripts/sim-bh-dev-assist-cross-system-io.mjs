@@ -121,11 +121,9 @@ function simulateHappyPath() {
   let init;
   try {
     init = initTopic(ROOT, {
-      workflow: "bh-dev-assist",
+      pack_id: "bh-dev-assist",
       topic: TOPIC,
       system_ids: SYSTEMS,
-      mode: "new",
-      intensity: "full",
       summary: "商户 CRUD：后管页面 + 商品服务 + 库存服务契约对齐",
       force: true,
     });
@@ -148,7 +146,7 @@ function simulateHappyPath() {
     "S0 开题",
     "bh-dev-assist",
     status0?.stage || "align",
-    ["--workflow bh-dev-assist", `--topic ${TOPIC}`, `--system-ids ${SYSTEMS.join(",")}`],
+    ["--pack bh-dev-assist", `--topic ${TOPIC}`, `--system-ids ${SYSTEMS.join(",")}`],
     [CONTRACT_FILE, "agent_status.json", "clarify.md?", "plan.md?"],
     "init 成功",
     Boolean(status0),
@@ -205,7 +203,7 @@ function simulateHappyPath() {
     "S1 澄清",
     "bh-worker-researcher",
     "align|plan",
-    ["task-topic.md", "base-index/地图", "AGENTS.md", "capabilities.research"],
+    ["task-topic.md", "doc-index/地图", "AGENTS.md", "capabilities.research"],
     ["clarify.md（人确认未勾）"],
     "人确认前禁止 [x]",
     exists(dir, "clarify.md") &&
@@ -370,14 +368,14 @@ ${todoLines.join("\n")}
     ["stage=approved"],
     "human_approve_plan",
     artOk.ok,
-    artOk.ok ? "产物完整，可提醒 /bh-start-work" : artOk.errors.concat(artOk.missing).join("; "),
+    artOk.ok ? "产物完整，可提醒 /bh-dev-assist-start-work" : artOk.errors.concat(artOk.missing).join("; "),
   );
 
   // --- S5 start-work ---
   const started = mgr.ensureStartWork({ topic: TOPIC });
   push(
     "S5 开工",
-    "bh-build ← /bh-start-work",
+    "bh-build ← /bh-dev-assist-start-work",
     "execute",
     ["approved", "完整产物"],
     ["stage=execute", "next_agent=bh-build"],

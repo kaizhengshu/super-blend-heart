@@ -12,10 +12,10 @@
 |----------|----------------|
 | 增 docs / standards 条文（非推翻） | 是 |
 | 增 Agent / Skill（已落约定目录并登记） | 是 |
-| 改 Pack 唯一产物根或系统ID 语义 | 否，走 MAJOR |
+| 改 Pack `output`（题目录挂靠）或系统ID 语义 | 否，走 MAJOR |
 | 删 `AGENTS.md` 原则或分层 | 否，走 MAJOR |
 
-若涉 `project_map`、产物目录、Agent：同步相关 Skill / `packs.yaml` / `base-index.yaml`；会话红线变更才改根 `AGENTS.md`（保持短）。底座地图改 [`docs/maintainers/底座维护.md`](../../docs/maintainers/底座维护.md)。
+若涉 `project_map`、产物目录、Agent：同步相关 Skill / `packs.yaml` / `doc-index.yaml`；会话红线变更才改根 `AGENTS.md`（保持短）。底座地图改 [`docs/maintainers/底座维护.md`](../../docs/maintainers/底座维护.md)。
 
 ## 废弃
 

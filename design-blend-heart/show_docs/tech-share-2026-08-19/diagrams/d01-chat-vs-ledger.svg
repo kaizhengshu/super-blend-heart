@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="420" viewBox="0 0 1100 420" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="400" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">对照：进度写在哪</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">左边是聊天现场（会忘）；右边是底座账本（人能改、Agent 能读、Git 能跟）</text>
+  
+  
+  <rect x="48" y="90" width="460" height="280" rx="8" fill="#fff7f7" stroke="#e11d48" stroke-width="1.4"/>
+  <text x="278" y="116" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">以前：只在聊天里</text>
+  <text x="278" y="138" text-anchor="middle" fill="#3d4f66" font-size="12">做到哪了？问当事人</text>
+<text x="278" y="156" text-anchor="middle" fill="#3d4f66" font-size="12">换会话 / 压缩后就丢</text>
+<text x="278" y="174" text-anchor="middle" fill="#3d4f66" font-size="12">下一班重新对齐</text>
+<text x="278" y="192" text-anchor="middle" fill="#3d4f66" font-size="12">失败原因靠回忆</text>
+  
+  <rect x="592" y="90" width="460" height="280" rx="8" fill="#f0f9ff" stroke="#1a5fb4" stroke-width="1.8"/>
+  <text x="822" y="116" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">现在：写在题目录</text>
+  <text x="822" y="138" text-anchor="middle" fill="#3d4f66" font-size="12">task-topic.md = 这题是谁</text>
+<text x="822" y="156" text-anchor="middle" fill="#3d4f66" font-size="12">topic-progress.md = 做到哪、下一刀</text>
+<text x="822" y="174" text-anchor="middle" fill="#3d4f66" font-size="12">spec / plan = 可交接产物</text>
+<text x="822" y="192" text-anchor="middle" fill="#3d4f66" font-size="12">控制台把账本摊开给人看</text>
+  <text x="550" y="240" text-anchor="middle" fill="#1a5fb4" font-size="22" font-weight="700">→</text>
+  
+</svg>

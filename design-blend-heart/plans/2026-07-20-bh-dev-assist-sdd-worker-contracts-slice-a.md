@@ -172,7 +172,7 @@ categories:
     summary: 不改代码；读栈约定或按需 cross-impact
     stages: [intent, plan, execute]
     agents: []
-    notes: base-index / docs/stacks + bh-hourly-cross-impact
+    notes: doc-index / docs/stacks + bh-hourly-cross-impact
 ```
 
 - [ ] **Step 4: 再跑断言期望 PASS**

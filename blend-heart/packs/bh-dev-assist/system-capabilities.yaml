@@ -1,0 +1,10 @@
+# bh-dev-assist · 加载哪些系统基础能力（挂不挂）
+# 独有门禁 / 开工纪律 → 提示词约束
+# 弱催办：weak_continuation=true 即挂即运行；参数见 control/continuation/
+
+system_capabilities_version: 1
+
+capabilities:
+  proximity_agents: true
+  compaction_preserve: true
+  weak_continuation: false

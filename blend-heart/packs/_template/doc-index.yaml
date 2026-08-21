@@ -1,0 +1,17 @@
+# Pack 文档发现（叠加公共 registry/doc-index.yaml）
+# path 相对 blend-heart/；references/ 内文件须在此显式登记才会进 [bh-doc-index] 目录。
+# 无特有发现时可删掉示例 entries，保留 entries: {}
+
+doc_index_version: 1
+
+entries:
+  # 示例：指向本 Pack README（拷贝后改 id / summary / when，或整段删除）
+  pack-example-readme:
+    summary: 本 Pack 接入说明与产物/入口（示例条目，请改或删）
+    path: packs/_template/README.md
+    when: 不清楚本 Pack 入口、产物根或与底座边界时
+  # 示例：指向 references/ 自用文档（先在 references/ 下放文件，再登记）
+  # pack-example-note:
+  #   summary: 本 Pack 自用对照笔记
+  #   path: packs/<your-pack>/references/note.md
+  #   when: 需要本 Pack 私有说明时

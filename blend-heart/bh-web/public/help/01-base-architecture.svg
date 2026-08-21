@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1180 1680" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100%" height="100%" fill="#f4f7fb"/>
+
+        <!-- Host -->
+        <rect x="20" y="16" width="1140" height="72" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.8"/>
+        <text x="590" y="44" fill="#0f1c2e" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">OpenCode 宿主 · 工作区打开 blend-heart/</text>
+        <text x="590" y="68" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">AGENTS.md · .opencode/opencode.json（plugin×3 · skills.paths 运行时注入）· 默认对话可切 Agent</text>
+
+        <!-- Five axes -->
+        <text x="20" y="114" fill="#1a5fb4" font-size="12" font-family="'Geist Mono', monospace" font-weight="600">扩展五轴 · standards/platform/extensibility.md · 新能力必须落入其一并登记</text>
+        <rect x="20" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="128" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">1 Stack</text>
+        <text x="128" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">docs/stacks/ · doc-index</text>
+        <rect x="248" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="356" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">2 Method Pack</text>
+        <text x="356" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">chat · assist · bmad · SP · MP</text>
+        <rect x="476" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="584" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">3 Agent</text>
+        <text x="584" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">主角色 · 工人 · 融融</text>
+        <rect x="704" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="812" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">4 Skill</text>
+        <text x="812" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">global · pack · hourly · local</text>
+        <rect x="932" y="124" width="228" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
+        <text x="1046" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">5 Tool</text>
+        <text x="1046" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">doctor · topic · console · sched</text>
+
+        <!-- L1 control -->
+        <rect x="20" y="196" width="370" height="320" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="36" y="224" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">L1 control/ · 本机策略</text>
+        <text x="36" y="252" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">pack-load.yaml — active_pack · disabled</text>
+        <text x="36" y="274" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">continuation/ — 空闲弱催办参数</text>
+        <text x="36" y="296" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">compaction-preserve/ — 压缩保全参数</text>
+        <text x="36" y="326" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">batch/ — 定时跑批 SSOT（P8 重设计）</text>
+        <text x="36" y="348" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">jobs · templates · scheduler · runner</text>
+        <text x="36" y="370" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">runs/ · deliveries/ · trigger-queue/</text>
+        <text x="36" y="400" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">本机 config/project_map.md（勿提交）</text>
+        <text x="36" y="430" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">装载管道 → resolveLoadResult · 03</text>
+        <text x="36" y="452" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">跑批不改 pack-load；Job 自带 packId</text>
+        <text x="36" y="474" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">控制台 API 写 jobs；scheduler 写 runs</text>
+
+        <!-- L2 registry + packs -->
+        <rect x="405" y="196" width="370" height="320" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="421" y="224" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">L2 registry/ · packs/ · skills/</text>
+        <text x="421" y="252" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">登记册 registry/</text>
+        <text x="421" y="274" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">packs.yaml · system-capabilities.yaml</text>
+        <text x="421" y="296" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">doc-index.yaml · system-nudge.md</text>
+        <text x="421" y="318" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">welcome-boot.md</text>
+        <text x="421" y="348" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Method Pack 正文 packs/</text>
+        <text x="421" y="370" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">chat · bh-dev-assist · bmad · superpowers · mattpocock</text>
+        <text x="421" y="392" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">system-capabilities · continuation 覆盖</text>
+        <text x="421" y="414" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">artifact-seed · dispatch · workflow-outline</text>
+        <text x="421" y="444" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">技能四槽 skills/</text>
+        <text x="421" y="466" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">global · pack · hourly · local/user</text>
+        <text x="421" y="488" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">pack_common → bh-update-topic-progress</text>
+
+        <!-- L4 opencode -->
+        <rect x="790" y="196" width="370" height="320" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="806" y="224" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">L4 .opencode/ · 宿主投影</text>
+        <text x="806" y="252" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">plugins/ ① pack-skills ② welcome ③ runtime</text>
+        <text x="806" y="274" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">agents/ welcome · chat · assist · plan · build</text>
+        <text x="806" y="296" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">  bmad · superpowers · mattpocock · rongrong（融融）</text>
+        <text x="806" y="318" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">default-dev-agents/ 工人×7</text>
+        <text x="806" y="348" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">lib/ 核心库（摘要）</text>
+        <text x="806" y="370" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">load-result · pack-mount · route · registry</text>
+        <text x="806" y="392" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">platform · topic-contract · topic-progress</text>
+        <text x="806" y="414" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">continuation · compaction · proximity</text>
+        <text x="806" y="436" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">batch-* · console-* · agent-lib · companion</text>
+        <text x="806" y="466" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">给人用入口；重逻辑在 lib · 明细 → 04</text>
+        <text x="806" y="488" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">写钩子记 native_hint · idle 刷题账本</text>
+
+        <!-- Topic ledger + batch flow -->
+        <rect x="20" y="536" width="570" height="200" rx="8" fill="rgba(26,95,180,0.06)" stroke="#1a5fb4"/>
+        <text x="36" y="564" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">题进度账本 · 底座桥接（非 Pack 真源）</text>
+        <text x="36" y="592" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">题目录：task-topic.md（契约）⊕ topic-progress.md（摘要）</text>
+        <text x="36" y="614" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">字段：updated · summary · next · native_hint（无 needs_human）</text>
+        <text x="36" y="636" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">宿主：write/edit 白名单 → idle 合并 hint；skill 精修语义</text>
+        <text x="36" y="658" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">拒：control/ · 业务仓 · 其它题目录 · 账本自身</text>
+        <text x="36" y="688" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">lib：bh-topic-progress-lib · hourly/bh-update-topic-progress</text>
+        <text x="36" y="710" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">控制台 PATCH progress · 跑批 brief 注入续跑读序</text>
+
+        <rect x="610" y="536" width="550" height="200" rx="8" fill="rgba(26,95,180,0.06)" stroke="#1a5fb4"/>
+        <text x="626" y="564" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">跑批链路 · control/batch + tools</text>
+        <text x="626" y="592" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-console-api — jobs / trigger / topics API</text>
+        <text x="626" y="614" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-scheduler — cron · 消费 trigger-queue</text>
+        <text x="626" y="636" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-batch-runner — OpenCode HTTP 会话执行</text>
+        <text x="626" y="658" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">完成只标 run；题 done 不写进账本状态机</text>
+        <text x="626" y="688" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">BH_BATCH_STUB=0 实连 · runner.yaml opencode.url</text>
+        <text x="626" y="710" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">融融 batch_supervisor 可监工（bh-agent）</text>
+
+        <!-- Observability surfaces -->
+        <rect x="20" y="756" width="370" height="180" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="36" y="784" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">观测面 · bh-web 控制台</text>
+        <text x="36" y="812" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">Vue3 · 做事 / 设置 / 帮助</text>
+        <text x="36" y="834" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">研发任务 · 定时任务 · Pack · 平台能力</text>
+        <text x="36" y="856" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">API：tools/bh-console-api → :8787</text>
+        <text x="36" y="886" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">设计 Demo：design-blend-heart/batch-redesign/</text>
+        <text x="36" y="908" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">帮助 › 架构图 = 本页摘要投影</text>
+
+        <rect x="405" y="756" width="370" height="180" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="421" y="784" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">观测面 · bh-agent 融融</text>
+        <text x="421" y="812" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">agents/bh-rongrong.md · companion.yaml</text>
+        <text x="421" y="834" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">导引用法 · batch_supervisor 监工</text>
+        <text x="421" y="856" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">lib：bh-agent-lib · companion-config</text>
+        <text x="421" y="886" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">reports/ · dialogues/ 运行时生成不入库</text>
+        <text x="421" y="908" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">须实连 OpenCode + 控制台权限</text>
+
+        <rect x="790" y="756" width="370" height="180" rx="8" fill="#fff" stroke="#1a5fb4"/>
+        <text x="806" y="784" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">平台能力 · 二级控制</text>
+        <text x="806" y="812" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">proximity_agents — 就近 AGENTS.md</text>
+        <text x="806" y="834" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">compaction_preserve — 压缩保全</text>
+        <text x="806" y="856" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">weak_continuation — 空闲弱催办</text>
+        <text x="806" y="886" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">挂不挂：registry default ⊕ Pack yaml</text>
+        <text x="806" y="908" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">怎么跑：control/* 参数 · Pack 可覆盖</text>
+
+        <!-- standards / docs / verify -->
+        <rect x="20" y="956" width="370" height="240" rx="8" fill="#fff" stroke="rgba(15,28,46,0.14)"/>
+        <text x="36" y="984" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">L3 standards/</text>
+        <text x="36" y="1012" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">platform/</text>
+        <text x="36" y="1034" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">doc-index · co-building · extensibility</text>
+        <text x="36" y="1054" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">skills · naming · maintenance…</text>
+        <text x="36" y="1082" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">dev/</text>
+        <text x="36" y="1104" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">pack-routing · pack-isolation · paths</text>
+        <text x="36" y="1124" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">conventions · biz-repo-agents · git…</text>
+        <text x="36" y="1152" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">契约层 · 按需 read，禁止预读整树</text>
+
+        <rect x="405" y="956" width="370" height="240" rx="8" fill="#fff" stroke="rgba(15,28,46,0.14)"/>
+        <text x="421" y="984" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">docs/ · 给人读</text>
+        <text x="421" y="1012" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">howto/</text>
+        <text x="421" y="1034" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">上手 · 开题与续跑 · 切换 Pack</text>
+        <text x="421" y="1054" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">登记业务系统 · 工作流 assist…</text>
+        <text x="421" y="1082" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">stacks/java/ · maintainers/</text>
+        <text x="421" y="1104" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">技术栈规范 · 底座维护</text>
+        <text x="421" y="1132" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">设计记忆在 ../design-blend-heart/</text>
+        <text x="421" y="1152" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">doc-index 只列 id/when/path</text>
+
+        <rect x="790" y="956" width="370" height="240" rx="8" fill="#fff" stroke="rgba(15,28,46,0.14)"/>
+        <text x="806" y="984" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">tools/ · verification/</text>
+        <text x="806" y="1012" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-doctor · topic/*</text>
+        <text x="806" y="1034" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-console-api · bh-scheduler</text>
+        <text x="806" y="1056" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">bh-batch-runner · bh-console-dev</text>
+        <text x="806" y="1086" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">verification/scripts · checks · scenarios</text>
+        <text x="806" y="1106" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">console e2e · batch · load-result…</text>
+        <text x="806" y="1132" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">夹具 → ../test-blend-heart/</text>
+        <text x="806" y="1152" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">vendor/ · _bmad/ 上游只读镜像</text>
+
+        <!-- Outside -->
+        <rect x="20" y="1216" width="1140" height="140" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.6"/>
+        <text x="36" y="1248" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">L5 底座外（关联，不在本仓）</text>
+        <text x="36" y="1276" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">产物 · ../design-docs/&lt;pack-output&gt;/&lt;topic&gt;/（含 task-topic · topic-progress · Pack 正文）</text>
+        <text x="36" y="1300" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">设计记忆 · ../design-blend-heart/ · 验收夹具 · ../test-blend-heart/</text>
+        <text x="36" y="1324" fill="#0f1c2e" font-size="13" font-family="'Geist', sans-serif">业务仓 · 系统 ID → config/project_map（夹具例：mall-admin / mallgoods / mallstock）</text>
+        <text x="36" y="1344" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">会话三分法：开题 registry/packs.yaml · 怎么做 packs/&lt;pack&gt; · 约定 registry/doc-index ⊕ Pack</text>
+
+        <!-- Rosters -->
+        <rect x="20" y="1376" width="1140" height="270" rx="8" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.12)"/>
+        <text x="36" y="1408" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">Agent 全名单（结构位 · 用法见 02）</text>
+        <text x="36" y="1436" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">主：bh-welcome · bh-chat · bh-dev-assist · bh-plan · bh-build · bh-bmad · bh-superpowers · bh-mattpocock · bh-rongrong</text>
+        <text x="36" y="1460" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">工人：researcher · analysis · backend · frontend · gateway · unittest · validation</text>
+        <text x="36" y="1492" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">控制面透镜（AGENTS.md §3）</text>
+        <text x="36" y="1520" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">开题/路由 → 会话主 Agent → Pack 正文 → 业务真相 → doc-index → stacks/standards → skills/plugins → doctor</text>
+        <text x="36" y="1552" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">lib 簇（结构位 · 职责见 04）</text>
+        <text x="36" y="1580" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">装载：load-result · pack-mount · route · registry · platform · doc-index · host-boot</text>
+        <text x="36" y="1604" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">题：topic-contract · topic-progress · artifact-seed · welcome-wizard</text>
+        <text x="36" y="1628" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">能力：continuation · compaction · proximity · threat · agent / companion</text>
+        <text x="36" y="1652" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">跑批/控制台：batch-* · console-* · user-notify</text>
+      </svg>

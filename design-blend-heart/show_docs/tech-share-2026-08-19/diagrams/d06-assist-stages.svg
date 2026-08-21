@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="340" viewBox="0 0 1100 340" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="320" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">日常开发主路径：先说清楚，再批准，再动手</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">默认 Pack bh-dev-assist。控制台研发任务详情，就是这条路在磁盘上的投影</text>
+  
+  
+  <rect x="30" y="120" width="140" height="150" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="100" y="146" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">对齐</text>
+  <text x="100" y="168" text-anchor="middle" fill="#3d4f66" font-size="12">要干什么</text>
+<text x="100" y="186" text-anchor="middle" fill="#3d4f66" font-size="12">非目标</text>
+  <path d="M178,195 L206,195" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="214" y="120" width="150" height="150" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="289" y="146" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">澄清/规格</text>
+  <text x="289" y="168" text-anchor="middle" fill="#3d4f66" font-size="12">clarify</text>
+<text x="289" y="186" text-anchor="middle" fill="#3d4f66" font-size="12">spec / specs</text>
+  <path d="M372,195 L400,195" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="408" y="120" width="140" height="150" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="478" y="146" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">薄计划</text>
+  <text x="478" y="168" text-anchor="middle" fill="#3d4f66" font-size="12">plan.md</text>
+<text x="478" y="186" text-anchor="middle" fill="#3d4f66" font-size="12">可勾待办</text>
+  <path d="M556,195 L584,195" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="592" y="120" width="150" height="150" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8"/>
+  <text x="667" y="146" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">人批准</text>
+  <text x="667" y="168" text-anchor="middle" fill="#3d4f66" font-size="12">计划且规格</text>
+<text x="667" y="186" text-anchor="middle" fill="#3d4f66" font-size="12">门禁</text>
+  <path d="M750,195 L778,195" stroke="#1a5fb4" stroke-width="1.6" marker-end="url(#arr)"/>
+  
+  <rect x="786" y="110" width="280" height="170" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="926" y="136" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">开工 → 验收 → 收口</text>
+  <text x="926" y="158" text-anchor="middle" fill="#3d4f66" font-size="12">/bh-dev-assist-start-work</text>
+<text x="926" y="176" text-anchor="middle" fill="#3d4f66" font-size="12">一工一系统</text>
+<text x="926" y="194" text-anchor="middle" fill="#3d4f66" font-size="12">对照规格验收</text>
+  
+</svg>

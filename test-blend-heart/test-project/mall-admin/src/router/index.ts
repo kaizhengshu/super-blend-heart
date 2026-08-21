@@ -3,6 +3,7 @@ import ProductList from '@/views/ProductList.vue'
 import ProductForm from '@/views/ProductForm.vue'
 import BrandList from '@/views/BrandList.vue'
 import CategoryList from '@/views/CategoryList.vue'
+import TestPage from '@/views/TestPage.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -36,6 +37,11 @@ const router = createRouter({
       path: '/categories',
       name: 'category-list',
       component: CategoryList,
+    },
+    {
+      path: '/test',
+      name: 'test',
+      component: TestPage,
     },
   ],
 })

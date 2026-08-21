@@ -1,0 +1,8 @@
+# 压缩保全 · superpowers Pack 覆盖
+# 本机主策略：control/compaction-preserve/compaction-preserve.yaml
+
+compaction_preserve_version: 1    # 配置格式版本，以后改字段时用来兼容
+
+read_in_order: []
+
+resume_hint: ""

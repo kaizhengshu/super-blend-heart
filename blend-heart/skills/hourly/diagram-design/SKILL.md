@@ -37,7 +37,7 @@
 
 官方步骤之上，**额外**遵守：
 
-1. 产物默认写入 **`../design-docs/diagrams/`**（相对 blend-heart；见 `standards/dev/paths.md`）；  
+1. 产物默认写入 **`../design-docs/diagrams/`**（相对 blend-heart；本 hourly 自定路径）；  
    文件名用 kebab-case 英文，如 `mall-order-architecture.html`。  
 2. 不擅自改业务仓；图是 `design-docs` 契约物，勿提交进 blend-heart。  
 3. 官方要求的 **style-guide 首跑闸门**有效：未定制且未征得「用默认」前，不直接出品牌图。  

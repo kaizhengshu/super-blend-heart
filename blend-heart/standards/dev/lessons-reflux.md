@@ -20,5 +20,5 @@
 1. 不把单个业务仓的实现细节写进底座，除非已抽象为跨仓约定。
 2. 升格规范须可执行（人/Agent 能判断遵没遵守），避免空话。
 3. Pack 内部阶段细节变更 **不属于** 本文；那是 Pack 模块自己的变更。
-4. 回流后若影响开题字段或门禁 ID，须同步 [`pack-routing.md`](./pack-routing.md) / [`../platform/gates.md`](../platform/gates.md)。
+4. 回流后若影响开题字段或结案清单，须同步 [`pack-routing.md`](./pack-routing.md) / [`delivery-audit.md`](./delivery-audit.md)。
 5. 新增可复用能力时遵守 [`../platform/co-building.md`](../platform/co-building.md)（先搜后建）。

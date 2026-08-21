@@ -1,0 +1,14 @@
+# 系统基础能力开关（本 Pack · 挂不挂）
+# 能力清单：registry/system-capabilities.yaml（同 key）
+# Pack 独有门禁 / 开工 → 不写这里（提示词约束）
+# 弱催办：weak_continuation=挂即运行；怎么催 → control/continuation + 可选本 Pack continuation.yaml
+
+system_capabilities_version: 1
+
+capabilities:
+  # 读/改文件后注入邻近 AGENTS.md
+  proximity_agents: true
+  # 会话压缩前保全 / 压缩后按 compaction-preserve 恢复
+  compaction_preserve: true
+  # idle 弱催办（true=挂即运行）
+  weak_continuation: false

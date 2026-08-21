@@ -1,0 +1,15 @@
+# Optional: copy to packs/<your-pack>/artifact-seed.yaml when init should seed topic skeletons.
+# Platform creates task-topic.md; this file only seeds Pack-owned artifacts.
+artifact_seed_version: 1
+templates_dir: _template
+
+once:
+  - from: notes.md
+    to: notes.md
+
+# per_system: []
+inject_blocks:
+  - file: notes.md
+    start: "<!-- bh-artifact-seed:systems -->"
+    end: "<!-- /bh-artifact-seed:systems -->"
+    row: "- {{system_id}}"

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="340" viewBox="0 0 1100 340" font-family="Microsoft YaHei, Segoe UI, sans-serif">
+  <rect width="100%" height="100%" fill="#f4f7fb"/>
+  <rect x="12" y="10" width="1076" height="320" rx="12" fill="#fff" stroke="#c5d0de"/>
+  
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M0,1.5 L8,5 L0,8.5 Z" fill="#1a5fb4"/>
+  </marker>
+</defs>
+  <text x="32" y="40" fill="#1a5fb4" font-size="15" font-weight="700">Skill 四槽：什么时候进会话</text>
+  <text x="32" y="62" fill="#6b7c94" font-size="12">提示词任务填写 skillPaths 时，只能填这四类目录</text>
+  
+  
+  <rect x="30" y="100" width="250" height="190" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="155" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">global 全局</text>
+  <text x="155" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">开题即挂</text>
+<text x="155" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">skills/global/</text>
+<text x="155" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">每会话都在</text>
+  
+  <rect x="295" y="100" width="250" height="190" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="420" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">pack 随工作方式</text>
+  <text x="420" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">选了 Pack 才挂</text>
+<text x="420" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">skills/pack/&lt;id&gt;/</text>
+<text x="420" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">bmad / superpowers</text>
+  
+  <rect x="560" y="100" width="250" height="190" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="685" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">hourly 按需</text>
+  <text x="685" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">默认不自动加载</text>
+<text x="685" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">skills/hourly/</text>
+<text x="685" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">可写进提示词任务</text>
+  
+  <rect x="825" y="100" width="240" height="190" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.4"/>
+  <text x="945" y="126" text-anchor="middle" fill="#0f1c2e" font-size="13" font-weight="700">local 本机草稿</text>
+  <text x="945" y="148" text-anchor="middle" fill="#3d4f66" font-size="12">只有你这台机器</text>
+<text x="945" y="166" text-anchor="middle" fill="#3d4f66" font-size="12">skills/local/user/</text>
+<text x="945" y="184" text-anchor="middle" fill="#3d4f66" font-size="12">不要提交进仓库</text>
+  
+</svg>

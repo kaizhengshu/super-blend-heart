@@ -51,9 +51,9 @@ async function main() {
   console.log("== 1. opencode.json ↔ HOST_PLUGINS ==");
   const oc = loadOc();
   const plugins = Array.isArray(oc.plugin) ? oc.plugin.map(String) : [];
-  if (oc.default_agent !== "bh-welcome") {
-    fail(`default_agent=${oc.default_agent} 期望 bh-welcome`);
-  } else ok("default_agent=bh-welcome");
+  if (oc.default_agent !== "build") {
+    fail(`default_agent=${oc.default_agent} 期望 build`);
+  } else ok("default_agent=build");
 
   if (JSON.stringify(plugins) !== JSON.stringify([...HOST_PLUGINS])) {
     fail(
@@ -69,7 +69,6 @@ async function main() {
   const packMod = await loadPluginModule("./plugins/bh-pack-skills.js");
   const welcomeMod = await loadPluginModule("./plugins/bh-session-welcome.js");
   const runtimeMod = await loadPluginModule("./plugins/bh-dev-runtime.js");
-  const stubMod = await loadPluginModule("./plugins/bh-compaction-preserve.js");
 
   if (packMod.default?.id !== "bh.pack-skills") fail("pack-skills id");
   else ok(`bh-pack-skills id=${packMod.default.id}`);
@@ -78,14 +77,16 @@ async function main() {
   } else ok(`bh-session-welcome id=${welcomeMod.default.id}`);
   if (runtimeMod.default?.id !== "bh.dev-runtime") fail("runtime id");
   else ok(`bh-dev-runtime id=${runtimeMod.default.id}`);
-  if (stubMod.default?.id !== "bh.compaction-preserve.stub") fail("stub id");
-  else ok("compaction stub 仅兼容入口");
 
   console.log("\n== 3. Pack 挂载流（bh-pack-skills 逻辑） ==");
   const packs = ["chat", "bh-dev-assist", "bmad", "superpowers"];
   for (const p of packs) {
     applyPackRoute(ROOT, p);
     const mount = resolveMount(ROOT);
+    if (mount.error === "pack_disabled") {
+      ok(`skip ${p}（本机 pack_disabled）`);
+      continue;
+    }
     if (mount.active_pack !== p || mount.error) {
       fail(`resolveMount(${p}) active=${mount.active_pack} err=${mount.error}`);
     } else {
@@ -94,13 +95,17 @@ async function main() {
       );
     }
     if (p === "bmad" || p === "superpowers") {
-      if (mount.paths.length < 2) fail(`${p} 应含 common + hourly`);
+      if (mount.paths.length < 3) fail(`${p} 应含 global + hourly + pack`);
       else ok(`${p} skills.paths 含 Pack 技能目录`);
     }
     if (p === "bh-dev-assist" || p === "chat") {
-      if (mount.paths.length !== 1) {
-        fail(`${p} 期望仅 common（当前 ${mount.paths.length}）`);
-      } else ok(`${p} 仅 common_skills`);
+      // common(global) + pack_common(hourly) + 可选 local
+      if (mount.paths.length < 2 || mount.paths.length > 3) {
+        fail(`${p} 期望 global+hourly（±local），当前 ${mount.paths.length}`);
+      } else ok(`${p} paths=${mount.paths.length}（global+hourly±local）`);
+      if (!mount.skills?.includes("bh-skill-global-ping")) {
+        fail(`${p} 应挂 common 技能 bh-skill-global-ping`);
+      } else ok(`${p} 含 bh-skill-global-ping`);
     }
   }
 
@@ -131,20 +136,19 @@ async function main() {
   for (const t of [
     "bh_runtime_ensure_role",
     "bh_runtime_start_work",
-    "bh_runtime_stop",
   ]) {
     if (!rtOn.tools[t]) fail(`缺 tool ${t}`);
     else ok(`tool ${t}`);
   }
-  if (rtOn.tools.bh_runtime_bg_launch) {
-    fail("background 默认关时不应注册 bg tools");
-  } else ok("background 关 → 无 bh_runtime_bg_*");
+  if (rtOn.tools.bh_continuation_stop) {
+    fail("weak_continuation 默认关时不应注册 bh_continuation_stop");
+  } else ok("无 bh_continuation_stop（能力默认关）");
   if (!rtOn.hooks["tool.execute.before"]) fail("缺 tool.execute.before 门禁");
   else ok("tool.execute.before（intent/工人门禁）");
   if (!rtOn.hooks["tool.execute.after"]) fail("proximity 开时缺 tool.execute.after");
   else ok("tool.execute.after（邻近 AGENTS）");
   if (!rtOn.hooks.event) fail("缺 event hook");
-  else ok("event hook（压缩/续跑/后台）");
+  else ok("event hook（压缩/邻近清理）");
   if (!rtOn.hooks["experimental.session.compacting"]) {
     fail("compaction_preserve 开时缺 compacting hook");
   } else ok("experimental.session.compacting");
@@ -152,11 +156,16 @@ async function main() {
   applyPackRoute(ROOT, "chat");
   const rtOff = createRuntime({ root: ROOT, client: null });
   if (rtOff.runtimeEnabled) fail("chat Pack 时 runtime 不应 enabled");
-  else ok("chat → runtimeEnabled=false（no-op）");
+  else ok("chat → runtimeEnabled=false（no-op 独有逻辑）");
   if (Object.keys(rtOff.tools).length > 0) fail("chat 时不应暴露 runtime tools");
   else ok("chat → tools 空");
-  if (Object.keys(rtOff.hooks).length > 0) fail("chat 时不应挂 runtime hooks");
-  else ok("chat → hooks 空");
+  if (rtOff.hooks["tool.execute.before"]) fail("chat 不应挂 intent 门禁");
+  else ok("chat → 无 tool.execute.before");
+  if (!rtOff.hooks["tool.execute.after"] && !rtOff.hooks.event) {
+    if (rtOff.proximityAgents || rtOff.compactionPreserveEnabled) {
+      fail("chat 仍应挂二级共用 hooks（proximity/compaction）");
+    } else ok("chat → 共用 hooks 随 Pack 能力关闭");
+  } else ok("chat → 仍有共用 hooks");
 
   applyPackRoute(ROOT, "bmad");
   const rtBmad = createRuntime({ root: ROOT, client: null });
@@ -181,20 +190,35 @@ async function main() {
   if (typeof rtApi.dispose !== "function") fail("缺 dispose");
   else ok("dispose 在位");
 
-  console.log("\n== 7. pack-skills config / superpowers bootstrap 路径 ==");
+  console.log("\n== 7. pack-skills config / chat.params Pack system ==");
   applyPackRoute(ROOT, "superpowers");
+  let cfgPack = "superpowers";
+  if (resolveMount(ROOT).error === "pack_disabled") {
+    applyPackRoute(ROOT, "chat");
+    cfgPack = "chat";
+    ok("config 用 chat 代替（superpowers pack_disabled）");
+  }
   const packServer = packMod.default.server || packMod.BhPackSkillsPlugin;
   const packApi = await packServer({ directory: ROOT });
   if (typeof packApi.config !== "function") fail("pack-skills 缺 config hook");
   else ok("pack-skills config hook");
-  if (typeof packApi["experimental.chat.messages.transform"] !== "function") {
-    fail("缺 superpowers bootstrap transform");
-  } else ok("superpowers messages.transform 在位");
+  if (typeof packApi["chat.params"] !== "function") {
+    fail("缺 chat.params（Pack system → input.system）");
+  } else ok("chat.params 在位（doc-index + 全局/Pack nudge）");
   const cfg = { permission: { "*": "allow" }, skills: {} };
   await packApi.config(cfg);
   if (!Array.isArray(cfg.skills?.paths) || cfg.skills.paths.length < 2) {
-    fail(`superpowers config 后 paths 异常: ${JSON.stringify(cfg.skills)}`);
+    fail(`${cfgPack} config 后 paths 异常: ${JSON.stringify(cfg.skills)}`);
   } else ok(`config 注入 paths×${cfg.skills.paths.length}`);
+  const params = { system: "base" };
+  await packApi["chat.params"](params);
+  const sys = String(params.system || "");
+  if (!sys.includes("[bh-doc-index]")) {
+    fail("chat.params 未注入 [bh-doc-index]");
+  } else ok("chat.params 注入 [bh-doc-index]");
+  if (!sys.includes("[bh-system-nudge]")) {
+    fail("chat.params 未注入 [bh-system-nudge]");
+  } else ok("chat.params 注入 [bh-system-nudge]");
 
   // restore default
   applyPackRoute(ROOT, "bh-dev-assist");

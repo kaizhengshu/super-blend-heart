@@ -1,58 +1,97 @@
 # Pack 定义与挂载真源（开题选型表）
-# - 开题：@bh-welcome 按 route_id 选 → 插件写入 user.yaml 的 active_pack → reload
+# - 开题：@bh-welcome 按 route_id 选 → 插件写入 pack-load.yaml 的 active_pack → reload
 # - 挂载：bh-pack-skills 读本文件 + active_pack，注入 skills.paths / permission.skill
-# - 怎么做：modules/<pack>/（阶段正文；chat 无阶段）；约定与地图：config/base-index.yaml
-# - 能力开关：config/bh-dev-assist.yaml（仅 bh-dev-assist）
-# - 怎么选：standards/dev/pack-routing.md
+# - 怎么做：packs/<pack>/（阶段正文；chat 无阶段）；约定与地图：registry/doc-index.yaml ⊕ packs/<pack>/doc-index.yaml
+# - 跨 Pack 系统基础能力：registry/system-capabilities.yaml ⊕ packs/<id>/system-capabilities.yaml
+# - Pack 独有门禁：提示词约束（bh-dev-assist topic tools 仍由插件装配）
+# - 怎么选：standards/dev/pack-routing.md（label 会作为开题选项说明）
 # 字段：label · entry · entry_type(agent|skill) · agent?(会话主 Agent) · output · skills · allow? · route_id
+#       welcome_after?（选 Pack 后追加口播，相对 packs/<id>/；false 关闭；缺省用 defaults）
+#       pack_system_nudge?（Pack 叠加系统提示，相对 packs/<id>/ → input.system；false 关闭；缺省用 defaults）
+# 顶层 system_nudge：全 Pack 共用系统提示（相对 blend-heart/ → input.system；false 关闭）
 
 packs_version: 1
 
-# 所有 Pack 共用挂载（再叠加各 pack.skills）
+# 四桶正文在 skills/{global,pack,hourly,local}/；下面两键只决定「何时挂进 paths」
+# common_skills：非 Pack（welcome/开题）也会挂；已选 Pack 时同样挂
 common_skills:
-  - .opencode/skills/common
+  - skills/global
+
+# pack_common_skills：仅已选 Pack 后挂（不进 welcome）；可指 hourly 子目录
+pack_common_skills:
+  - skills/hourly/bh-update-topic-progress
+
+# 全 Pack 共用 → input.system（[bh-system-nudge]）；文件不存在则跳过
+system_nudge: registry/system-nudge.md
+
+# 开题 boot 提示词（相对 blend-heart/ → 组装后 session.prompt；false=JS 最短 fallback）
+welcome_boot: registry/welcome-boot.md
+
+# Pack 钩子路径默认值（脚本只读此处 + 各 pack 覆盖，少改代码）
+defaults:
+  # 选 Pack 后、接在「系统表 + 收需求」之后；文件不存在则跳过
+  welcome_after: welcome-after.md
+  # Pack 叠加 → input.system（[bh-pack-system]）；文件不存在则跳过
+  pack_system_nudge: system-nudge.md
 
 packs:
   # 自由对话：小改 / 问答，不绑方法论阶段
   chat:
-    label: "随便聊聊、小改"
+    label: "闲聊小改 — 直接说、当场改，不建题不绑流程"
     entry: bh-chat
     entry_type: agent
     agent: bh-chat
     output: ../design-docs/chat
     skills: []
     route_id: "0"
+    # welcome_after: 继承 defaults → packs/chat/welcome-after.md
 
   # 公司默认：日常开发助手（多仓、可交接）
   bh-dev-assist:
-    label: "bh-dev-assist — 多仓、可交接，适合大多数开发任务 (默认推荐)"
+    label: "日常开发（推荐）— 跨系统交付：澄清→规格→计划→开工→交付，可交接"
     entry: bh-dev-assist
     entry_type: agent
     agent: bh-dev-assist
     output: ../design-docs/bh-dev-assist
     skills: []
     route_id: "1"
+    # welcome_after: 继承 defaults → packs/bh-dev-assist/welcome-after.md
 
-  # 官方 BMAD；投影 plugin/hourly-skills/bmad
+  # 官方 BMAD；投影 skills/pack/bmad
+  # 定位参考：BMad Method — 分析→规划→方案→实现，角色协作 + Brief/PRD/架构/Epic 文档链
   bmad:
-    label: "BMAD · 角色多、文档重、要从需求梳到落地时"
+    label: "BMAD — 要完整文档链：PRD→架构→Epic→Story，多角色协作偏审计"
     entry: bmad-help
     entry_type: skill
     agent: bh-bmad
     output: ../design-docs/bmad-output
     skills:
-      - plugin/hourly-skills/bmad
-    allow:
-      - "bmad-*"
+      - skills/pack/bmad
     route_id: "2"
+    # welcome_after: 继承 defaults → packs/bmad/welcome-after.md
 
-  # 官方 Superpowers；投影 plugin/hourly-skills/superpowers
+  # 官方 Superpowers；投影 skills/pack/superpowers
+  # 定位参考：obra/superpowers — brainstorm → plan → TDD / subagent，YAGNI
   superpowers:
-    label: "Superpowers · 先想清楚再写：澄清 → 计划 → 小步做"
+    label: "Superpowers — 先想清楚再写码：brainstorm→计划→小步执行，TDD/子代理"
     entry: using-superpowers
     entry_type: skill
     agent: bh-superpowers
     output: ../design-docs/superpowers
     skills:
-      - plugin/hourly-skills/superpowers
+      - skills/pack/superpowers
     route_id: "3"
+    # welcome_after: 继承 defaults → packs/superpowers/welcome-after.md
+
+  # 官方 Matt Pocock 技能集；投影 skills/pack/mattpocock
+  # 定位参考：mattpocock/skills — ask-matt 路由 → grill-with-docs / tdd / to-spec / to-tickets / code-review，小步可组合
+  mattpocock:
+    label: "Matt Pocock — 真工程技能集（grill / tdd / 规格化，小步可组合）"
+    entry: ask-matt
+    entry_type: skill
+    agent: bh-mattpocock
+    output: ../design-docs/mattpocock
+    skills:
+      - skills/pack/mattpocock
+    route_id: "4"
+    # welcome_after: 继承 defaults → packs/mattpocock/welcome-after.md

@@ -20,7 +20,8 @@
 
 | 系统 ID | 规格 |
 |---------|------|
-| | [specs/xxx.md](./specs/xxx.md) |
+<!-- bh-artifact-seed:systems -->
+<!-- /bh-artifact-seed:systems -->
 
 ## 验收标准（可测）
 
