@@ -1,7 +1,6 @@
 package com.mallstock.controller;
 
 import com.mallstock.entity.Stock;
-import com.mallstock.service.HotStockService;
 import com.mallstock.service.StockService;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,11 +23,9 @@ import java.util.Map;
 public class StockController {
 
     private final StockService stockService;
-    private final HotStockService hotStockService;
 
-    public StockController(StockService stockService, HotStockService hotStockService) {
+    public StockController(StockService stockService) {
         this.stockService = stockService;
-        this.hotStockService = hotStockService;
     }
 
     @GetMapping("/health")
@@ -51,12 +48,6 @@ public class StockController {
     @GetMapping("/stocks/test")
     public String stockTest() {
         return "bmad";
-    }
-
-    /** 热门库存模拟接口：固定名单，不查库（须在 /stocks/{productId} 之前注册） */
-    @GetMapping("/stocks/hot")
-    public List<Map<String, Object>> hot(@RequestParam(defaultValue = "0") int limit) {
-        return hotStockService.listHot(limit);
     }
 
     @GetMapping("/stocks/{productId}")
