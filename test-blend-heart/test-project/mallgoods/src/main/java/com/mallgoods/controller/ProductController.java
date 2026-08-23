@@ -1,6 +1,5 @@
 package com.mallgoods.controller;
 
-import com.mallgoods.service.HotProductService;
 import com.mallgoods.service.ProductService;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,11 +21,9 @@ import java.util.Map;
 public class ProductController {
 
     private final ProductService productService;
-    private final HotProductService hotProductService;
 
-    public ProductController(ProductService productService, HotProductService hotProductService) {
+    public ProductController(ProductService productService) {
         this.productService = productService;
-        this.hotProductService = hotProductService;
     }
 
     @GetMapping
@@ -38,12 +35,6 @@ public class ProductController {
     @GetMapping("/low-stock")
     public List<Map<String, Object>> lowStock(@RequestParam(defaultValue = "10") int threshold) {
         return productService.listLowStock(threshold);
-    }
-
-    /** 热门商品库存（模拟，不查库）：mallstock 取量 + 本地富化 name（须在 /{id} 之前注册） */
-    @GetMapping("/hot")
-    public List<Map<String, Object>> hot(@RequestParam(defaultValue = "0") int limit) {
-        return hotProductService.listHot(limit);
     }
 
     @GetMapping("/{id}")
