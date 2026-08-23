@@ -79,6 +79,39 @@ public class MallstockClient {
     }
 
     /**
+     * 拉取热门库存模拟数据（mallstock 不查库）；失败时返回空列表（best-effort）。
+     */
+    public List<Map<String, Object>> listHotStocksBestEffort(int limit) {
+        try {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> body = mallstockRestClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/api/stocks/hot")
+                            .queryParam("limit", limit)
+                            .build())
+                    .retrieve()
+                    .body(List.class);
+            if (body == null) {
+                return Collections.emptyList();
+            }
+            List<Map<String, Object>> result = new ArrayList<>(body.size());
+            for (Object row : body) {
+                if (row instanceof Map<?, ?> map) {
+                    Map<String, Object> copy = new LinkedHashMap<>();
+                    for (Map.Entry<?, ?> e : map.entrySet()) {
+                        copy.put(String.valueOf(e.getKey()), e.getValue());
+                    }
+                    result.add(copy);
+                }
+            }
+            return result;
+        } catch (RestClientException ex) {
+            log.warn("mallstock GET hot stocks failed: {}", ex.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    /**
      * 调 mallstock 链路测试接口；失败时返回 null（best-effort）。
      */
     public String getTestMessageBestEffort() {
