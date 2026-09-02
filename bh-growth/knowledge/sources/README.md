@@ -13,3 +13,5 @@
 - [[knowledge/sources/project-awesome-cli-coding-agents]]
 - [[knowledge/sources/article-openai-running-codex-safely]]
 - [[knowledge/sources/article-anthropic-ai-native-org]]
+- [[knowledge/sources/article-karpathy-llm-wiki]]
+- [[knowledge/sources/project-obsidian-llm-wiki-kit]]
