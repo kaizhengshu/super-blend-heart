@@ -14,6 +14,7 @@
 
 - [[knowledge/discussions/D-01-MCP迁移时机]] → 结论：先出评估 spec（P-01）
 - [[knowledge/discussions/D-02-关机约束下的无人值守]] → 结论：转提案 P-02
+- [[knowledge/discussions/D-03-规模化嵌入五阶段vs底座定位]] → 结论：写文章素材 + deslopping 进治理观察位
 
 ## 讨论纪律
 
