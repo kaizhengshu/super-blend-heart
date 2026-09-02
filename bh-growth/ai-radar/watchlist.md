@@ -29,3 +29,17 @@
 
 - 每周可按热点方向临时增补官方仓库与发布页；用完即可删，保持清单精简。
 - 对「编码 Agent 生态」类条目，优先看官方仓库 README / 发布说明，不依赖二手转述。
+
+## GitHub 生态信号（高星 / 趋势）
+
+> 用户要求：最新技术追踪以 GitHub 高星项目为重要信号源。每周补扫下列入口。
+
+| 信源 | URL | 重点看什么 |
+|---|---|---|
+| GitHub Trending | https://github.com/trending | 本周高星新项目与语言榜 |
+| 高星 Skills 精选 | https://github.com/wind8ai/skills-top-stars | 高星 Agent Skills 目录（写作/研究/工程向） |
+| 官方 Agent 技能仓 | https://github.com/anthropics/skills | 官方技能规范与新增子技能 |
+| 编码 Agent 全景目录 | https://github.com/bradAGI/awesome-cli-coding-agents | 宿主/Agent star 水位与新晋者 |
+| RSSHub | https://github.com/DIYgod/RSSHub | 万物转 RSS 的输入基建；新增路由值得抄进 watchlist |
+
+- 每周简报保留一节「GitHub 高星动态」：列 2–4 个新晋高星/高增速 Agent 生态项目，标注 star 量级与来源日期。

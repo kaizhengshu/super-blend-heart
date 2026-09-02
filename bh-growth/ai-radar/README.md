@@ -5,7 +5,7 @@
 ## 运行方式
 
 - 每周一 09:30（Asia/Shanghai）由 Codex 自动化「bh-growth AI 热点每周雷达」触发（本机需开机；错过顺延，需要时手动补一轮并在当周简报标注）。
-- 范围：Agentic 编码生态（编码 Agent / 宿主与工具链、MCP / A2A 等协议与 Agent 生态、AGENTS.md / Skills / 规则约定生态、多 Agent 编排）、模型发布（对代码生成 / Agent 有影响）、企业 AI 工程化与治理实践。
+- 范围：Agentic 编码生态（编码 Agent / 宿主与工具链、MCP / A2A 等协议与 Agent 生态、AGENTS.md / Skills / 规则约定生态、多 Agent 编排）、模型发布（对代码生成 / Agent 有影响）、企业 AI 工程化与治理实践。每周另补扫一次 **GitHub 高星 / 趋势仓库动态**（见 `watchlist.md`「GitHub 生态信号」节），在简报保留「GitHub 高星动态」小节。
 - 信源清单见 `watchlist.md`（可增删，自动化只读参考）。
 
 ## 归档格式（每周目录 `YYYY-Www/`）

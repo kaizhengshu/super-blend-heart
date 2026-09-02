@@ -40,6 +40,23 @@
 - [VoltAgent/awesome-agent-skills](https://github.com/VoltAgent/awesome-agent-skills)：组织级（Anthropic/Vercel/Trail of Bits/HF 等）技能合集目录。
 - [thienanblog/awesome-ai-agent-skills](https://github.com/thienanblog/awesome-ai-agent-skills)：另一份技能/工具精选清单。
 
+## 高星项目补充（重点）
+
+> 按用户要求补：优先社区验证过的高星项目。star 为 2026-08 左右快照（来源见各条），数量级可靠、精确值以仓库实时为准。
+
+| 项目 | 领域 | 高星佐证 | 对本项目用途 | 集成建议 |
+|---|---|---|---|---|
+| [DIYgod/RSSHub](https://github.com/DIYgod/RSSHub) | RSS 生成基建 | ≈46k（star-history/railway/deps.dev，2026-08） | 把官方博客、账号、论坛、GitHub 动态等「万物转 RSS」，是雷达输入侧的底座 | 自托管或公共服务实例；watchlist 信源可先经它归一 |
+| [anthropics/skills](https://github.com/anthropics/skills) | 官方 Agent 技能 | ≈168–171k（toolai/star-history/wind8ai，2026-08） | 官方技能标准与文档类技能（docx/pdf/slides、skill-creator 等），写作/文档子集可直接借鉴或挂载 | 挑子集按 SKILL.md 移植；关注其规范演进 |
+| [wind8ai/skills-top-stars](https://github.com/wind8ai/skills-top-stars) | 高星 Skills 精选目录 | 自身即「GitHub 高星 Skills 项目精选」 | 与你的诉求最贴合：每周技能/工具选型入口 | 加入 radar watchlist 常驻扫描 |
+| [FreshRSS/FreshRSS](https://github.com/FreshRSS/FreshRSS) | 自托管 RSS 阅读器 | ≈14–15k（openaltfinder/ossalt，2026-03~08） | 若想要「人先过一遍」的输入台再喂 LLM | 自托管评估；非必需 |
+| [miniflux/v2](https://github.com/miniflux/v2) | 极简 RSS 阅读器 | ≈6–9k（dev.to/ossalt） | 同上（更轻，键盘流） | 自托管评估；非必需 |
+| [wallabag/wallabag](https://github.com/wallabag/wallabag) | 稍后读/网页归档 | ≈10–12.8k（dev.co/hachyderm/opencollective） | 素材剪藏与归档，替代状态待核的 omnivore 更稳妥 | 自托管评估 |
+| [bradAGI/awesome-cli-coding-agents](https://github.com/bradAGI/awesome-cli-coding-agents) | 编码 Agent 目录 | 目录内标注各 Agent star（如 Pi/Qwen Code ≈27k） | 宿主/Agent 全景 watchlist，服务雷达 E 线与文章选题 | 加入 watchlist |
+| Hugo / Astro / Hexo（[Hugo](https://github.com/gohugoio/hugo) 等） | 高星博客框架 | Hugo ≈80k+、Astro ≈50–60k、Hexo ≈41k（ionos/zhupite，2026） | 若未来自建文章站/组稿预览才需要；当前内部平台投稿不急需 | 暂缓 |
+
+**选择原则**：高星 = 社区验证，但仍要「高星 × 功能匹配 × 活跃维护 × 许可清晰」四者取交集；优先方案：雷达输入侧 RSSHub + 处理侧 glean/dailybrew，写作侧 anthropics/skills 官方子集，素材侧 wallabag。star 精确值以仓库页为准，本表仅作量级参考。
+
 ## 最值得先试 Top 5
 
 1. **glean（jaypetez/glean）**：与 ai-radar 的「源 → LLM → 简报 → 归档」形态几乎同构，有现成 Web UI 与去重/失败告警；先读它的 feed/pipeline 设计，若公司允许 Docker 可直接试跑。
