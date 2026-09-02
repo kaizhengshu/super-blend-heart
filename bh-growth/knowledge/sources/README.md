@@ -15,3 +15,4 @@
 - [[knowledge/sources/article-anthropic-ai-native-org]]
 - [[knowledge/sources/article-karpathy-llm-wiki]]
 - [[knowledge/sources/project-obsidian-llm-wiki-kit]]
+- [[knowledge/sources/article-wix-agentic-org-scale]]

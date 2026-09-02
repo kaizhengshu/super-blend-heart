@@ -3,7 +3,7 @@
 - 收录：2026-09-02（W36）
 - 标签：#mcp #协议 #工具接入
 - 相关来源：[[ai-radar/2026-W36/简报]] · [[knowledge/sources/article-openai-running-codex-safely]]
-- 相关提案：[[../base-proposals/P-01-MCP迁移窗口评估]]
+- 相关提案：[[base-proposals/P-01-MCP迁移窗口评估]]
 
 ## 核心结论
 

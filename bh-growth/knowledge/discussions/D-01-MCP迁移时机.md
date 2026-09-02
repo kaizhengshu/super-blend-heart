@@ -30,4 +30,4 @@
 
 ## 结论与行动
 
-提提案 [[../base-proposals/P-01-MCP迁移窗口评估]]（草稿）→ 下月复盘决定是否转 design-blend-heart spec。
+提提案 [[base-proposals/P-01-MCP迁移窗口评估]]（草稿）→ 下月复盘决定是否转 design-blend-heart spec。

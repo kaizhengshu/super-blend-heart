@@ -3,7 +3,7 @@
 - 收录：2026-09-02（W36）
 - 标签：#技能生态 #约定 #agents生态
 - 相关来源：[[knowledge/sources/project-anthropics-skills]] · [[ai-radar/2026-W36/简报]]
-- 相关提案：[[../base-proposals/P-04-技能生态同步机制]]
+- 相关提案：[[base-proposals/P-04-技能生态同步机制]]
 
 ## 核心结论
 

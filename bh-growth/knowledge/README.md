@@ -1,7 +1,7 @@
 # AI 学习库（Obsidian 风格）
 
 > 用法：用 Obsidian 打开 `D:\super-blend-heart\bh-growth` 作为 vault，从 [[knowledge/mocs/00-总览]] 开始；也可用任意 Markdown 编辑器 / Codex 直接读写。
-> 借鉴来源：Evergreen / Digital Garden（种子→芽→常青）、Learning in Public（swyx）、lyz-code/blue-book 个人 wiki、AI Second Brain 模板、康奈尔 × AI 五步内容化。详见 [[../research/学习方法借鉴]]。
+> 借鉴来源：Evergreen / Digital Garden（种子→芽→常青）、Learning in Public（swyx）、lyz-code/blue-book 个人 wiki、AI Second Brain 模板、康奈尔 × AI 五步内容化。详见 [[research/学习方法借鉴]]。
 
 ## 结构
 
@@ -33,7 +33,7 @@
 1. 每周一自动化：雷达高价值条目 → 来源卡；趋势 → 常青笔记（#seed/#bud）；生成 1 张讨论卡；刷新 MOC；写进步日志。
 2. 手动：inbox 积到 3+ 条加工一轮（分类、去重、转卡）。
 3. 月度复盘：bud → evergreen 升级，同主题合并，讨论结论批量落提案 / 文章 / 暂存。
-4. 变现：同一主题攒够 3–5 条（来源卡 + 笔记 + 讨论）→ 到 [[../base-proposals/README]] 提「补强底座」提案。
+4. 变现：同一主题攒够 3–5 条（来源卡 + 笔记 + 讨论）→ 到 [[base-proposals/README]] 提「补强底座」提案。
 
 ## 对同事的榜样层（可选开启）
 
