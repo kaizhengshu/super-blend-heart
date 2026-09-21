@@ -1,9 +1,13 @@
 import { resolveSessionSkillLoad, sessionSkillCatalog } from '../lib/bh-session-skills-lib.js';
+import fs from 'node:fs';
+const debug = value => { if (process.env.BH_TUI_SKILLS_DEBUG) fs.appendFileSync(process.env.BH_TUI_SKILLS_DEBUG, JSON.stringify(value)+'\n'); };
 
 /** Use the same catalog as the server tool; the native /skill endpoint has no session ID. */
 export async function BhSessionSkillsTui(api) {
+  debug({loaded:true, keys:Object.keys(api)});
   async function openSkills() {
     const route = api.route.current;
+    debug({route,path:api.state.path});
     const sessionID = route.name === 'session' ? route.params?.sessionID : undefined;
     const root = api.state.path.directory;
     const client = api.scopedClient(api.workspace.current());
@@ -11,6 +15,7 @@ export async function BhSessionSkillsTui(api) {
       const load = await resolveSessionSkillLoad(root, sessionID,
         id => client.session.get({ sessionID: id }));
       const catalog = sessionSkillCatalog(load);
+      debug({sessionID, names:[...catalog.keys()], current:api.route.current});
       // A session switch during the parent lookup must not show the previous session's skills.
       if (api.route.current.params?.sessionID !== sessionID) return;
       const options = [...catalog.values()].map(skill => ({
