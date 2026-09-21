@@ -6,9 +6,6 @@ color: primary
 permission:
   edit: allow
   bash: allow
-  skill:
-    # 可调范围以底座 resolveMount 为准；此处只挡外 Pack 前缀
-    "bmad-*": deny
   task:
     "*": deny
     "bh-worker-backend": allow
@@ -53,3 +50,4 @@ permission:
 先做系统：{active_system}
 第一条待办：{first_open_todo}
 ```
+

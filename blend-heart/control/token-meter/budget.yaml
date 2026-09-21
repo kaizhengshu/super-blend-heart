@@ -1,0 +1,20 @@
+{
+  "enabled": true,
+  "provider_quota": {
+    "adapter": "company-llm-usage-api",
+    "snapshot_file": ".bh-base/token-meter/provider-quota.json",
+    "refresh_minutes": 5,
+    "timeout_ms": 3000,
+    "on_unavailable": "show_unknown"
+  },
+  "alerts": {
+    "remaining_percent": [30, 15, 5],
+    "local_estimated_ratio": [30, 50],
+    "local_retry_waste_ratio": [10, 20]
+  },
+  "policy": {
+    "enforcement": "notify_only",
+    "unknown_usage": "allow_with_estimate"
+  },
+  "version": 3
+}

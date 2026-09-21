@@ -1,110 +1,27 @@
-# 切换 Pack
+# 选择与切换 Pack
 
-**挂载真源**：[`registry/packs.yaml`](../../registry/packs.yaml)。  
-**怎么选**：[`pack-routing.md`](../../standards/dev/pack-routing.md)。
+当前可选项来自 [registry/packs.yaml](../../registry/packs.yaml)，方法内容来自各 Pack 的 `pack.yaml`。
 
-## 推荐方式（开题）
+| 菜单号 | Pack | 入口 | 默认产物根（相对底座） |
+| --- | --- | --- | --- |
+| 0 | chat | `bh-chat` Agent | `../design-docs/chat`；闲聊不自动建题 |
+| 3 | superpowers | `using-superpowers`，Agent `bh-superpowers` | `../design-docs/superpowers` |
+| 4 | mattpocock | `ask-matt`，Agent `bh-mattpocock` | `../design-docs/mattpocock` |
 
-`@bh-welcome` 回 **`0`–`4`**（续跑先 **`c`**）→ 插件写入 `pack-load.active_pack` 并 **reload** → 切到对应主 Agent。
+## 操作
 
-| 回 | `active_pack` | 主 Agent | 产物根 |
-|----|---------------|----------|--------|
-| 0 | `chat` | `@bh-chat` | `../design-docs/chat/` |
-| 1 | `bh-dev-assist` | `@bh-dev-assist` | `../design-docs/bh-dev-assist/` |
-| 2 | `bmad` | `@bh-bmad` | `../design-docs/bmad-output/` |
-| 3 | `superpowers` | `@bh-superpowers` | `../design-docs/superpowers/` |
-| 4 | `mattpocock` | `@bh-mattpocock` | `../design-docs/mattpocock/` |
+- 新任务：新开会话 → `/bh-start-topic` → 选 Pack → 填任务名。
+- 继续任务：`/bh-resume-topic` → 选已有题；按契约的 `pack_id` 恢复方法与进度。
+- 换方法：另开题和会话，将交接信息写清楚，不直接改已建立题目的 `pack_id`。
 
-## 手工改配置
+`control/pack-load.yaml` 管理本机 `disabled_packs` 等装载开关；全局 `active_pack` 已取消。装载交接文件由运行时维护，不作为手工切换入口。禁用列表用于开题选择，不能当作停止已有任务的开关。
 
-编辑 `control/pack-load.yaml` 的 `active_pack`，**新开 session**（同一 topic 不中途窜 Pack，见 [`pack-isolation.md`](../../standards/dev/pack-isolation.md)）。
+## 怎么选
 
-新 Pack 登记进 `registry/packs.yaml`（Git/PR 管控）。本机不想用的 Pack 写入 `disabled_packs`（默认全开，无需白名单）。
+- 直接问答或小改：chat。
+- 需要先讨论设计、写计划再分步执行：Superpowers，见 [Pack 说明](../../packs/superpowers/README.md)。
+- 需要按问题组合调研、规格、TDD、排错和审查技能：Matt Pocock，见 [Pack 说明](../../packs/mattpocock/README.md)。
 
-约定与地图仍查 [`doc-index.yaml`](../../registry/doc-index.yaml)。
+可用入口以当前注册表为准；旧题或旧说明不代表对应 Pack 仍可使用。
 
-改业务仓时统一：**系统ID → `project_map` → 仓根 `AGENTS.md`**。
-
----
-
-## 试用 BMAD（`2`）
-
-官方投影 **bmad-method v6.10.0**。入口技能：**`bmad-help`**。
-
-```yaml
-# control/pack-load.yaml
-active_pack: bmad
-```
-
-或 `@bh-welcome` → **`2`** → `@bh-bmad` → 加载 **`bmad-help`**，再按推荐调用其它 `bmad-*` 技能。
-
-| 路径 | 说明 |
-|------|------|
-| `vendor/_bmad/` | 安装实体 |
-| `skills/pack/bmad/` | Pack 技能树 |
-
-升级 / junction / 离线重装：[`packs/bmad/README.md`](../../packs/bmad/README.md)。  
-切回：`active_pack: bh-dev-assist`，**新开 topic / session**。
-
----
-
-## 试用 Superpowers（`3`）
-
-官方包 **superpowers** v6.1.1（`vendor/superpowers/`）。入口：**`using-superpowers`**。
-
-```yaml
-active_pack: superpowers
-```
-
-常用技能（均在 `skills/pack/superpowers/<名>/SKILL.md`）：
-
-| 技能 | 用途 |
-|------|------|
-| `using-superpowers` | 入口纪律 |
-| `brainstorming` | 澄清 → specs |
-| `writing-plans` | 实现计划 |
-| `subagent-driven-development` / `executing-plans` | 按计划执行 |
-| `systematic-debugging` | 排错 |
-
-典型路径：brainstorming → `../design-docs/superpowers/specs/` → Approve → writing-plans → 执行。  
-详情：[`packs/superpowers/README.md`](../../packs/superpowers/README.md)。
-
----
-
-## 试用 Matt Pocock（`4`）
-
-官方包 **mattpocock/skills** commit `5b15a47`（`vendor/mattpocock-skills/`）。入口：**`ask-matt`**。
-
-```yaml
-active_pack: mattpocock
-```
-
-常用技能（均在 `skills/pack/mattpocock/<名>/SKILL.md`）：
-
-| 技能 | 用途 |
-|------|------|
-| `ask-matt` | 入口路由：推荐当前任务该走哪条流 |
-| `grill-me` / `grill-with-docs` | 开工前对齐 + 沉淀领域语言 |
-| `tdd` | 红-绿-重构 |
-| `diagnosing-bugs` | 分阶段排错循环 |
-| `to-spec` / `to-tickets` / `implement` | 规格 → 拆票 → 实现 |
-| `code-review` / `handoff` | 结案审查 / 交接 |
-
-底座纪律：`setup-matt-pocock-skills` / `to-spec` / `to-tickets` / `triage` 一律 **local files 模式**，spec / tickets / CONTEXT / ADR 落在当前题目录，不配置 GitHub / Linear。  
-详情：[`packs/mattpocock/README.md`](../../packs/mattpocock/README.md)。
-
----
-
-## 按需：diagram-design（hourly，非 Pack）
-
-**不进**默认 Session preset；显式启用 skill **`bh-hourly-diagram-design`**。
-
-示例话术：
-
-```text
-启用 bh-hourly-diagram-design，画一张架构图：前端、后端、Redis、DB
-```
-
-Agent：读 `skills/hourly/diagram-design/SKILL.md` → 官方 `vendor/diagram-design/skills/diagram-design/SKILL.md` → HTML 落到 `../design-docs/diagrams/`。
-
-镜像与升级：[`vendor/README.md`](../../vendor/README.md)。接入 hourly 规范：[`新增-hourly-skill.md`](./新增-hourly-skill.md)。
+新生成的规格、计划、报告都归本题目录，例如 `../design-docs/superpowers/题名/specs/`。按需技能不是独立 Pack，其文档产物也遵循当前题目录约定。

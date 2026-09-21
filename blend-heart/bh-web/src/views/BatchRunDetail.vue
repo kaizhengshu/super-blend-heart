@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
+import { CopyDocument } from "@element-plus/icons-vue";
 import {
   agentMessagesStreamUrl,
   cancelRun,
@@ -20,6 +20,7 @@ const route = useRoute();
 const router = useRouter();
 const loading = ref(true);
 const run = ref(null);
+const notFound = ref(false);
 const jobName = ref("");
 const jobKind = ref("");
 const jobContinue = ref(false);
@@ -45,9 +46,19 @@ let liveEventSource = null;
 /** @type {ReturnType<typeof setInterval> | null} */
 let pollTimer = null;
 /** @type {Set<string>} */
-let liveSeen = new Set();
 
 const runId = computed(() => route.params.id);
+
+async function copyRunId() {
+  const value = String(run.value?.id || runId.value || "");
+  if (!value) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    ElMessage.success("执行编号已复制");
+  } catch {
+    ElMessage.error("复制失败，请检查浏览器剪贴板权限");
+  }
+}
 
 const canCancel = computed(() =>
   ["running", "pending_supervisor", "needs_user"].includes(run.value?.status),
@@ -174,14 +185,16 @@ function scrollLiveToEnd() {
 function appendLiveRows(rows) {
   let changed = false;
   for (const r of rows || []) {
-    if (!r || !r.id || liveSeen.has(r.id)) continue;
-    liveSeen.add(r.id);
-    liveRows.value.push({
+    if (!r || !r.id) continue;
+    const row = {
       id: r.id,
       role: r.role === "user" ? "user" : "agent",
       text: String(r.text || ""),
       tools: String(r.tools || ""),
-    });
+    };
+    const index = liveRows.value.findIndex((existing) => existing.id === r.id);
+    if (index >= 0) liveRows.value[index] = row;
+    else liveRows.value.push(row);
     changed = true;
   }
   if (changed) scrollLiveToEnd();
@@ -200,7 +213,6 @@ function openLive() {
   liveRows.value = [];
   liveError.value = "";
   liveConnected.value = false;
-  liveSeen = new Set();
   if (!run.value?.sessionId) {
     liveError.value = batch.runDetail.liveNoSession;
     return;
@@ -248,7 +260,17 @@ function assignIfChanged(target, next) {
 async function load(showSpinner = true) {
   if (showSpinner) loading.value = true;
   try {
-    const res = await getRun(runId.value);
+    let res;
+    try {
+      res = await getRun(runId.value);
+    } catch (e) {
+      if (e?.status === 404) {
+        notFound.value = true;
+        return;
+      }
+      throw e;
+    }
+    notFound.value = !res?.run;
     const prevStatus = run.value?.status;
     const prevJobId = run.value?.jobId;
     run.value = res.run;
@@ -330,6 +352,9 @@ onUnmounted(() => {
       </div>
     </div>
     <h2 style="margin:12px 0">{{ batch.runDetail.title }}</h2>
+    <el-alert v-if="notFound" type="warning" :closable="false" show-icon style="margin-bottom: 12px">
+      未找到该执行记录，可能已被删除。
+    </el-alert>
     <el-alert v-if="isStubRun" type="info" :closable="false" show-icon style="margin-bottom: 12px">
       {{ batch.runDetail.stubRun }}
     </el-alert>
@@ -361,7 +386,18 @@ onUnmounted(() => {
     </el-alert>
 
     <el-descriptions v-if="run" :column="2" border>
-      <el-descriptions-item :label="batch.runDetail.labelRunId">{{ run.id }}</el-descriptions-item>
+      <el-descriptions-item :label="batch.runDetail.labelRunId">
+        <span>{{ run.id }}</span>
+        <el-button
+          link
+          type="primary"
+          :icon="CopyDocument"
+          title="复制执行编号"
+          aria-label="复制执行编号"
+          style="margin-left: 4px"
+          @click="copyRunId"
+        />
+      </el-descriptions-item>
       <el-descriptions-item :label="batch.runDetail.labelJobName">
         <span>{{ jobName || run.jobId || "—" }}</span>
       </el-descriptions-item>
@@ -395,43 +431,43 @@ onUnmounted(() => {
     <p v-if="run?.deliveryPath" class="rd-path">{{ batch.runDetail.deliveryHint }} · {{ run.deliveryPath }}</p>
     <pre v-if="hasDelivery" class="rd-block">{{ rewriteIsoToBeijing(deliveryContent) }}</pre>
     <p v-else class="rd-empty">{{ batch.runDetail.empty }}</p>
+    <!-- 路由 Transition 要求单个元素根节点，弹窗须保留在页面根容器内。 -->
+    <el-dialog
+      v-model="liveDialogVisible"
+      :title="batch.runDetail.liveReplies"
+      width="760px"
+      destroy-on-close
+      @open="openLive"
+      @closed="closeLive"
+    >
+      <div class="live-hint">
+        <span>{{ batch.runDetail.liveRepliesHint }}</span>
+        <el-tag v-if="liveConnected" size="small" type="success" style="margin-left: 8px">
+          {{ batch.runDetail.liveConnected }}
+        </el-tag>
+      </div>
+      <div ref="liveBoxEl" class="live-box">
+        <div v-if="!liveRows.length && !liveError" class="live-empty">
+          {{ batch.runDetail.liveEmpty }}
+        </div>
+        <div
+          v-for="row in liveRows"
+          :key="row.id"
+          class="live-row"
+          :class="row.role === 'user' ? 'live-user' : 'live-agent'"
+        >
+          <div class="live-role">
+            {{ row.role === "user" ? batch.runDetail.liveRoleUser : batch.runDetail.liveRoleAgent }}
+          </div>
+          <div class="live-text">{{ row.text || "…" }}</div>
+          <div v-if="row.tools" class="live-tools">
+            {{ batch.runDetail.liveTools }}：{{ row.tools }}
+          </div>
+        </div>
+        <div v-if="liveError" class="live-error">{{ liveError }}</div>
+      </div>
+    </el-dialog>
   </div>
-
-  <el-dialog
-    v-model="liveDialogVisible"
-    :title="batch.runDetail.liveReplies"
-    width="760px"
-    destroy-on-close
-    @open="openLive"
-    @closed="closeLive"
-  >
-    <div class="live-hint">
-      <span>{{ batch.runDetail.liveRepliesHint }}</span>
-      <el-tag v-if="liveConnected" size="small" type="success" style="margin-left: 8px">
-        {{ batch.runDetail.liveConnected }}
-      </el-tag>
-    </div>
-    <div ref="liveBoxEl" class="live-box">
-      <div v-if="!liveRows.length && !liveError" class="live-empty">
-        {{ batch.runDetail.liveEmpty }}
-      </div>
-      <div
-        v-for="row in liveRows"
-        :key="row.id"
-        class="live-row"
-        :class="row.role === 'user' ? 'live-user' : 'live-agent'"
-      >
-        <div class="live-role">
-          {{ row.role === "user" ? batch.runDetail.liveRoleUser : batch.runDetail.liveRoleAgent }}
-        </div>
-        <div class="live-text">{{ row.text || "…" }}</div>
-        <div v-if="row.tools" class="live-tools">
-          {{ batch.runDetail.liveTools }}：{{ row.tools }}
-        </div>
-      </div>
-      <div v-if="liveError" class="live-error">{{ liveError }}</div>
-    </div>
-  </el-dialog>
 </template>
 
 <style scoped>
@@ -440,6 +476,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 .rd-h {
   margin: 20px 0 8px;

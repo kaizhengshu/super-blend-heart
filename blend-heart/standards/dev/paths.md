@@ -2,6 +2,8 @@
 
 所有共享文档、Agent、Skill、Method Pack 中的路径，默认以 **`blend-heart/` 为基准**。
 
+技能目录路径（定时任务 `skillPaths`、`registry/skill-mounts.yaml` 的 `common_skills` / `pack_common_skills`、兼容回退的 `registry/packs.yaml`、以及 `packs.<id>.skills`）同口径：相对 `blend-heart/` 或绝对路径均可。用户级追加配置位于 `%USERPROFILE%\\.config\\blend-heart\\skill-mounts.yaml`。
+
 **工作区切线（勿混淆）：**
 
 | 目录 | 是什么 |
@@ -33,11 +35,13 @@
 ## project_map.md（本机私有）
 
 ```bash
-cp config/project_map.example.md config/project_map.md
+%USERPROFILE%\.config\blend-heart\project_map.md
 ```
 
 表列：`系统 | 路径 | 探索指南`。路径相对 `blend-heart/` 或绝对路径均可。角色与技术栈写在各仓根 `AGENTS.md`。**勿提交**。  
 跨系统依赖写在仓根 `AGENTS.md`（或团队知识库），不要靠提交私有 map 对齐全员。
+
+底座运行时只通过用户目录读取和写入该文件；不要在仓库内创建 `config/project_map.md`。
 
 ## Agent 交接
 

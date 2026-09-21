@@ -395,6 +395,14 @@ If the user says "do the whole thing exhaustively", believe them — but ballpar
 
 ## Re-Run / Update
 
+Before scanning, run the repository-local version gate:
+
+```bash
+node skills/hourly/code-wiki/scripts/wiki-version-check.mjs <repo-root> <wiki-output>
+```
+
+Exit code `0` means generate, exit code `10` means skip because branch, source commit, and generator version are unchanged. Pass `--force` to regenerate intentionally. After a successful generation, write `generator: "code-wiki-v0.2.0"` and the current branch and source SHA to `.codewiki-state.json`.
+
 If `.codewiki-state.json` already exists at the target path:
 
 - Read it for previous SHA and module list

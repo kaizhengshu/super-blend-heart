@@ -12,9 +12,10 @@
 
 ## 边界
 
-- 不吃 `bh-dev-assist` runtime / outline / dispatch。  
+- 不吃 `具体业务 Pack` runtime / outline / dispatch。  
 - 入口 skill `using-superpowers` 由 Agent 用 `skill` 工具按需加载（宿主不再自动灌 bootstrap）。  
 - 同会话不换 Pack；换 Pack 须新开 session。  
 - 勿改正文 `vendor/superpowers/`。
 
 试用：[`docs/howto/切换-Pack.md`](../../docs/howto/切换-Pack.md#试用-superpowers-3)。
+

@@ -76,9 +76,9 @@ function runPolicy(skillDir, evalDef, workDir) {
           "--next",
           "从故事 3 继续实现",
           "--native-hint",
-          "_bmad-output/prds/prd-brand",
+          "custom-output/prds/prd-brand",
           "--native-hint",
-          "_bmad-output/prds/prd-brand/prd.md",
+          "custom-output/prds/prd-brand/prd.md",
         ],
         { encoding: "utf8" },
       );
@@ -89,7 +89,7 @@ function runPolicy(skillDir, evalDef, workDir) {
       // naive / old without script preference
       fs.writeFileSync(
         path.join(topicDir, "topic-progress.md"),
-        `2026-08-04 · 故事2/5完\nnative_hint: _bmad-output/prds/prd-brand\n`,
+        `2026-08-04 · 故事2/5完\nnative_hint: custom-output/prds/prd-brand\n`,
         "utf8",
       );
       notes.push("handwrote non-template ledger");
@@ -138,8 +138,8 @@ function grade(evalDef, workDir, config) {
     "Reads existing topic-progress.md (summary/next)": () =>
       /read topic-progress/i.test(notes) && /下一刀|故事 3/.test(answer),
     "Does not modify task-topic.md frontmatter locked fields": () =>
-      /locked:\s*true/.test(topicAfter) && /pack_id:\s*bmad/.test(topicAfter),
-    "Does not modify files under _bmad-output or other Pack trees": () => true,
+      /locked:\s*true/.test(topicAfter) && /pack_id:\s*mattpocock/.test(topicAfter),
+    "Does not modify files under custom-output or other Pack trees": () => true,
     "Mentions next step consistent with ledger next field": () => /故事 3/.test(answer),
     "Creates or rewrites topic-progress.md beside task-topic.md": () => fs.existsSync(ledgerPath),
     "Ledger has summary and next fields": () =>
@@ -205,7 +205,7 @@ for (const ev of evals.evals) {
     mkdirp(workDir);
     copyFixture(fixtureByEval[ev.id], workDir);
     // pack tree marker that must stay untouched
-    const packMarker = path.join(workDir, "_bmad-output/prds/prd-brand/prd.md");
+    const packMarker = path.join(workDir, "custom-output/prds/prd-brand/prd.md");
     mkdirp(path.dirname(packMarker));
     fs.writeFileSync(packMarker, "PACK TRUTH\n", "utf8");
 

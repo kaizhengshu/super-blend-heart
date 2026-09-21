@@ -24,12 +24,37 @@ function start() {
       stdio: ["ignore", "pipe", "pipe"],
     });
     let out = "";
+    let settled = false;
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      callback(value);
+    };
     proc.stdout?.on("data", (d) => {
       out += d;
-      if (out.includes("listening")) resolve();
+      if (out.includes("listening")) finish(resolve);
     });
-    proc.on("error", reject);
-    setTimeout(() => reject(new Error("timeout")), 8000);
+    proc.on("error", (error) => finish(reject, error));
+    const timer = setTimeout(() => finish(reject, new Error("timeout")), 8000);
+  });
+}
+
+async function stop() {
+  const child = proc;
+  proc = null;
+  if (!child || child.exitCode != null) return;
+  await new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(finish, 2000);
+    child.once("exit", finish);
+    child.kill();
   });
 }
 
@@ -55,10 +80,13 @@ async function main() {
   const md = trees.topicTree.find((n) => n.label === "task-topic.md" || n.label === "topic-progress.md");
   if (md) {
     const f = filesLib.readTopicFile(ROOT, taskId, md.path, "topic");
-    ok("lib read md", f.ok && f.markdown);
+    ok("lib read md", f.ok && f.isMarkdown);
   } else {
     ok("lib read md (skip)", true);
   }
+
+  const badOpen = filesLib.openTopicFileFolder(ROOT, taskId, "../escape.md", "topic");
+  ok("lib open-folder rejects escape", badOpen.ok === false);
 
   await start();
   await new Promise((r) => setTimeout(r, 300));
@@ -73,13 +101,13 @@ async function main() {
     ok("GET file content", content.status === 200 && content.body.content);
   }
 
-  proc?.kill();
+  await stop();
   console.log(fails.length ? `\nFAIL ${fails.length}` : "\nALL PASS");
-  process.exit(fails.length ? 1 : 0);
+  process.exitCode = fails.length ? 1 : 0;
 }
 
-main().catch((e) => {
-  proc?.kill();
+main().catch(async (e) => {
+  await stop();
   console.error(e);
-  process.exit(1);
+  process.exitCode = 1;
 });

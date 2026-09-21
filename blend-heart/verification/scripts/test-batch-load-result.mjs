@@ -48,5 +48,17 @@ const withSkills = resolveBatchLoadResult(root, {
 });
 ok("skillPaths merge", batchLoadResultOk(withSkills));
 
+const absSkillDir = path.join(root, "skills", "hourly", "code-wiki");
+if (fs.existsSync(absSkillDir)) {
+  const withAbs = resolveBatchLoadResult(root, {
+    mode: "guide",
+    skillPaths: [absSkillDir],
+  });
+  const hit = (withAbs.skills?.paths_abs || []).some(
+    (p) => path.resolve(String(p)) === path.resolve(absSkillDir),
+  );
+  ok("absolute skillPaths mount", batchLoadResultOk(withAbs) && hit);
+}
+
 console.log(fail ? `\nFAIL ${fail}` : "\nALL PASS");
 process.exit(fail ? 1 : 0);

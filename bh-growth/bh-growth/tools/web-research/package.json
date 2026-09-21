@@ -1,0 +1,13 @@
+{
+  "name": "bh-growth-web-research",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "check": "node capture.mjs --help"
+  },
+  "dependencies": {
+    "playwright": "1.62.1"
+  }
+}

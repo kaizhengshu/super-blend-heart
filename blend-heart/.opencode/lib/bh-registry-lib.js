@@ -4,7 +4,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { loadPackConfig } from "./bh-pack-mount-lib.js";
+import { loadPackConfig, resolveSkillPath } from "./bh-pack-mount-lib.js";
 import { loadDocIndexFile, resolvePublicDocIndexRel } from "./bh-doc-index-lib.js";
 
 /**
@@ -17,7 +17,7 @@ export function validateRegistryPaths(blendHeartRoot) {
   /** @type {string[]} */
   const warns = [];
 
-  const exists = (rel) => fs.existsSync(path.join(blendHeartRoot, rel));
+  const exists = (rel) => fs.existsSync(resolveSkillPath(blendHeartRoot, rel));
 
   let packsDoc;
   try {

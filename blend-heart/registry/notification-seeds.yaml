@@ -1,0 +1,9 @@
+version: 1
+seeds:
+  - seedId: welcome-ronghe
+    title: 欢迎使用融核
+    content: 消息池已启用，这是一条测试消息。
+    messageKind: notification
+    type: system-maintenance
+    level: info
+    priority: 1

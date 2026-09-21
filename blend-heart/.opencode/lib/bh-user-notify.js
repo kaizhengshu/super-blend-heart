@@ -12,6 +12,8 @@
  *   duration?: number,
  *   sessionID?: string,
  *   chatNotice?: boolean,
+ *   agent?: string,
+ *   model?: { providerID: string, modelID: string },
  * }} opts
  */
 export async function notifyUserVisible(client, opts) {
@@ -48,6 +50,10 @@ export async function notifyUserVisible(client, opts) {
               synthetic: true,
             },
           ],
+          // 不带 agent 的消息会被 createUserMessage 绑定到 default agent 并改写会话 agent；
+          // 调用方可传当前会话 agent/model，保持「不换 Agent」。
+          ...(opts.agent ? { agent: opts.agent } : {}),
+          ...(opts.model ? { model: opts.model } : {}),
         },
       });
     } catch {

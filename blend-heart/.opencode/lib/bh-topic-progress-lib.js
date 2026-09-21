@@ -48,36 +48,17 @@ const DENY_SEGMENTS = [
   "batch/runs",
 ];
 
-/**
- * @param {string} blendHeartRoot
- * @param {string} absOrRel
- * @returns {string} posix rel from blend-heart root when possible
- */
-export function toBlendRel(blendHeartRoot, absOrRel) {
-  const root = path.resolve(blendHeartRoot);
-  let abs;
-  if (path.isAbsolute(absOrRel)) {
-    abs = path.resolve(absOrRel);
-  } else {
-    const fromRoot = path.resolve(root, absOrRel);
-    const fromParent = path.resolve(root, "..", absOrRel);
-    // 常见误写 design-docs/...（相对仓库根）；Pack output 在 blend-heart 旁
-    if (
-      !fs.existsSync(fromRoot) &&
-      fs.existsSync(fromParent) &&
-      !String(absOrRel).replace(/\\/g, "/").startsWith("../")
-    ) {
-      abs = fromParent;
-    } else {
-      abs = fromRoot;
-    }
-  }
-  const rel = path.relative(root, abs);
-  // Pack output 常在 ../design-docs：保留 `../…`，勿退化成盘符绝对路径
-  if (!rel || path.isAbsolute(rel)) {
-    return abs.replace(/\\/g, "/");
-  }
-  return rel.replace(/\\/g, "/");
+/** Resolve legacy hints once; every newly written ledger stores an absolute path. */
+export function resolveNativeHint(topicDir, hint, { blendHeartRoot, packOutputAbs } = {}) {
+  const raw = String(hint || "").trim();
+  if (!raw) return "";
+  if (path.isAbsolute(raw)) return path.resolve(raw).replace(/\\/g, "/");
+  const topic = path.resolve(topicDir);
+  const bases = [topic, packOutputAbs || path.dirname(topic), blendHeartRoot];
+  if (blendHeartRoot) bases.push(path.resolve(blendHeartRoot, ".."));
+  const candidates = bases.filter(Boolean).map(base => path.resolve(base, raw));
+  const fallback = blendHeartRoot && /[/\\]/.test(raw) ? path.resolve(blendHeartRoot, raw) : candidates[0];
+  return (candidates.find(file => fs.existsSync(file)) || fallback).replace(/\\/g, "/");
 }
 
 /**
@@ -161,39 +142,15 @@ export function writeTopicProgress(topicDir, opts = {}) {
       ? String(opts.next).trim()
       : prev.next || SEED_NEXT;
 
-  /** @type {string[]} */
-  let hints = Array.isArray(opts.native_hint)
-    ? opts.native_hint.map(String).filter(Boolean)
-    : [...prev.native_hint];
-  if (opts.blendHeartRoot) {
-    hints = hints.map((h) => toBlendRel(opts.blendHeartRoot, h));
-  }
-  if (opts.mergeHints && Array.isArray(opts.native_hint)) {
-    const merged = [
-      ...hints,
-      ...prev.native_hint.map((h) =>
-        opts.blendHeartRoot ? toBlendRel(opts.blendHeartRoot, h) : String(h),
-      ),
-    ];
-    const seen = new Set();
-    hints = merged.filter(Boolean).filter((h) => {
-      const k = String(h).replace(/\\/g, "/").toLowerCase();
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
-  } else if (opts.blendHeartRoot) {
-    // still dedupe after normalize
-    const seen = new Set();
-    hints = hints.filter(Boolean).filter((h) => {
-      const k = String(h).replace(/\\/g, "/").toLowerCase();
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
-  }
-  // cap
-  hints = hints.slice(0, 24);
+  const incoming = Array.isArray(opts.native_hint) ? opts.native_hint : prev.native_hint;
+  const merged = opts.mergeHints ? [...incoming, ...prev.native_hint] : incoming;
+  const seen = new Set();
+  const hints = merged.map(h => resolveNativeHint(dir, h, opts)).filter(Boolean).filter(h => {
+    const key = process.platform === "win32" ? h.toLowerCase() : h;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 
   const lines = [
     "# topic-progress（底座桥接 · 非 Pack 真源）",
@@ -315,7 +272,7 @@ export function classifyWriteForHint(
     return Boolean(rel) && !rel.startsWith("..") && !path.isAbsolute(rel);
   })();
   if (underTopic) {
-    return { ok: true, reason: "topic-dir", rel: toBlendRel(root, abs) };
+    return { ok: true, reason: "topic-dir", rel: abs.replace(/\\/g, "/") };
   }
 
   if (!packOutputAbs) return { ok: false, reason: "no-pack-output" };
@@ -336,7 +293,7 @@ export function classifyWriteForHint(
   if (!DOC_EXTS.has(ext)) {
     return { ok: false, reason: "non-doc-ext" };
   }
-  return { ok: true, reason: "pack-output-doc", rel: toBlendRel(root, abs) };
+  return { ok: true, reason: "pack-output-doc", rel: abs.replace(/\\/g, "/") };
 }
 
 /**

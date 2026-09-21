@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { resolveLoadResult, toLoadResultPublic } from "./bh-load-result-lib.js";
 import { nowBeijingTime } from "./bh-beijing-time-lib.js";
+import { readSessionLoadHandoff } from "./bh-pack-mount-lib.js";
 
 export const RUNTIME_LOAD_REL = "control/batch/runtime-load.json";
 
@@ -85,7 +86,14 @@ export function resolveEffectiveLoadResult(blendHeartRoot) {
   if (rt?.loadResult?._mount) {
     return rt.loadResult;
   }
-  return resolveLoadResult(blendHeartRoot);
+  const handoff = readSessionLoadHandoff(blendHeartRoot);
+  if (handoff?.packId) {
+    return resolveLoadResult(blendHeartRoot, {
+      mode: "pack",
+      packIdOverride: handoff.packId,
+    });
+  }
+  return resolveLoadResult(blendHeartRoot, { mode: "guide" });
 }
 
 /**

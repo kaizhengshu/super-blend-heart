@@ -2,11 +2,13 @@
 /**
  * bh-batch-runner — prompt agent/script · OpenCode 实连 · cancel · delivery
  *
- * BH_BATCH_STUB=1  → stub（默认测试）
- * BH_BATCH_STUB=0  → 尝试 OpenCode HTTP（control/batch/runner.yaml）
+ * BH_BATCH_STUB=1  → stub（显式模拟）
+ * 默认 / BH_BATCH_STUB=0 → 尝试 OpenCode HTTP（control/batch/runner.yaml）
  */
 import fs from "node:fs";
+import { sendJobSuccessNotification } from "../../.opencode/lib/bh-batch-notification-lib.js";
 import path from "node:path";
+import { spawn } from "node:child_process";
 import { nowBeijingTime } from "../../.opencode/lib/bh-beijing-time-lib.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -14,7 +16,10 @@ import {
   unregisterActiveRun,
   cancelActiveRun,
 } from "./active-runs.mjs";
-import { runOpencodeAgent, probeOpencodeBase, resolveOpencodeBase } from "./opencode.mjs";
+import { runOpencodeAgent, probeOpencodeBase, resolveOpencodeBase, reloadOpencodeConfig } from "./opencode.mjs";
+import { reconcileRunSession } from "../bh-token-meter/reconcile.mjs";
+import { appendObservation, createObservation } from "../../.opencode/lib/bh-token-observation-lib.js";
+import { recordEvent } from "../bh-console-api/bh-observability-lib.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
@@ -36,7 +41,7 @@ const runtimeLoadLib = await import(
 );
 
 function useStub() {
-  return process.env.BH_BATCH_STUB !== "0";
+  return process.env.BH_BATCH_STUB === "1";
 }
 
 /**
@@ -95,6 +100,11 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
 
   log("info", "runner", `开始执行 ${runId}（任务 ${job.id}）`);
   runsLib.touchHeartbeat(blendHeartRoot, runId);
+  /** 运行前题目录快照：跑完后给本次新建且缺契约的目录自动补开题 */
+  const topicDirsBefore =
+    typeof topicLib.listTopicDirs === "function"
+      ? topicLib.listTopicDirs(blendHeartRoot)
+      : new Set();
 
   if (!useStub()) {
     const base = await resolveOpencodeBase(blendHeartRoot);
@@ -120,7 +130,8 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
   const runRecord = runsLib.readRun(blendHeartRoot, runId);
   const runTopicId = runRecord?.topicId ?? job.topicId ?? null;
 
-  const exec = String(job.exec || "agent");
+  const kind = String(job.kind || "prompt");
+  const exec = kind === "script" ? "script" : String(job.exec || "agent");
   /** @type {{ status: string, outputText?: string, error?: string, deliveryError?: string, sessionId?: string }} */
   let result = { status: "error", error: "unknown exec" };
 
@@ -163,7 +174,6 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
       }
     } else {
       let lr = loadResult;
-      const kind = String(job.kind || "prompt");
       const runTopicIdForLoad = runRecord?.topicId ?? job.topicId ?? null;
       let workflowPackId =
         kind === "workflow" && job.packId ? String(job.packId) : null;
@@ -191,7 +201,7 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
           loadErrors: /** @type {any} */ (lr).errors || [],
         };
       } else {
-        const prompt =
+        let prompt =
           kind === "workflow"
             ? topicLib.buildWorkflowPrompt(blendHeartRoot, /** @type {any} */ (job), runTopicId)
             : String(job.prompt || "").trim();
@@ -203,6 +213,13 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
           kind === "workflow"
             ? topicLib.buildWorkflowBootstrap(blendHeartRoot, /** @type {any} */ (job), runTopicId)
             : null;
+
+        // 任务提示词统一由 composeRunPrompt 结构化组装（角色与目标 → 本次任务 → 执行要求）；
+        // 无人值守约束摘要与完整任务执行规范见 opencode-completion-lib.mjs / control/batch/execution-standards.md，
+        // 此处不再重复注入，避免同一约束多处出现。
+        const jobLabel = job.name
+          ? `${String(job.name).trim()}（${String(job.id || "")}）`
+          : String(job.id || "");
         if (kind === "workflow" && runTopicId && !bootstrap?.topicContext) {
           const ctx = topicLib.resolveTopicContext(blendHeartRoot, {
             topicId: String(runTopicId),
@@ -216,6 +233,11 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
           result = { status: "error", error: `topic context failed: ${detail}` };
         } else if (useStub()) {
           runtimeLoadLib.appendLoadResultLog(log, /** @type {any} */ (lr));
+
+          const reload = useStub()
+            ? { ok: true, status: "stub" }
+            : await reloadOpencodeConfig(blendHeartRoot);
+          log("info", "skills", reload.ok ? "技能配置重载：ok" : `技能配置重载：失败 ${reload.error || reload.status || ""}`);
           const outputText = [
             `[stub] kind=${kind} agent=${agentId}`,
             `[stub] skills=${/** @type {any} */ (lr).skills?.names?.length || 0}`,
@@ -230,6 +252,40 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
           ]
             .filter(Boolean)
             .join("\n");
+          // Stub runs still emit an estimated observation so acceptance/simulation
+          // can exercise the same budget and dashboard path without a provider.
+          const estimatedInput = Math.ceil(prompt.length / 4);
+          const estimatedOutput = Math.ceil(outputText.length / 4);
+          const hasPack = Boolean(workflowPackId || job.packId);
+          const baseInput = Math.floor(estimatedInput * (hasPack ? 0.25 : 0.2));
+          const packInput = hasPack ? Math.floor(estimatedInput * 0.35) : 0;
+          const taskInput = Math.max(0, estimatedInput - baseInput - packInput);
+          appendObservation(
+            blendHeartRoot,
+            createObservation({
+              eventType: "model.completed",
+              hostType: "stub",
+              scope: { packId: workflowPackId || job.packId || null, topicId: runTopicId || null, taskId: job.id || null, runId },
+              model: { provider: "stub", modelId: "stub-model", agentId },
+              usage: { inputTokens: estimatedInput, outputTokens: estimatedOutput },
+              usageSource: "heuristic",
+              usageConfidence: 0.35,
+              attribution: {
+                source: "stub-segment-ledger",
+                input: { base: baseInput, pack: packInput, task: taskInput },
+                output: { task: estimatedOutput },
+                modules: {
+                  "base.platform": baseInput,
+                  ...(packInput ? { "pack.system": packInput } : {}),
+                  "task.prompt": taskInput,
+                  "task.output": estimatedOutput,
+                },
+              },
+              classification: { context: taskInput, packSystem: packInput, unknown: estimatedOutput },
+              result: { status: "success" },
+              correlation: { logicalCallId: `stub:${runId}`, requestId: `stub:${runId}` },
+            }),
+          );
           log(outputText);
           const supervisorOn = /** @type {any} */ (job).supervisor?.enabled === true;
           if (supervisorOn) {
@@ -276,17 +332,23 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
           runtimeLoadLib.writeRuntimeLoad(blendHeartRoot, runId, /** @type {any} */ (lr));
           runtimeLoadLib.appendLoadResultLog(log, /** @type {any} */ (lr));
 
+          const reload = await reloadOpencodeConfig(blendHeartRoot);
+          log("info", "skills", reload.ok ? "技能配置重载：ok" : `技能配置重载：失败 ${reload.error || reload.status || ""}`);
+
           const abort = shouldAbort(blendHeartRoot, runId);
           registerActiveRun(runId, { abort: new AbortController() });
           startHeartbeat();
           const oc = await runOpencodeAgent(blendHeartRoot, {
             agentId,
             prompt,
+            kind: String(job.kind || "prompt"),
+            roleLabel: jobLabel,
             sessionMode: String(job.sessionMode || "new"),
             sessionId: job.sessionId ? String(job.sessionId) : null,
             timeoutMs: job.timeoutMs != null ? Number(job.timeoutMs) : null,
             runId,
             packId: workflowPackId || (job.packId ? String(job.packId) : null),
+            skillPaths: Array.isArray(job.skillPaths) ? job.skillPaths.map(String) : [],
             topicDir: bootstrap?.topicContext?.topicDir ?? null,
             completionCheck: job.completionCheck || null,
             supervisorEnabled: /** @type {any} */ (job).supervisor?.enabled === true,
@@ -351,6 +413,55 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
   } finally {
     stopHeartbeat();
     runtimeLoadLib.clearRuntimeLoad(blendHeartRoot, runId);
+    try {
+      const backfilled = topicLib.backfillRunCreatedTopics(blendHeartRoot, {
+        before: topicDirsBefore,
+      });
+      if (backfilled.length) {
+        log(
+          "info",
+          "topic",
+          `本次运行自动补开题契约/账本 ${backfilled.length} 个：${backfilled
+            .map((b) => `${b.packId}/${b.topic}`)
+            .join("、")}`,
+        );
+      }
+    } catch (e) {
+      log("warn", "topic", `自动补契约失败：${String(e?.message || e)}`);
+    }
+  }
+
+  // Token telemetry is best-effort and reconciles the durable OpenCode message
+  // ledger after the run. It must never change the run outcome or block delivery.
+  if (!useStub() && result.sessionId) {
+    void reconcileRunSession(blendHeartRoot, {
+        runId,
+        sessionId: result.sessionId,
+        packId: job.packId || null,
+        topicId: runTopicId || null,
+        taskId: String(job.id || runRecord?.jobId || "") || null,
+        agentId: job.agentId || null,
+        attribution: result.attribution || null,
+      }).then((telemetry) => {
+      if (telemetry?.written || telemetry?.duplicates || telemetry?.errors?.length) {
+        log(
+          telemetry.errors?.length ? "warn" : "info",
+          "token-meter",
+          `OpenCode usage 对账：写入 ${telemetry.written || 0}，重复 ${telemetry.duplicates || 0}，错误 ${telemetry.errors?.length || 0}`,
+        );
+      }
+      }).catch((e) => {
+      log("warn", "token-meter", `usage 对账失败（不阻塞交付）：${String(e?.message || e)}`);
+      });
+  }
+
+  const notification = sendJobSuccessNotification(blendHeartRoot, job, runId, result);
+  if (!notification.skipped) {
+    result.notificationId = notification.id || null;
+    result.notificationError = notification.ok ? null : notification.error;
+    log(notification.ok ? "info" : "warn", "notification", notification.ok
+      ? `成功通知已写入 ${notification.id}${notification.deduped ? "（已去重）" : ""}`
+      : `任务执行成功，通知发送失败：${notification.error}`);
   }
 
   const delivery = await deliveryLib.deliverRunResult(blendHeartRoot, job, {
@@ -376,10 +487,14 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
     loadErrors: result.loadErrors || null,
     deliveryPath: /** @type {any} */ (delivery.results?.file)?.path || null,
     deliveryError: result.deliveryError || null,
+    notificationId: result.notificationId || null,
+    notificationError: result.notificationError || null,
     logPath: path.relative(blendHeartRoot, logPath).replace(/\\/g, "/"),
     sessionId: result.sessionId || null,
     supervisorVerified: result.supervisorVerified || null,
   });
+
+  recordEvent(blendHeartRoot, { type: "run", taskId: String(job.id || ""), templateId: job.lineageId || null, packId: job.packId || null, status: result.status, outputs: result.outputText ? 1 : 0, durationMs: runRecord?.startedAt ? Date.now() - Date.parse(runRecord.startedAt) : 0 });
 
   if (result.status === "success") {
     jobsLib.maybeCloseJobOnSuccess(blendHeartRoot, job, {

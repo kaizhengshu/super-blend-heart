@@ -44,6 +44,11 @@ export const BhDevRuntimePlugin = async ({ directory, client, serverUrl }) => {
     out["experimental.compaction.autocontinue"] =
       runtime.hooks["experimental.compaction.autocontinue"];
   }
+  if (runtime.hooks["experimental.chat.messages.transform"]) {
+    out["experimental.chat.messages.transform"] =
+      runtime.hooks["experimental.chat.messages.transform"];
+  }
+
   if (runtime.hooks.event) {
     out.event = runtime.hooks.event;
   }

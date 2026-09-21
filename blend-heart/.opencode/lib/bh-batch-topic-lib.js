@@ -5,10 +5,17 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   CONTRACT_FILE,
+  CONTRACT_VERSION,
   findTopicDirectory,
+  formatTaskTopicMarkdown,
+  inferPackIdFromPath,
+  loadPackOutputs,
   parseFrontmatterFile,
 } from "./bh-topic-contract-lib.js";
-import { TOPIC_PROGRESS_FILE } from "./bh-topic-progress-lib.js";
+import {
+  TOPIC_PROGRESS_FILE,
+  writeTopicProgress,
+} from "./bh-topic-progress-lib.js";
 
 /**
  * @param {string} blendHeartRoot
@@ -67,20 +74,20 @@ export function resolveTopicContext(blendHeartRoot, opts = {}) {
       ? [String(meta.system_id)]
       : [];
 
-  const topicDirRel = path.relative(blendHeartRoot, found.dir).replace(/\\/g, "/");
-
   return {
     ok: true,
     error: null,
     topicId: String(meta.task_id || topicId),
-    topicDir: topicDirRel,
+    // 续跑提示词里的路径必须用绝对路径：执行 Agent 会话根是 blend-heart，
+    // 题目文件在其上一级 design-docs，相对路径 `..` 会越出会话根被文件工具拒绝。
+    topicDir: found.dir.replace(/\\/g, "/"),
     taskId: String(meta.task_id || topicId),
     topic: String(meta.topic || path.basename(found.dir)),
     packId: String(meta.pack_id || found.pack_id),
     systemIds,
     systemId: systemIds[0] || "",
-    taskTopicPath: path.relative(blendHeartRoot, taskTopicPath).replace(/\\/g, "/"),
-    topicProgressPath: path.relative(blendHeartRoot, topicProgressPath).replace(/\\/g, "/"),
+    taskTopicPath: taskTopicPath.replace(/\\/g, "/"),
+    topicProgressPath: topicProgressPath.replace(/\\/g, "/"),
   };
 }
 
@@ -121,6 +128,8 @@ function buildTopicContextBlock(ctx) {
     `taskTopicPath: ${ctx.taskTopicPath || ""}`,
     `topicProgressPath: ${ctx.topicProgressPath || ""}`,
     `packId: ${ctx.packId || ""}`,
+    `topic_output: ${ctx.topicDir || ""}`,
+    "本题 Pack 交付文档写入 topic_output 或其子目录；Pack 自带的文档输出根替换为此目录，保留相对布局。业务代码与项目原有文档仍在目标项目修改。",
   ];
   if (Array.isArray(ctx.systemIds) && ctx.systemIds.length) {
     lines.push(`systemIds: ${ctx.systemIds.join(", ")}`);
@@ -197,4 +206,85 @@ export function syncWorkflowPackFromTopic(blendHeartRoot, job) {
     };
   }
   return { ok: true, job: { ...job, packId: ctx.packId } };
+}
+
+/**
+ * 扫描各 Pack 产物根下现有题目录（与 listTopicsNewestFirst 同口径：一层目录、跳过已知聚合目录）。
+ * @param {string} blendHeartRoot
+ * @returns {Set<string>} 绝对路径集合
+ */
+export function listTopicDirs(blendHeartRoot) {
+  const dirs = new Set();
+  const outputs = loadPackOutputs(blendHeartRoot);
+  for (const info of Object.values(outputs)) {
+    if (!fs.existsSync(info.outputAbs)) continue;
+    let entries;
+    try {
+      entries = fs.readdirSync(info.outputAbs, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const ent of entries) {
+      if (!ent.isDirectory() || ent.name.startsWith(".")) continue;
+      if (["planning-artifacts", "implementation-artifacts", "specs", "plans"].includes(ent.name)) {
+        continue;
+      }
+      dirs.add(path.join(info.outputAbs, ent.name));
+    }
+  }
+  return dirs;
+}
+
+/**
+ * 跑批收尾兜底：本次运行新建且缺契约的题目录 → 补最小 task-topic.md + topic-progress.md。
+ * 适用「提示词任务 Agent 自行决定借用 Pack 能力 / 落 Pack 产物根，但没有开题」的场景：
+ * 落 design-docs 即开题，保证研发任务列表里的条目有契约、可续跑。
+ * @param {string} blendHeartRoot
+ * @param {{ before?: Set<string> }} [opts] before：运行开始前的题目录快照（listTopicDirs 返回）
+ * @returns {Array<{ dir: string, packId: string, taskId: string, topic: string }>}
+ */
+export function backfillRunCreatedTopics(blendHeartRoot, opts = {}) {
+  const before = opts.before instanceof Set ? opts.before : new Set();
+  const created = [];
+  const after = listTopicDirs(blendHeartRoot);
+  for (const dir of after) {
+    if (before.has(dir)) continue;
+    const contractPath = path.join(dir, CONTRACT_FILE);
+    const hasContract = fs.existsSync(contractPath);
+    const hasProgress = fs.existsSync(path.join(dir, TOPIC_PROGRESS_FILE));
+    if (hasContract && hasProgress) continue;
+    const packId = inferPackIdFromPath(blendHeartRoot, dir);
+    if (!packId) continue;
+    const topic = path.basename(dir);
+    if (!hasContract) {
+      const taskId = `legacy-${packId}-${topic}`;
+      fs.writeFileSync(
+        contractPath,
+        formatTaskTopicMarkdown(
+          {
+            task_id: taskId,
+            pack_id: packId,
+            topic,
+            contract_version: CONTRACT_VERSION,
+            locked: true,
+          },
+          "（批跑自动补契约：提示词任务落 Pack 产物根时兜底开题，请核对 system_ids 与产物）",
+        ),
+        "utf8",
+      );
+      created.push({ dir: dir.replace(/\\/g, "/"), packId, taskId, topic });
+    }
+    if (!hasProgress) {
+      try {
+        writeTopicProgress(dir, {
+          summary: "批跑完成后自动开题，待核对",
+          next: "人工核对：产物是否为目标交付、system_ids 是否准确；确认后按需续跑",
+          blendHeartRoot,
+        });
+      } catch {
+        // 账本失败不阻断补契约
+      }
+    }
+  }
+  return created;
 }

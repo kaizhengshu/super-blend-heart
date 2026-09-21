@@ -5,7 +5,9 @@ opencode:
   url: http://127.0.0.1:4096
   startupTimeoutMs: 10000
   pollIntervalMs: 2000
-  pollMaxMs: 600000
+  pollMaxMs: 1200000
+  activeGraceMs: 1800000
+  hardMaxMs: 7200000
   idleConfirmMs: 10000
   completionMaxAsks: 3
 

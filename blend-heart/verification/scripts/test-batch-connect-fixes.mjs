@@ -146,7 +146,12 @@ function writeRunner(root, url) {
   const port = server.address().port;
   const base = `http://127.0.0.1:${port}`;
   try {
-    const r = await postUserMessage(base, "ses_missing_stub", "build", "你好，请继续");
+    let prepared = null;
+    const r = await postUserMessage(base, "ses_missing_stub", "build", "你好，请继续", undefined, undefined, (id) => {
+      prepared = id;
+      ok("补建会话在首次消息前绑定技能", sessions.has(id) && sessions.get(id).length === 0);
+    });
+    ok("补建回调绑定的是新 session", prepared === r.sessionId);
     ok("404 后自动新建会话并重发成功", r?.ok === true && r?.recreated === true);
     ok("返回新 sessionId", Boolean(r?.sessionId) && r.sessionId !== "ses_missing_stub");
     const msgs = sessions.get(r.sessionId) || [];

@@ -11,6 +11,7 @@
 | 一两处小改、问一句 | 轻量问答 |
 | 完整需求 / 架构材料、多角色协作 | BMAD |
 | 方案没定，想先想清楚再写码 | Superpowers |
+| 真工程技能组合（grill / TDD / 规格化，小步可组合） | Matt Pocock |
 | ……（更多场景） | ……（更多方式，持续接入） |
 
 除了以上举例，还有更多优秀工作方式和不同类型的工作模块会持续接入；随着环境变化，这些方式与模块还会被持续替换，大家也都有尝试新功能的需求。
@@ -209,7 +210,7 @@ flowchart LR
   C2 --> RUN
 ```
 
-两份官方方法的对照如下（它们就是底座通用的接入壳，正文来自上游 `vendor/`，底座不绑定任何一套）：
+官方方法 Superpowers 与 BMAD 的对照如下（它们就是底座通用的接入壳，正文来自上游 `vendor/`，底座不绑定任何一套）：
 
 | 层 / 文件 | Superpowers | BMAD |
 |-----------|-------------|------|
@@ -219,6 +220,8 @@ flowchart LR
 | 能力 `packs/<id>/system-capabilities.yaml` | 就近读约定 / 压缩还原开，空闲提醒关 | 就近读约定 / 压缩还原开，空闲提醒关 |
 | 压缩保全 `packs/<id>/compaction-preserve.yaml` | 本 Pack 覆盖（当前为空） | 本 Pack 覆盖（当前为空） |
 | 正文投影 | `skills/pack/superpowers/` + `vendor/superpowers/` | `skills/pack/bmad/` + `vendor/BMAD-METHOD/` |
+
+此外还有一份官方 Pack **Matt Pocock**（route `4`）：`entry: ask-matt`、`agent: bh-mattpocock`、`skills: skills/pack/mattpocock`、`output: ../design-docs/mattpocock`，把 mattpocock/skills 的 grill / TDD / 规格化 / 拆票等真工程技能作为小步可组合的技能集接入。
 
 ## 2.5 Skill的分层管理与按需挂载
 
@@ -424,7 +427,8 @@ flowchart TD
 │   └── 环境与能力           # 环境与横切能力
 │       ├── Skills           # 四槽里的技能
 │       ├── 平台能力         # 横切能力的开关与参数
-│       └── 系统仓库         # 本机地图：系统 ID ↔ 路径
+│       ├── 系统仓库         # 本机地图：系统 ID ↔ 路径
+│       └── 本机环境         # 本机工具链（mvn / JAVA_HOME / MySQL）配置与探测
 └── 帮助                    # 文档分组
     ├── 使用说明             # 术语与三条常用路径
     └── 架构图               # 分层图与层→目录对照
@@ -465,6 +469,8 @@ flowchart TD
 - **Pack 任务**：填写研发 Id 表示续跑（工作方式随需求只读）；留空表示新任务。
 - **提示词任务**：不填工作方式，按行填写 `skillPaths`。
 
+我的任务列表支持行内单删，也支持勾选多条后批量删除；有 running / queued 跑次的作业会被拦截，不能直接删。
+
 ![图 3-4  我的任务列表：启停与立即执行在行内。](/assets/04-jobs.png)
 
 给已有需求加每日续跑：
@@ -489,6 +495,8 @@ flowchart TD
 打开一条记录，看日志里装载了哪个工作方式、哪些技能；开了融融就看她给的结论。
 
 ![图 3-8  执行详情：日志、融融报告、对话留痕。](/assets/08-run-detail.png)
+
+执行历史支持单条删除与勾选批量删除；运行中（running / queued / 融融监看中 / 等待用户）的记录不能删，需先取消或等终态。删除会连同日志目录一起移除，不可恢复。
 
 ## 3.6 融融：AI 底座助手
 
@@ -516,6 +524,9 @@ flowchart TD
 | 技能 | 四槽里有哪些技能 |
 | 平台能力 | 横切能力的全局底线与参数 |
 | 系统仓库 | 本机地图（系统 ID ↔ 路径） |
+| 本机环境 | 本机工具链（mvn / JAVA_HOME / MySQL）的配置与可用性探测 |
+
+「本机环境」把本机的 mvn、JAVA_HOME、MySQL 连接信息登记到 `config/local-env.yaml`（模板 `config/local-env.yaml.example`），控制台做只读探测（mvn / java 找路径、MySQL 探端口），并把「可用 / 缺失」作为环境约束注入会话、批跑和融融监看提示词；缺失的工具会被标记为环境阻塞，执行 Agent 跳过而不误判为失职。
 
 ![图 3-11  帮助 → 使用说明。](/assets/18-help-usage.png)
 
@@ -569,7 +580,7 @@ OpenCode 打开 `blend-heart/` 后读取 `.opencode/opencode.json`，只加载�
 ③ bh-dev-runtime      接入横切能力；仅日常开发方式额外装配开发用 topic 工具
 ```
 
-发起需求的两步向导 `/bh-start-topic`：第一轮选「继续已有任务」或选工作方式（0–3）；新需求第二轮勾选系统、填需求名。底座创建 `../design-docs/<pack>/<task_id>/`。
+发起需求的两步向导 `/bh-start-topic`：第一轮选「继续已有任务」或选工作方式（0–4）；新需求第二轮勾选系统、填需求名。底座创建 `../design-docs/<pack>/<task_id>/`。
 
 ```mermaid
 flowchart TD
@@ -577,7 +588,7 @@ flowchart TD
   C --> R1{第一轮}
   R1 -->|继续已有任务| P[选最近需求或手动输入 task_id]
   R1 -->|0 闲聊| CH[不建需求，直接改]
-  R1 -->|1/2/3 新需求| R2[勾选系统、填需求名]
+  R1 -->|1/2/3/4 新需求| R2[勾选系统、填需求名]
   P --> W[按该需求已有工作方式继续]
   R2 --> DIR[建需求目录]
   DIR --> RUN[按所选工作方式推进<br/>各方法自带阶段与命令]
@@ -724,6 +735,17 @@ cp config/project_map.example.md config/project_map.md
 
 若打开后页面空白，通常是 `bh-web/dist` 缺失，先在 `bh-web/` 下执行 `npm install` 和 `npm run build`。
 
+## 5.5 配置本机环境（可选）
+
+需要底座调用本机 mvn / Java / MySQL 时，在控制台「设置 → 本机环境」里填写并探测；或复制模板后手动填写：
+
+```bash
+cp config/local-env.yaml.example config/local-env.yaml
+# 填写 mvn / java_home / mysql 的本机值
+```
+
+未配置或探测失败会被视为「不可用」，依赖它们的步骤会被标记为环境阻塞。
+
 **术语约定：**
 
 | 词 | 意思 |
@@ -733,6 +755,7 @@ cp config/project_map.example.md config/project_map.md
 | 运行宿主 | 真正执行 AI 会话的程序，当前是 **OpenCode** |
 | 装载结果 | 底座按当前工作方式算出的一份快照（技能、Agent、产物根、文档） |
 | 横切能力 | 跟方法无关、每套都能用的能力 |
+| 本机环境 | 本机工具链（mvn / JAVA_HOME / MySQL）的登记与探测，并作为环境约束注入提示词 |
 | 融融 | 底座内置的 AI 助手，兼作问答与夜间任务的自动监控 |
 | 需求契约 / 进度记录 | 一个需求的两个文件：`task-topic.md`（需求是什么）、`topic-progress.md`（进展与下一步） |
 | 唯一事实 | 磁盘上的文件就是唯一真相。控制台只读这些文件，不另造一套数据 |

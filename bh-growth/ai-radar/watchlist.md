@@ -30,6 +30,17 @@
 - 每周可按热点方向临时增补官方仓库与发布页；用完即可删，保持清单精简。
 - 对「编码 Agent 生态」类条目，优先看官方仓库 README / 发布说明，不依赖二手转述。
 
+## 高关注实践者（一手方法与真实产物）
+
+| 实践者 / 团队 | URL | 重点看什么 |
+|---|---|---|
+| Simon Willison | https://simonwillison.net/tags/coding-agents/ · https://github.com/simonw/research | Codex 异步代码研究、专用实验仓、提示词/代码/结果可追溯 |
+| Addy Osmani | https://addyosmani.com/blog/ | Agent harness、Maker/Checker、异步编排、评审与质量门禁 |
+| Hugging Face Skills 团队 | https://github.com/huggingface/skills · https://huggingface.co/blog/hf-skills-training-codex | 用 Codex + Skill 把领域知识变成训练、评估、发布的端到端能力 |
+| Andrej Karpathy（方法参照） | https://github.com/karpathy/autoresearch | 锁定评估器、单一指标、连续实验与保留/回滚；不得误写为已核验 Codex 案例 |
+
+收录纪律：只收作者本人材料与可验证产物；高粉丝、二手转述或单次演示不进入核心样本。
+
 ## GitHub 生态信号（高星 / 趋势）
 
 > 用户要求：最新技术追踪以 GitHub 高星项目为重要信号源。每周补扫下列入口。

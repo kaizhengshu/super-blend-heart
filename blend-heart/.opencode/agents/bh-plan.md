@@ -6,9 +6,6 @@ color: primary
 permission:
   edit: allow
   bash: allow
-  skill:
-    # 可调范围以底座 resolveMount 为准；此处只挡外 Pack 前缀
-    "bmad-*": deny
   task:
     "*": deny
     "bh-worker-researcher": allow
@@ -40,7 +37,7 @@ permission:
 2. 派 researcher → `clarify.md` → **你**请人确认。
 3. 派 analysis → `spec.md` + `specs/<系统ID>.md`。
 4. 落 `plan.md` + `plans/<系统ID>.md`；更新 `agent_status`；可 `bh_runtime_ensure_role`。
-5. 批准后提醒开工（`/bh-dev-assist-start-work` 或等价工具）；你不写业务实现。
+5. 批准后提醒开工（等价的开工工具）；你不写业务实现。
 
 ## 对人
 
@@ -49,3 +46,4 @@ permission:
 题：{topic}
 需要你：确认澄清 / 批准计划 / 开工
 ```
+

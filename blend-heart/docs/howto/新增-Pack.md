@@ -1,98 +1,68 @@
 # 新增 Method Pack
 
-> 场景：新的一套「怎么做」（登记层 + 内容层）。  
-> 设计：`design-blend-heart/specs/2026-07-28-pack层-登记与内容二分-设计.md`
+独立工作方法、入口和产物根才需要 Pack。单一能力优先 [新增按需技能](新增-hourly-skill.md)。
 
-## 1. 判定
+## 1. 建立内容目录
 
-| 问题 | 新 Pack | 否 → |
-|------|---------|------|
-| 只是单个按需步骤？ | 否 | [新增-hourly-skill.md](./新增-hourly-skill.md) |
-| 已有 vendor 整包？ | — | 投影到 `skills/pack/` + 薄接入壳，勿 fork 正文 |
-| 需要独立产物根与入口？ | 是 | 继续 |
+在 `blend-heart/` 下用 cmd 复制脚手架到未占用目录：
 
-## 2. 复制内容层脚手架
-
-```bash
-cp -r packs/_template packs/<your-pack>
+```bat
+xcopy packs\_template packs\my-pack\ /E /I
 ```
 
-编辑 `README.md` · 按需填 `doc-index.yaml` · 改 `system-capabilities.yaml`（加载哪些系统基础能力）· 自用材料进 `references/`（可选）。
+修改 README 和所需配置；空的 doc-index 不要保留示例条目。当前脚手架仍需自行补 `pack.yaml`。
 
-有阶段时再加 `workflow-outline.md`；有工人派工再加 `dispatch.yaml`（stages ⊆ outline）。  
-选 Pack 后要追加对人说明：复制 `welcome-after.md.example` → `welcome-after.md`，并在 `registry/packs.yaml` 该 Pack（或 `defaults.welcome_after`）指到该文件；设 `welcome_after: false` 可关闭。  
-可选 `artifact-seed.yaml` 配置 Pack 产物 seed（锚点注入、状态合并等，见 `packs/bh-dev-assist/artifact-seed.yaml`）。
+## 2. 添加 manifest
 
-## 3. 登记层
-
-[`registry/packs.yaml`](../../registry/packs.yaml)：
+创建 `packs/my-pack/pack.yaml`：
 
 ```yaml
-packs:
-  <your-pack>:
-    label: "开题选项文案"
-    entry: <agent-or-skill-id>
-    entry_type: agent   # 或 skill
-    agent: bh-<your-pack>
-    output: ../design-docs/<your-pack>
-    skills: []            # 或 [skills/pack/<your-pack>]
-    route_id: "4"         # 不与已有冲突
+format_version: 1
+id: my-pack
+version: 0.1.0
+label: 我的方法包
+entry: bh-my-pack
+entry_type: agent
+agent: bh-my-pack
+output: ../design-docs/my-pack
+skills: []
 ```
 
-若有技能树：
+如果入口是技能，设置 `entry_type: skill` 和实际 Skill 名，并将技能目录加到 `skills`。相对路径以底座根解析；可分发配置不要写本机绝对路径。
+
+## 3. 加入注册表
+
+在 [registry/packs.yaml](../../registry/packs.yaml) 现有 `packs` 下增加条目，不覆盖其他 Pack：
 
 ```yaml
-    skills:
-      - skills/pack/<your-pack>
+  my-pack:
+    manifest: packs/my-pack/pack.yaml
+    route_id: 5
+    status: active
 ```
 
-可选 `allow` 是底座**最终**技能白名单（模式列表）。一旦写出，未命中的挂载技能（含 `common_skills`）一律不可调；需要 common / local 时要么把对应名或前缀写进 `allow`，要么**不要写** `allow`（默认：挂载集内全放行）。
+示例编号 5 使用前仍需确认未占用。当前格式是 `packs_version: 2`；旧内联字段仍有兼容读取，新 Pack 使用 manifest。
 
-## 4. 薄 Agent
+## 4. 添加入口与可选能力
 
-```text
-.opencode/agents/bh-<your-pack>.md
-```
+- 创建 `.opencode/agents/bh-my-pack.md`，参考现有 Agent 的 frontmatter，只写角色、入口与必要纪律。
+- 技能正文放 `skills/pack/my-pack/`；上游镜像经投影接入，不修改 `vendor/`。
+- 系统能力用 `system-capabilities.yaml`；压缩和续跑策略按需覆盖。
+- `doc-index.yaml` 登记本 Pack 需要按场景读取的文档；全局约定归公共索引。
+- `welcome-after.md`、`system-nudge.md` 为可选短说明；`artifact-seed.yaml` 为可选题目种子。
 
-只写角色 / 硬门 / 协议（`[bh-doc-index]`、当前 Pack 装载）；**不要**写死 packs 路径长名单。
+非空 `allow` 数组会限制最终可调用技能，包含 common 在内；若无特殊限制可省略。挂载默认项来自 [skill-mounts.yaml](../../registry/skill-mounts.yaml)，不是新 Pack 的正文。
 
-系统提示两层（均进 `input.system`，文件不存在则跳过）：
+## 5. 验证
 
-- **全局（全 Pack）**：改 [`registry/system-nudge.md`](../../registry/system-nudge.md)（`packs.yaml` 顶层 `system_nudge`）
-- **Pack 叠加（可选）**：复制 `packs/_template/system-nudge.md.example` → `packs/<id>/system-nudge.md`（`defaults.pack_system_nudge`；本 Pack 可 `pack_system_nudge: false`）
-
-长文仍走 Skill / doc-index。
-
-## 5. 用户面
-
-新 Pack 写入 `packs.yaml` 后开题即可见（`disabled_packs` 默认空=全开）。
-
-试验也直接改 `registry/packs.yaml`，用分支 / PR 管控；不要另开本机旁路登记。
-
-## 6. 验证
-
-```bash
-node verification/scripts/test-resolve-mount.mjs
+```bat
+node verification/scripts/test-topic-output.mjs
+node verification/scripts/test-skill-mount-config.mjs
 node tools/bh-doctor/index.mjs --json
 ```
 
-OpenCode：`@bh-welcome` → 新 route → 新 session 验证入口。
+再在新 OpenCode 会话用 `/bh-start-topic` 选择该 Pack，检查入口、实际技能列表、题契约及文档落点。静态检查通过不能替代这一步。
 
-## 7. 检查清单
+旧 `test-resolve-mount.mjs` 仍硬编码已移除 Pack，且会写真实装载交接；不要将它当作当前安全验收入口。
 
-- [ ] 内容层必选壳：README · doc-index · system-capabilities.yaml · references/
-- [ ] 跨 Pack 纪律进 `registry/system-nudge.md`；本 Pack 特有才加 `packs/<id>/system-nudge.md`
-- [ ] 登记层 `packs.yaml` 字段齐全
-- [ ] 薄 Agent 已加
-- [ ] `output` 登记在 [`registry/packs.yaml`](../../registry/packs.yaml)（题目录挂靠根；Pack 正文路径自定）
-- [ ] Pack 隔离见 [`standards/dev/pack-isolation.md`](../../standards/dev/pack-isolation.md)
-- [ ] 需要产物 seed 时提供 `artifact-seed.yaml`（可选）
-- [ ] doctor 绿
-
-## 参考
-
-| Pack | 形态 |
-|------|------|
-| bh-dev-assist | 自建流程（outline + dispatch + _template） |
-| bmad / superpowers | vendor 薄接入壳 + skills/pack |
-| chat | 无阶段空壳 |
+参考：[Superpowers manifest](../../packs/superpowers/pack.yaml) · [Matt Pocock manifest](../../packs/mattpocock/pack.yaml)。新文档产物必须落到 `output/题名/`，已有业务文件原位修改。

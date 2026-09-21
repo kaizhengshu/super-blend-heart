@@ -12,7 +12,9 @@ import {
 import {
   buildPhase1BootPayload,
   loadPackWelcomeAfter,
+  loadPackUsageNote,
   shortFlowName,
+  splitUsageNote,
   summarizeProjectMap,
   PHASE2_ASK,
 } from "./bh-route-lib.js";
@@ -53,6 +55,17 @@ export const QUESTION_BRIDGE_OPTIONS = {
  * 不能太紧——deepseek 系会在工具调用前先写一段引导语，1024 会被截断导致多一轮重试。
  */
 export const QUESTION_BRIDGE_MAX_OUTPUT_TOKENS = 2048;
+
+/**
+ * 宿主直弹探测的「不可用」负结果缓存。
+ * OpenCode 1.18 无 /question/ask，探测每步都跑（最多 4 base × 2 路径 × 1.5s）；
+ * 缓存失败结果让两步向导的后续步骤直接走 postText 桥接，行为与真实失败完全一致。
+ * 只缓存全探测失败；成功路径永不缓存、每步真实探测。
+ */
+const HOST_ASK_TRANSIENT_TTL_MS = 60_000;
+export const HOST_ASK_TOTAL_BUDGET_MS = 350;
+/** basesKey -> until；Infinity 表示本进程已明确无直弹路由 */
+const hostAskUnavailableUntil = new Map();
 
 /**
  * 规范化单题 UI（与插件 normalizeWizardQuestionForUi 对齐）。
@@ -113,11 +126,33 @@ export async function tryHostQuestionAsk(client, serverUrl, sessionID, questions
     String(process.env.OPENCODE_SERVER_URL || "").replace(/\/$/, ""),
   ].filter(Boolean);
 
+  const basesKey = [...new Set(bases)].join("|");
+  const unavailableUntil = hostAskUnavailableUntil.get(basesKey);
+  if (unavailableUntil && Date.now() < unavailableUntil) {
+    return { ok: false, method: "cached-unavailable" };
+  }
+
   const paths = ["/question/ask", "/api/question/ask"];
+  const deadline = Date.now() + HOST_ASK_TOTAL_BUDGET_MS;
+  let definitiveHttpMisses = 0;
+  let attemptedHttp = 0;
+
+  const remaining = () => Math.max(0, deadline - Date.now());
 
   if (typeof client?.question?.ask === "function") {
     try {
-      const res = await client.question.ask({ body });
+      // SDK 直弹探测必须限时：部分版本 awaitAnswers:false 仍可能挂起，
+      // 一旦悬挂，fireOpenQuestionBridge 后面的同回合改写/自动重试永远到不了，
+      // 首次 /bh-start-topic 会“没拉起 question”。
+      const res = await Promise.race([
+        Promise.resolve(client.question.ask({ body })).catch(() => null),
+        new Promise((_, reject) =>
+          setTimeout(
+            () => reject(new Error("question.ask probe timeout")),
+            Math.min(100, Math.max(1, remaining())),
+          ),
+        ),
+      ]);
       if (res && !res.error) {
         return { ok: true, method: "client.question.ask", id: res.id || res.data?.id };
       }
@@ -128,6 +163,9 @@ export async function tryHostQuestionAsk(client, serverUrl, sessionID, questions
 
   for (const base of [...new Set(bases)]) {
     for (const p of paths) {
+      const timeoutMs = remaining();
+      if (timeoutMs <= 0) break;
+      attemptedHttp += 1;
       try {
         const res = await fetch(`${base}${p}`, {
           method: "POST",
@@ -137,10 +175,19 @@ export async function tryHostQuestionAsk(client, serverUrl, sessionID, questions
           },
           body: JSON.stringify(body),
           // 宿主 API 不可用时尽快失败，别让一次悬挂探测拖住桥接
-          signal: AbortSignal.timeout(1500),
+          signal: AbortSignal.timeout(Math.max(1, timeoutMs)),
         });
         const ct = res.headers.get("content-type") || "";
-        if (!res.ok || !ct.includes("json")) continue;
+        if (!res.ok || !ct.includes("json")) {
+          if (
+            res.status === 404 ||
+            res.status === 405 ||
+            (res.ok && !ct.includes("json"))
+          ) {
+            definitiveHttpMisses += 1;
+          }
+          continue;
+        }
         const data = await res.json().catch(() => null);
         if (data) {
           return {
@@ -154,6 +201,15 @@ export async function tryHostQuestionAsk(client, serverUrl, sessionID, questions
       }
     }
   }
+  const expectedHttp = [...new Set(bases)].length * paths.length;
+  const definitive =
+    expectedHttp > 0 &&
+    attemptedHttp === expectedHttp &&
+    definitiveHttpMisses === expectedHttp;
+  hostAskUnavailableUntil.set(
+    basesKey,
+    definitive ? Number.POSITIVE_INFINITY : Date.now() + HOST_ASK_TRANSIENT_TTL_MS,
+  );
   return { ok: false, error: "question ask API unavailable" };
 }
 
@@ -194,7 +250,7 @@ export function looksLikePackReadySpeech(blob) {
     s.includes("续跑已接上") ||
     s.includes("续跑已锁定") ||
     s.includes("你现在在这一路") ||
-    (s.includes("——融核系统") && s.includes("active_pack"));
+    (s.includes("——融核系统") && s.includes("Pack："));
   if (!locked) return false;
   return (
     s.includes("业务系统") ||
@@ -234,7 +290,7 @@ export function buildHostAppliedSpeech(result, blendHeartRoot, topicInfo = null)
     "",
     `模式：${short}（${label}）`,
     `入口 Agent：${agent}`,
-    `active_pack：${pack}`,
+    `Pack：${pack}`,
   ];
 
   if (topic || taskId || rel || contract) {
@@ -270,6 +326,12 @@ export function buildHostAppliedSpeech(result, blendHeartRoot, topicInfo = null)
   const packAfter = loadPackWelcomeAfter(root, pack, { label, short });
   if (packAfter) {
     lines.push("", "补充说明", "", stripMarkdownForTui(packAfter));
+  }
+  // Pack 使用说明（依赖 + 简单使用教程）：与开题/续跑口播一致，欢迎词后引用第二部分
+  const usageNote = loadPackUsageNote(root, pack, { label, short });
+  if (usageNote) {
+    const { tutorial } = splitUsageNote(usageNote);
+    if (tutorial) lines.push("", "简单使用教程", "", stripMarkdownForTui(tutorial));
   }
 
   if (isContinue && result.check_ok === false && result.check_errors?.length) {

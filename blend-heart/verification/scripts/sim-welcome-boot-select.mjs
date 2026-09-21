@@ -191,7 +191,7 @@ async function main() {
     step("3. 冷启动不得按历史会话乱切 Agent");
     const fakeHistory = {
       ses_old_assist: { agent: "bh-dev-assist", pack: "bh-dev-assist" },
-      ses_old_bmad: { agent: "bh-bmad", pack: "bmad" },
+      ses_old_mattpocock: { agent: "bh-mattpocock", pack: "mattpocock" },
       ses_old_sp: { agent: "bh-superpowers", pack: "superpowers" },
     };
     // 模拟：OpenCode 打开时 newest=历史 superpowers 会话，且无 intent

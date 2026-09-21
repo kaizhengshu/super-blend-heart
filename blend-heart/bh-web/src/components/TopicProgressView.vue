@@ -70,7 +70,6 @@
 
 <script setup>
 import { ref, computed, watch } from "vue";
-import { ElMessage } from "element-plus";
 import { parseTopicProgress } from "../utils/topicProgress.js";
 import { patchTopicProgress } from "../api.js";
 import { topic } from "../copy/consoleHelp.js";

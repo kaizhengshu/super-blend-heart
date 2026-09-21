@@ -123,10 +123,15 @@ export function writeRun(blendHeartRoot, run, opts = {}) {
   const summary = {
     id,
     jobId: run.jobId,
+    jobName: run.jobName ?? null,
     topicId: run.topicId ?? null,
     status: run.status,
     startedAt: run.startedAt,
+    finishedAt: run.finishedAt ?? null,
     trigger: run.trigger,
+    type: run.type ?? "other",
+    sourceTemplateId: run.sourceTemplateId ?? null,
+    sourceMessageId: run.sourceMessageId ?? null,
   };
   const i = rows.findIndex((r) => String(/** @type {any} */ (r).id) === id);
   if (i >= 0) rows[i] = summary;
@@ -137,7 +142,7 @@ export function writeRun(blendHeartRoot, run, opts = {}) {
 
 /**
  * @param {string} blendHeartRoot
- * @param {{ jobId?: string, topicId?: string, limit?: number }} [opts]
+ * @param {{ jobId?: string, topicId?: string, limit?: number, summaryOnly?: boolean }} [opts]
  */
 export function listRuns(blendHeartRoot, opts = {}) {
   const index = readRunsIndex(blendHeartRoot);
@@ -145,6 +150,7 @@ export function listRuns(blendHeartRoot, opts = {}) {
   if (opts.jobId) rows = rows.filter((r) => String(/** @type {any} */ (r).jobId) === opts.jobId);
   if (opts.topicId) rows = rows.filter((r) => String(/** @type {any} */ (r).topicId || "") === opts.topicId);
   const limit = opts.limit ?? 100;
+  if (opts.summaryOnly) return rows.slice(0, limit);
   return rows.slice(0, limit).map((s) => {
     const full = readRun(blendHeartRoot, String(/** @type {any} */ (s).id));
     return full || s;
@@ -168,8 +174,26 @@ export function listAllRunsFull(blendHeartRoot) {
  * @param {string} blendHeartRoot
  */
 export function countRunningRuns(blendHeartRoot) {
+  // 优先用 runs 索引（含 status），避免每次 health/列表都读全部 run 文件。
+  const rows = readRunsIndex(blendHeartRoot).runs;
+  if (Array.isArray(rows) && rows.length) {
+    return rows.filter((r) => String(/** @type {any} */ (r).status) === "running").length;
+  }
   return listAllRunsFull(blendHeartRoot).filter(
     (r) => String(/** @type {any} */ (r).status) === "running",
+  ).length;
+}
+
+/**
+ * 只统计会占用托管 OpenCode 的 running 跑次（脚本跑次不占 OpenCode 并发额度）。
+ * 旧跑次无 kind 字段时按 agent 计，保守不放行。
+ * @param {string} blendHeartRoot
+ */
+export function countRunningAgentRuns(blendHeartRoot) {
+  return listAllRunsFull(blendHeartRoot).filter(
+    (r) =>
+      String(/** @type {any} */ (r).status) === "running" &&
+      String(/** @type {any} */ (r).kind || "prompt") !== "script",
   ).length;
 }
 
@@ -193,13 +217,14 @@ export function hasRunningDifferentPack(blendHeartRoot, packId) {
  * @param {string} jobId
  */
 export function countRunningForJob(blendHeartRoot, jobId) {
-  return listAllRunsFull(blendHeartRoot).filter(
-    (r) =>
-      String(/** @type {any} */ (r).jobId) === jobId &&
-      ["running", "pending_supervisor", "needs_user"].includes(
-        String(/** @type {any} */ (r).status),
-      ),
-  ).length;
+  const active = (r) =>
+    String(/** @type {any} */ (r).jobId) === jobId &&
+    ["running", "pending_supervisor", "needs_user"].includes(
+      String(/** @type {any} */ (r).status),
+    );
+  const rows = readRunsIndex(blendHeartRoot).runs;
+  if (Array.isArray(rows) && rows.length) return rows.filter(active).length;
+  return listAllRunsFull(blendHeartRoot).filter(active).length;
 }
 
 /**
@@ -217,11 +242,12 @@ export function hasRunningForJob(blendHeartRoot, jobId, maxConcurrent = 1) {
  */
 export function hasRunningForTopic(blendHeartRoot, topicId) {
   if (!topicId) return false;
-  return listAllRunsFull(blendHeartRoot).some(
-    (r) =>
-      String(/** @type {any} */ (r).topicId) === topicId &&
-      String(/** @type {any} */ (r).status) === "running",
-  );
+  const hit = (r) =>
+    String(/** @type {any} */ (r).topicId) === topicId &&
+    String(/** @type {any} */ (r).status) === "running";
+  const rows = readRunsIndex(blendHeartRoot).runs;
+  if (Array.isArray(rows) && rows.length) return rows.some(hit);
+  return listAllRunsFull(blendHeartRoot).some(hit);
 }
 
 /**
@@ -253,13 +279,14 @@ function allocRunId(_blendHeartRoot) {
 
 /**
  * @param {string} blendHeartRoot
- * @param {{ jobId: string, topicId?: string|null, status: string, trigger?: string, attempt?: number, message?: string, loadErrors?: string[], timeoutMs?: number|null, model?: string|null }} spec
+ * @param {{ jobId: string, jobName?: string|null, topicId?: string|null, status: string, trigger?: string, attempt?: number, message?: string, loadErrors?: string[], timeoutMs?: number|null, model?: string|null, packId?: string|null, type?: string|null, sourceTemplateId?: string|null, sourceMessageId?: string|null }} spec
  */
 export function createRunRecord(blendHeartRoot, spec) {
   const now = new Date().toISOString();
   const run = {
     id: allocRunId(blendHeartRoot),
     jobId: spec.jobId,
+    jobName: spec.jobName ?? null,
     topicId: spec.topicId ?? null,
     status: spec.status,
     trigger: spec.trigger || "manual",
@@ -271,6 +298,10 @@ export function createRunRecord(blendHeartRoot, spec) {
     timeoutMs: spec.timeoutMs ?? null,
     model: spec.model ?? null,
     packId: spec.packId ?? null,
+    kind: spec.kind ?? null,
+    type: spec.type ?? "other",
+    sourceTemplateId: spec.sourceTemplateId ?? null,
+    sourceMessageId: spec.sourceMessageId ?? null,
   };
   return writeRun(blendHeartRoot, run);
 }
@@ -509,6 +540,47 @@ export const SKIPPED_RUN_STATUSES = [
   "skipped_pack_busy",
   "no_match",
 ];
+
+/**
+ * 删除单条执行记录：run JSON、日志目录（若有）与 runs-index 条目，一并移除。
+ * @param {string} blendHeartRoot
+ * @param {string} runId
+ */
+export function deleteRun(blendHeartRoot, runId) {
+  const id = String(runId || "");
+  const dir = runsDir(blendHeartRoot);
+  const jsonAbs = path.join(dir, `${id}.json`);
+  const runDirAbs = path.join(dir, id);
+  const index = readRunsIndex(blendHeartRoot);
+  const inIndex = (index.runs || []).some((r) => String(/** @type {any} */ (r)?.id) === id);
+  if (!fs.existsSync(jsonAbs) && !inIndex) return { ok: false, code: "not_found" };
+  try {
+    fs.rmSync(jsonAbs, { force: true });
+    if (fs.existsSync(runDirAbs)) {
+      fs.rmSync(runDirAbs, { recursive: true, force: true });
+    }
+  } catch (err) {
+    return { ok: false, code: "delete_failed", error: String(/** @type {any} */ (err)?.message || err) };
+  }
+  index.runs = (index.runs || []).filter((r) => String(/** @type {any} */ (r)?.id) !== id);
+  writeRunsIndex(blendHeartRoot, index);
+  return { ok: true };
+}
+
+/**
+ * 批量删除执行记录。逐个返回结果，已存在才计 removed。
+ * @param {string} blendHeartRoot
+ * @param {string[]} runIds
+ */
+export function deleteRuns(blendHeartRoot, runIds) {
+  const ids = (Array.isArray(runIds) ? runIds : [runIds]).map(String).filter(Boolean);
+  const results = ids.map((id) => deleteRun(blendHeartRoot, id));
+  return {
+    ok: results.every((r) => r.ok),
+    removed: results.filter((r) => r.ok).length,
+    results,
+  };
+}
 
 /**
  * 清空执行历史。传 statuses 只清指定状态；不传则清空全部。

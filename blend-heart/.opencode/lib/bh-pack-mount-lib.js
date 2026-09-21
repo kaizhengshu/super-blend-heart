@@ -8,6 +8,11 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { resolveUserConfig } from "./bh-user-config-lib.js";
+import {
+  getSkillMountConfigSignature,
+  loadSkillMountConfig,
+} from "./bh-skill-mount-config-lib.js";
 
 /** @type {string} */
 export const PACK_LOAD_YAML_REL = "control/pack-load.yaml";
@@ -46,19 +51,44 @@ export function resolveSessionYamlPath(blendHeartRoot) {
 
 /** 本机业务仓通讯录（必填） */
 export const PROJECT_MAP_REL = "config/project_map.md";
+export const PROJECT_MAP_USER_FILE = "project_map.md";
+export const PROJECT_MAP_DEFAULT_REL = "config/project_map.example.md";
+export function resolveSkillPath(blendHeartRoot, p) {
+  const s = String(p || "").trim();
+  if (!s) return "";
+  if (path.isAbsolute(s)) return path.normalize(s);
+  return path.resolve(blendHeartRoot, s);
+}
 
 /**
- * 解析 project_map 路径（仅 config/）。
+ * 解析 project_map 路径：用户目录优先，迁移期旧文件只读回退，最后读模板。
  * @param {string} blendHeartRoot
- * @returns {{ abs: string, rel: string, legacy: boolean, exists: boolean }}
+ * @returns {{ abs: string, userAbs: string, legacyAbs: string, defaultAbs: string, rel: string, legacy: boolean, source: string, exists: boolean, migrated: boolean, legacyRemoved: boolean, migrationError?: string }}
  */
 export function resolveProjectMapPath(blendHeartRoot) {
-  const abs = path.join(blendHeartRoot, PROJECT_MAP_REL);
+  const location = resolveUserConfig({
+    root: blendHeartRoot,
+    fileName: PROJECT_MAP_USER_FILE,
+    legacyRel: PROJECT_MAP_REL,
+  });
+  const defaultAbs = path.join(blendHeartRoot, PROJECT_MAP_DEFAULT_REL);
+  const abs = location.exists
+    ? location.abs
+    : fs.existsSync(defaultAbs)
+      ? defaultAbs
+      : location.userAbs;
   return {
     abs,
+    userAbs: location.userAbs,
+    legacyAbs: location.legacyAbs,
+    defaultAbs,
     rel: PROJECT_MAP_REL,
-    legacy: false,
+    legacy: location.source === "legacy",
+    source: location.exists ? location.source : fs.existsSync(defaultAbs) ? "default" : "new",
     exists: fs.existsSync(abs),
+    migrated: location.migrated,
+    legacyRemoved: location.legacyRemoved,
+    migrationError: location.migrationError,
   };
 }
 
@@ -131,8 +161,12 @@ export function parsePackYaml(text) {
       const rest = trimmed.slice(2).trim();
       if (parent.type !== "list") continue;
       const colonInRest = rest.indexOf(":");
+      const colonIsSeparator =
+        colonInRest >= 0 &&
+        (colonInRest === rest.length - 1 || /\s/.test(rest[colonInRest + 1]));
       if (
         colonInRest > 0 &&
+        colonIsSeparator &&
         !rest.startsWith("[") &&
         !rest.startsWith("{") &&
         !rest.startsWith('"') &&
@@ -171,12 +205,6 @@ export function parsePackYaml(text) {
             if (!nl.trim()) {
               if (contentIndent != null) blockLines.push("");
               continue;
-            }
-            if (
-              /^\s*#/.test(nl) &&
-              (contentIndent == null || nl.match(/^ */)[0].length < contentIndent)
-            ) {
-              break;
             }
             const ni = nl.match(/^ */)[0].length;
             if (ni <= indent) break;
@@ -231,12 +259,6 @@ export function parsePackYaml(text) {
         if (!nl.trim()) {
           if (contentIndent != null) blockLines.push("");
           continue;
-        }
-        if (
-          /^\s*#/.test(nl) &&
-          (contentIndent == null || nl.match(/^ */)[0].length < contentIndent)
-        ) {
-          break;
         }
         const ni = nl.match(/^ */)[0].length;
         if (ni <= indent) break;
@@ -299,20 +321,63 @@ export function parsePackYaml(text) {
   return stack[0].value;
 }
 
-export function loadYaml(filePath) {
-  if (!fs.existsSync(filePath)) return null;
+/**
+ * YAML 文本缓存（按路径 + mtime/size 失效）。
+ * 列表类接口会对同一份 packs.yaml / pack-load.yaml 反复 loadYaml，
+ * 缓存原始文本可避免重复磁盘读；每次仍重新解析，避免返回共享可变对象。
+ * @type {Map<string, { mtimeMs: number, size: number, text: string | null }>}
+ */
+const yamlTextCache = new Map();
+
+function readYamlTextCached(filePath) {
+  let stat;
   try {
-    return parsePackYaml(fs.readFileSync(filePath, "utf8"));
+    stat = fs.statSync(filePath);
+  } catch {
+    yamlTextCache.delete(filePath);
+    return null;
+  }
+  const hit = yamlTextCache.get(filePath);
+  if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size) {
+    return hit.text;
+  }
+  let text = null;
+  try {
+    text = fs.readFileSync(filePath, "utf8");
+  } catch {
+    text = null;
+  }
+  yamlTextCache.set(filePath, { mtimeMs: stat.mtimeMs, size: stat.size, text });
+  return text;
+}
+
+export function loadYaml(filePath) {
+  const text = readYamlTextCached(filePath);
+  if (text == null) return null;
+  try {
+    return parsePackYaml(text);
   } catch {
     return null;
   }
 }
 
+function fileSignature(filePath) {
+  try {
+    const st = fs.statSync(filePath);
+    return `${st.mtimeMs}:${st.size}`;
+  } catch {
+    return "missing";
+  }
+}
+
+/** @type {Map<string, { sig: string, value: ReturnType<typeof buildPackConfig> }>} */
+const packConfigCache = new Map();
+
 /**
  * @param {string} blendHeartRoot
  * @returns {{ user: any, packsDoc: any, packs: Record<string, any>, commonPaths: string[], packCommonPaths: string[] }}
  */
-export function loadPackConfig(blendHeartRoot) {
+function buildPackConfig(blendHeartRoot) {
   const packsPath = path.join(blendHeartRoot, "registry/packs.yaml");
   if (!fs.existsSync(packsPath)) {
     throw new Error(`missing packs.yaml: ${packsPath}`);
@@ -320,18 +385,33 @@ export function loadPackConfig(blendHeartRoot) {
   const packsDoc = loadYaml(packsPath) || {};
   const sessionPath = resolvePackLoadYamlPath(blendHeartRoot).abs;
   const user = loadYaml(sessionPath) || {};
-  const packs = {
-    ...(packsDoc.packs && typeof packsDoc.packs === "object"
-      ? packsDoc.packs
-      : {}),
-  };
-  const commonPaths = Array.isArray(packsDoc.common_skills)
-    ? packsDoc.common_skills.map(String)
-    : [];
-  const packCommonPaths = Array.isArray(packsDoc.pack_common_skills)
-    ? packsDoc.pack_common_skills.map(String)
-    : [];
+  const packs = {};
+  for (const [id, raw] of Object.entries(packsDoc.packs && typeof packsDoc.packs === "object" ? packsDoc.packs : {})) {
+    const entry = raw && typeof raw === "object" ? raw : {};
+    const manifest = entry.manifest ? (loadYaml(path.join(blendHeartRoot, String(entry.manifest))) || {}) : {};
+    packs[id] = { ...manifest, ...entry, id };
+  }
+  const skillMounts = loadSkillMountConfig(blendHeartRoot);
+  const commonPaths = skillMounts.effective.common_skills.map(String);
+  const packCommonPaths = skillMounts.effective.pack_common_skills.map(String);
   return { user, packsDoc, packs, commonPaths, packCommonPaths };
+}
+
+/**
+ * 列表类接口会对同一份 packs.yaml / pack-load.yaml 反复调用本函数；
+ * 按两份文件的 mtime/size 缓存结果，避免重复读盘与重复解析。
+ * 调用方只读，缓存对象不共享可变状态。
+ * @param {string} blendHeartRoot
+ */
+export function loadPackConfig(blendHeartRoot) {
+  const packsPath = path.join(blendHeartRoot, "registry/packs.yaml");
+  const sessionPath = resolvePackLoadYamlPath(blendHeartRoot).abs;
+  const sig = `${fileSignature(packsPath)}|${fileSignature(sessionPath)}|${getSkillMountConfigSignature(blendHeartRoot)}`;
+  const hit = packConfigCache.get(blendHeartRoot);
+  if (hit && hit.sig === sig) return hit.value;
+  const value = buildPackConfig(blendHeartRoot);
+  packConfigCache.set(blendHeartRoot, { sig, value });
+  return value;
 }
 
 /**
@@ -367,26 +447,87 @@ export function isLocalSkillsEnabled(user) {
 }
 
 /**
- * @param {string} blendHeartRoot
+ * 会话装载交接（替换旧 active_pack）：开题/续跑建会话前把该 Pack 落盘，
+ * config 钩子经 resolveEffectiveLoadResult 读取。仅存 packId，读取时再解析。
  */
-export function resolveActivePackId(blendHeartRoot) {
-  const { user, packs } = loadPackConfig(blendHeartRoot);
-  if (user.active_pack && packs[user.active_pack]) {
-    return { packId: String(user.active_pack), source: "pack-load.yaml" };
-  }
-  if (user.active_pack && !packs[user.active_pack]) {
-    return { packId: String(user.active_pack), source: "pack-load.yaml+unknown" };
-  }
-  if (packs["bh-dev-assist"]) {
-    return { packId: "bh-dev-assist", source: "default" };
-  }
-  const first = Object.keys(packs)[0];
-  return { packId: first || "bh-dev-assist", source: "fallback" };
+export const SESSION_LOAD_HANDOFF_REL = ".opencode/bh-session-load.json";
+
+function sessionLoadHandoffPath(blendHeartRoot) {
+  return path.join(blendHeartRoot, SESSION_LOAD_HANDOFF_REL);
 }
 
-/** @param {string} blendHeartRoot */
+/**
+ * @param {string} blendHeartRoot
+ * @param {string|null|undefined} packId
+ */
+export function writeSessionLoadHandoff(blendHeartRoot, packId) {
+  const abs = sessionLoadHandoffPath(blendHeartRoot);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(
+    abs,
+    `${JSON.stringify(
+      { packId: String(packId || "").trim() || null, writtenAt: new Date().toISOString() },
+      null,
+      2,
+    )}\n`,
+    "utf8",
+  );
+}
+
+/**
+ * @param {string} blendHeartRoot
+ */
+export function readSessionLoadHandoff(blendHeartRoot) {
+  const abs = sessionLoadHandoffPath(blendHeartRoot);
+  if (!fs.existsSync(abs)) return null;
+  try {
+    const j = JSON.parse(fs.readFileSync(abs, "utf8"));
+    const packId = String(j?.packId || "").trim();
+    return packId ? { packId } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 会话所属 Pack：session 映射 → 题契约 pack_id → null（无默认）。
+ * @param {string} blendHeartRoot
+ * @param {string|null|undefined} sessionID
+ */
+export function resolveSessionPack(blendHeartRoot, sessionID) {
+  const sid = String(sessionID || "").trim();
+  if (!sid) return null;
+  try {
+    const state = JSON.parse(
+      fs.readFileSync(path.join(blendHeartRoot, ".opencode/bh-welcome-session.json"), "utf8"),
+    );
+    const meta = state?.sessions?.[sid] || {};
+    const pack = String(meta.pack || "").trim();
+    if (pack) return pack;
+    const rel = String(meta.topic_rel || "").trim();
+    if (rel) {
+      const abs = path.isAbsolute(rel) ? rel : path.join(blendHeartRoot, rel);
+      const text = fs.readFileSync(path.join(abs, "task-topic.md"), "utf8");
+      const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      const fm = m ? parsePackYaml(m[1]) : null;
+      const pid = String(fm?.pack_id || "").trim();
+      if (pid) return pid;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/** @deprecated 用 resolveSessionPack / readSessionLoadHandoff */
+export function resolveActivePackId(blendHeartRoot) {
+  const packId = readSessionLoadHandoff(blendHeartRoot)?.packId || "";
+  return { packId, source: packId ? "session-load" : "none" };
+}
+
+/** @deprecated 用 readSessionLoadHandoff / resolveSessionPack */
 export function readActivePack(blendHeartRoot) {
-  return resolveActivePackId(blendHeartRoot).packId;
+  return readSessionLoadHandoff(blendHeartRoot)?.packId || "";
 }
 
 /** Recursively collect skill folder names (dirs containing SKILL.md). */
@@ -419,13 +560,28 @@ export function listSkillNamesUnder(dir) {
   return [...new Set(names)].sort();
 }
 
-/**
- * @param {string} rel
- * @param {string[]} commonPaths
- * @param {string[]} [packCommonPaths]
- */
+/** 规范化路径：正斜杠 + 去尾斜杠（角色分类用，相对/绝对路径混用均可识别） */
+function normPathForRole(p) {
+  let s = String(p || "").split(String.fromCharCode(92)).join("/");
+  while (s.endsWith("/")) s = s.slice(0, -1);
+  return s;
+}
+
+/** norm 等于 cn，或位于 cn 之下（含相对/绝对路径混用场景） */
+function isUnderOrSame(norm, cn) {
+  const n = normPathForRole(norm);
+  const c = normPathForRole(cn);
+  return (
+    n === c ||
+    n.endsWith("/" + c) ||
+    n.startsWith(c + "/") ||
+    n.includes("/" + c + "/")
+  );
+}
+
+/** @param {string} rel @param {string[]} commonPaths @param {string[]} [packCommonPaths] */
 function pathRole(rel, commonPaths, packCommonPaths = []) {
-  const norm = rel.replace(/\\/g, "/");
+  const norm = String(rel || "").split(String.fromCharCode(92)).join("/");
   if (
     norm === LOCAL_SKILLS_REL ||
     norm.startsWith(`${LOCAL_SKILLS_REL}/`) ||
@@ -435,16 +591,10 @@ function pathRole(rel, commonPaths, packCommonPaths = []) {
     return "local";
   }
   for (const c of commonPaths) {
-    const cn = c.replace(/\\/g, "/");
-    if (norm === cn || norm.endsWith("/" + cn) || norm.includes("/skills/global")) {
-      return "common";
-    }
+    if (isUnderOrSame(norm, c)) return "common";
   }
   for (const c of packCommonPaths) {
-    const cn = c.replace(/\\/g, "/");
-    if (norm === cn || norm.endsWith("/" + cn) || norm.startsWith(cn + "/")) {
-      return "pack_common";
-    }
+    if (isUnderOrSame(norm, c)) return "pack_common";
   }
   return "flow";
 }
@@ -479,53 +629,27 @@ function emptyMount(packId, source, extra = {}) {
   };
 }
 
-/** 开题阶段挂载标记：有标记才按 active_pack 挂 Pack 技能 */
+/** @deprecated armed 标记已废弃（由 session-load 交接取代），保留空实现兼容旧调用 */
 export function packMountArmedPath(blendHeartRoot) {
   return path.join(blendHeartRoot, ".opencode/bh-pack-mount-armed");
 }
 
-export function isPackMountArmed(blendHeartRoot) {
-  try {
-    return fs.existsSync(packMountArmedPath(blendHeartRoot));
-  } catch {
-    return false;
-  }
+/** @deprecated 见 shouldMountActivePack */
+export function isPackMountArmed(_blendHeartRoot) {
+  return false;
 }
 
-export function setPackMountArmed(blendHeartRoot, armed) {
-  const p = packMountArmedPath(blendHeartRoot);
-  try {
-    if (armed) {
-      fs.writeFileSync(p, `${new Date().toISOString()}\n`, "utf8");
-    } else if (fs.existsSync(p)) {
-      fs.unlinkSync(p);
-    }
-  } catch {
-    // ignore
-  }
-}
-
-function hasRoutedWelcomeSessions(blendHeartRoot) {
-  try {
-    const raw = fs.readFileSync(
-      path.join(blendHeartRoot, ".opencode/bh-welcome-session.json"),
-      "utf8",
-    );
-    const state = JSON.parse(raw);
-    const sessions = state?.sessions;
-    return Boolean(sessions && typeof sessions === "object" && Object.keys(sessions).length > 0);
-  } catch {
-    return false;
-  }
+/** @deprecated 见 shouldMountActivePack */
+export function setPackMountArmed(_blendHeartRoot, _armed) {
+  // no-op
 }
 
 /**
- * 是否应按盘上 active_pack 挂 Pack 技能。
- * 开题未选过 / 无已路由会话 → false（欢迎语与 Pack 无关，只挂 common）。
+ * 是否应按当前交接挂 Pack 技能（有交接 → true）。
+ * @param {string} blendHeartRoot
  */
 export function shouldMountActivePack(blendHeartRoot) {
-  if (hasRoutedWelcomeSessions(blendHeartRoot)) return true;
-  return isPackMountArmed(blendHeartRoot);
+  return Boolean(readSessionLoadHandoff(blendHeartRoot));
 }
 
 /**
@@ -557,7 +681,7 @@ export function resolveGuideMount(blendHeartRoot) {
     const norm = String(rel).replace(/\\/g, "/");
     if (seen.has(norm)) continue;
     seen.add(norm);
-    const abs = path.resolve(blendHeartRoot, norm);
+    const abs = resolveSkillPath(blendHeartRoot, norm);
     if (!fs.existsSync(abs)) continue;
     existing.push({ rel: norm, abs });
   }
@@ -674,7 +798,7 @@ export function resolveMountForPack(blendHeartRoot, packId, source = "batch-over
   /** @type {{ rel: string, abs: string, role: string }[]} */
   const existing = [];
   for (const rel of orderedRel) {
-    const abs = path.resolve(blendHeartRoot, rel);
+    const abs = resolveSkillPath(blendHeartRoot, rel);
     if (!fs.existsSync(abs)) {
       missing_paths.push(rel);
       continue;
@@ -748,18 +872,9 @@ export function resolveMountForPack(blendHeartRoot, packId, source = "batch-over
  * @param {string} blendHeartRoot
  */
 export function resolveMount(blendHeartRoot) {
-  let loaded;
-  try {
-    loaded = loadPackConfig(blendHeartRoot);
-  } catch (e) {
-    return emptyMount("bh-dev-assist", "error", {
-      error: String(e?.message || e),
-      legacy_fallback: false,
-    });
-  }
-
-  const { packId, source } = resolveActivePackId(blendHeartRoot);
-  return resolveMountForPack(blendHeartRoot, packId, source);
+  const packId = readSessionLoadHandoff(blendHeartRoot)?.packId || "";
+  if (!packId) return resolveGuideMount(blendHeartRoot);
+  return resolveMountForPack(blendHeartRoot, packId, "session-load");
 }
 
 /**
@@ -791,47 +906,23 @@ export function applyMountToConfig(config, mount) {
   }
 }
 
-function setYamlScalar(text, key, value) {
-  const re = new RegExp(`^(\\s*${key}:\\s*).*$`, "m");
-  if (re.test(text)) return text.replace(re, `$1${value}`);
-  return `${text.trimEnd()}\n${key}: ${value}\n`;
-}
-
 /**
- * 写入当前 Pack 选择到 control/pack-load.yaml（有默认即可跑；开题路由会更新）。
+ * 写入当前 Pack 选择（会话装载交接，不再写 pack-load.yaml）。
  * @param {string} blendHeartRoot
  * @param {string} packId
  */
 export function writePackLoadActivePack(blendHeartRoot, packId) {
-  const primaryPath = path.join(blendHeartRoot, PACK_LOAD_YAML_REL);
-  const examplePath = path.join(blendHeartRoot, "control/pack-load.yaml.example");
-  const legacyCandidates = [
-    ...PACK_LOAD_LEGACY_RELS.map((rel) => path.join(blendHeartRoot, rel)),
-    path.join(blendHeartRoot, "control/session.yaml.example"),
-    path.join(blendHeartRoot, "control/user.yaml.example"),
-  ];
-  let text;
-  if (fs.existsSync(primaryPath)) {
-    text = fs.readFileSync(primaryPath, "utf8");
-  } else {
-    const hit = legacyCandidates.find((p) => fs.existsSync(p));
-    if (hit) text = fs.readFileSync(hit, "utf8");
-    else if (fs.existsSync(examplePath)) text = fs.readFileSync(examplePath, "utf8");
-    else text = `active_pack: ${packId}\ndisabled_packs: []\n`;
-  }
-  text = setYamlScalar(text, "active_pack", packId);
-  text = text.replace(/^\s*skills_extra:\s*.*\r?\n/gm, "");
-  fs.writeFileSync(primaryPath, text, "utf8");
+  writeSessionLoadHandoff(blendHeartRoot, packId);
 }
 
-/** @deprecated 使用 writePackLoadActivePack */
+/** @deprecated 使用 writeSessionLoadHandoff */
 export function writeSessionActivePack(blendHeartRoot, packId) {
-  return writePackLoadActivePack(blendHeartRoot, packId);
+  return writeSessionLoadHandoff(blendHeartRoot, packId);
 }
 
-/** @deprecated 使用 writePackLoadActivePack */
+/** @deprecated 使用 writeSessionLoadHandoff */
 export function writeUserActivePack(blendHeartRoot, packId) {
-  return writePackLoadActivePack(blendHeartRoot, packId);
+  return writeSessionLoadHandoff(blendHeartRoot, packId);
 }
 
 /** Legacy CLI aliases → pack id */
@@ -839,7 +930,6 @@ export function normalizePackId(raw) {
   const s = String(raw || "").trim().toLowerCase();
   if (s === "free" || s === "??" || s === "??") return "chat";
   if (s === "default" || s === "devorch" || s === "bh-dev-assist" || s === "日常开发" || s === "开发助手") return "bh-dev-assist";
-  if (s === "bmad-try" || s === "bmadtry") return "bmad";
   if (s === "superpowers-try" || s === "sp") return "superpowers";
   return String(raw || "").trim();
 }

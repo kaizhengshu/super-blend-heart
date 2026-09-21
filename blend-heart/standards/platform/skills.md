@@ -21,6 +21,11 @@ Pack 挂载：[`registry/packs.yaml`](../../registry/packs.yaml)。底座 INDEX�
 | `common_skills` | **非 Pack（welcome）也挂**；选 Pack 后同样挂 | 基座导引期就要用的跨 Pack 极短技能（通常 `skills/global`） |
 | `pack_common_skills` | 仅已选 Pack（`resolveMount`） | Pack 流程才要的跨 Pack 技能（可指 global 子路径或 hourly） |
 
+仓库默认挂载单独登记在 [`registry/skill-mounts.yaml`](../../registry/skill-mounts.yaml)。用户追加项写入
+`%USERPROFILE%\\.config\\blend-heart\\skill-mounts.yaml`，不会覆盖或修改仓库默认值。控制台「设置 → 环境与能力 → Skills」页会分别说明两者的加载范围，并显示每条路径解析后的绝对路径。
+
+路径既可以相对 `blend-heart/`，也可以使用盘符、UNC 或 POSIX 绝对路径。用户追加目录必须存在且至少包含一个 `SKILL.md`；无效项会在保存时拒绝，并在页面显示原因。
+
 Welcome 另：`resolveGuideMount` 在 `local_skills` 未关时挂 `skills/local`（本机草稿）。
 
 二者不重复：差在「开题要不要」。`pack_common_skills` **不是**第五桶。

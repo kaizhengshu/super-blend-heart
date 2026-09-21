@@ -12,7 +12,7 @@ import {
   DOC_INDEX_MARKER,
   formatDocIndexCatalogText,
 } from "./bh-doc-index-lib.js";
-import { resolveLoadResult } from "./bh-load-result-lib.js";
+import { resolveEffectiveLoadResult } from "./bh-batch-runtime-load-lib.js";
 
 export { DOC_INDEX_MARKER };
 export const GLOBAL_SYSTEM_NUDGE_MARKER = "[bh-system-nudge]";
@@ -149,7 +149,7 @@ export function readPackSystemNudgeBlock(blendHeartRoot, packId) {
  * @returns {string}
  */
 export function mergePackSystemPrompt(blendHeartRoot, existingSystem, loadResult) {
-  const lr = loadResult || resolveLoadResult(blendHeartRoot);
+  const lr = loadResult || resolveEffectiveLoadResult(blendHeartRoot);
   if (lr.selection?.mountMode !== "pack" || !lr.selection?.packId) {
     return existingSystem == null ? "" : String(existingSystem);
   }

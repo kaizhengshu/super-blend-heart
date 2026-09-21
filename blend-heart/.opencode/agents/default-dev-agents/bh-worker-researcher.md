@@ -8,7 +8,6 @@ permission:
   bash: allow
   skill:
     "*": deny
-    "bmad-*": deny
   task: deny
 ---
 
@@ -33,3 +32,4 @@ permission:
 2. 主聊澄清并落盘 `clarify.md`。
 3. 复述请人确认；按硬门勾选。
 4. 短结论交回编排。
+

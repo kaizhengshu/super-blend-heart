@@ -191,9 +191,13 @@ export function resolvePlatformEffective(blendHeartRoot, packId) {
     // 1) 清单 default：无 Pack 文件或缺该 key 时的底线
     let on = meta.default === true;
     // 2) Pack 显式 true/false 覆盖 default
-    if (typeof packFile.capabilities[id] === "boolean") {
+    if (typeof packFile.capabilities[id] === "boolean" && meta.pack_override !== false) {
       on = packFile.capabilities[id];
-    } else if (!packFile._missing) {
+    } else if (typeof packFile.capabilities[id] === "boolean" && meta.pack_override === false) {
+      warnings.push(
+        `pack capability ${id} is platform-owned and cannot be overridden; using default=${on}`,
+      );
+    } else if (!packFile._missing && meta.pack_override !== false) {
       warnings.push(
         `packs/${packId}/system-capabilities.yaml missing key ${id} — using default=${on}`,
       );

@@ -32,6 +32,8 @@ import {
   agentReplyRows,
   sessionLooksIdle,
   assistantTurnReady,
+  isOrphanedAssistant,
+  modelAuthErrorMessage,
 } from "../../tools/bh-batch-runner/opencode-message-lib.mjs";
 import {
   parseBatchCompletion,
@@ -41,14 +43,16 @@ import {
   composeRunPrompt,
   RUN_DISCIPLINE_BLOCK,
   SYSTEM_COMPLETION_ASK_PROMPT,
+  FORCE_COMPLETE_WORKER_BLOCK,
   DEFAULT_USER_COMPLETION_ASK_PROMPT,
   completionAskReplyState,
   shouldForceEmptyIdle,
   shouldPostCompletionAsk,
+  shouldRetryUpstreamSilent,
   formatBatchCompletionOutput,
   extractBatchCompletionJson,
 } from "../../tools/bh-batch-runner/opencode-completion-lib.mjs";
-import { abortSession } from "../../tools/bh-batch-runner/opencode.mjs";
+import { abortSession, composeExecutionSystem } from "../../tools/bh-batch-runner/opencode.mjs";
 import { parseSupervisorJson } from "../../.opencode/lib/bh-agent-lib.js";
 import {
   persistBatchRoutedSession,
@@ -81,7 +85,7 @@ console.log("test-batch-runner-fixes\n");
 // runtime-load
 const lr = resolveBatchLoadResult(root, { packId: "superpowers", mode: "pack" });
 ok("superpowers core agent", lr.coreSlot?.agent === "bh-superpowers");
-ok("bmad core agent", resolveBatchLoadResult(root, { packId: "bmad", mode: "pack" }).coreSlot?.agent === "bh-bmad");
+ok("mattpocock core agent", resolveBatchLoadResult(root, { packId: "mattpocock", mode: "pack" }).coreSlot?.agent === "bh-mattpocock");
 ok("bh-dev-assist core agent", resolveBatchLoadResult(root, { packId: "bh-dev-assist", mode: "pack" }).coreSlot?.agent === "bh-dev-assist");
 ok("chat core agent", resolveBatchLoadResult(root, { packId: "chat", mode: "pack" }).coreSlot?.agent === "bh-chat");
 ok("mount exposes pack agent", resolveMountForPack(root, "superpowers", "batch-override").agent === "bh-superpowers");
@@ -199,6 +203,34 @@ ok(
     { type: "assistant", time: { created: 10, completed: 20 }, content: [{ type: "text", text: "好" }] },
   ]),
 );
+
+// 孤儿消息（融融聊天后台自愈）：只有 created、无 completed，超阈值不算在途
+const orphanStub = {
+  type: "assistant",
+  time: { created: Date.now() - 120000 },
+  content: [],
+};
+const freshStub = {
+  type: "assistant",
+  time: { created: Date.now() - 10000 },
+  content: [],
+};
+ok("超时未完成的空壳算孤儿", isOrphanedAssistant(orphanStub, 90000));
+ok("未超时的空壳不算孤儿", !isOrphanedAssistant(freshStub, 90000));
+ok(
+  "error 终态（无 completed）算孤儿",
+  isOrphanedAssistant(
+    { type: "assistant", time: { created: Date.now() - 5000 }, finish: "error", content: [] },
+    90000,
+  ),
+);
+ok("已完成的空壳不算孤儿", !isOrphanedAssistant(
+  { type: "assistant", time: { created: Date.now() - 120000, completed: Date.now() - 110000 }, content: [] },
+  90000,
+));
+ok("带阈值：孤儿空壳不算在途", !hasInFlightAssistant([orphanStub], { orphanMs: 90000 }));
+ok("带阈值：未超时空壳仍算在途", hasInFlightAssistant([freshStub], { orphanMs: 90000 }));
+ok("默认（跑批）语义不变：孤儿空壳仍算在途", hasInFlightAssistant([orphanStub]));
 ok("session object status busy", sessionLooksIdle({ status: { type: "busy" } }) === false);
 ok("session object status idle", sessionLooksIdle({ status: { type: "idle" } }) === true);
 ok(
@@ -381,6 +413,9 @@ const composed = composeCompletionAskPrompt("");
 ok("compose uses default user + system JSON", composed.includes(DEFAULT_USER_COMPLETION_ASK_PROMPT) && composed.includes('"batch_completion"'));
 const custom = composeCompletionAskPrompt("只问产物在哪");
 ok("compose custom user first", custom.startsWith("只问产物在哪") && custom.includes(SYSTEM_COMPLETION_ASK_PROMPT));
+const fcAsk = composeCompletionAskPrompt("", { forceComplete: true });
+ok("forceComplete appends worker block", fcAsk.includes(FORCE_COMPLETE_WORKER_BLOCK));
+ok("default has no forceComplete block", !composed.includes(FORCE_COMPLETE_WORKER_BLOCK));
 
 const dup = `{
   "batch_completion": { "completed": true, "summary": "first", "artifacts": [] }
@@ -498,16 +533,68 @@ ok(
   }) === false,
 );
 ok(
-  "run prompt carries discipline block",
-  composeRunPrompt("续跑本题：读 topic-progress.md").includes("【批跑运行纪律】"),
+  "run prompt structured: role → task → requirements",
+  ["角色与目标", "本次任务", "执行要求"].every((s) =>
+    composeRunPrompt("任务").includes(s),
+  ),
 );
 ok(
-  "empty run prompt still returns discipline block only",
-  composeRunPrompt("") === RUN_DISCIPLINE_BLOCK,
+  "prompt-kind run prompt includes pack-output topic rule",
+  (() => {
+    const p = composeRunPrompt("任务", { kind: "prompt" });
+    return (
+      p.includes("落 Pack 产物根必须开题") &&
+      p.includes("task-topic.md") &&
+      p.includes("topic-progress.md")
+    );
+  })(),
 );
 ok(
-  "run prompt block not duplicated",
-  (composeRunPrompt("任务").match(/批跑运行纪律/g) || []).length === 1,
+  "workflow / default run prompt does not include prompt-kind topic rule",
+  !composeRunPrompt("任务", { kind: "workflow" }).includes("落 Pack 产物根必须开题") &&
+    !composeRunPrompt("任务").includes("落 Pack 产物根必须开题"),
+);
+ok(
+  "run prompt no longer embeds system-injected blocks",
+  !composeRunPrompt("任务").includes("【无人值守约束】") &&
+    !composeRunPrompt("任务").includes("【批跑运行纪律】"),
+);
+ok(
+  "run prompt env gate as section four with cleaned block",
+  (() => {
+    const p = composeRunPrompt("任务", {
+      envGate:
+        "<!-- [bh-env-gate] begin -->\n【本机工具环境】\n可用：mvn\n缺失：MySQL\n- 禁止一切。\n<!-- [bh-env-gate] end -->",
+    });
+    return (
+      p.includes("## 四、本机工具环境") &&
+      p.includes("可用：mvn") &&
+      !p.includes("bh-env-gate") &&
+      !p.includes("【本机工具环境】")
+    );
+  })(),
+);
+ok(
+  "system standards include run discipline once",
+  (() => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bh-run-prompt-"));
+    try {
+      fs.mkdirSync(path.join(tmp, "control", "batch"), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmp, "control", "batch", "execution-standards.md"),
+        "# 任务执行规范\n- 禁止调用 question。",
+        "utf8",
+      );
+      const s = composeExecutionSystem(tmp);
+      return (
+        (s.match(/【批跑运行纪律】/g) || []).length === 1 &&
+        s.includes(RUN_DISCIPLINE_BLOCK) &&
+        s.includes("禁止调用 question")
+      );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })(),
 );
 const abortProbe = await abortSession("http://127.0.0.1:1", "ses_test_no_server");
 ok("abortSession unreachable returns false without throw", abortProbe === false);
@@ -561,6 +648,42 @@ ok(
   replyRows.every((r) => typeof r.id === "string" && r.id.length > 0) &&
     new Set(replyRows.map((r) => r.id)).size === replyRows.length,
 );
+const liveToolRows = agentReplyRows([
+  {
+    type: "assistant",
+    id: "tool-turn-live",
+    time: { created: 300 },
+    content: [{
+      type: "tool",
+      name: "powershell",
+      state: {
+        status: "running",
+        input: { command: "Get-ChildItem" },
+        output: "Permission denied",
+      },
+    }],
+  },
+]);
+ok(
+  "agentReplyRows exposes unfinished tool input/output",
+  liveToolRows.length === 1 &&
+    liveToolRows[0].tools.includes("powershell:running") &&
+    liveToolRows[0].tools.includes("Get-ChildItem") &&
+    liveToolRows[0].tools.includes("Permission denied"),
+);
+const deniedToolMessage = [{
+  type: "assistant",
+  time: { created: 300 },
+  content: [{
+    type: "tool",
+    name: "powershell",
+    state: { status: "running", output: "Permission denied" },
+  }],
+}];
+ok(
+  "error-looking output does not override a running tool or incomplete assistant",
+  hasInFlightAssistant(deniedToolMessage) && !hasCompletedToolActivity(deniedToolMessage),
+);
 appendRunLog(root, tmpRun, "info", "runner", "hello structured");
 appendRunLog(root, tmpRun, "error", "completion", "boom");
 const runLogBlob = fs.readFileSync(runLogPath(root, tmpRun), "utf8");
@@ -605,5 +728,39 @@ ok(
   rewriteIsoToBeijing("[2026-08-17T05:14:16.342Z] 开始执行") === "[2026-08-17 13:14:16] 开始执行",
 );
 
+// upstream silent retry
+ok("upstream silent: zero output past window triggers retry", shouldRetryUpstreamSilent({ zeroOutput: true, elapsedSilentMs: 46000, retries: 0, retryLimit: 1, silentMs: 45000 }) === true);
+ok("upstream silent: zero output within window does not retry", shouldRetryUpstreamSilent({ zeroOutput: true, elapsedSilentMs: 44000, retries: 0, retryLimit: 1, silentMs: 45000 }) === false);
+ok("upstream silent: non-zero output does not retry", shouldRetryUpstreamSilent({ zeroOutput: false, elapsedSilentMs: 60000, retries: 0, retryLimit: 1, silentMs: 45000 }) === false);
+ok("upstream silent: awaiting completion reply does not retry", shouldRetryUpstreamSilent({ zeroOutput: true, awaitingCompletionReply: true, elapsedSilentMs: 60000, retries: 0, retryLimit: 1, silentMs: 45000 }) === false);
+ok("upstream silent: awaiting rongrong does not retry", shouldRetryUpstreamSilent({ zeroOutput: true, awaitingWorkerAfterRongrong: true, elapsedSilentMs: 60000, retries: 0, retryLimit: 1, silentMs: 45000 }) === false);
+ok("upstream silent: retry limit reached does not retry", shouldRetryUpstreamSilent({ zeroOutput: true, elapsedSilentMs: 60000, retries: 1, retryLimit: 1, silentMs: 45000 }) === false);
+
+// model auth error detection（无人值守认证自愈）
+const now = Date.now();
+const authMsg = {
+  role: "assistant",
+  time: { created: now - 1000, completed: now - 500 },
+  parts: [],
+  finish: "error",
+  error: { message: "认证错误!", type: "BadRequestError", code: 401 },
+};
+const nestedAuthMsg = {
+  role: "assistant",
+  time: { created: now - 1000, completed: now - 500 },
+  parts: [],
+  info: { error: { message: "Authentication failed", code: 401 } },
+};
+const nonAuthMsg = {
+  role: "assistant",
+  time: { created: now - 1000, completed: now - 500 },
+  parts: [],
+  finish: "error",
+  error: { message: "model timeout", type: "TimeoutError", code: 408 },
+};
+ok("modelAuthErrorMessage detects APIError 401", modelAuthErrorMessage([{ role: "user", parts: [] }, authMsg]) === "认证错误!");
+ok("modelAuthErrorMessage detects nested info error", modelAuthErrorMessage([authMsg, nestedAuthMsg]) === "Authentication failed");
+ok("modelAuthErrorMessage ignores non-auth error", modelAuthErrorMessage([authMsg, nonAuthMsg]) === "");
+ok("modelAuthErrorMessage ignores empty stream", modelAuthErrorMessage([]) === "");
 console.log(fail ? `\nFAIL ${fail}` : "\nALL PASS");
 process.exit(fail ? 1 : 0);

@@ -34,9 +34,9 @@ const html = computed(() => {
   width: 28px;
   height: 8px;
   background:
-    radial-gradient(circle closest-side, var(--bh-lilac) 90%, transparent) 0 50%,
+    radial-gradient(circle closest-side, var(--bh-cyan) 90%, transparent) 0 50%,
     radial-gradient(circle closest-side, var(--bh-cyan) 90%, transparent) 50% 50%,
-    radial-gradient(circle closest-side, var(--bh-lilac) 90%, transparent) 100% 50%;
+    radial-gradient(circle closest-side, var(--bh-cyan) 90%, transparent) 100% 50%;
   background-size: 8px 8px;
   background-repeat: no-repeat;
   animation: md-dots 1s steps(3) infinite;

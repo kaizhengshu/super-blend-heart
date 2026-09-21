@@ -4,10 +4,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parsePackYaml } from "./bh-pack-mount-lib.js";
-import { listJobs } from "./bh-batch-jobs-lib.js";
+import { listJobs, patchJob } from "./bh-batch-jobs-lib.js";
 import {
-  countRunningRuns,
+  countRunningAgentRuns,
   createRunRecord,
+  listRuns,
   hasRunningForJob,
   hasRunningForTopic,
   hasRunningDifferentPack,
@@ -20,7 +21,8 @@ import { getJob } from "./bh-batch-jobs-lib.js";
 import { consumeTrigger, listTriggers } from "./bh-batch-trigger-lib.js";
 import { batchLoadResultOk, resolveBatchLoadResult } from "./bh-batch-load-result-lib.js";
 import { buildWorkflowBootstrap } from "./bh-batch-topic-lib.js";
-import { checkBatchRunnerGate } from "./bh-batch-runner-config-lib.js";
+import { checkBatchRunnerGate, openOpencodeForRun } from "./bh-batch-runner-config-lib.js";
+import { cronMatches as libCronMatches } from "./bh-cron-lib.js";
 
 export const SCHEDULER_YAML_REL = "control/batch/scheduler.yaml";
 export const SCHEDULER_STATE_REL = "control/batch/scheduler-state.json";
@@ -107,21 +109,7 @@ function fieldMatches(field, value, min, max) {
  * @param {Date} date
  */
 export function cronMatches(schedule, date) {
-  const parts = String(schedule || "").trim().split(/\s+/);
-  if (parts.length !== 5) return false;
-  const [minF, hourF, domF, monF, dowF] = parts;
-  const minute = date.getMinutes();
-  const hour = date.getHours();
-  const dom = date.getDate();
-  const month = date.getMonth() + 1;
-  const dow = date.getDay();
-  return (
-    fieldMatches(minF, minute, 0, 59) &&
-    fieldMatches(hourF, hour, 0, 23) &&
-    fieldMatches(domF, dom, 1, 31) &&
-    fieldMatches(monF, month, 1, 12) &&
-    fieldMatches(dowF, dow, 0, 6)
-  );
+  return libCronMatches(schedule, date);
 }
 
 /**
@@ -150,6 +138,22 @@ function cronAlreadyFired(blendHeartRoot, jobId, date) {
 }
 
 /**
+ * 创建任务跑次时统一透传可追溯元数据；通知接受创建的一次性任务也会走这里。
+ * @param {string} blendHeartRoot
+ * @param {Record<string, unknown>} job
+ * @param {Record<string, unknown>} spec
+ */
+function createJobRun(blendHeartRoot, job, spec) {
+  return createRunRecord(blendHeartRoot, {
+    ...spec,
+    kind: spec.kind ?? String(job.kind || "prompt"),
+    type: spec.type ?? String(job.type || "other"),
+    sourceTemplateId: spec.sourceTemplateId ?? (job.sourceTemplateId ? String(job.sourceTemplateId) : null),
+    sourceMessageId: spec.sourceMessageId ?? (job.sourceMessageId ? String(job.sourceMessageId) : null),
+  });
+}
+
+/**
  * @param {string} blendHeartRoot
  * @param {Record<string, unknown>} job
  * @param {string|null|undefined} topicId
@@ -166,7 +170,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     if (trigger === "cron") {
       return { started: false, reason: "skipped_overlap" };
     }
-    const run = createRunRecord(blendHeartRoot, {
+    const run = createJobRun(blendHeartRoot, job, {
       jobId,
       topicId: topicId || null,
       status: "skipped_overlap",
@@ -181,7 +185,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     if (trigger === "cron") {
       return { started: false, reason: "skipped_topic_busy" };
     }
-    const run = createRunRecord(blendHeartRoot, {
+    const run = createJobRun(blendHeartRoot, job, {
       jobId,
       topicId: topic,
       status: "skipped_topic_busy",
@@ -191,12 +195,12 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     return { started: false, reason: "skipped_topic_busy", run };
   }
 
-  if (countRunningRuns(blendHeartRoot) >= Number(cfg.globalMaxRunning || 2)) {
+  if (countRunningAgentRuns(blendHeartRoot) >= Number(cfg.globalMaxRunning || 2)) {
     if (cfg.onGlobalBusy === "skip") {
       if (trigger === "cron") {
         return { started: false, reason: "skipped_global_busy" };
       }
-      const run = createRunRecord(blendHeartRoot, {
+      const run = createJobRun(blendHeartRoot, job, {
         jobId,
         topicId: topic,
         status: "skipped_global_busy",
@@ -213,7 +217,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     if (trigger === "cron") {
       return { started: false, reason: "skipped_pack_busy" };
     }
-    const run = createRunRecord(blendHeartRoot, {
+    const run = createJobRun(blendHeartRoot, job, {
       jobId,
       topicId: topic,
       status: "skipped_pack_busy",
@@ -229,7 +233,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
   if (kind === "workflow" && trigger === "cron") {
     const cronTopic = job.topicId ? String(job.topicId) : topic ? String(topic) : null;
     if (!cronTopic) {
-      const run = createRunRecord(blendHeartRoot, {
+      const run = createJobRun(blendHeartRoot, job, {
         jobId,
         topicId: null,
         status: "no_match",
@@ -247,7 +251,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
   if (kind === "workflow" && topic) {
     const bootstrap = buildWorkflowBootstrap(blendHeartRoot, job, topic);
     if (!bootstrap.topicContext) {
-      const run = createRunRecord(blendHeartRoot, {
+      const run = createJobRun(blendHeartRoot, job, {
         jobId,
         topicId: topic,
         status: "error",
@@ -258,15 +262,16 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     }
     effectivePackId = bootstrap.packId ? String(bootstrap.packId) : packId;
   }
-  if (kind === "workflow" || String(job.exec) === "agent") {
+  const exec = kind === "script" ? "script" : String(job.exec || "agent");
+  if (kind === "workflow" || exec === "agent") {
     loadResult = resolveBatchLoadResult(blendHeartRoot, {
       packId: kind === "workflow" ? effectivePackId : null,
-      skillPaths: kind === "prompt" ? skillPaths : [],
+      skillPaths,
       mode: kind === "workflow" ? "pack" : "guide",
       agentId: kind === "workflow" ? undefined : String(job.agentId || "build"),
     });
     if (!batchLoadResultOk(loadResult)) {
-      const run = createRunRecord(blendHeartRoot, {
+      const run = createJobRun(blendHeartRoot, job, {
         jobId,
         topicId: topic,
         status: "error",
@@ -278,8 +283,9 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     }
   }
 
-  const run = createRunRecord(blendHeartRoot, {
+  const run = createJobRun(blendHeartRoot, job, {
     jobId,
+    jobName: job?.name || null,
     topicId: topic,
     status: "running",
     trigger,
@@ -290,9 +296,82 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
   return { started: true, run, loadResult };
 }
 
+/** 可自动重试的终结失败态；question_blocked/needs_user 等不在此列（属人工/守卫收口）。 */
+const RETRYABLE_FAILURES = new Set([
+  "error",
+  "failed",
+  "timeout",
+  "orphan_failed",
+  "opencode_disconnected",
+  "supervisor_rejected",
+  "supervisor_exhausted",
+]);
+
 /**
+ * 只读收集本轮可按退避重试的失败跑次（无副作用；供自动开链接判定与重试执行共用）。
  * @param {string} blendHeartRoot
- * @param {{ now?: Date, executeRunner?: (run: Record<string, unknown>, job: Record<string, unknown>, loadResult?: unknown) => Promise<void> }} [opts]
+ * @param {Record<string, any>} cfg
+ * @param {Map<string, Record<string, unknown>>} jobsById
+ * @param {number} nowMs
+ * @returns {Array<{ run: Record<string, any>, job: Record<string, unknown> }>}
+ */
+function collectRetryCandidates(blendHeartRoot, cfg, jobsById, nowMs) {
+  /** @type {Array<{ run: Record<string, any>, job: Record<string, unknown> }>} */
+  const candidates = [];
+  const runs = listRuns(blendHeartRoot, { limit: 500 });
+  const baseDelayMs = Number(cfg.retryBaseDelayMs || 60000);
+  for (const run of runs) {
+    if (String(/** @type {any} */ (run).retried || "") === "true") continue;
+    const status = String(/** @type {any} */ (run).status || "");
+    if (!RETRYABLE_FAILURES.has(status)) continue;
+    const job = jobsById.get(String(/** @type {any} */ (run).jobId || ""));
+    if (!job) continue;
+    const maxRetries = Number(job.maxRetries || 0);
+    if (!(maxRetries > 0)) continue;
+    const attempt = Number(/** @type {any} */ (run).attempt || 1);
+    if (attempt > maxRetries) continue;
+    if (hasRunningForJob(blendHeartRoot, String(job.id), Number(job.maxConcurrent || 1))) continue;
+    const finishedAtMs = /** @type {any} */ (run).finishedAt
+      ? new Date(String(/** @type {any} */ (run).finishedAt)).getTime()
+      : 0;
+    if (nowMs - finishedAtMs < baseDelayMs * attempt) continue;
+    candidates.push({ run, job });
+  }
+  return candidates;
+}
+
+/**
+ * 按 job.maxRetries 对失败跑次做退避重跑（attempt 从 1 起，maxRetries 为重试次数预算）。
+ * @param {string} blendHeartRoot
+ * @param {Record<string, any>} cfg
+ * @param {Map<string, Record<string, unknown>>} jobsById
+ * @param {number} nowMs
+ */
+function maybeRetryFailedRuns(blendHeartRoot, cfg, jobsById, nowMs) {
+  /** @type {Array<{ run: Record<string, any>, job: Record<string, unknown> }>} */
+  const retries = [];
+  for (const { run, job } of collectRetryCandidates(blendHeartRoot, cfg, jobsById, nowMs)) {
+    const attempt = Number(/** @type {any} */ (run).attempt || 1);
+    const retry = createJobRun(blendHeartRoot, job, {
+      jobId: String(job.id),
+      jobName: job.name ? String(job.name) : null,
+      topicId: /** @type {any} */ (run).topicId || null,
+      status: "running",
+      trigger: "retry",
+      attempt: attempt + 1,
+      message: `retry attempt ${attempt + 1}（上次 ${String(/** @type {any} */ (run).status)}）`,
+    });
+    patchRun(blendHeartRoot, String(/** @type {any} */ (run).id), { retried: "true" }, { skipIndex: true });
+    retries.push({ run: retry, job });
+  }
+  return retries;
+}
+
+/**
+ * 一轮调度：回收 → 到点判定 → opencode 闸门（到点有活且未连时自动开链接）→ trigger/cron/重试。
+ * @param {string} blendHeartRoot
+ * @param {{ now?: Date, executeRunner?: (run: Record<string, unknown>, job: Record<string, unknown>, loadResult?: unknown) => Promise<void>, openOpencode?: (root: string) => Promise<{ ok: boolean, error?: string }> }} [opts]
+ *   openOpencode：到点自动开链接实现（默认 openOpencodeForRun，等价顶栏「开启链接」；验收注入假实现）。
  */
 export async function schedulerTick(blendHeartRoot, opts = {}) {
   const now = opts.now || new Date();
@@ -305,22 +384,53 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
   const cancelled = applyPendingCancellations(blendHeartRoot);
   const orphans = recycleOrphanRuns(blendHeartRoot, Number(cfg.heartbeatStaleMs || 120000));
 
-  const gate = await checkBatchRunnerGate(blendHeartRoot);
-  if (!gate.allowed) {
-    return {
-      orphans,
-      timedOut,
-      cancelled,
-      startedRuns,
-      skippedRuns,
-      cfg,
-      opencodeBlocked: true,
-      opencodeMessage: gate.message,
-    };
-  }
-
   const jobs = listJobs(blendHeartRoot).map((j) => /** @type {Record<string, unknown>} */ (j));
   const jobById = new Map(jobs.map((j) => [String(j.id), j]));
+
+  /** 到点/可执行工作是否真实存在（trigger-queue · cron due · 重试候选）——无活则不值得开链接也不应误报阻塞 */
+  const detectDueWork = () =>
+    listTriggers(blendHeartRoot).length > 0 ||
+    jobs.some(
+      (j) =>
+      j.enabled !== false &&
+        !(j.runOnce === true && j.completedAt) &&
+        (!j.runAt || Date.parse(String(j.runAt)) <= now.getTime()) &&
+        String(j.schedule || "") !== "" &&
+        cronMatches(String(j.schedule), now) &&
+        !cronAlreadyFired(blendHeartRoot, String(j.id), now),
+    ) ||
+    collectRetryCandidates(blendHeartRoot, cfg, jobById, now.getTime()).length > 0;
+
+  let gate = await checkBatchRunnerGate(blendHeartRoot);
+  /** 到点有活且 opencode 未连（含用户手动关闭）→ 自动触发「开启链接」（无人值守全局策略） */
+  let autoOpened = false;
+  if (!gate.allowed) {
+    if (!detectDueWork()) {
+      // 无到点/可执行工作：不开链接、不误报阻塞（尊重空闲关闭；回收等已处理）
+      return { orphans, timedOut, cancelled, startedRuns, skippedRuns, cfg, autoOpened: false };
+    }
+    const opener = opts.openOpencode || openOpencodeForRun;
+    const opened = await opener(blendHeartRoot).catch((e) => ({
+      ok: false,
+      error: String(e?.message || e),
+    }));
+    autoOpened = opened.ok === true;
+    if (autoOpened) {
+      gate = { allowed: true, stub: false, opencode: null, reason: null, message: null, autoOpened: true };
+    } else {
+      return {
+        orphans,
+        timedOut,
+        cancelled,
+        startedRuns,
+        skippedRuns,
+        cfg,
+        opencodeBlocked: true,
+        opencodeMessage: `OpenCode 不可用且自动开启链接失败（${opened.error || gate.message}），跑批已暂停`,
+        autoOpened: false,
+      };
+    }
+  }
 
   for (const trig of listTriggers(blendHeartRoot)) {
     const job =
@@ -364,6 +474,8 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
 
   for (const job of jobs) {
     if (job.enabled === false) continue;
+    if (job.runOnce === true && job.completedAt) continue;
+    if (job.runAt && Date.parse(String(job.runAt)) > now.getTime()) continue;
     const schedule = String(job.schedule || "");
     if (!schedule || !cronMatches(schedule, now)) continue;
     if (cronAlreadyFired(blendHeartRoot, String(job.id), now)) continue;
@@ -374,6 +486,9 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
       if (attempt.started) startedRuns.push(attempt.run);
       else skippedRuns.push(attempt.run);
     }
+    if (attempt.started && job.runOnce === true) {
+      patchJob(blendHeartRoot, String(job.id), (j) => ({ ...j, completedAt: new Date().toISOString(), enabled: false }));
+    }
     if (attempt.started && attempt.run && opts.executeRunner) {
       await opts.executeRunner(
         /** @type {Record<string, unknown>} */ (attempt.run),
@@ -383,7 +498,15 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
     }
   }
 
-  return { orphans, timedOut, cancelled, startedRuns, skippedRuns, cfg };
+  const retried = maybeRetryFailedRuns(blendHeartRoot, cfg, jobById, now.getTime());
+  for (const { run, job } of retried) {
+    startedRuns.push(run);
+    if (opts.executeRunner) {
+      await opts.executeRunner(run, job, undefined);
+    }
+  }
+
+  return { orphans, timedOut, cancelled, startedRuns, skippedRuns, retried, cfg, autoOpened };
 }
 
 /**

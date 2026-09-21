@@ -6,9 +6,9 @@ Vue 3 + Vite + Element Plus。侧栏：**做事**（研发任务 / 定时任务�
 
 一键（前端 dist + API + 进程内调度）：
 
-```powershell
+```bat
 cd blend-heart
-.\start-bh-web.bat              # 控制台网页 + 打开 http://127.0.0.1:8787（模拟模式）
+.\start-bh-web.bat              # 控制台网页 + 打开 http://127.0.0.1:8787（实连模式）
 ```
 
 分终端：
@@ -16,6 +16,7 @@ cd blend-heart
 ```bash
 # 终端 1 · API
 cd blend-heart && node tools/bh-console-api/index.mjs
+# 默认实连；需要模拟演示时：set BH_BATCH_STUB=1 && node tools/bh-console-api/index.mjs
 
 # 终端 2 · 前端（proxy → 8787）
 cd blend-heart/bh-web && npm install && npm run dev
@@ -28,6 +29,7 @@ cd blend-heart/bh-web && npm install && npm run dev
 ```bash
 cd blend-heart/bh-web && npm run build
 cd .. && node tools/bh-console-api/index.mjs
+# 默认实连；需要模拟演示时加 BH_BATCH_STUB=1
 # 打开 http://127.0.0.1:8787/
 ```
 

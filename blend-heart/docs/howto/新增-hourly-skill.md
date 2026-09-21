@@ -1,63 +1,52 @@
-# 新增 hourly skill（接入模拟）
+# 新增按需技能
 
-> 场景：公司自建、**按需启用**、与系统地图或规范配套的技能。  
-> 示例：已有 `skills/hourly/cross-impact/`。
+`hourly` 是按需技能目录名，不表示每小时自动执行。定时运行需另建任务。
 
-## 1. 判定
+## 1. 写技能正文
 
-| 问题 | hourly | 否 → |
-|------|--------|------|
-| 几乎每个会话都要用？ | 否 | 考虑 `skills/global/` |
-| 整包方法论多 skill？ | 否 | 走 [新增-Pack.md](./新增-Pack.md) + `skills/pack/` |
-| 仅特定场景显式启用？ | 是 | 继续 |
-
-## 2. 创建正文
+先检索现有技能，再创建：
 
 ```text
-skills/hourly/<name>/
-  SKILL.md          # 必需
-  README.md         # 可选
+skills/hourly/my-skill/
+  SKILL.md
+  README.md       # 可选
+  scripts/        # 可选
 ```
 
-- Skill ID：`bh-hourly-<name>`（见 [`standards/platform/naming.md`](../../standards/platform/naming.md)）
-- 步骤写清：输入 · 输出 · 何时停止
+`SKILL.md` 包含 name、description，并写清触发条件、输入、输出、步骤、停止条件与验证方法。已有 ID 保持稳定；命名规则见 [naming](../../standards/platform/naming.md)。
 
-## 3. 命令入口（可选）
+## 2. 选择挂载范围
 
-若希望斜杠命令触发，可在 `.opencode/commands/bh-hourly-<name>.md` 写短指引 → Agent `read` `skills/hourly/<name>/SKILL.md`。  
-现有 hourly（cross-impact、diagram-design）**也可**只靠对话显式启用 + doc-index `when`，不强制建 command。
+| 用途 | 配置 |
+| --- | --- |
+| 仅某个 Pack 使用 | 该 Pack 的 `pack.yaml` → `skills` |
+| 所有已选 Pack 会话共用 | `registry/skill-mounts.yaml` → `pack_common_skills` |
+| 未选 Pack 也需要 | 同文件 → `common_skills` |
+| 用户本机追加 | 控制台 Skills 页，写用户目录 `skill-mounts.yaml` |
+| 单个定时任务 | 任务的 `skillPaths` |
 
-## 4. 登记 doc-index（与地图/规范配套时）
+用户项只追加到默认项，不能删除仓库默认项。相对路径以底座根解析，用户外部目录可用绝对路径；不要假设托管 OpenCode 会自动读取原生用户 Skills 目录。
 
-- **跨 Pack 必备** → [`registry/doc-index.yaml`](../../registry/doc-index.yaml)  
-- **跟某 Pack 工作流绑定**（如 cross-impact 跟 bh-dev-assist）→ [`packs/<pack>/doc-index.yaml`](../../packs/)
+## 3. 添加发现入口
 
-示例（bh-dev-assist）：
+需要按场景发现的正文可登记到 Pack 的 `doc-index.yaml`；跨 Pack 公共内容才登记到 [公共索引](../../registry/doc-index.yaml)。
 
 ```yaml
-# packs/bh-dev-assist/doc-index.yaml
 entries:
-  bh-hourly-<name>:
-    summary: 一句话
-    path: skills/hourly/<name>/SKILL.md
-    when: 何时才 read
+  my-skill:
+    summary: 一句话用途
+    path: skills/hourly/my-skill/SKILL.md
+    when: 明确的触发条件
     kind: hourly
 ```
 
-**不进 INDEX：** vendor 薄包装、纯试用、不进默认流程的工具向技能。
+索引负责发现，不会自动授予 skill 工具权限；技能可调用性还取决于挂载与 `allow`。斜杠命令为可选薄入口。
 
-## 5. 验证
+## 4. 验证
 
-```bash
-node tools/bh-doctor/index.mjs --catalog   # 新 id 出现
+```bat
+node tools/bh-doctor/index.mjs --catalog
 node tools/bh-doctor/index.mjs --json
 ```
 
-开题选 `1` → `@bh-dev-assist`，声明 INDEX id+summary，按 `when` 触发 skill。
-
-## 6. 检查清单
-
-- [ ] 检索序已跑（[`co-building.md`](../../standards/platform/co-building.md)）
-- [ ] 未与 Pack 内 skill 重名冲突
-- [ ] 未挂进 `registry/packs.yaml`（hourly 不是 Pack 树）
-- [ ] doctor 绿
+在目标 Pack 的新会话实际调用，核对技能名、权限和产物路径。任务交付文档归当前题目录，技能本身留在技能目录。

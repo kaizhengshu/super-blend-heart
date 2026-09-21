@@ -1,7 +1,5 @@
 import { createApp } from "vue";
 import { createRouter, createWebHashHistory } from "vue-router";
-import ElementPlus from "element-plus";
-import "element-plus/dist/index.css";
 import App from "./App.vue";
 import Hub from "./hub/Hub.vue";
 import DualAiMonitor from "./monitors/dual-ai/DualAiMonitor.vue";
@@ -19,5 +17,4 @@ const routes = [
 
 createApp(App)
   .use(createRouter({ history: createWebHashHistory(), routes }))
-  .use(ElementPlus)
   .mount("#app");

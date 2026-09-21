@@ -157,6 +157,35 @@ const blocked = schedulerLib.attemptStartRun(
 );
 ok("maxConcurrent blocks 3rd", blocked.reason === "skipped_overlap");
 
+// 5) run 单删 / 批量删除
+const delRun1 = runsLib.createRunRecord(ROOT, {
+  jobId: `${PREFIX}del`,
+  status: "success",
+  trigger: "manual",
+});
+const delRun2 = runsLib.createRunRecord(ROOT, {
+  jobId: `${PREFIX}del`,
+  status: "failed",
+  trigger: "manual",
+});
+const delOut = runsLib.deleteRuns(ROOT, [delRun1.id, delRun2.id, "no-such-run"]);
+ok(
+  "deleteRuns batch removes 2, reports not_found",
+  delOut.removed === 2 && delOut.results?.[2]?.code === "not_found",
+);
+ok(
+  "run json and log dir removed",
+  !fs.existsSync(path.join(ROOT, runsLib.RUNS_DIR_REL, `${delRun1.id}.json`)) &&
+    !fs.existsSync(path.join(ROOT, runsLib.RUNS_DIR_REL, delRun1.id)),
+);
+const idxAfterDelete = runsLib.readRunsIndex(ROOT);
+ok(
+  "runs index updated after delete",
+  !idxAfterDelete.runs.some((r) => r.id === delRun1.id || r.id === delRun2.id),
+);
+const missingSingle = runsLib.deleteRun(ROOT, "no-such-run");
+ok("deleteRun not_found", missingSingle.ok === false && missingSingle.code === "not_found");
+
 cleanup();
 console.log(fail ? `\nFAIL ${fail}` : "\nALL PASS (P3)");
 process.exit(fail ? 1 : 0);

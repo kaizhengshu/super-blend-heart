@@ -8,7 +8,6 @@ permission:
   bash: allow
   skill:
     "*": deny
-    "bmad-*": deny
   task: deny
 ---
 
@@ -27,3 +26,4 @@ permission:
 ## 步骤
 
 读规格与测试约定 → 补测并执行 → 短结论交回。
+

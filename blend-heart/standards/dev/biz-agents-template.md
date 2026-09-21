@@ -31,7 +31,7 @@ web / views  →  service / api-client  →  domain · repository
 
 ## 约定
 
-- 先读本文件再改代码；路径由 blend-heart `config/project_map.md` 解析。  
+- 先读本文件再改代码；路径由 blend-heart 用户配置 `%USERPROFILE%\.config\blend-heart\project_map.md` 解析。
 - 跨系统先读对方仓根 `AGENTS.md`。  
 - （其它仓内约定，一两句）
 
@@ -52,4 +52,3 @@ web / views  →  service / api-client  →  domain · repository
 ## 非标补充（可选）
 
 若本仓非常规：另见根目录 `探索指南.md`（没有则忽略）。
-

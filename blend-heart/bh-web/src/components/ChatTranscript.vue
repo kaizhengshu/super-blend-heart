@@ -24,7 +24,7 @@ defineProps({
   </div>
   <div
     v-for="(m, i) in messages"
-    :key="i"
+    :key="m.id || i"
     class="rr-row"
     :class="[
       m.role === 'user' ? 'is-user' : 'is-rr',
@@ -39,10 +39,13 @@ defineProps({
       <span class="rr-who">{{ m.role === "user" ? "你" : "融融" }}<span v-if="m.time" class="rr-time">{{ fmtTime(m.time) }}</span></span>
       <div v-if="m.role === 'user'" class="rr-user">{{ m.text }}</div>
       <MarkdownBody v-else :text="m.text" :pending="Boolean(m.pending)" />
+      <span v-if="m.streaming" class="rr-generation" role="status">{{ m.text ? '正在回复…' : '思考中…' }}</span>
+      <span v-else-if="m.status === 'cancelled'" class="rr-generation">已取消生成</span>
+      <span v-if="m.error" class="rr-generation rr-generation--error" role="alert">{{ m.error }}</span>
     </div>
   </div>
   <div
-    v-if="thinking"
+    v-if="thinking && !messages.some((m) => m.streaming)"
     class="rr-row is-rr pending thinking"
     :class="{ compact }"
   >
@@ -60,6 +63,8 @@ defineProps({
 </template>
 
 <style scoped>
+.rr-generation { display: block; font-size: 12px; color: var(--bh-ink-soft); margin-top: 4px; }
+.rr-generation--error { color: var(--el-color-danger); }
 .rr-empty {
   display: flex;
   flex-direction: column;
@@ -76,7 +81,7 @@ defineProps({
   height: 52px;
   object-fit: cover;
   border-radius: 50%;
-  background: #eef2ff;
+  background: var(--bh-cyan-soft);
 }
 .rr-empty.compact {
   min-height: 120px;
@@ -114,8 +119,8 @@ defineProps({
   height: 28px;
   overflow: hidden;
   border-radius: 50%;
-  background: #eef2ff;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(20, 184, 198, 0.28);
+  background: var(--bh-cyan-soft);
+  box-shadow: 0 0 0 2px var(--bh-surface), 0 0 0 3px rgba(14, 138, 150, 0.28);
 }
 .rr-avatar img {
   width: 118%;
@@ -126,11 +131,11 @@ defineProps({
 .rr-avatar--you {
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #22d3ee, #818cf8);
+      background: var(--bh-cyan);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(124, 131, 247, 0.28);
+  box-shadow: 0 0 0 2px var(--bh-surface), 0 0 0 3px rgba(14, 138, 150, 0.28);
 }
 .rr-bubble {
   min-width: 0;
@@ -142,7 +147,7 @@ defineProps({
 }
 .is-user .rr-bubble {
   border-radius: 16px 16px 6px 16px;
-  background: linear-gradient(180deg, #eef7f8 0%, #eef2ff 100%);
+  background: var(--bh-cyan-soft);
 }
 .rr-time {
   margin-left: 6px;
@@ -184,9 +189,9 @@ defineProps({
   width: 28px;
   height: 8px;
   background:
-    radial-gradient(circle closest-side, var(--bh-lilac) 90%, transparent) 0 50%,
+    radial-gradient(circle closest-side, var(--bh-cyan) 90%, transparent) 0 50%,
     radial-gradient(circle closest-side, var(--bh-cyan) 90%, transparent) 50% 50%,
-    radial-gradient(circle closest-side, var(--bh-lilac) 90%, transparent) 100% 50%;
+    radial-gradient(circle closest-side, var(--bh-cyan) 90%, transparent) 100% 50%;
   background-size: 8px 8px;
   background-repeat: no-repeat;
   animation: rr-dots 1s steps(3) infinite;

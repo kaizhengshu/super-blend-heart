@@ -1,144 +1,109 @@
 import { computed, ref } from "vue";
-import { chatWithRongrong, clearRongrongChat, getRongrongChat } from "../api";
+import { streamRongrongChat, cancelRongrongChat, clearRongrongChat, getRongrongChat } from "../api";
 
-/** 全页对话与 FAB 共用，避免两套本地 log 对不上 */
+// The page and FAB share one turn. History never overwrites an active stream.
 const log = ref([]);
 const sending = ref(false);
 const busy = ref(false);
-const thinking = computed(() => sending.value || busy.value);
-
-let hydrating = false;
+const cancelling = ref(false);
+const thinking = computed(() => sending.value || busy.value || cancelling.value);
+let active = null;
+let remoteRequestId = null;
 let watchers = 0;
-let liveTimer = null;
-
-function stopLiveTimer() {
-  if (liveTimer) {
-    clearInterval(liveTimer);
-    liveTimer = null;
-  }
-}
-
-function ensureLivePoll() {
-  if (liveTimer) return;
-  liveTimer = setInterval(() => {
-    void pullLive();
-  }, 1500);
-}
-
-function maybeStopLivePoll() {
-  if (watchers > 0 || sending.value) return;
-  stopLiveTimer();
-}
-
-function applyServerMessages(serverMsgs) {
-  const rows = (Array.isArray(serverMsgs) ? serverMsgs : []).filter((m) => !m.pending);
-  if (!rows.length) return;
-  const lastLocalUser = [...log.value].reverse().find((m) => m.role === "user" && !m.pending);
-  const hasUser =
-    lastLocalUser && rows.some((m) => m.role === "user" && m.text === lastLocalUser.text);
-  log.value = hasUser || !lastLocalUser ? rows : [...rows, lastLocalUser];
-}
-
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
-}
+let timer = null;
+let hydrating = false;
+let revision = 0;
+let keepLocal = false;
 
 async function pullLive() {
+  if (active || hydrating || keepLocal) return;
+  const expectedRevision = revision;
+  hydrating = true;
   try {
     const out = await getRongrongChat();
-    if (Array.isArray(out.messages) && out.messages.length) {
-      applyServerMessages(out.messages);
-    }
+    if (active || expectedRevision !== revision) return;
+    log.value = Array.isArray(out.messages) ? out.messages : [];
     busy.value = Boolean(out.busy);
-    return out;
+    remoteRequestId = out.requestId;
   } catch {
-    return { messages: log.value, busy: sending.value };
+    busy.value = false;
+  } finally {
+    hydrating = false;
   }
+}
+
+function updateRow(turn, fields) {
+  log.value = log.value.map((row) => row.id === turn.rowId ? { ...row, ...fields } : row);
 }
 
 export function useRongrongChat() {
   function startWatch() {
-    watchers += 1;
-    ensureLivePoll();
+    watchers++;
     void pullLive();
+    timer ||= setInterval(() => { if (busy.value && !active) void pullLive(); }, 1500);
   }
-
   function stopWatch() {
     watchers = Math.max(0, watchers - 1);
-    maybeStopLivePoll();
+    if (!watchers && timer) { clearInterval(timer); timer = null; }
   }
-
-  async function hydrate() {
-    if (hydrating) return;
-    hydrating = true;
-    try {
-      const out = await pullLive();
-      if (Array.isArray(out.messages) && out.messages.length && !sending.value) {
-        applyServerMessages(out.messages);
-      }
-    } catch {
-      /* 保留已有本地 log */
-    } finally {
-      hydrating = false;
-    }
-  }
-
-  /**
-   * @param {string} text
-   */
   async function send(text) {
-    const t = String(text || "").trim();
-    if (!t || sending.value) return;
+    const message = String(text || "").trim();
+    if (!message || thinking.value) return;
+    revision++;
+    keepLocal = true;
+    const requestId = crypto.randomUUID();
+    const turn = { requestId, rowId: `reply-${requestId}`, controller: new AbortController(), cancelled: false };
+    active = turn;
     sending.value = true;
-    busy.value = true;
-    log.value = [...log.value.filter((m) => !m.pending), { role: "user", text: t }];
-    ensureLivePoll();
-    void pullLive();
+    log.value = [...log.value,
+      { id: `user-${requestId}`, role: "user", text: message, time: Date.now() },
+      { id: turn.rowId, role: "rongrong", text: "", status: "streaming", streaming: true }];
     try {
-      const out = await chatWithRongrong(t);
-      const deadline = Date.now() + 90000;
-      let lastSig = "";
-      let stable = 0;
-      while (Date.now() < deadline) {
-        const live = await pullLive();
-        const sig = JSON.stringify((live.messages || []).map((m) => `${m.role}:${m.text}`));
-        if (live.busy) {
-          lastSig = sig;
-          stable = 0;
-        } else if (sig === lastSig) {
-          stable += 1;
-          if (stable >= 2) break;
-        } else {
-          lastSig = sig;
-          stable = 0;
-        }
-        await sleep(1500);
-      }
-      const live = log.value.filter((m) => !m.pending);
-      const reply = String(out.reply || "").trim();
-      if (reply && !live.some((m) => m.role === "rongrong" && m.text === reply)) {
-        log.value = [...live, { role: "rongrong", text: reply }];
-      }
-    } catch (e) {
-      const msg =
-        e?.name === "AbortError"
-          ? "这轮等太久了，请再试一次。"
-          : e.message || String(e);
-      log.value = [...log.value.filter((m) => !m.pending), { role: "rongrong", text: msg }];
+      const out = await streamRongrongChat(message, {
+        requestId, signal: turn.controller.signal,
+        onDelta: (text) => {
+          if (active === turn && !turn.cancelled) updateRow(turn, { text });
+        },
+      });
+      if (!turn.cancelled) updateRow(turn, { text: out.reply, status: out.status || "done", streaming: false });
+    } catch (error) {
+      updateRow(turn, turn.cancelled
+        ? { status: "cancelled", streaming: false }
+        : { status: "error", streaming: false, error: error.message || "生成连接已断开，请重试。" });
     } finally {
-      sending.value = false;
-      maybeStopLivePoll();
+      if (active === turn) { active = null; sending.value = false; busy.value = false; }
     }
   }
-
-  async function clear() {
-  try {
-    await clearRongrongChat();
-  } catch {
-    /* 后端清空失败也先清本地 */
+  async function cancel() {
+    if (!thinking.value || cancelling.value) return;
+    const turn = active;
+    revision++;
+    cancelling.value = true;
+    keepLocal = true;
+    if (turn) {
+      turn.cancelled = true;
+      updateRow(turn, { status: "cancelled", streaming: false });
+    }
+    try {
+      // Request IDs prevent delayed cancellation from aborting a later turn.
+      await cancelRongrongChat(turn?.requestId || remoteRequestId);
+    } catch (error) {
+      if (turn) updateRow(turn, { error: `取消确认失败：${error.message}` });
+    } finally {
+      turn?.controller.abort();
+      if (active === turn) active = null;
+      sending.value = false;
+      busy.value = false;
+      cancelling.value = false;
+    }
   }
-  log.value = [];
-  busy.value = false;
-}
-return { log, sending, busy, thinking, send, clear, hydrate, startWatch, stopWatch };
+  async function clear() {
+    if (thinking.value) await cancel();
+    await clearRongrongChat();
+    revision++;
+    log.value = [];
+    busy.value = false;
+    keepLocal = false;
+  }
+  return { log, sending, busy, thinking, cancelling, send, cancel, clear, hydrate: pullLive, startWatch, stopWatch };
 }

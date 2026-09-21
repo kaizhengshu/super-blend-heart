@@ -45,7 +45,7 @@ function mkTmp() {
     path.join(tmp, "registry", "packs.yaml"),
     "packs:\n  demo:\n    label: Demo\n",
   );
-  fs.writeFileSync(path.join(tmp, "control", "pack-load.yaml"), "active_pack: demo\n");
+  fs.writeFileSync(path.join(tmp, "control", "pack-load.yaml"), "disabled_packs: []\n");
   return tmp;
 }
 
@@ -199,7 +199,7 @@ function write(p, text) {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-for (const p of ["bh-dev-assist", "chat", "bmad", "superpowers"]) {
+for (const p of ["bh-dev-assist", "chat", "superpowers"]) {
   const r = resolveCompactionPreserve(ROOT, p);
   row(
     "compaction-live",
@@ -306,7 +306,7 @@ for (const p of ["bh-dev-assist", "chat", "bmad", "superpowers"]) {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-for (const p of ["bh-dev-assist", "chat", "bmad", "superpowers"]) {
+for (const p of ["bh-dev-assist", "chat", "superpowers"]) {
   const pol = loadContinuationPolicy(ROOT, p);
   const hasPack = p === "bh-dev-assist";
   row(
@@ -329,22 +329,21 @@ for (const p of ["bh-dev-assist", "chat", "bmad", "superpowers"]) {
   row(
     "runtime",
     "R1 assist wiring defaults",
-    "weak=false, cont=false, compaction=true, no stop tool, has compacting hook",
+    "weak=false, cont=false, compaction=true, stop tool 常驻, has compacting hook",
     `weak=${plat.effective.weak_continuation}|cont=${rt.continuationEnabled}|comp=${rt.compactionPreserveEnabled}|stop=${Boolean(rt.tools.bh_continuation_stop)}|hook=${Boolean(rt.hooks["experimental.session.compacting"])}`,
     plat.effective.weak_continuation === false &&
       rt.continuationEnabled === false &&
       rt.compactionPreserveEnabled === true &&
-      !rt.tools.bh_continuation_stop &&
+      Boolean(rt.tools.bh_continuation_stop) &&
       Boolean(rt.hooks["experimental.session.compacting"]),
   );
   row(
     "runtime",
-    "R2 policy from active_pack",
-    "createRuntime uses pack-load.yaml active_pack → assist pack overlay msg",
+    "R2 baseline policy (no active_pack)",
+    "createRuntime 基线策略来自 control（无 active_pack 默认），Pack 覆盖按会话解析",
     `pack=${rt.continuationPolicy?.source?.pack || "(none)"}|packMsg=${Boolean(rt.continuationPolicy?.nudge?.message?.includes("plan/todo"))}`,
-    rt.continuationPolicy?.source?.pack ===
-      "packs/bh-dev-assist/continuation.yaml" &&
-      Boolean(rt.continuationPolicy?.nudge?.message?.includes("plan/todo")),
+    rt.continuationPolicy?.source?.pack == null &&
+      !rt.continuationPolicy?.nudge?.message?.includes("plan/todo"),
   );
   rt.dispose();
 }

@@ -79,7 +79,7 @@ async function main() {
   else ok(`bh-dev-runtime id=${runtimeMod.default.id}`);
 
   console.log("\n== 3. Pack 挂载流（bh-pack-skills 逻辑） ==");
-  const packs = ["chat", "bh-dev-assist", "bmad", "superpowers"];
+  const packs = ["chat", "bh-dev-assist", "superpowers"];
   for (const p of packs) {
     applyPackRoute(ROOT, p);
     const mount = resolveMount(ROOT);
@@ -94,7 +94,7 @@ async function main() {
         `mount ${p}: paths=${mount.paths.length} skills≈${mount.skills?.length ?? 0} entry=${mount.entry}`,
       );
     }
-    if (p === "bmad" || p === "superpowers") {
+    if (p === p === "superpowers") {
       if (mount.paths.length < 3) fail(`${p} 应含 global + hourly + pack`);
       else ok(`${p} skills.paths 含 Pack 技能目录`);
     }
@@ -128,56 +128,39 @@ async function main() {
   const welcomeHooks = Object.keys(welcomeApi).filter((k) => k !== "tool");
   ok(`welcome 其它面: ${welcomeHooks.join(", ") || "(none)"}`);
 
-  console.log("\n== 5. Runtime 装配：仅 bh-dev-assist 重逻辑 ==");
-  applyPackRoute(ROOT, "bh-dev-assist");
-  const rtOn = createRuntime({ root: ROOT, client: null });
-  if (!rtOn.runtimeEnabled) fail("active_pack=bh-dev-assist 时 runtimeEnabled 应为 true");
-  else ok("runtimeEnabled=true（bh-dev-assist）");
+  console.log("\n== 5. Runtime 装配：工具常驻，bh_runtime_* 按会话门禁 ==");
+  const rt = createRuntime({ root: ROOT, client: null });
   for (const t of [
     "bh_runtime_ensure_role",
     "bh_runtime_start_work",
+    "bh_continuation_stop",
+    "bh_runtime_stop",
   ]) {
-    if (!rtOn.tools[t]) fail(`缺 tool ${t}`);
-    else ok(`tool ${t}`);
+    if (!rt.tools[t]) fail(`缺 tool ${t}`);
+    else ok(`tool ${t} 常驻注册`);
   }
-  if (rtOn.tools.bh_continuation_stop) {
-    fail("weak_continuation 默认关时不应注册 bh_continuation_stop");
-  } else ok("无 bh_continuation_stop（能力默认关）");
-  if (!rtOn.hooks["tool.execute.before"]) fail("缺 tool.execute.before 门禁");
-  else ok("tool.execute.before（intent/工人门禁）");
-  if (!rtOn.hooks["tool.execute.after"]) fail("proximity 开时缺 tool.execute.after");
-  else ok("tool.execute.after（邻近 AGENTS）");
-  if (!rtOn.hooks.event) fail("缺 event hook");
-  else ok("event hook（压缩/邻近清理）");
-  if (!rtOn.hooks["experimental.session.compacting"]) {
-    fail("compaction_preserve 开时缺 compacting hook");
-  } else ok("experimental.session.compacting");
+  if (!rt.hooks["tool.execute.before"]) fail("缺 tool.execute.before 门禁");
+  else ok("tool.execute.before（bh_runtime_* 按会话放行）");
+  if (!rt.hooks["tool.execute.after"]) fail("缺 tool.execute.after");
+  else ok("tool.execute.after（邻近 AGENTS，按会话）");
+  if (!rt.hooks.event) fail("缺 event hook");
+  else ok("event hook（压缩/催办，按会话）");
+  if (!rt.hooks["experimental.session.compacting"]) {
+    fail("缺 compacting hook");
+  } else ok("experimental.session.compacting（按会话）");
 
-  applyPackRoute(ROOT, "chat");
-  const rtOff = createRuntime({ root: ROOT, client: null });
-  if (rtOff.runtimeEnabled) fail("chat Pack 时 runtime 不应 enabled");
-  else ok("chat → runtimeEnabled=false（no-op 独有逻辑）");
-  if (Object.keys(rtOff.tools).length > 0) fail("chat 时不应暴露 runtime tools");
-  else ok("chat → tools 空");
-  if (rtOff.hooks["tool.execute.before"]) fail("chat 不应挂 intent 门禁");
-  else ok("chat → 无 tool.execute.before");
-  if (!rtOff.hooks["tool.execute.after"] && !rtOff.hooks.event) {
-    if (rtOff.proximityAgents || rtOff.compactionPreserveEnabled) {
-      fail("chat 仍应挂二级共用 hooks（proximity/compaction）");
-    } else ok("chat → 共用 hooks 随 Pack 能力关闭");
-  } else ok("chat → 仍有共用 hooks");
-
-  applyPackRoute(ROOT, "bmad");
-  const rtBmad = createRuntime({ root: ROOT, client: null });
-  if (rtBmad.runtimeEnabled || Object.keys(rtBmad.tools).length) {
-    fail("bmad 应 no-op runtime");
-  } else ok("bmad → runtime no-op");
-
-  applyPackRoute(ROOT, "superpowers");
-  const rtSp = createRuntime({ root: ROOT, client: null });
-  if (rtSp.runtimeEnabled || Object.keys(rtSp.tools).length) {
-    fail("superpowers 应 no-op runtime");
-  } else ok("superpowers → runtime no-op");
+  let blocked = false;
+  try {
+    await rt.hooks["tool.execute.before"](
+      { tool: "bh_runtime_start_work", sessionID: "non-assist-session" },
+      {},
+    );
+  } catch {
+    blocked = true;
+  }
+  if (!blocked) fail("非 bh-dev-assist 会话应拦截 bh_runtime_*");
+  else ok("bh_runtime_* 非 assist 会话被拦截");
+  rt.dispose();
 
   console.log("\n== 6. Runtime 插件接线（server 返回面） ==");
   applyPackRoute(ROOT, "bh-dev-assist");

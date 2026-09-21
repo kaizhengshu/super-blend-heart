@@ -4,6 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   checkTopic,
+  deleteTopic,
+  findTopicDirectory,
   initTopic,
   parseFrontmatterFile,
   CONTRACT_FILE,
@@ -34,10 +36,10 @@ packs:
     output: design-docs/demo-pack
     skills: []
     route_id: "9"
-  bmad:
-    entry: bmad-help
+  fixture-docs:
+    entry: fixture-agent
     entry_type: skill
-    output: design-docs/bmad
+    output: design-docs/fixture-docs
     skills: []
     route_id: "2"
 `,
@@ -45,7 +47,7 @@ packs:
 );
 fs.writeFileSync(
   path.join(tmp, "control/pack-load.yaml"),
-  "active_pack: bh-dev-assist\ndisabled_packs: []\n",
+  "disabled_packs: []\n",
   "utf8",
 );
 fs.writeFileSync(
@@ -225,7 +227,7 @@ const restored = initTopic(root, {
 });
 fs.writeFileSync(
   restored.contractPath,
-  `---\ntask_id: ${restored.meta.task_id}\npack_id: bmad\ntopic: 样例题\nsystem_ids:\n  - mall-meta\ncontract_version: 1\nlocked: true\n---\n\n# 样例题\n`,
+  `---\ntask_id: ${restored.meta.task_id}\npack_id: fixture-docs\ntopic: 样例题\nsystem_ids:\n  - mall-meta\ncontract_version: 1\nlocked: true\n---\n\n# 样例题\n`,
   "utf8",
 );
 r = checkTopic(root, { topic: "样例题", pack_id: "bh-dev-assist" });
@@ -233,23 +235,38 @@ if (r.ok || !r.errors.some((e) => e.code === "T05")) {
   throw new Error("expected T05 for pack_id/path mismatch");
 }
 
-// restore + T06
-fs.rmSync(restored.dir, { recursive: true, force: true });
-initTopic(root, {
-  pack_id: "bh-dev-assist",
-  topic: "样例题",
-  system_ids: ["mall-meta"],
-  force: true,
-});
+// T06（active_pack 与题 pack 不符）已随 active_pack 删除而废弃；expectActive 不再产出校验错误。
+
+// —— 无契约目录：findTopicDirectory / deleteTopic 应按 legacy-<pack>-<name> 解析并删除 ——
+const noContractDir = path.join(root, "design-docs", "bh-dev-assist", "no-contract-t20260824");
+fs.mkdirSync(noContractDir, { recursive: true });
+fs.writeFileSync(path.join(noContractDir, "note.md"), "# no contract\n", "utf8");
+const legacyId = "legacy-bh-dev-assist-no-contract-t20260824";
+const foundNoContract = findTopicDirectory(root, legacyId);
+if (!foundNoContract || path.basename(foundNoContract.dir) !== "no-contract-t20260824") {
+  throw new Error("expected findTopicDirectory to resolve contract-less dir by legacy id");
+}
+const delNoContract = deleteTopic(root, legacyId);
+if (!delNoContract.ok) {
+  throw new Error("expected deleteTopic ok for contract-less dir: " + JSON.stringify(delNoContract));
+}
+if (fs.existsSync(noContractDir)) {
+  throw new Error("expected contract-less dir removed");
+}
+
+// —— legacy index.md（目录名 ≠ task_id）：按 meta.task_id 解析 ——
+const legacyDir = path.join(root, "design-docs", "bh-dev-assist", "legacy-folder");
+fs.mkdirSync(legacyDir, { recursive: true });
 fs.writeFileSync(
-  path.join(tmp, "control/pack-load.yaml"),
-  "active_pack: bmad\ndisabled_packs: []\n",
+  path.join(legacyDir, "index.md"),
+  "---\ntask_id: legacy-task-42\ntopic: legacy-folder\npack_id: bh-dev-assist\n---\n\n# legacy\n",
   "utf8",
 );
-r = checkTopic(root, { topic: "样例题", pack_id: "bh-dev-assist", expectActive: true });
-if (r.ok || !r.errors.some((e) => e.code === "T06")) {
-  throw new Error("expected T06 got " + JSON.stringify(r.errors));
+const foundLegacy = findTopicDirectory(root, "legacy-task-42");
+if (!foundLegacy || path.basename(foundLegacy.dir) !== "legacy-folder") {
+  throw new Error("expected findTopicDirectory to resolve legacy index.md by task_id");
 }
+fs.rmSync(legacyDir, { recursive: true, force: true });
 
 console.log(JSON.stringify({ ok: true, contract: CONTRACT_FILE, tmp }, null, 2));
 fs.rmSync(tmp, { recursive: true, force: true });

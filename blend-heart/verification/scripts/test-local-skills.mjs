@@ -61,13 +61,13 @@ description: local bucket smoke test
     throw new Error("bh-local-smoke not allowed under bh-dev-assist");
   }
 
-  writeUserActivePack(root, "bmad");
+  writeUserActivePack(root, "mattpocock");
   text = fs.readFileSync(userPath, "utf8");
   text = text.replace(/^\s*local_skills:\s*.*$/m, "local_skills: true");
   fs.writeFileSync(userPath, text, "utf8");
-  const bmad = resolveMount(root);
-  if (bmad.skill_permission["bh-local-smoke"] !== "allow") {
-    throw new Error("local skill must remain allow when bmad has no allow whitelist");
+  const mattpocock = resolveMount(root);
+  if (mattpocock.skill_permission["bh-local-smoke"] !== "allow") {
+    throw new Error("local skill must remain allow when mattpocock has no allow whitelist");
   }
 
   text = fs.readFileSync(userPath, "utf8");

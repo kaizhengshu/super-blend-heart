@@ -65,7 +65,7 @@ function write(file, content) {
 }
 
 function setupFixtures() {
-  const packs = ["chat", "bh-dev-assist", "bmad", "superpowers"];
+  const packs = ["chat", "bh-dev-assist", "superpowers"];
   const created = [];
   for (const [i, pack] of packs.entries()) {
     const topic = `${FIX}-${pack}-t${i + 1}`;
@@ -166,7 +166,7 @@ function runBranchMatrix(loop, fixtures) {
   const prefix = `L${loop}:`;
 
   // 打乱 mtime：每轮把不同 Pack 顶到 c1
-  const orderPacks = ["superpowers", "bmad", "bh-dev-assist", "chat"];
+  const orderPacks = ["superpowers", "bh-dev-assist", "chat"];
   const focus = orderPacks[(loop - 1) % orderPacks.length];
   const focusFx = fixtures.find((f) => f.pack === focus && !f.broken && !f.bare);
   if (focusFx) touch(focusFx.dir);
@@ -183,6 +183,12 @@ function runBranchMatrix(loop, fixtures) {
   assert(
     `${prefix} cN sequential`,
     listNoChat.every((x, i) => x.continue_id === `c${i + 1}`),
+  );
+  const sysFx = listNoChat.find((x) => String(x.topic).startsWith(FIX) && x.pack_id !== "chat");
+  assert(
+    `${prefix} list item carries system_ids`,
+    Array.isArray(sysFx?.system_ids) && sysFx.system_ids.includes("mall-admin"),
+    JSON.stringify(sysFx?.system_ids),
   );
 
   const chatInDefault = listNoChat.some((x) => x.pack_id === "chat" && String(x.topic).startsWith(FIX));
@@ -239,6 +245,11 @@ function runBranchMatrix(loop, fixtures) {
   );
   assert(`${prefix} applyContinue agent set`, !!applied?.agent);
   assert(`${prefix} applyContinue kind`, applied?.kind === "continue");
+  assert(
+    `${prefix} applyContinue carries system_ids`,
+    Array.isArray(applied?.system_ids) && applied.system_ids.includes("mall-admin"),
+    JSON.stringify(applied?.system_ids),
+  );
   assert(
     `${prefix} applyContinue check_ok`,
     applied?.check_ok === true,
@@ -326,7 +337,7 @@ function runBranchMatrix(loop, fixtures) {
       (o) =>
         o.label.includes("日常开发") ||
         o.label.includes("闲聊小改") ||
-        o.label.includes("BMAD") ||
+        o.label.includes("MattPocock") ||
         o.label.includes("Superpowers"),
     ),
   );

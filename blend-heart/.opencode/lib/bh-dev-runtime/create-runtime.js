@@ -13,7 +13,7 @@
 
 import { tool } from "@opencode-ai/plugin";
 import { resolvePlatformEffective } from "../bh-platform-lib.js";
-import { readActivePack } from "../bh-pack-mount-lib.js";
+import { resolveSessionPack } from "../bh-pack-mount-lib.js";
 import { switchPrimaryAgent } from "../bh-route-lib.js";
 import {
   loadContinuationPolicy,
@@ -30,6 +30,9 @@ import {
 } from "../bh-agents-proximity.js";
 import { createCompactionPreserve } from "../bh-compaction-preserve-runtime.js";
 import { notifyUserVisible } from "../bh-user-notify.js";
+import { RUN_DISCIPLINE_BLOCK } from "../../../tools/bh-batch-runner/opencode-completion-lib.mjs";
+import fs from "node:fs";
+import path from "node:path";
 
 /** @param {any} statusProp */
 function isBusyStatus(statusProp) {
@@ -66,27 +69,38 @@ function isBusyStatus(statusProp) {
 export function createRuntime(input) {
   const { root, client, serverUrl } = input;
 
-  const activePack = readActivePack(root);
-  const platform = resolvePlatformEffective(root, activePack);
-  const continuationPolicy = loadContinuationPolicy(root, activePack);
-  // 二级共用：只认 platform.effective（不绑 Pack 名）
-  const proximityAgents = platform.effective.proximity_agents === true;
-  const compactionPreserveEnabled =
-    platform.effective.compaction_preserve === true;
-  const weakContinuationCap =
-    platform.effective.weak_continuation === true;
-  /** 真正会 idle 催办：Pack ⊕ registry 挂上 weak_continuation 即运行 */
-  const continuationEnabled = weakContinuationCap;
+  /** 任务执行规范真源（维护页编辑；代码注入系统提示词） */
+  const BATCH_EXECUTION_STANDARDS_REL = "control/batch/execution-standards.md";
+
+  /** @returns {string} */
+  function batchExecutionStandardsText() {
+    try {
+      return fs.readFileSync(path.join(root, BATCH_EXECUTION_STANDARDS_REL), "utf8");
+    } catch {
+      return "";
+    }
+  }
+
+  // 按会话解析 Pack 与能力（替换旧全局 active_pack）
+  const sessionPack = (sessionID) => resolveSessionPack(root, sessionID);
+  const sessionPlatform = (sessionID) =>
+    resolvePlatformEffective(root, sessionPack(sessionID) || "");
+  const capFor = (sessionID, name) =>
+    sessionPlatform(sessionID).effective?.[name] === true;
+  // 控制层时序全局（Pack 只覆盖 nudge 文案/agent，不覆盖时序）
+  const baseContinuationPolicy = loadContinuationPolicy(root, "");
+  const sessionNudge = (sessionID) =>
+    loadContinuationPolicy(root, sessionPack(sessionID) || "").nudge;
 
   const continuation = createContinuationManager({
-    idleDebounceMs: continuationPolicy.idle_debounce_ms,
-    cooldownMs: continuationPolicy.cooldown_ms,
-    maxNudges: continuationPolicy.max_nudges_per_session,
+    idleDebounceMs: baseContinuationPolicy.idle_debounce_ms,
+    cooldownMs: baseContinuationPolicy.cooldown_ms,
+    maxNudges: baseContinuationPolicy.max_nudges_per_session,
   });
   const topicStage = createTopicStageManager(root);
   const agentsProximity = createAgentsProximityInjector({
     blendHeartRoot: root,
-    enabled: proximityAgents,
+    enabled: true,
   });
   const compactionPreserve = createCompactionPreserve({
     blendHeartRoot: root,
@@ -99,8 +113,8 @@ export function createRuntime(input) {
     compactionPreserve,
   };
 
-  // Pack 独有：仅挂 topic tools；门禁由提示词约束（无 YAML / 无硬拦）
-  const runtimeEnabled = managers.topicStage.isPackActive();
+  /** Pack 独有门禁：bh_runtime_* 仅 bh-dev-assist 会话可用（按会话判定） */
+  const isAssistSession = (sessionID) => sessionPack(sessionID) === "bh-dev-assist";
 
   /** @type {Record<string, any>} */
   const tools = {};
@@ -114,7 +128,6 @@ export function createRuntime(input) {
   }
 
   function registerContinuationStopTool() {
-    if (!weakContinuationCap) return;
     tools.bh_continuation_stop = tool({
       description:
         "立刻停止本会话弱催办（钉死 stop）。不改业务阶段；真人再发言（若开启 clear_on_user_message）或开工后才恢复。",
@@ -133,7 +146,7 @@ export function createRuntime(input) {
           output: [
             "好，先停催，不再自动弱催办。",
             `session=\`${sid}\` 已设 stop。`,
-            continuationPolicy.clear_on_user_message
+            baseContinuationPolicy.clear_on_user_message
               ? "真人再打字后会解除 stop（自动催办消息不算）。"
               : "需显式开工/clear 后才会恢复弱催办。",
           ].join("\n"),
@@ -142,9 +155,7 @@ export function createRuntime(input) {
       },
     });
     // 兼容旧名（assist 文档仍可能写 bh_runtime_stop）
-    if (runtimeEnabled) {
-      tools.bh_runtime_stop = tools.bh_continuation_stop;
-    }
+    tools.bh_runtime_stop = tools.bh_continuation_stop;
   }
 
   /**
@@ -152,59 +163,57 @@ export function createRuntime(input) {
    */
   async function handleSharedEvent({ event }) {
     if (!event) return;
+    const sid = event.properties?.sessionID;
 
-    if (compactionPreserveEnabled) {
+    if (sid && capFor(sid, "compaction_preserve")) {
       await compactionPreserve.onEvent({ event });
     }
 
     if (event.type === "session.deleted") {
-      const sid = event.properties?.sessionID;
       if (sid) {
         agentsProximity.clearSession(sid);
         continuation.clear(sid);
       }
+      return;
     }
 
     // ready：听 busy（仅武装；催办仍只走 session.idle）
-    if (
-      continuationEnabled &&
-      (event.type === "session.status" || event.type === "session.updated")
-    ) {
-      const sid = event.properties?.sessionID;
+    if (event.type === "session.status" || event.type === "session.updated") {
       const status =
         event.properties?.status ?? event.properties?.info?.status;
       if (sid && isBusyStatus(status)) {
         continuation.markBusy(sid);
       }
+      return;
     }
 
-    if (!continuationEnabled) return;
     if (event.type !== "session.idle") return;
-    const sessionID = event.properties?.sessionID;
-    if (!sessionID || !client) return;
-    if (continuation.isStopped(sessionID)) return;
+    if (!sid || !client) return;
+    if (!capFor(sid, "weak_continuation")) return;
+    if (continuation.isStopped(sid)) return;
 
-    continuation.onIdleDebounced(sessionID, async () => {
-      if (continuation.isStopped(sessionID)) return false;
-      if (!(await isIncomplete(client, sessionID, continuationPolicy.incomplete))) {
+    const nudge = sessionNudge(sid);
+    continuation.onIdleDebounced(sid, async () => {
+      if (continuation.isStopped(sid)) return false;
+      if (!(await isIncomplete(client, sid, baseContinuationPolicy.incomplete))) {
         return false;
       }
 
       const parts = [
         {
           type: "text",
-          text: String(continuationPolicy.nudge.message || NUDGE_MARKER),
+          text: String(nudge.message || NUDGE_MARKER),
         },
       ];
       /** @type {any} */
       const body = { parts };
-      if (continuationPolicy.nudge.agent) {
-        body.agent = continuationPolicy.nudge.agent;
+      if (nudge.agent) {
+        body.agent = nudge.agent;
       }
 
       try {
         await client.session.prompt({
-          path: { id: sessionID },
+          path: { id: sid },
           body,
         });
         return true;
@@ -219,9 +228,9 @@ export function createRuntime(input) {
    * auto 催办忽略。
    */
   async function handleChatMessage(input, output) {
-    if (!continuationEnabled) return;
     const sessionID = input?.sessionID;
     if (!sessionID) return;
+    if (!capFor(sessionID, "weak_continuation")) return;
     const text =
       partsText(output?.parts) ||
       partsText(input?.parts) ||
@@ -233,7 +242,7 @@ export function createRuntime(input) {
     // 真人开口 ≈ 即将 busy：武装 ready（status 事件缺失时仍可催）
     continuation.markBusy(sessionID);
     if (
-      continuationPolicy.clear_on_user_message &&
+      baseContinuationPolicy.clear_on_user_message &&
       continuation.isStopped(sessionID)
     ) {
       continuation.reset(sessionID);
@@ -241,88 +250,105 @@ export function createRuntime(input) {
   }
 
   function mountSharedPlatformHooks() {
-    if (proximityAgents) {
-      hooks["tool.execute.after"] = async (input, output) => {
-        const toolName = String(input?.tool || input?.name || "").toLowerCase();
-        const track = new Set([
-          "read",
-          "edit",
-          "write",
-          "apply_patch",
-          "applypatch",
-          "multiedit",
-        ]);
-        if (
-          !track.has(toolName) &&
-          !toolName.includes("read") &&
-          !toolName.includes("edit") &&
-          toolName !== "write"
-        ) {
-          return;
+    hooks["tool.execute.after"] = async (input, output) => {
+      const toolName = String(input?.tool || input?.name || "").toLowerCase();
+      const track = new Set([
+        "read",
+        "edit",
+        "write",
+        "apply_patch",
+        "applypatch",
+        "multiedit",
+      ]);
+      if (
+        !track.has(toolName) &&
+        !toolName.includes("read") &&
+        !toolName.includes("edit") &&
+        toolName !== "write"
+      ) {
+        return;
+      }
+      const filePath = extractToolFilePath(input, output);
+      if (!filePath) return;
+      const sessionID =
+        input?.sessionID || input?.session?.id || output?.sessionID || "";
+      if (sessionID && !capFor(sessionID, "proximity_agents")) return;
+      const result = agentsProximity.processFilePath(sessionID, filePath);
+      if (!result.injected || !result.snippet) return;
+      if (output && typeof output === "object") {
+        if (typeof output.output === "string") {
+          output.output = `${output.output}${result.snippet}`;
+        } else if (typeof output.content === "string") {
+          output.content = `${output.content}${result.snippet}`;
+        } else if (output.output == null) {
+          output.output = result.snippet.trim();
         }
-        const filePath = extractToolFilePath(input, output);
-        if (!filePath) return;
-        const sessionID =
-          input?.sessionID || input?.session?.id || output?.sessionID || "";
-        const result = agentsProximity.processFilePath(sessionID, filePath);
-        if (!result.injected || !result.snippet) return;
-        if (output && typeof output === "object") {
-          if (typeof output.output === "string") {
-            output.output = `${output.output}${result.snippet}`;
-          } else if (typeof output.content === "string") {
-            output.content = `${output.content}${result.snippet}`;
-          } else if (output.output == null) {
-            output.output = result.snippet.trim();
+      }
+      const pathLabel = result.displayPath || result.agentsPath || "";
+      await notifyUserVisible(client, {
+        title: "已加载邻近 AGENTS.md",
+        message: pathLabel,
+        variant: "info",
+        duration: 5000,
+        sessionID: sessionID || undefined,
+        chatNotice: true,
+      });
+    };
+
+    hooks["experimental.session.compacting"] = async (input, output) => {
+      if (!capFor(input?.sessionID, "compaction_preserve")) return;
+      return compactionPreserve.onCompacting(input, output);
+    };
+    hooks["experimental.compaction.autocontinue"] = async (input, output) => {
+      if (!capFor(input?.sessionID, "compaction_preserve")) return;
+      return compactionPreserve.onAutocontinue(input, output);
+    };
+
+    // 任务执行规范：代码注入系统提示词。
+    // 主通道：runner 经官方 POST /session/:id/message 的 system 字段追加到系统提示词末尾（每条消息都带）。
+    // 兜底通道：会话消息含【无人值守约束】标记时向最新 user 文本追加规则（不新建消息对象，避免被运行时丢弃；
+    // system.transform 在 1.18.19 已知静默丢弃 mutations）。检测到官方 system 通道已注入则跳过，避免双份。
+    hooks["experimental.chat.messages.transform"] = async (input, output) => {
+      try {
+        const messages = Array.isArray(output?.messages) ? output.messages : [];
+        if (!messages.length) return;
+        const marker = "【无人值守约束】";
+        const hasMarker = messages.some((m) =>
+          (Array.isArray(m?.parts) ? m.parts : []).some(
+            (p) => p?.type === "text" && String(p.text || "").includes(marker),
+          ),
+        );
+        if (!hasMarker) return;
+        const rules = [batchExecutionStandardsText().trim(), RUN_DISCIPLINE_BLOCK]
+          .filter(Boolean)
+          .join("\n\n");
+        if (!rules) return;
+        const injectedMark = "【bh-batch-execution-standards-injected】";
+        // 直接向最新一条 user 文本消息追加规则（不新建消息对象，避免被运行时丢弃）
+        for (let i = messages.length - 1; i >= 0; i--) {
+          const m = messages[i];
+          if (m?.info?.role !== "user") continue;
+          // 官方 system 通道已生效（runner 发消息时带 system）→ 跳过文本兜底
+          if (String(m.info?.system || "").includes(marker)) return;
+          const parts = Array.isArray(m.parts) ? m.parts : [];
+          for (let j = parts.length - 1; j >= 0; j--) {
+            const p = parts[j];
+            if (p?.type === "text") {
+              if (String(p.text || "").includes(injectedMark)) return;
+              p.text = `${String(p.text || "")}\n\n${injectedMark} 任务执行规范与运行纪律（系统级，不得违反）：\n${rules}`;
+              return;
+            }
           }
         }
-        const pathLabel = result.displayPath || result.agentsPath || "";
-        await notifyUserVisible(client, {
-          title: "已加载邻近 AGENTS.md",
-          message: pathLabel,
-          variant: "info",
-          duration: 5000,
-          sessionID: sessionID || undefined,
-          chatNotice: true,
-        });
-      };
-    }
-
-    if (compactionPreserveEnabled) {
-      hooks["experimental.session.compacting"] = compactionPreserve.onCompacting;
-      hooks["experimental.compaction.autocontinue"] =
-        compactionPreserve.onAutocontinue;
-    }
+      } catch {
+        /* 注入失败不影响模型调用 */
+      }
+    };
 
     registerContinuationStopTool();
 
-    if (
-      compactionPreserveEnabled ||
-      proximityAgents ||
-      continuationEnabled
-    ) {
-      hooks.event = handleSharedEvent;
-    }
-    if (continuationEnabled) {
-      hooks["chat.message"] = handleChatMessage;
-    }
-  }
-
-  // 非独有 Pack：仍挂二级共用能力；不挂 topic tools/门禁
-  if (!runtimeEnabled) {
-    mountSharedPlatformHooks();
-    return {
-      managers,
-      tools,
-      hooks,
-      dispose: disposeAll,
-      runtimeEnabled: false,
-      continuationEnabled,
-      weakContinuationCap,
-      proximityAgents,
-      compactionPreserveEnabled,
-      platform,
-      continuationPolicy,
-    };
+    hooks.event = handleSharedEvent;
+    hooks["chat.message"] = handleChatMessage;
   }
 
   // ========== Tools：角色 / 开工 / 停手 ==========
@@ -450,6 +476,19 @@ export function createRuntime(input) {
     const agent = String(
       input?.agent || input?.message?.agent || output?.agent || "",
     );
+    const sessionID = input?.sessionID;
+
+    // Pack 门禁：bh_runtime_* 只在 bh-dev-assist 会话可用
+    if (
+      (toolName === "bh_runtime_ensure_role" ||
+        toolName === "bh_runtime_start_work" ||
+        toolName === "bh_runtime_stop") &&
+      !isAssistSession(sessionID)
+    ) {
+      throw new Error(
+        `[bh-dev-runtime] ${toolName} 仅 bh-dev-assist 会话可用（当前 Pack 非 bh-dev-assist）。`,
+      );
+    }
 
     // 工人只回短结论给编排，不得再 spawn task
     if (
@@ -466,17 +505,20 @@ export function createRuntime(input) {
   // 弱催办 + 邻近 AGENTS + 压缩保全 均在 mountSharedPlatformHooks
   mountSharedPlatformHooks();
 
+  const baselinePlatform = resolvePlatformEffective(root, "");
   return {
     managers,
     tools,
     hooks,
     dispose: disposeAll,
+    // 工具始终注册；bh_runtime_* 按会话门禁（tool.execute.before）
     runtimeEnabled: true,
-    continuationEnabled,
-    weakContinuationCap,
-    proximityAgents,
-    compactionPreserveEnabled,
-    platform,
-    continuationPolicy,
+    continuationEnabled: baselinePlatform.effective.weak_continuation === true,
+    weakContinuationCap: baselinePlatform.effective.weak_continuation === true,
+    proximityAgents: baselinePlatform.effective.proximity_agents === true,
+    compactionPreserveEnabled:
+      baselinePlatform.effective.compaction_preserve === true,
+    platform: baselinePlatform,
+    continuationPolicy: baseContinuationPolicy,
   };
 }

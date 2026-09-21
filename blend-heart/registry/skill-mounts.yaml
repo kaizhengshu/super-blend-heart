@@ -1,0 +1,9 @@
+# 仓库默认 Skill 挂载。用户追加配置位于 %USERPROFILE%/.config/blend-heart/skill-mounts.yaml。
+# 相对路径相对 blend-heart 根目录；绝对路径支持盘符、UNC 和 POSIX 写法。
+version: 1
+
+common_skills:
+  - skills/global
+
+pack_common_skills:
+  - skills/hourly/bh-update-topic-progress

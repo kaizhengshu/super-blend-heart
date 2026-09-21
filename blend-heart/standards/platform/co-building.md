@@ -9,7 +9,7 @@
 ## 原则
 
 1. **先搜后建**：新 Agent / Skill / Pack 上库前，必须跑「检索序」，写清「未命中 / 要扩展谁」。  
-2. **官方优先于自研**：BMAD / Superpowers / vendor 能覆盖的，用 Pack 或 hourly 薄包装。  
+2. **官方优先于自研**：已注册 Pack / vendor 能覆盖的，用 Pack 或 hourly 薄包装。  
 3. **暗挂无效**：未进 `registry/packs.yaml` / `registry/doc-index.yaml` / `skills/` 约定目录的能力不算团队环境。新 Pack 直接改 `packs.yaml` 经 Git/PR 管控；本机隐藏用 `disabled_packs`（默认全开）。  
 4. **私货与共建分离**：要复用的必须进 Git + 登记。  
 5. **小步共建**：优先 docs / standards / doc-index；升 Pack 须 Maintainer 或授权 Reviewer。
@@ -45,7 +45,7 @@
 |------|------|----------|
 | 踩坑 / 案例 | `docs/pitfalls/` · `docs/cases/` | 可复用、无密钥 |
 | 栈 / 领域 | `docs/stacks/` + `doc-index.yaml` | 不绑个人盘符 |
-| 新业务系统 | 本机 `config/project_map.md` + 仓根 AGENTS | 见 [`登记-业务系统.md`](../../docs/howto/登记-业务系统.md) |
+| 新业务系统 | 本机用户目录 `project_map.md` + 仓根 AGENTS | 见 [`登记-业务系统.md`](../../docs/howto/登记-业务系统.md) |
 | 按需 Skill | `skills/hourly/` + `doc-index.yaml` | 已检索 |
 | 本机暂存 Skill | `skills/local/`（默认不 PR） | 试稳再升格 hourly/pack/global |
 | 全局 Skill | `skills/global/` + `common_skills` | **极严** |
@@ -54,7 +54,7 @@
 
 ## 明确禁止
 
-- 再造团队版 Superpowers / BMAD 正文。  
+- 再造团队版 上游方法包 正文。  
 - 复制私盘提示词却不登记。  
 - 同一能力多 ID 并存且无 deprecated。  
 - 个人绝对路径当团队标准。  

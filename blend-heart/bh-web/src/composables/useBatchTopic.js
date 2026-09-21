@@ -38,7 +38,7 @@ export function enrollJobDefaults(topicId, topic) {
     kind: "workflow",
     continue: true,
     topicId: String(topicId),
-    packId: topic?.packId || topic?.pack_id || "bh-dev-assist",
+    packId: topic?.packId || topic?.pack_id || "chat",
     name: `${topic?.title || topicId} · 续跑`,
     schedule: "0 4 * * *",
     maxRetries: 3,
@@ -73,8 +73,27 @@ export function cronHint(schedule) {
   return s;
 }
 
+export function isOneTimeJob(job) {
+  return job?.runOnce === true;
+}
+
+export function jobScheduleLabel(job) {
+  if (!job) return "";
+  if (isOneTimeJob(job)) {
+    const at = job.runAt ? new Date(job.runAt) : null;
+    if (at && !Number.isNaN(at.getTime())) {
+      return `一次性 · ${at.toLocaleString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+    }
+    return "一次性";
+  }
+  return cronHint(job.schedule);
+}
+
 export function displayJobKind(job) {
-  return String(job?.kind) === "workflow" ? "pack" : String(job?.kind || "—");
+  if (String(job?.kind) === "script") return "脚本";
+  if (String(job?.kind) === "workflow") return "任务包";
+  if (String(job?.kind) === "prompt") return "提示词";
+  return String(job?.kind || "—");
 }
 
 const JOB_UI_STATUS = {
@@ -105,6 +124,7 @@ export function statusTagType(status) {
   if (status === "running" || status === "pending_supervisor") return "warning";
   if (status === "success") return "success";
   if (status === "needs_user" || status === "incomplete") return "warning";
+  if (status === "question_blocked") return "danger";
   if (
     status === "queued" ||
     status === "skipped_overlap" ||
@@ -129,12 +149,14 @@ export function runStatusLabel(v, batchCopy) {
   if (v === "incomplete") return b.statusIncomplete || "未完成";
   if (v === "pending_supervisor") return b.statusPendingSupervisor || "待融融验收";
   if (v === "needs_user") return b.statusNeedsUser || "待你确认";
+  if (v === "question_blocked") return "已拦截（禁止提问）";
   if (v === "supervisor_rejected") return b.statusSupervisorRejected || "验收未通过";
   if (v === "supervisor_exhausted") return b.statusSupervisorExhausted || "验收轮次用尽";
   if (v === "skipped_overlap") return "已跳过（重复执行）";
   if (v === "skipped_topic_busy") return "已跳过（题目占用）";
   if (v === "skipped_global_busy") return "已跳过（全局繁忙）";
-  if (v === "skipped_pack_busy") return "已跳过（Pack 占用）";
+  if (v === "skipped_pack_busy") return "已跳过（任务包占用）";
   if (v === "no_match") return "未匹配题目";
   return v || "—";
 }
+

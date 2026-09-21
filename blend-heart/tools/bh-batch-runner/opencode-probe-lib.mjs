@@ -49,7 +49,9 @@ export async function probeOpencodeHttp(base, opts = {}) {
           } catch {
             /* ignore */
           }
-          return { ok: true, url, path, status: res.status, version };
+          const result = { ok: true, url, path, status: res.status, version };
+          if (opts.verifyModel) return await verifyModelRoundTrip(url, result, opts);
+          return result;
         }
       } catch (e) {
         lastError = String(e?.message || e);
@@ -59,7 +61,11 @@ export async function probeOpencodeHttp(base, opts = {}) {
 
     try {
       const res = await fetch(`${url}/doc`, { signal, headers: { accept: "text/html,*/*" } });
-      if (res.ok) return { ok: true, url, path: "/doc", status: res.status };
+      if (res.ok) {
+        const result = { ok: true, url, path: "/doc", status: res.status };
+        if (opts.verifyModel) return await verifyModelRoundTrip(url, result, opts);
+        return result;
+      }
     } catch (e) {
       lastError = String(e?.message || e);
       if (lastError.includes("abort")) throw e;
@@ -94,4 +100,31 @@ export async function probeOpencodeHttp(base, opts = {}) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** 真正发起一轮模型对话；HTTP 健康接口通不代表模型可用。 */
+async function verifyModelRoundTrip(base, result, opts = {}) {
+  const timeoutMs = opts.modelTimeoutMs ?? 30000;
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  const headers = { accept: "application/json", "content-type": "application/json", ...opencodeAuthHeaders(base) };
+  try {
+    let sid = null;
+    for (const p of ["/session", "/api/session"]) {
+      const r = await fetch(`${base}${p}`, { method: "POST", headers, body: JSON.stringify({ title: "bh-connection-check" }), signal: ac.signal });
+      if (r.ok) { const j = await r.json().catch(() => ({})); sid = j?.id || j?.data?.id; if (sid) break; }
+    }
+    if (!sid) return { ...result, ok: false, error: "模型检测失败：无法创建检测会话" };
+    const r = await fetch(`${base}/session/${encodeURIComponent(sid)}/message`, {
+      method: "POST", headers,
+      body: JSON.stringify({ parts: [{ type: "text", text: "请只回复 OK，用于连接检测。" }] }), signal: ac.signal,
+    });
+    const raw = await r.text().catch(() => "");
+    if (!r.ok) return { ...result, ok: false, error: `模型检测失败：HTTP ${r.status}${raw ? ` ${raw.slice(0, 240)}` : ""}` };
+    if (!raw.trim()) return { ...result, ok: false, error: "模型检测失败：模型未返回消息" };
+    return { ...result, modelVerified: true };
+  } catch (e) {
+    const msg = String(e?.message || e);
+    return { ...result, ok: false, error: msg.includes("abort") ? "模型检测失败：等待回复超时" : `模型检测失败：${msg}` };
+  } finally { clearTimeout(timer); }
 }

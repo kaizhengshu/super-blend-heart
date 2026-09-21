@@ -26,9 +26,19 @@ export function readRunnerConfig(blendHeartRoot) {
       startupTimeoutMs: 10000,
       pollIntervalMs: 2000,
       pollMaxMs: 600000,
+      activeGraceMs: 1800000,
+      hardMaxMs: 7200000,
       idleConfirmMs: 90000,
       completionMaxAsks: 3,
       completionUserPrompt: "",
+      stuckInFlightMs: 300000,
+      stallRecoverMs: 180000,
+      stallMaxKicks: 2,
+      upstreamSilentMs: 45000,
+      silentIdleFloorMs: 45000,
+      upstreamRetryLimit: 1,
+      authRecoveryLimit: 1,
+      authRecoverWaitMs: 30000,
     },
     webhook: {
       maxRetries: 3,
@@ -73,9 +83,9 @@ export async function checkBatchRunnerGate(blendHeartRoot) {
   };
 }
 
-/** 默认 stub；仅 BH_BATCH_STUB=0 时实连 OpenCode HTTP */
+/** 默认实连；仅 BH_BATCH_STUB=1 时 stub 模拟 */
 export function isBatchStubMode() {
-  return process.env.BH_BATCH_STUB !== "0";
+  return process.env.BH_BATCH_STUB === "1";
 }
 
 /**
@@ -94,6 +104,34 @@ export async function probeOpencode(blendHeartRoot) {
   const cfg = readRunnerConfig(blendHeartRoot);
   const timeoutMs = Number(cfg.opencode.startupTimeoutMs || 10000);
   return probeManagedOpencode(blendHeartRoot, { startupTimeoutMs: timeoutMs });
+}
+
+/**
+ * 无人值守自动「开启链接」：OpenCode 关闭/未拉起但确有任务要跑时，
+ * 等价顶栏「开启链接」（restartManagedOpencode → 探测），成功后由调度继续。
+ * stub 模式返回 ok（闸门本就放行，无需真开）。
+ * 托管归属约束：仅本进程为托管持有方、或链接被显式关闭时允许代拉（见 canAutoOpenManagedOpencode），
+ * 避免只读探测方/独立脚本在临时 root 上重复 spawn opencode。
+ * @param {string} blendHeartRoot
+ * @returns {Promise<{ ok: boolean, stub?: boolean, error?: string }>}
+ */
+export async function openOpencodeForRun(blendHeartRoot) {
+  if (isBatchStubMode()) {
+    return { ok: true, stub: true };
+  }
+  const managed = await import(
+    "../../tools/bh-batch-runner/opencode-managed-lib.mjs"
+  );
+  if (!managed.canAutoOpenManagedOpencode(blendHeartRoot)) {
+    return { ok: false, error: "非托管持有方且链接未被显式关闭，不代为拉起（只读/独立进程）" };
+  }
+  const { restartManagedOpencode, probeManagedOpencode } = managed;
+  const cfg = readRunnerConfig(blendHeartRoot);
+  const timeoutMs = Number(cfg.opencode.startupTimeoutMs || 10000);
+  await restartManagedOpencode(blendHeartRoot, { startupTimeoutMs: timeoutMs });
+  const oc = await probeManagedOpencode(blendHeartRoot, { startupTimeoutMs: timeoutMs });
+  if (oc.ok) return { ok: true };
+  return { ok: false, error: oc.error || "managed opencode not ready" };
 }
 
 /**
@@ -161,8 +199,16 @@ function writeRunnerYaml(blendHeartRoot, cfg) {
   lines.push(`  startupTimeoutMs: ${Number(oc.startupTimeoutMs || 10000)}`);
   lines.push(`  pollIntervalMs: ${Number(oc.pollIntervalMs || 2000)}`);
   lines.push(`  pollMaxMs: ${Number(oc.pollMaxMs || 600000)}`);
+  lines.push(`  activeGraceMs: ${Number(oc.activeGraceMs || 1800000)}`);
+  lines.push(`  hardMaxMs: ${Number(oc.hardMaxMs || 7200000)}`);
+  lines.push(`  stuckInFlightMs: ${Number(oc.stuckInFlightMs || 300000)}`);
   lines.push(`  idleConfirmMs: ${Number(oc.idleConfirmMs || 90000)}`);
   lines.push(`  completionMaxAsks: ${Number(oc.completionMaxAsks || 3)}`);
+  lines.push(`  upstreamSilentMs: ${Number(oc.upstreamSilentMs || 45000)}`);
+  lines.push(`  silentIdleFloorMs: ${Number(oc.silentIdleFloorMs || 45000)}`);
+  lines.push(`  upstreamRetryLimit: ${Number(oc.upstreamRetryLimit ?? 1)}`);
+  lines.push(`  authRecoveryLimit: ${Number(oc.authRecoveryLimit ?? 1)}`);
+  lines.push(`  authRecoverWaitMs: ${Number(oc.authRecoverWaitMs ?? 30000)}`);
   const userPrompt = String(oc.completionUserPrompt || "").trim();
   if (userPrompt) {
     lines.push(`  completionUserPrompt: ${JSON.stringify(userPrompt)}`);

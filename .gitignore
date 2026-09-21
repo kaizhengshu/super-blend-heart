@@ -1,24 +1,8 @@
 # 工作区根忽略
 
-# 产物旁挂（运行结果不入库）
-design-docs/bh-dev-assist/**
-!design-docs/bh-dev-assist/README.md
-!design-docs/bh-dev-assist/.gitkeep.md
-design-docs/bmad-output/planning-artifacts/*
-!design-docs/bmad-output/planning-artifacts/.gitkeep.md
-design-docs/bmad-output/implementation-artifacts/*
-!design-docs/bmad-output/implementation-artifacts/.gitkeep.md
-design-docs/superpowers/specs/*
-!design-docs/superpowers/specs/.gitkeep.md
-design-docs/superpowers/plans/*
-!design-docs/superpowers/plans/.gitkeep.md
-
-# 旧语义槽（若误建）
-design-docs/requirements/
-design-docs/design/
-design-docs/implementation/
-design-docs/test/
-design-docs/verify/
+# 产物旁挂：设计文档 / 各 Pack topic 输出（design-docs/<pack>/…）一律不入库。
+# 骨架占位如需入库，请用 git add -f 或在此用 !design-docs/<path> 单独放行。
+design-docs/
 
 # 业务仓/产物依赖
 **/node_modules/
@@ -29,8 +13,17 @@ project/**/target/
 test-blend-heart/**/node_modules/
 test-blend-heart/**/target/
 
+# 包管理器缓存
+**/.pnpm-store/
+
 # 本机工具缓存（Maven / 运行日志等，勿入库）
 .tools/
+
+# 本机工具下载（apache-maven 系历史误入库；新下载工具勿入库）
+tools/opencode-*/
+
+# BMAD 根入口 junction（实体在 blend-heart/vendor/_bmad；junction 不入库）
+blend-heart/_bmad/
 
 # 本机 MySQL 数据与证书（勿入库）
 tools/mysql-data/
@@ -53,6 +46,11 @@ project/_DELETE_ME_*/
 
 # 本地备份与打包产物（勿入库）
 /super_back/
+.bh-backups/
+bh-releases/
+.e2e-temp/
+.tmp-topic-cleanup-*/
+/-p/
 /*.zip
 /*.bundle
 /*.log

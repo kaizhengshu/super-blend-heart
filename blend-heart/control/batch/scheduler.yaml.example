@@ -4,6 +4,6 @@
 scheduler_version: 1
 
 globalMaxRunning: 2
-heartbeatIntervalMs: 30000
-heartbeatStaleMs: 120000
+heartbeatIntervalMs: 15000
+heartbeatStaleMs: 300000
 onGlobalBusy: queue   # queue | skip

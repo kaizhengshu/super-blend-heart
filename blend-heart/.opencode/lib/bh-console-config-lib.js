@@ -13,7 +13,7 @@ import {
   LOCAL_SKILLS_REL,
 } from "./bh-pack-mount-lib.js";
 import { loadPlatformCatalog } from "./bh-platform-lib.js";
-import { summarizeProjectMap } from "./bh-route-lib.js";
+import { summarizeProjectMap, saveProjectMapSystems } from "./bh-route-lib.js";
 import { listJobs } from "./bh-batch-jobs-lib.js";
 import {
   getConfigPackDetailExtended,
@@ -25,6 +25,10 @@ import {
 import {
   listCapabilitiesFromCatalog,
 } from "./bh-platform-cap-meta.js";
+import {
+  loadSkillMountConfig,
+  saveUserSkillMountConfig,
+} from "./bh-skill-mount-config-lib.js";
 
 /**
  * @param {string} blendHeartRoot
@@ -58,7 +62,6 @@ export function patchPackLoadConfig(blendHeartRoot, patch) {
   const lines = [
     "# Pack 装载选择（由控制台维护 disabled_packs）",
     "",
-    `active_pack: ${user.active_pack || resolveActivePackId(blendHeartRoot).packId}`,
     "disabled_packs:",
   ];
   const disabled = listDisabledPacks(user);
@@ -108,11 +111,11 @@ export {
  */
 export function listSkillsCatalog(blendHeartRoot) {
   const skillsRoot = path.join(blendHeartRoot, "skills");
-  /** @type {{ id: string, name: string, bucket: string, path: string, description: string }[]} */
+  const mountConfig = loadSkillMountConfig(blendHeartRoot);
+  /** @type {{ id: string, name: string, bucket: string, path: string, displayPath?: string, absolutePath?: string, source?: string, mountGroup?: string, description: string }[]} */
   const rows = [];
-  if (!fs.existsSync(skillsRoot)) return rows;
 
-  const buckets = ["pack", "shared", "local"];
+  const buckets = ["global", "hourly", "pack", "shared", "local"];
   for (const bucket of buckets) {
     const dir =
       bucket === "local"
@@ -145,6 +148,7 @@ export function listSkillsCatalog(blendHeartRoot) {
             name: ent.name,
             bucket,
             path: `skills/${rel}`.replace(/\/+/g, "/"),
+            displayPath: `skills/${rel}`.replace(/\/+/g, "/"),
             description,
           });
         } else {
@@ -154,7 +158,84 @@ export function listSkillsCatalog(blendHeartRoot) {
     };
     walk(dir, bucket);
   }
+
+  const seenExternal = new Set();
+  for (const entry of mountConfig.entries) {
+    if (entry.source !== "user") continue;
+    if (!entry.valid || seenExternal.has(`${entry.group}:${entry.abs}`)) continue;
+    seenExternal.add(`${entry.group}:${entry.abs}`);
+    const walkExternal = (dir) => {
+      let entries;
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const ent of entries) {
+        if (!ent.isDirectory()) continue;
+        const full = path.join(dir, ent.name);
+        const skillMd = path.join(full, "SKILL.md");
+        if (fs.existsSync(skillMd)) {
+          let description = "";
+          try {
+            const head = fs.readFileSync(skillMd, "utf8").slice(0, 500);
+            const m = head.match(/^description:\s*(.+)$/m);
+            if (m) description = m[1].trim();
+          } catch {
+            /* ignore */
+          }
+          rows.push({
+            id: `external-${entry.group}-${entry.abs.replace(/[\\/:]/g, "-")}-${path.relative(entry.abs, full).replace(/\\/g, "-")}`,
+            name: ent.name,
+            bucket: "external",
+            path: entry.path,
+            displayPath: entry.path,
+            absolutePath: full,
+            source: entry.source,
+            mountGroup: entry.group,
+            description,
+          });
+        } else {
+          walkExternal(full);
+        }
+      }
+    };
+    if (fs.existsSync(path.join(entry.abs, "SKILL.md"))) {
+      const name = path.basename(entry.abs);
+      let description = "";
+      try {
+        const head = fs.readFileSync(path.join(entry.abs, "SKILL.md"), "utf8").slice(0, 500);
+        const m = head.match(/^description:\s*(.+)$/m);
+        if (m) description = m[1].trim();
+      } catch {
+        /* ignore */
+      }
+      rows.push({
+        id: `external-${entry.group}-${entry.abs.replace(/[\\/:]/g, "-")}-${name}`,
+        name,
+        bucket: "external",
+        path: entry.path,
+        displayPath: entry.path,
+        absolutePath: entry.abs,
+        source: entry.source,
+        mountGroup: entry.group,
+        description,
+      });
+    } else {
+      walkExternal(entry.abs);
+    }
+  }
   return rows.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** @param {string} blendHeartRoot */
+export function getSkillMountConfigView(blendHeartRoot) {
+  return loadSkillMountConfig(blendHeartRoot);
+}
+
+/** @param {string} blendHeartRoot @param {object} patch */
+export function patchSkillMountConfig(blendHeartRoot, patch) {
+  return saveUserSkillMountConfig(blendHeartRoot, patch);
 }
 
 /**
@@ -202,6 +283,81 @@ export function buildSystemsView(blendHeartRoot) {
     markdown: map.markdown,
     rows: map.rows,
   };
+}
+
+/**
+ * 校验控制台提交的系统行（新增/修改共用）。
+ * @param {{ id?: string, path?: string, guide?: string }} raw
+ * @returns {{ ok: true, value: {id:string,path:string,guide:string} } | { ok: false, error: string }}
+ */
+function normalizeSystemsRow(raw) {
+  const id = String(raw?.id ?? "").trim();
+  const path = String(raw?.path ?? "").trim();
+  const guide = String(raw?.guide ?? "").trim();
+  if (!id) return { ok: false, error: "id_required" };
+  if (!/^[a-z][a-z0-9-]*$/.test(id)) return { ok: false, error: "invalid_id" };
+  if (!path) return { ok: false, error: "path_required" };
+  return { ok: true, value: { id, path, guide: guide || "-" } };
+}
+
+/**
+ * 新增系统行，写回用户目录 project_map.md。
+ * @param {string} blendHeartRoot
+ * @param {{ id?: string, path?: string, guide?: string }} input
+ * @returns {{ ok: true, view: object } | { ok: false, error: string }}
+ */
+export function addSystemsRow(blendHeartRoot, input) {
+  const norm = normalizeSystemsRow(input);
+  if (!norm.ok) return norm;
+  const rows = summarizeProjectMap(blendHeartRoot).rows.map((r) => ({ ...r }));
+  if (rows.some((r) => r.id === norm.value.id)) {
+    return { ok: false, error: "duplicate_id", id: norm.value.id };
+  }
+  rows.push(norm.value);
+  const saved = saveProjectMapSystems(blendHeartRoot, rows);
+  if (!saved.ok) return saved;
+  return { ok: true, view: buildSystemsView(blendHeartRoot) };
+}
+
+/**
+ * 修改系统行（支持改名：body.id 为改后 ID），写回用户目录 project_map.md。
+ * @param {string} blendHeartRoot
+ * @param {string} id
+ * @param {{ id?: string, path?: string, guide?: string }} input
+ * @returns {{ ok: true, view: object } | { ok: false, error: string }}
+ */
+export function updateSystemsRow(blendHeartRoot, id, input) {
+  const rows = summarizeProjectMap(blendHeartRoot).rows.map((r) => ({ ...r }));
+  const idx = rows.findIndex((r) => r.id === id);
+  if (idx < 0) return { ok: false, error: "not_found", id };
+  const norm = normalizeSystemsRow({
+    id: input?.id != null && String(input.id).trim() ? input.id : rows[idx].id,
+    path: input?.path != null && String(input.path).trim() ? input.path : rows[idx].path,
+    guide: input?.guide != null ? input.guide : rows[idx].guide,
+  });
+  if (!norm.ok) return norm;
+  if (rows.some((r, i) => i !== idx && r.id === norm.value.id)) {
+    return { ok: false, error: "duplicate_id", id: norm.value.id };
+  }
+  rows[idx] = norm.value;
+  const saved = saveProjectMapSystems(blendHeartRoot, rows);
+  if (!saved.ok) return saved;
+  return { ok: true, view: buildSystemsView(blendHeartRoot) };
+}
+
+/**
+ * 删除系统行，写回用户目录 project_map.md。
+ * @param {string} blendHeartRoot
+ * @param {string} id
+ * @returns {{ ok: true, view: object } | { ok: false, error: string }}
+ */
+export function deleteSystemsRow(blendHeartRoot, id) {
+  const rows = summarizeProjectMap(blendHeartRoot).rows.map((r) => ({ ...r }));
+  const next = rows.filter((r) => r.id !== id);
+  if (next.length === rows.length) return { ok: false, error: "not_found", id };
+  const saved = saveProjectMapSystems(blendHeartRoot, next);
+  if (!saved.ok) return saved;
+  return { ok: true, view: buildSystemsView(blendHeartRoot) };
 }
 
 /**

@@ -1,13 +1,12 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
 import { getTopic, getJobs, getRuns } from "../api";
 import {
   jobForTopic,
   topicShowRunHistory,
   enrollJobDefaults,
-  cronHint,
+  jobScheduleLabel,
 } from "../composables/useBatchTopic.js";
 import TopicFileTree from "../components/TopicFileTree.vue";
 import { topic as topicCopy } from "../copy/consoleHelp.js";
@@ -31,7 +30,18 @@ async function load() {
       getJobs(),
       getRuns({ topicId: route.params.id }),
     ]);
-    topic.value = t;
+    topic.value = {
+      ...t,
+      // API（enrichTopic）返回 camelCase：contractOk / contractMissing / contractErrors；
+      // 兼容历史 snake_case 读取，避免字段名不匹配导致“没问题却误报校验失败”。
+      contractOk: !!(t?.contractOk ?? t?.contract_ok),
+      contractMissing: (t?.contractMissing ?? t?.contract_missing) === true,
+      contractErrors: Array.isArray(t?.contractErrors)
+        ? t.contractErrors
+        : Array.isArray(t?.contract_errors)
+          ? t.contract_errors
+          : [],
+    };
     jobs.value = j.jobs || [];
     runs.value = r.runs || [];
   } catch (e) {
@@ -41,6 +51,16 @@ async function load() {
     loading.value = false;
   }
 }
+
+const contractErrorsText = computed(() => {
+  const errs = topic.value?.contractErrors || [];
+  const parts = errs
+    .map((e) => `${e?.code || ""} ${e?.message || ""}`.trim())
+    .filter(Boolean);
+  return parts.length
+    ? parts.join("；")
+    : "task-topic.md 存在但契约校验未通过，请核对 task_id / pack_id / system_ids 是否与目录一致。";
+});
 
 function goEnroll() {
   router.push({
@@ -79,7 +99,7 @@ watch(() => route.params.id, load);
           <el-button @click="router.push('/pack/topics')">← 返回列表</el-button>
           <template v-if="enrolledJob">
             <el-tag type="success">已配置续跑</el-tag>
-            <span v-if="enrolledJob.schedule" class="cron-hint">{{ cronHint(enrolledJob.schedule) }}</span>
+            <span v-if="enrolledJob.schedule" class="cron-hint">{{ jobScheduleLabel(enrolledJob) }}</span>
             <el-button type="primary" plain @click="goViewJob">查看定时</el-button>
           </template>
           <el-button v-else type="primary" @click="goEnroll">加入定时</el-button>
@@ -87,8 +107,28 @@ watch(() => route.params.id, load);
         </div>
       </div>
 
+      <el-alert
+        v-if="topic.contractOk === false && topic.contractMissing"
+        type="warning"
+        :closable="false"
+        show-icon
+        class="callout"
+        title="该任务缺少 task-topic.md（未开题）"
+        description="目录可能是提示词任务误落 Pack 产物根的残留：无法续跑、无法写进度。若是误落产物请删除目录；若是真需求请先开题（/bh-start-topic 或 bh-topic-init）。"
+      />
+
+      <el-alert
+        v-if="topic.contractOk === false && !topic.contractMissing"
+        type="warning"
+        :closable="false"
+        show-icon
+        class="callout"
+        title="task-topic.md 存在但契约校验未通过"
+        :description="contractErrorsText"
+      />
+
       <el-alert type="info" :closable="false" show-icon class="callout">
-        续跑账本位于 <strong>topic-progress.md</strong> — Agent 续跑时读取 summary / next / native_hint。可在下方预览区直接编辑。
+        续跑账本位于 <strong>topic-progress.md</strong> — Agent 续跑时读取 summary / next / native_hint。文件内容如需修改请点击左侧文件后的「大窗查看编辑」在新窗口进行编辑预览。
         {{ topicCopy.detail.ssot }}
       </el-alert>
 
@@ -101,7 +141,7 @@ watch(() => route.params.id, load);
 </template>
 
 <style scoped>
-.topic-detail-page { max-width: 1120px; margin: 0 auto; }
+.topic-detail-page { width: 100%; max-width: none; margin: 0; padding: 0 24px 24px; box-sizing: border-box; }
 .topic-detail-hero {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-bottom: 12px;
 }

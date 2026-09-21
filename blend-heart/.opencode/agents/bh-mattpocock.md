@@ -36,3 +36,4 @@ permission:
 
 1. 续跑：`read` `task-topic.md` → 若有则 `read` 同目录 `topic-progress.md` → 再交入口技能；进度桥接按需用 **`bh-update-topic-progress`**（只写 `topic-progress.md`，勿改 Pack 产物与契约锁定字段）。新开则初始化本题。
 2. 加载并遵循入口技能 `ask-matt`，再按其推荐调用其它技能。
+

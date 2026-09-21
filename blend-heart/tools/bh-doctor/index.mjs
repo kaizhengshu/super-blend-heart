@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * bh-doctor � blend-heart ????
- * ??:
+ * bh-doctor — blend-heart 底座体检
+ * 用法:
  *   cd blend-heart && node tools/bh-doctor/index.mjs
  *   node tools/bh-doctor/index.mjs --catalog
  *   node tools/bh-doctor/index.mjs --json
  *
- * Exit: 0 = ???1 = ? error?2 = ? warn?? error?
+ * Exit: 0 = 通过；1 = 有 error；2 = 有 warn、无 error
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -79,11 +79,11 @@ function normPluginEntry(p) {
 
 if (catalogOnly) {
   if (!exists("registry/doc-index.yaml")) {
-    console.error("?? registry/doc-index.yaml");
+    console.error("缺少 registry/doc-index.yaml");
     process.exit(1);
   }
   const items = parseDocIndex(read("registry/doc-index.yaml"));
-  console.log(`bh-doctor --catalog � ${items.length} ? doc-index\n`);
+  console.log(`bh-doctor --catalog — ${items.length} 条 doc-index\n`);
   for (const it of items) {
     console.log(`- ${it.id}`);
     console.log(`  summary: ${it.summary || "(?)"}`);
@@ -101,28 +101,28 @@ for (const gone of [
   "config/capabilities.yaml",
   "config/profiles",
 ]) {
-  if (exists(gone)) fail(`??????: ${gone}`);
+  if (exists(gone)) fail(`已废弃配置仍存在: ${gone}`);
 }
-ok("??? manifest/modules/registry/workflows/capabilities/profiles");
+ok("已移除 manifest/modules/registry/workflows/capabilities/profiles");
 
 if (!exists("registry/doc-index.yaml")) {
-  fail("?? registry/doc-index.yaml");
+  fail("缺少 registry/doc-index.yaml");
 } else {
   const caps = parseDocIndex(read("registry/doc-index.yaml"));
-  if (!caps.length) fail("doc-index.yaml ??? entries");
+  if (!caps.length) fail("doc-index.yaml 缺少 entries");
   let missing = 0;
   for (const c of caps) {
     if (!c.path) {
-      fail(`doc-index ${c.id} ? path`);
+      fail(`doc-index ${c.id} 缺少 path`);
       missing++;
       continue;
     }
     if (!exists(c.path)) {
-      fail(`doc-index ?????: ${c.id} ? ${c.path}`);
+      fail(`doc-index 路径不存在: ${c.id} → ${c.path}`);
       missing++;
     }
-    if (!c.summary) fail(`doc-index ${c.id} ? summary`);
-    if (!c.when) fail(`doc-index ${c.id} ? when`);
+    if (!c.summary) fail(`doc-index ${c.id} 缺少 summary`);
+    if (!c.when) fail(`doc-index ${c.id} 缺少 when`);
   }
   if (!missing) ok(`doc-index INDEX ${caps.length} entries ok`);
   if (/^\s*presets\s*:/m.test(read("registry/doc-index.yaml"))) {
@@ -201,14 +201,14 @@ if (exists("control/pack-load.yaml")) {
     );
   }
 }
-if (!exists("registry/packs.yaml")) fail("?? registry/packs.yaml");
-else ok("registry/packs.yaml ??");
+if (!exists("registry/packs.yaml")) fail("缺少 registry/packs.yaml");
+else ok("registry/packs.yaml 就绪");
 
 const packsText = exists("registry/packs.yaml") ? read("registry/packs.yaml") : "";
-for (const pack of ["chat", "bh-dev-assist", "bmad", "superpowers", "mattpocock"]) {
+for (const pack of ["chat", "superpowers", "mattpocock"]) {
   if (!new RegExp(`^\\s{2}${pack}:\\s*$`, "m").test(packsText)) {
-    fail(`packs.yaml ?? Pack: ${pack}`);
-  } else ok(`packs.yaml ? ${pack}`);
+    fail(`packs.yaml 缺少 Pack: ${pack}`);
+  } else ok(`packs.yaml 含 ${pack}`);
 }
 
 const agentExists = (name) =>
@@ -217,128 +217,116 @@ const agentExists = (name) =>
 
 if (/agent:\s*bh-dev-assist|entry:\s*bh-dev-assist/.test(packsText)) {
   if (!agentExists("bh-dev-assist")) {
-    fail("packs.bh-dev-assist ? Agent?bh-dev-assist.md");
-  } else ok("bh-dev-assist agent ??");
+    fail("packs.bh-dev-assist 缺少 Agent：bh-dev-assist.md");
+  } else ok("bh-dev-assist agent 就绪");
 }
 
 if (
   exists("modules/dev-orch") ||
   exists(".opencode/agents/dev-coordinator.md")
 ) {
-  fail("?????? modules/dev-orch ? dev-coordinator.md");
-} else ok("? dev-orch / dev-coordinator ??");
+  fail("旧结构仍存在 modules/dev-orch 或 dev-coordinator.md");
+} else ok("无 dev-orch / dev-coordinator 残留");
 
 for (const [pack, agent] of [
   ["chat", "bh-chat"],
-  ["bmad", "bh-bmad"],
   ["superpowers", "bh-superpowers"],
   ["mattpocock", "bh-mattpocock"],
 ]) {
   if (new RegExp(`^\\s{2}${pack}:\\s*$`, "m").test(packsText)) {
     if (!exists(`.opencode/agents/${agent}.md`)) {
-      fail(`packs.${pack} ? Agent: .opencode/agents/${agent}.md`);
-    } else ok(`Pack ${pack} ? Agent ${agent} ??`);
+      fail(`packs.${pack} 缺少 Agent: .opencode/agents/${agent}.md`);
+    } else ok(`Pack ${pack} 的 Agent ${agent} 就绪`);
   }
 }
 
 if (!exists(".opencode/agents/bh-welcome.md")) {
-  fail("???? Agent: .opencode/agents/bh-welcome.md");
-} else ok("?? Agent bh-welcome ??");
+  fail("缺少 Agent: .opencode/agents/bh-welcome.md");
+} else ok("入口 Agent bh-welcome 就绪");
 
 if (!exists(".opencode/plugins/bh-session-welcome.js")) {
-  fail("???? bh-session-welcome");
-} else ok("Server ?? bh-session-welcome ??");
+  fail("缺少 bh-session-welcome");
+} else ok("Server 插件 bh-session-welcome 就绪");
 
 if (!exists(".opencode/plugins/bh-pack-skills.js")) {
-  fail("?? Pack ????: .opencode/plugins/bh-pack-skills.js");
-} else ok("Pack ???? bh-pack-skills ??");
+  fail("缺少 Pack 技能插件: .opencode/plugins/bh-pack-skills.js");
+} else ok("Pack 技能插件 bh-pack-skills 就绪");
 
 if (!exists(".opencode/plugins/bh-dev-runtime.js")) {
-  fail("?? bh-dev-runtime: .opencode/plugins/bh-dev-runtime.js");
-} else ok("bh-dev-runtime ????");
+  fail("缺少 bh-dev-runtime: .opencode/plugins/bh-dev-runtime.js");
+} else ok("bh-dev-runtime 插件就绪");
 
 if (!exists(".opencode/lib/bh-dev-runtime/topic-stage-manager.js")) {
-  fail("?? topic-stage-manager");
-} else ok("bh-dev-runtime TopicStageManager ??");
+  fail("缺少 topic-stage-manager");
+} else ok("bh-dev-runtime TopicStageManager 就绪");
 
 if (!exists(".opencode/lib/bh-agents-proximity.js")) {
-  warn("?? agents-proximity.js??? AGENTS ???");
-} else ok("agents-proximity ??");
+  warn("缺少 agents-proximity.js，AGENTS 邻近加载不可用");
+} else ok("agents-proximity 就绪");
 
-if (!agentExists("bh-plan")) fail("?? Agent: bh-plan.md");
-else ok("bh-plan agent ??");
+if (!agentExists("bh-plan")) fail("缺少 Agent: bh-plan.md");
+else ok("bh-plan agent 就绪");
 
-if (!agentExists("bh-build")) fail("?? Agent: bh-build.md");
-else ok("bh-build agent ??");
+if (!agentExists("bh-build")) fail("缺少 Agent: bh-build.md");
+else ok("bh-build agent 就绪");
 
-if (!exists(".opencode/lib/bh-pack-mount-lib.js")) fail("?? bh-pack-mount-lib");
-else ok("bh-pack-mount-lib ??");
+if (!exists(".opencode/lib/bh-pack-mount-lib.js")) fail("缺少 bh-pack-mount-lib");
+else ok("bh-pack-mount-lib 就绪");
 
-if (!exists(".opencode/lib/bh-load-result-lib.js")) fail("?? bh-load-result-lib");
-else ok("bh-load-result-lib ??");
+if (!exists(".opencode/lib/bh-load-result-lib.js")) fail("缺少 bh-load-result-lib");
+else ok("bh-load-result-lib 就绪");
 
-if (!exists(".opencode/lib/bh-registry-lib.js")) fail("?? bh-registry-lib");
-else ok("bh-registry-lib ??");
+if (!exists(".opencode/lib/bh-registry-lib.js")) fail("缺少 bh-registry-lib");
+else ok("bh-registry-lib 就绪");
 
-if (!exists(".opencode/lib/bh-context-threat-lib.js")) fail("?? bh-context-threat-lib");
-else ok("bh-context-threat-lib ??");
+if (!exists(".opencode/lib/bh-context-threat-lib.js")) fail("缺少 bh-context-threat-lib");
+else ok("bh-context-threat-lib 就绪");
 
 if (!exists("registry/system-capabilities.yaml") && !exists("registry/platform-capabilities.yaml")) {
   fail("missing registry/system-capabilities.yaml");
 } else ok("registry/system-capabilities.yaml");
 
-if (!exists(".opencode/lib/bh-platform-lib.js")) fail("?? bh-platform-lib");
-else ok("bh-platform-lib ??");
+if (!exists(".opencode/lib/bh-platform-lib.js")) fail("缺少 bh-platform-lib");
+else ok("bh-platform-lib 就绪");
 
-if (!exists(".opencode/lib/bh-route-lib.js")) fail("?? bh-route-lib");
-else ok("bh-route-lib ??");
-
-if (!exists("packs/bh-dev-assist/workflow-outline.md")) {
-  fail("?? packs/bh-dev-assist/workflow-outline.md");
-} else ok("bh-dev-assist ??????");
-
-if (!exists(".opencode/commands/bh-dev-assist-start-work.md")) {
-  fail("?? /bh-dev-assist-start-work?.opencode/commands/?");
-} else ok("?? bh-dev-assist-start-work / bh-update-topic-progress ??");
+if (!exists(".opencode/lib/bh-route-lib.js")) fail("缺少 bh-route-lib");
+else ok("bh-route-lib 就绪");
 
 for (const cmd of ["bh-update-topic-progress.md"]) {
-  if (!exists(`.opencode/commands/${cmd}`)) fail(`???? ${cmd}`);
+  if (!exists(`.opencode/commands/${cmd}`)) fail(`缺少命令 ${cmd}`);
 }
 
-if (!exists("AGENTS.md")) warn("???? AGENTS.md");
-else ok("?? AGENTS.md ??");
-
-if (!exists("skills/pack/bmad")) {
-  fail("?? BMAD ???: skills/pack/bmad/");
-} else ok("BMAD ?????");
+if (!exists("AGENTS.md")) warn("缺少 AGENTS.md");
+else ok("根 AGENTS.md 就绪");
 
 if (!exists("skills/pack/superpowers/using-superpowers/SKILL.md")) {
-  fail("?? Superpowers ????");
-} else ok("Superpowers Pack ????");
+  fail("缺少 Superpowers 技能入口");
+} else ok("Superpowers Pack 技能就绪");
 
 if (!exists("skills/pack/mattpocock/ask-matt/SKILL.md")) {
-  fail("?? mattpocock ????: skills/pack/mattpocock/ask-matt/SKILL.md");
-} else ok("mattpocock Pack ?????");
+  fail("缺少 mattpocock 技能入口: skills/pack/mattpocock/ask-matt/SKILL.md");
+} else ok("mattpocock Pack 技能就绪");
 
-if (!exists("config/project_map.md")) {
-  fail("missing config/project_map.md (copy from config/project_map.example.md)");
+const { resolveProjectMapPath } = await import(
+  pathToFileURL(path.join(ROOT, ".opencode/lib/bh-pack-mount-lib.js")).href,
+);
+const projectMap = resolveProjectMapPath(ROOT);
+if (!projectMap.exists) {
+  fail("missing user project_map.md");
 } else {
-  const mapRel = "config/project_map.md";
-  const mapText = read(mapRel);
+  const mapText = fs.readFileSync(projectMap.abs, "utf8");
   const rowN = [...mapText.matchAll(/^\|\s*`?[a-z][a-z0-9-]*`?\s*\|/gm)].length;
-  ok(`project_map.md ready (~${rowN} system rows via ${mapRel})`);
+  ok(`project_map.md ready (~${rowN} system rows via ${projectMap.source})`);
 }
 
 for (const d of [
   "../design-docs/chat",
-  "../design-docs/bh-dev-assist",
-  "../design-docs/bmad-output",
   "../design-docs/superpowers",
   "../design-docs/mattpocock",
 ]) {
-  if (!exists(d)) fail(`?????: ${d}`);
+  if (exists(d)) ok(`Pack output root present: ${d}`);
 }
-ok("Pack ?????");
+ok("Pack output roots checked (created lazily on first topic)");
 
 for (const name of [
   "bh-worker-researcher",
@@ -350,10 +338,10 @@ for (const name of [
   "bh-worker-validation",
 ]) {
   if (!exists(`.opencode/agents/default-dev-agents/${name}.md`)) {
-    fail(`???? Agent: ${name}`);
+    fail(`缺少 Agent: ${name}`);
   }
 }
-ok("default-dev-agents ????");
+ok("default-dev-agents 工人齐备");
 
 try {
   const { validateRegistryPaths } = await import(
@@ -381,8 +369,11 @@ try {
   const { resolveLoadResult, toLoadResultPublic } = await import(
     pathToFileURL(path.join(ROOT, ".opencode/lib/bh-load-result-lib.js")).href
   );
+  const { resolveEffectiveLoadResult } = await import(
+    pathToFileURL(path.join(ROOT, ".opencode/lib/bh-batch-runtime-load-lib.js")).href
+  );
 
-  const loadResultProbe = resolveLoadResult(ROOT);
+  const loadResultProbe = resolveEffectiveLoadResult(ROOT);
   if (loadResultProbe.contextPack?.threatScan?.ok === false) {
     warn(
       `contextPack threatScan findings: ${loadResultProbe.contextPack.threatScan.findings?.length ?? 0}`,
@@ -393,13 +384,13 @@ try {
   ok(`LoadResult.tools.base=${loadResultProbe.tools?.base || "?"}`);
 
   if (!exists(".opencode/opencode.json")) {
-    fail("?? .opencode/opencode.json");
+    fail("缺少 .opencode/opencode.json");
   } else {
     let oc;
     try {
       oc = JSON.parse(read(".opencode/opencode.json"));
     } catch (e) {
-      fail(`opencode.json ????: ${e.message || e}`);
+      fail(`opencode.json 解析失败: ${e.message || e}`);
       oc = null;
     }
 
@@ -413,8 +404,8 @@ try {
         seen.add(p);
       }
       if (dups.length) {
-        fail(`opencode.json ?? plugin: ${[...new Set(dups)].join(", ")}`);
-      } else ok("opencode.json ??? plugin");
+        fail(`opencode.json 重复 plugin: ${[...new Set(dups)].join(", ")}`);
+      } else ok("opencode.json 无重复 plugin");
 
       const miss = [];
       for (const exp of HOST_PLUGINS) {
@@ -424,14 +415,14 @@ try {
         }
       }
       if (miss.length) {
-        fail(`opencode.json ?? HOST_PLUGINS: ${miss.join(", ")}`);
-      } else ok("opencode.json ??? HOST_PLUGINS");
+        fail(`opencode.json 缺少 HOST_PLUGINS: ${miss.join(", ")}`);
+      } else ok("opencode.json 覆盖 HOST_PLUGINS");
 
       const forbidden = norms.filter(
         (n) => /(?:^|\/)superpowers\.js$/.test(n) && !n.includes("bh-"),
       );
       if (forbidden.length) {
-        fail(`???????? superpowers.js: ${forbidden.join(", ")}`);
+        fail(`不应直接挂载 superpowers.js: ${forbidden.join(", ")}`);
       }
 
       const mount = resolveMount(ROOT);
@@ -441,7 +432,7 @@ try {
         ok(`resolveMount active_pack=${mount.active_pack}`);
       }
 
-      const loadResult = resolveLoadResult(ROOT);
+      const loadResult = resolveEffectiveLoadResult(ROOT);
       const pub = toLoadResultPublic(loadResult);
       for (const field of [
         "selection",
@@ -511,8 +502,9 @@ try {
     }
   }
 } catch (e) {
-  fail(`??/??????: ${e.message || e}`);
+  fail(`库/装载检查失败: ${e.message || e}`);
 }
+
 
 const exitCode = errors.length ? 1 : warns.length ? 2 : 0;
 
@@ -538,14 +530,14 @@ for (const m of warns) console.log(`WARN  ${m}`);
 for (const m of errors) console.log(`FAIL  ${m}`);
 console.log(
   exitCode === 0
-    ? `\n??: ${oks.length} ?`
+    ? `\n结果: 全部通过（OK ${oks.length}）`
     : exitCode === 2
-      ? `\n??: ${warns.length} ? WARN?? FAIL?� OK ${oks.length}`
-      : `\n??: ${errors.length} FAIL � ${warns.length} WARN � OK ${oks.length}`,
+      ? `\n结果: ${warns.length} 个 WARN，无 FAIL；OK ${oks.length}`
+      : `\n结果: ${errors.length} FAIL · ${warns.length} WARN · OK ${oks.length}`,
 );
 if (errors.length || warns.length) {
   console.log(
-    `??: ? doc-index ? node tools/bh-doctor/index.mjs --catalog`,
+    `提示: 查看 doc-index 用 node tools/bh-doctor/index.mjs --catalog`,
   );
   console.log(`JSON: node tools/bh-doctor/index.mjs --json`);
 }

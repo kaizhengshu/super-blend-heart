@@ -9,7 +9,6 @@ import crypto from "node:crypto";
 import {
   loadPackConfig,
   parsePackYaml,
-  readActivePack,
   resolveProjectMapPath,
 } from "./bh-pack-mount-lib.js";
 import { runPackArtifactSeed } from "./bh-artifact-seed-lib.js";
@@ -92,8 +91,14 @@ function yamlScalar(v) {
  * @param {string} blendHeartRoot
  * @returns {Record<string, { packId: string, outputRel: string, outputAbs: string }>}
  */
+/** @type {Map<string, { config: ReturnType<typeof loadPackConfig>, map: Record<string, { packId: string, outputRel: string, outputAbs: string }> }>} */
+const packOutputsCache = new Map();
+
 export function loadPackOutputs(blendHeartRoot) {
-  const { packs } = loadPackConfig(blendHeartRoot);
+  const config = loadPackConfig(blendHeartRoot);
+  const hit = packOutputsCache.get(blendHeartRoot);
+  if (hit && hit.config === config) return hit.map;
+  const { packs } = config;
   /** @type {Record<string, { packId: string, outputRel: string, outputAbs: string }>} */
   const map = {};
   for (const [packId, def] of Object.entries(packs || {})) {
@@ -106,13 +111,27 @@ export function loadPackOutputs(blendHeartRoot) {
       outputAbs: path.resolve(blendHeartRoot, outputRel),
     };
   }
+  packOutputsCache.set(blendHeartRoot, { config, map });
   return map;
 }
+
+/** @type {Map<string, { mtimeMs: number, size: number, ids: Set<string> }>} */
+const projectMapSystemIdsCache = new Map();
 
 /** @param {string} blendHeartRoot */
 export function loadProjectMapSystemIds(blendHeartRoot) {
   const { abs: p, exists } = resolveProjectMapPath(blendHeartRoot);
   if (!exists) return new Set();
+  let stat;
+  try {
+    stat = fs.statSync(p);
+  } catch {
+    return new Set();
+  }
+  const hit = projectMapSystemIdsCache.get(p);
+  if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size) {
+    return new Set(hit.ids);
+  }
   const text = fs.readFileSync(p, "utf8");
   const ids = new Set();
   for (const line of text.split(/\r?\n/)) {
@@ -121,7 +140,8 @@ export function loadProjectMapSystemIds(blendHeartRoot) {
     if (m[1] === "系统ID" || m[1] === "系统") continue;
     ids.add(m[1]);
   }
-  return ids;
+  projectMapSystemIdsCache.set(p, { mtimeMs: stat.mtimeMs, size: stat.size, ids });
+  return new Set(ids);
 }
 
 export function validateTopicName(topic) {
@@ -171,8 +191,8 @@ export function newTaskId(topic) {
  * @param {string} blendHeartRoot
  * @param {string} absTopicDir
  */
-export function inferPackIdFromPath(blendHeartRoot, absTopicDir) {
-  const outputs = loadPackOutputs(blendHeartRoot);
+export function inferPackIdFromPath(blendHeartRoot, absTopicDir, outputsArg) {
+  const outputs = outputsArg || loadPackOutputs(blendHeartRoot);
   const norm = path.resolve(absTopicDir);
   for (const [packId, info] of Object.entries(outputs)) {
     const parent = path.resolve(info.outputAbs);
@@ -251,20 +271,26 @@ export function findTopicDirectory(blendHeartRoot, topicOrId, packId = "") {
       }
       const dir = path.join(info.outputAbs, ent.name);
       const contractPath = path.join(dir, CONTRACT_FILE);
-      if (!fs.existsSync(contractPath)) continue;
+      const legacyPath = path.join(dir, "index.md");
+      let meta = null;
+      if (fs.existsSync(contractPath)) {
+        const parsed = parseFrontmatterFile(fs.readFileSync(contractPath, "utf8"));
+        meta = parsed?.meta || null;
+      } else if (fs.existsSync(legacyPath)) {
+        const parsed = parseFrontmatterFile(fs.readFileSync(legacyPath, "utf8"));
+        meta = parsed?.meta || null;
+      }
       let mtime_ms = 0;
       try {
         mtime_ms = fs.statSync(dir).mtimeMs;
       } catch {
         /* ignore */
       }
-      const parsed = parseFrontmatterFile(fs.readFileSync(contractPath, "utf8"));
-      const meta = parsed?.meta || {};
-      if (
-        String(meta.topic || "") === key ||
-        String(meta.task_id || "") === key ||
-        ent.name === key
-      ) {
+      const legacyKey = `legacy-${pid}-${ent.name}`;
+      const metaHit =
+        meta != null &&
+        (String(meta.topic || "") === key || String(meta.task_id || "") === key);
+      if (metaHit || ent.name === key || legacyKey === key) {
         hits.push({ dir, pack_id: pid, mtime_ms });
       }
     }
@@ -317,9 +343,15 @@ export function deleteTopics(blendHeartRoot, topicOrIds) {
   };
 }
 export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
-  const includeChat = opts.includeChat === true;
+  const includeChat = opts.includeChat !== false;
   const limit = opts.limit ?? 20;
   const outputs = loadPackOutputs(blendHeartRoot);
+  // 一次请求内 packs / system_ids 不变化：预加载后逐题复用，避免每题重复读盘。
+  const ctx = {
+    outputs,
+    packs: loadPackConfig(blendHeartRoot).packs,
+    mapIds: loadProjectMapSystemIds(blendHeartRoot),
+  };
   /** @type {any[]} */
   const items = [];
 
@@ -342,6 +374,8 @@ export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
       const contractPath = path.join(dir, CONTRACT_FILE);
       const legacyPath = path.join(dir, "index.md");
       let meta = null;
+      let parsedContract = null;
+      let contractFile = null;
       let mtime_ms = 0;
       try {
         const st = fs.statSync(dir);
@@ -350,16 +384,18 @@ export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
         continue;
       }
       if (fs.existsSync(contractPath)) {
-        const parsed = parseFrontmatterFile(fs.readFileSync(contractPath, "utf8"));
-        meta = parsed?.meta || null;
+        contractFile = contractPath;
+        parsedContract = parseFrontmatterFile(fs.readFileSync(contractPath, "utf8"));
+        meta = parsedContract?.meta || null;
         try {
           mtime_ms = Math.max(mtime_ms, fs.statSync(contractPath).mtimeMs);
         } catch {
           /* ignore */
         }
       } else if (fs.existsSync(legacyPath)) {
-        const parsed = parseFrontmatterFile(fs.readFileSync(legacyPath, "utf8"));
-        meta = parsed?.meta || null;
+        contractFile = legacyPath;
+        parsedContract = parseFrontmatterFile(fs.readFileSync(legacyPath, "utf8"));
+        meta = parsedContract?.meta || null;
         try {
           mtime_ms = Math.max(mtime_ms, fs.statSync(legacyPath).mtimeMs);
         } catch {
@@ -380,18 +416,31 @@ export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
         audit: false,
         allowMissingContract: false,
         soft: true,
+        _ctx: ctx,
+        _dir: dir,
+        _parsed: parsedContract,
+        _contractPath: contractFile,
       });
+      // 「未开题」只应指契约文件缺失；其余校验失败由 contract_errors 承载，
+      // 供 UI 区分展示，避免“契约存在但校验失败”被误报成“缺少 task-topic.md”。
+      const contractMissing = contractFile == null;
       const progress = readTopicProgress(dir);
+      const system_ids = Array.isArray(meta?.system_ids)
+        ? meta.system_ids.map(String).filter(Boolean)
+        : [];
       items.push({
         continue_id: "",
         task_id,
         topic,
         pack_id,
+        system_ids,
         dir,
         rel,
         mtime_ms,
         mtime_iso: new Date(mtime_ms).toISOString(),
         contract_ok: check.ok,
+        contract_missing: contractMissing,
+        contract_errors: Array.isArray(check.errors) ? check.errors : [],
         stage: progress.stage,
         open_todos: progress.open_todos,
         total_todos: progress.total_todos,
@@ -429,21 +478,21 @@ export function checkTopic(blendHeartRoot, opts) {
     return { ok: false, errors: [{ code: "T00", message: nameErr }], meta: null, dir: null };
   }
 
+  const ctx = opts._ctx || null;
   let pack_id = opts.pack_id ? String(opts.pack_id) : "";
-  const found = findTopicDirectory(blendHeartRoot, topicName, pack_id);
-  let dir = found?.dir || null;
-  if (found?.pack_id) pack_id = found.pack_id;
+  let dir = opts._dir ? String(opts._dir) : null;
+  if (!dir) {
+    const found = findTopicDirectory(blendHeartRoot, topicName, pack_id);
+    dir = found?.dir || null;
+    if (found?.pack_id) pack_id = found.pack_id;
+  }
 
   if (!dir || !fs.existsSync(dir)) {
     errors.push({ code: "T01", message: `topic 目录不存在: ${pack_id || "?"}/${topicName}` });
     return { ok: false, errors, meta: null, dir };
   }
 
-  if (opts.skipChat && pack_id === "chat") {
-    return { ok: true, errors: [], meta: null, dir, skipped: true };
-  }
-
-  const inferred = inferPackIdFromPath(blendHeartRoot, dir);
+  const inferred = inferPackIdFromPath(blendHeartRoot, dir, ctx?.outputs);
   if (inferred && pack_id && inferred !== pack_id) {
     errors.push({
       code: "T05",
@@ -454,29 +503,32 @@ export function checkTopic(blendHeartRoot, opts) {
 
   const contractPath = path.join(dir, CONTRACT_FILE);
   const legacyPath = path.join(dir, "index.md");
-  let filePath = null;
-  if (fs.existsSync(contractPath)) filePath = contractPath;
-  else if (fs.existsSync(legacyPath)) {
-    if (!opts.soft) {
-      errors.push({
-        code: "T02",
-        message: `仍使用 legacy index.md，请改名为 ${CONTRACT_FILE}`,
-      });
-    }
-    filePath = legacyPath;
-  }
-
-  if (!filePath) {
-    if (opts.allowMissingContract) {
-      return { ok: true, errors: [], meta: null, dir, missing_contract: true };
-    }
-    errors.push({ code: "T02", message: `缺少 ${CONTRACT_FILE}` });
-    return { ok: false, errors, meta: null, dir };
-  }
-
-  const parsed = parseFrontmatterFile(fs.readFileSync(filePath, "utf8"));
+  let filePath = opts._contractPath || null;
+  let parsed = opts._parsed || null;
   if (!parsed) {
-    errors.push({ code: "T02", message: `${path.basename(filePath)} frontmatter 无法解析` });
+    if (fs.existsSync(contractPath)) filePath = contractPath;
+    else if (fs.existsSync(legacyPath)) {
+      if (!opts.soft) {
+        errors.push({
+          code: "T02",
+          message: `仍使用 legacy index.md，请改名为 ${CONTRACT_FILE}`,
+        });
+      }
+      filePath = legacyPath;
+    }
+
+    if (!filePath) {
+      if (opts.allowMissingContract) {
+        return { ok: true, errors: [], meta: null, dir, missing_contract: true };
+      }
+      errors.push({ code: "T02", message: `缺少 ${CONTRACT_FILE}` });
+      return { ok: false, errors, meta: null, dir };
+    }
+
+    parsed = parseFrontmatterFile(fs.readFileSync(filePath, "utf8"));
+  }
+  if (!parsed) {
+    errors.push({ code: "T02", message: `${path.basename(filePath || contractPath)} frontmatter 无法解析` });
     return { ok: false, errors, meta: null, dir };
   }
   const meta = parsed.meta;
@@ -499,7 +551,7 @@ export function checkTopic(blendHeartRoot, opts) {
     }
   }
 
-  const { packs } = loadPackConfig(blendHeartRoot);
+  const packs = ctx?.packs || loadPackConfig(blendHeartRoot).packs;
   const pid = String(meta.pack_id || "");
   if (!pid) {
     errors.push({ code: "T04", message: "缺少 pack_id" });
@@ -512,17 +564,7 @@ export function checkTopic(blendHeartRoot, opts) {
     });
   }
 
-  if (opts.expectActive) {
-    const active = readActivePack(blendHeartRoot);
-    if (pid && active !== pid) {
-      errors.push({
-        code: "T06",
-        message: `active_pack=${active} 与 task pack_id=${pid} 不符；请先切换 Pack`,
-      });
-    }
-  }
-
-  const mapIds = loadProjectMapSystemIds(blendHeartRoot);
+  const mapIds = ctx?.mapIds || loadProjectMapSystemIds(blendHeartRoot);
   const sys = Array.isArray(meta.system_ids) ? meta.system_ids.map(String) : [];
   if (sys.length) {
     for (const id of sys) {
@@ -614,6 +656,7 @@ export function initTopic(blendHeartRoot, opts) {
     dir,
     contractPath,
     rel: path.relative(blendHeartRoot, dir).replace(/\\/g, "/"),
+    task_id,
     meta,
     seeded,
     warnings,

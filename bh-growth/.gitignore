@@ -2,3 +2,5 @@
 /.obsidian/
 /.trash/
 *.obsidian
+tools/web-research/node_modules/
+tools/web-research/captures/

@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { ElMessage } from "element-plus";
 import { getConfigDoctor } from "../api";
 import { config } from "../copy/consoleHelp.js";
 import ExplainFold from "../components/console/ExplainFold.vue";

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import path from "node:path";
+import http from "node:http";
 import { fileURLToPath } from "node:url";
 import {
   QUESTION_BRIDGE_PROMPT,
   QUESTION_BRIDGE_SYSTEM,
   QUESTION_BRIDGE_TOOLS,
+  HOST_ASK_TOTAL_BUDGET_MS,
   buildHostAppliedSpeech,
   buildHostOpenBoot,
   looksLikePackReadySpeech,
@@ -127,6 +129,30 @@ assert(!looksLikePackReadySpeech("请选择实现方式：TDD / 直接改"), "ra
 
 const ask = await tryHostQuestionAsk(null, null, "ses_x", boot.questions);
 assert(ask.ok === false, "ask api absent without server");
+assert(HOST_ASK_TOTAL_BUDGET_MS <= 350, "host ask has bounded total budget");
+
+const slowServer = http.createServer((_req, res) => {
+  setTimeout(() => {
+    res.writeHead(404, { "content-type": "application/json" });
+    res.end("{}");
+  }, 1000);
+});
+await new Promise((resolve) => slowServer.listen(0, "127.0.0.1", resolve));
+try {
+  const slowUrl = `http://127.0.0.1:${slowServer.address().port}`;
+  const started = Date.now();
+  const bounded = await tryHostQuestionAsk(null, slowUrl, "ses_slow", boot.questions);
+  const elapsed = Date.now() - started;
+  assert(!bounded.ok && elapsed < 700, "slow host probe respects total budget");
+  const cachedAt = Date.now();
+  const cached = await tryHostQuestionAsk(null, slowUrl, "ses_slow_2", boot.questions);
+  assert(
+    cached.method === "cached-unavailable" && Date.now() - cachedAt < 100,
+    "slow host miss is cached",
+  );
+} finally {
+  slowServer.close();
+}
 
 if (failed) process.exit(1);
 console.log("test-host-boot-lib: OK");

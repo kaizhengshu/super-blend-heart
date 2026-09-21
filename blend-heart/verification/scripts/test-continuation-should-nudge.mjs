@@ -153,8 +153,8 @@ assertOk(
   runtime.continuationEnabled === false,
 );
 assertOk(
-  "no stop tool when capability off",
-  !runtime.tools.bh_continuation_stop,
+  "bh_continuation_stop 常驻注册（按会话门禁）",
+  Boolean(runtime.tools.bh_continuation_stop),
 );
 runtime.dispose();
 

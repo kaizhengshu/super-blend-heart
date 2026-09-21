@@ -1,5 +1,19 @@
 # verification
 
+## 会话技能隔离
+
+```bat
+node verification/scripts/test-session-skill-isolation.mjs
+node verification/scripts/test-batch-connect-fixes.mjs
+```
+
+以下实测需要托管 OpenCode 可用，会创建诊断会话；第一个脚本只在实例空闲时刷新配置，第二个通过 `/bh-start-topic` 续跑已有题并检查技能目录：
+
+```bat
+node verification/scripts/live-session-skill-isolation.mjs
+node verification/scripts/live-start-topic-skills.mjs
+```
+
 �о� L0 ��Դ�� [`../../test-blend-heart/`](../../test-blend-heart/)����Ŀ¼�� **blend-heart ���� / ����**��
 
 ```bash

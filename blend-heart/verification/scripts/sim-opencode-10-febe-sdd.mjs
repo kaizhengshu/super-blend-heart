@@ -53,18 +53,6 @@ const SCENARIOS = [
     lens: "默认 Pack 全流程；FE∥BE 可并行。",
   },
   {
-    n: 3,
-    slug: "brand-crud-contract",
-    title: "品牌 CRUD 前后端契约对齐",
-    pack: "bmad",
-    intensity: "full",
-    systems: ["mall-admin", "mallgoods"],
-    fe: "mall-admin",
-    be: ["mallgoods"],
-    summary: "后管品牌页与 mallgoods API 字段/错误码对齐。",
-    lens: "BMAD 文档重；与 SDD 产物根分裂。",
-  },
-  {
     n: 4,
     slug: "goods-stock-create",
     title: "新建商品时初始化库存",
@@ -99,18 +87,6 @@ const SCENARIOS = [
     be: ["mallstock"],
     summary: "列表页低库存阈值横幅；读 mallstock。",
     lens: "默认路径；一 FE 一 BE。",
-  },
-  {
-    n: 7,
-    slug: "goods-delete-cascade",
-    title: "删商品级联清库存",
-    pack: "bmad",
-    intensity: "full",
-    systems: ["mall-admin", "mallgoods", "mallstock"],
-    fe: "mall-admin",
-    be: ["mallgoods", "mallstock"],
-    summary: "删除商品时级联清理库存行并回显。",
-    lens: "BMAD epic/story。",
   },
   {
     n: 8,
@@ -153,7 +129,6 @@ const SCENARIOS = [
 const PACK_META = {
   chat: { agent: "bh-chat", route: "0", shape: "chat" },
   "bh-dev-assist": { agent: "bh-dev-assist", route: "1", shape: "orch" },
-  bmad: { agent: "bh-bmad", route: "2", shape: "bmad" },
   superpowers: { agent: "bh-superpowers", route: "3", shape: "sp" },
 };
 
@@ -212,24 +187,6 @@ function buildChatArtifacts(dir, sc, taskId) {
   writeSimMeta(dir, sc);
 }
 
-function buildBmadArtifacts(dir, sc, taskId) {
-  write(
-    path.join(dir, "prd.md"),
-    `# PRD · ${sc.title}\n\n## Problem\n${sc.summary}\n\n## FE/BE\n- FE \`${sc.fe}\`\n- BE ${sc.be.map((s) => `\`${s}\``).join(", ")}\n\n## Systems\n${systemsBlock(sc.systems)}\n\n> task_id: ${taskId}\n`,
-  );
-  write(
-    path.join(dir, "architecture.md"),
-    `# Architecture · ${sc.title}\n\n\`\`\`\n${sc.fe} → ${sc.be.join(" → ")}\n\`\`\`\n`,
-  );
-  write(path.join(dir, "epics.md"), `# Epics\n\n1. Epic-A 契约\n2. Epic-B FE\n3. Epic-C BE\n`);
-  write(
-    path.join(dir, "stories.md"),
-    `# Stories\n\n| ID | Story | System |\n|----|-------|--------|\n| S-FE | 前端接入 | ${sc.fe} |\n| S-BE1 | 后端契约 | ${sc.be[0]} |\n| S-BE2 | 后端联动 | ${sc.be[1] || sc.be[0]} |\n`,
-  );
-  write(path.join(dir, "handoff.md"), `# Handoff（模拟·无代码）\n\n进仓前读各仓 AGENTS.md。\n`);
-  write(path.join(dir, "feedback.md"), `# Feedback · ${sc.title} (bmad)\n\n- 文档链完整；与 bh-dev-assist SDD 无自动映射\n`);
-  writeSimMeta(dir, sc);
-}
 
 function buildSpArtifacts(dir, sc, taskId) {
   write(
@@ -347,7 +304,6 @@ function buildOrchSddArtifacts(dir, sc, taskId) {
 function buildArtifacts(dir, sc, taskId) {
   const shape = PACK_META[sc.pack].shape;
   if (shape === "chat") return buildChatArtifacts(dir, sc, taskId);
-  if (shape === "bmad") return buildBmadArtifacts(dir, sc, taskId);
   if (shape === "sp") return buildSpArtifacts(dir, sc, taskId);
   return buildOrchSddArtifacts(dir, sc, taskId);
 }
@@ -578,7 +534,7 @@ function writeSynthesis(rows, allEvals, packCounts, opts) {
 function main() {
   fs.mkdirSync(RUN_DIR, { recursive: true });
 
-  const expectedPacks = ["chat", "bh-dev-assist", "bmad", "superpowers"];
+  const expectedPacks = ["chat", "bh-dev-assist", "superpowers"];
   /** @type {Record<string, number>} */
   const packCounts = Object.fromEntries(expectedPacks.map((p) => [p, 0]));
 

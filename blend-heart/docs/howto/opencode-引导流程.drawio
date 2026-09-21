@@ -27,16 +27,16 @@
         <mxCell id="8" value="切 bh-welcome&#10;贴「融核 · 基座待命」" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6FA;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
           <mxGeometry x="720" y="460" width="280" height="70" as="geometry"/>
         </mxCell>
-        <mxCell id="9" value="INTENT 弹窗&#10;续跑 vs Pack" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFEB99;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+        <mxCell id="9" value="INTENT 弹窗&#10;续跑 / chat / Superpowers / Matt Pocock" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFEB99;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
           <mxGeometry x="730" y="560" width="260" height="90" as="geometry"/>
         </mxCell>
         <mxCell id="10" value="chat：不建题" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B6D7A8;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
           <mxGeometry x="400" y="700" width="180" height="50" as="geometry"/>
         </mxCell>
-        <mxCell id="11" value="续跑：选任务&#10;按契约 pack_id 写 active_pack" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B3D9E6;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+        <mxCell id="11" value="续跑：选任务&#10;按契约 pack_id 绑定会话" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B3D9E6;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
           <mxGeometry x="620" y="690" width="220" height="70" as="geometry"/>
         </mxCell>
-        <mxCell id="12" value="新开：系统 + 任务名&#10;initTopic" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B3D9E6;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+        <mxCell id="12" value="新开：可选系统 + 任务名&#10;initTopic" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B3D9E6;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
           <mxGeometry x="870" y="690" width="180" height="70" as="geometry"/>
         </mxCell>
         <mxCell id="13" value="宿主贴确认 → session.idle&#10;finalize：切 Pack Agent + reload 挂技能" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B6D7A8;strokeColor=#333333;fontSize=11;fontStyle=1" vertex="1" parent="1">

@@ -18,7 +18,6 @@ import {
   readPackSystemNudgeBlock,
 } from "../../.opencode/lib/bh-pack-system-lib.js";
 import { resolveLoadResult } from "../../.opencode/lib/bh-load-result-lib.js";
-import { writeUserActivePack } from "../../.opencode/lib/bh-pack-mount-lib.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -34,17 +33,16 @@ function assert(cond, msg) {
 }
 
 // --- 实仓：doc-index + 全局 nudge ---
-writeUserActivePack(root, "bmad");
 {
   assert(
     resolveGlobalSystemNudgePath(root)?.endsWith("system-nudge.md"),
     "global nudge path",
   );
-  const lr = resolveLoadResult(root, { mode: "pack" });
+  const lr = resolveLoadResult(root, { mode: "pack", packIdOverride: "mattpocock" });
   const once = mergePackSystemPrompt(root, "", lr);
   assert(once.includes(DOC_INDEX_MARKER), "missing doc-index");
   assert(once.includes(GLOBAL_SYSTEM_NUDGE_MARKER), "missing global nudge");
-  assert(once.includes("bmad-workflow-map"), "pack catalog entry");
+  assert(once.includes("mattpocock-workflow-map"), "pack catalog entry");
   assert(once.includes("bh-update-topic-progress"), "global body");
   assert(
     once.includes("skills/hourly/bh-update-topic-progress/SKILL.md"),
@@ -55,7 +53,7 @@ writeUserActivePack(root, "bmad");
   assert(twice === once, "merge must be idempotent");
 
   const input = { system: "agent-base" };
-  applyPackSystemToChatParams(root, input);
+  applyPackSystemToChatParams(root, input, lr);
   assert(
     input.system.includes("agent-base") &&
       input.system.includes(DOC_INDEX_MARKER) &&
@@ -88,7 +86,7 @@ writeUserActivePack(root, "bmad");
       "",
     ].join("\n"),
   );
-  fs.writeFileSync(path.join(tmp, "control", "pack-load.yaml"), "active_pack: demo\n");
+  fs.writeFileSync(path.join(tmp, "control", "pack-load.yaml"), "disabled_packs: []\n");
   fs.writeFileSync(
     path.join(tmp, "registry", "system-nudge.md"),
     "- global only rule\n",
@@ -186,5 +184,4 @@ writeUserActivePack(root, "bmad");
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-writeUserActivePack(root, "bh-dev-assist");
 console.log("test-pack-system: OK");

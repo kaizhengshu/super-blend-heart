@@ -133,11 +133,9 @@ export function assertTopicArtifacts(topicDir, status = null) {
   }
 
   const systems = resolveTopicSystems(topicDir, st);
-  if (!systems.length) {
-    errors.push(
-      "无法确定系统列表：请在 agent_status.systems 或 task-topic.md 的 system_ids 填写",
-    );
-  } else {
+  // system_ids 只用于开题阶段帮助收敛，不是最终范围真源。为空时以总
+  // spec.md / plan.md 为准；明确填写系统时，才要求对应分规格与分计划。
+  if (systems.length) {
     for (const id of systems) {
       const specRel = `specs/${id}.md`;
       const planRel = `plans/${id}.md`;

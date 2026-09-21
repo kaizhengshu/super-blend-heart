@@ -8,7 +8,6 @@ permission:
   bash: allow
   skill:
     "*": deny
-    "bmad-*": deny
   task: deny
 ---
 
@@ -31,3 +30,4 @@ permission:
 1. 核对澄清已确认；读模板与相关仓 `AGENTS.md`。
 2. 写入总/分规格；自检每个系统 ID 都有文件。
 3. 短结论交回编排。
+

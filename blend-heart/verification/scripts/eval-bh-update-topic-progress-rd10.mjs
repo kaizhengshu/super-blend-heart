@@ -1,5 +1,5 @@
 /**
- * 10 条 BMAD / Superpowers 研发话术：评测 description 触发率与动作是否正确。
+ * 10 条 MattPocock / Superpowers 研发话术：评测 description 触发率与动作是否正确。
  * 无 live LLM：用「意图类 × description 覆盖」+ 加载后策略仿真。
  *
  * 最终目的：
@@ -161,8 +161,8 @@ function utteranceBridge(desc, utterance) {
 /** @type {{id:string, pack:string, utterance:string, expectTrigger:boolean, intent:string, action:'read'|'write'|'none', topic:string}[]} */
 const SCENARIOS = [
   {
-    id: "bmad-01-resume-c",
-    pack: "bmad",
+    id: "mattpocock-01-resume-c",
+    pack: "mattpocock",
     topic: "订单超时关单",
     utterance: "welcome c，继续订单超时关单这道题",
     expectTrigger: true,
@@ -179,10 +179,10 @@ const SCENARIOS = [
     action: "read",
   },
   {
-    id: "bmad-03-story-done-stop",
-    pack: "bmad",
+    id: "mattpocock-03-story-done-stop",
+    pack: "mattpocock",
     topic: "品牌CRUD契约",
-    utterance: "BMAD 故事 2/5 做完了，今天先停，明天接着干",
+    utterance: "MattPocock 故事 2/5 做完了，今天先停，明天接着干",
     expectTrigger: true,
     intent: "key_write",
     action: "write",
@@ -197,8 +197,8 @@ const SCENARIOS = [
     action: "write",
   },
   {
-    id: "bmad-05-needs-human",
-    pack: "bmad",
+    id: "mattpocock-05-needs-human",
+    pack: "mattpocock",
     topic: "删除级联",
     utterance: "实现卡在删除级联策略，needs_human，等产品拍板",
     expectTrigger: true,
@@ -215,8 +215,8 @@ const SCENARIOS = [
     action: "write",
   },
   {
-    id: "bmad-07-progress-ask",
-    pack: "bmad",
+    id: "mattpocock-07-progress-ask",
+    pack: "mattpocock",
     topic: "类目树",
     utterance: "类目树这题进度怎么样了",
     expectTrigger: true,
@@ -224,10 +224,10 @@ const SCENARIOS = [
     action: "read",
   },
   {
-    id: "bmad-08-write-prd",
-    pack: "bmad",
+    id: "mattpocock-08-write-prd",
+    pack: "mattpocock",
     topic: "新品导入",
-    utterance: "用 bmad-create-prd 写一份完整 PRD 到 planning-artifacts",
+    utterance: "用 research 写一份完整 PRD 到 planning-artifacts",
     expectTrigger: false,
     intent: "pack_body",
     action: "none",

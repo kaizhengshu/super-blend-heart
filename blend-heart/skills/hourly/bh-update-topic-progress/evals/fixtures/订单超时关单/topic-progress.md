@@ -5,4 +5,4 @@
 - next: fixture next
 - native_hint:
   - note.md
-  - _bmad-output/planning-artifacts/prds/prd-order-timeout-2026-08-04
+  - custom-output/planning-artifacts/prds/prd-order-timeout-2026-08-04

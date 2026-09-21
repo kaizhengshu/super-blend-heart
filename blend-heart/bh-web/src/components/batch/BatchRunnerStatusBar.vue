@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from "vue";
-import { ElMessage } from "element-plus";
+import { InfoFilled } from "@element-plus/icons-vue";
 import { batch } from "../../copy/consoleHelp.js";
 import { formatBeijingTime } from "../../utils/beijingTime.js";
 import TrafficLight from "./TrafficLight.vue";
@@ -44,6 +44,13 @@ const statusLabel = computed(() => {
   if (mode.value === "stub") return rs.statusStub;
   if (mode.value === "ok") return rs.statusConnected;
   return rs.statusDisconnected;
+});
+
+const compactStatusLabel = computed(() => {
+  if (mode.value === "loading") return "检查中";
+  if (mode.value === "stub") return "模拟";
+  if (mode.value === "ok") return "已连接";
+  return "未连接";
 });
 
 const opencodeUrl = computed(() => props.health?.opencode?.url || "");
@@ -94,6 +101,12 @@ async function handleRestart() {
   if (!props.onRestart) return;
   await runAction(async () => {
     try {
+      // 开启前先做一次真实模型往返检测；已通则不重复拉起。
+      const checked = await props.onRefresh();
+      if (checked?.opencode?.ok === true && checked?.opencode?.modelVerified === true) {
+        ElMessage.info("OpenCode 链接已正常，无需重复开启");
+        return;
+      }
       await props.onRestart();
       ElMessage.success("已开启 OpenCode 链接");
     } catch (e) {
@@ -129,20 +142,23 @@ async function handleDisableStub() {
 
 <template>
   <div class="batch-runner-status">
-    <div class="batch-runner-status__inline" :class="`batch-runner-status__inline--${mode}`">
-      <TrafficLight :state="mode" />
-      <span class="batch-runner-status__label">{{ statusLabel }}</span>
-    </div>
-
     <el-popover v-model:visible="popoverOpen" placement="bottom-end" :width="320" trigger="click">
       <template #reference>
         <button
           type="button"
-          class="batch-runner-status__info"
+          class="batch-runner-status__inline"
+          :class="`batch-runner-status__inline--${mode}`"
           :title="batch.runnerStatus.detailButton"
-          aria-label="OpenCode 连接详情"
+          :aria-label="`${statusLabel}，打开 OpenCode 连接详情`"
+          :aria-expanded="popoverOpen"
+          aria-haspopup="dialog"
         >
-          ⓘ
+          <TrafficLight :state="mode" />
+          <span class="batch-runner-status__label">
+            <span class="batch-runner-status__label--full">{{ statusLabel }}</span>
+            <span class="batch-runner-status__label--compact">{{ compactStatusLabel }}</span>
+          </span>
+          <InfoFilled class="batch-runner-status__info-icon" aria-hidden="true" />
         </button>
       </template>
 

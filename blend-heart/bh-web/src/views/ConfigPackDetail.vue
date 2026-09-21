@@ -5,6 +5,7 @@ import { getConfigPack } from "../api";
 import PackConfigInfoTab from "../components/pack/PackConfigInfoTab.vue";
 import PackCapDetailsTab from "../components/pack/PackCapDetailsTab.vue";
 import PackDocIndexTab from "../components/pack/PackDocIndexTab.vue";
+import PackUsageTab from "../components/pack/PackUsageTab.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -14,7 +15,7 @@ const pack = ref(null);
 const activeTab = computed({
   get() {
     const t = route.query.tab;
-    if (t === "cap-details" || t === "doc-index") return t;
+    if (t === "cap-details" || t === "doc-index" || t === "usage") return t;
     return "info";
   },
   set(tab) {
@@ -23,6 +24,8 @@ const activeTab = computed({
     router.replace({ query: q });
   },
 });
+
+const usagePath = computed(() => pack.value?.usageNote || null);
 
 const capId = computed({
   get() {
@@ -84,6 +87,9 @@ onMounted(load);
           </el-tab-pane>
           <el-tab-pane label="参考文档管理" name="doc-index">
             <PackDocIndexTab :pack-id="pack.id" />
+          </el-tab-pane>
+          <el-tab-pane label="使用说明" name="usage">
+            <PackUsageTab :pack-id="pack.id" :usage-path="usagePath" />
           </el-tab-pane>
         </el-tabs>
       </div>

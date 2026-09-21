@@ -1,0 +1,17 @@
+version: 1
+categories:
+  - id: development
+    name: 研发类
+    enabled: true
+  - id: product
+    name: 产品类
+    enabled: true
+  - id: testing
+    name: 测试类
+    enabled: true
+  - id: documentation
+    name: 文档处理
+    enabled: true
+  - id: other
+    name: 其他
+    enabled: true

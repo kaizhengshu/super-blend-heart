@@ -1,0 +1,12 @@
+# 控制台工作类型扩展示例
+# 实际文件由“定时任务 → 类型维护”自动创建，不需要手工维护。
+version: 1
+
+types:
+  - id: custom-example
+    label: 客户成功
+    parentId: product
+    selectable: true
+    enabled: true
+    sortOrder: 80
+    description: 客户相关任务

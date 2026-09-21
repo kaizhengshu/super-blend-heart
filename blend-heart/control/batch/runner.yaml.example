@@ -7,7 +7,11 @@ opencode:
   mode: serve
   startupTimeoutMs: 10000
   pollIntervalMs: 2000
-  pollMaxMs: 600000
+  pollMaxMs: 1200000
+  activeGraceMs: 1800000
+  hardMaxMs: 7200000
+  # 在途回合连续无可见进展的上限；完全静默的长命令应按业务调大。
+  stuckInFlightMs: 300000
   idleConfirmMs: 90000
   completionMaxAsks: 3
   # completionUserPrompt: "请说明本次是否已经做完。"  # 可选；与系统 JSON 段拼接

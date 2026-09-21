@@ -5,7 +5,7 @@
 ## 扩展轴
 
 1. **Stack 技术栈**：`docs/stacks/<code>/` + `registry/doc-index.yaml` — 栈约定，非开题 Pack  
-2. **Method Pack**：`packs/` + `registry/packs.yaml`（bh-dev-assist / bmad / superpowers / chat）  
+2. **Method Pack**：`packs/` + `registry/packs.yaml`（chat / 已移除 Pack / superpowers / chat）  
 3. **Agent**：`.opencode/agents/`（登记 agent_id）  
 4. **Skill**：`skills/global` · `skills/pack` · `skills/hourly` — 见 [`skills.md`](./skills.md)  
 5. **Tool**：`tools/`（bh-doctor · topic 脚本）
@@ -38,7 +38,7 @@
 | [`skills/`](../../skills/) | global · pack · hourly |
 | [`registry/packs.yaml`](../../registry/packs.yaml) | Pack 登记 SSOT |
 
-BH 运行时**不读** `module.yaml`（仅 vendor/BMAD 安装器沿用该模式）。
+BH 运行时**不读** `module.yaml`。
 
 ## PR 检查
 
@@ -50,3 +50,4 @@ BH 运行时**不读** `module.yaml`（仅 vendor/BMAD 安装器沿用该模式�
 ## 宿主投影
 
 能力真源在 blend-heart；OpenCode 配置：`.opencode/opencode.json`。
+

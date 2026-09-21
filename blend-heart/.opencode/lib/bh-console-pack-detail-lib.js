@@ -35,12 +35,18 @@ export function buildPackInfoTree(blendHeartRoot, packId, def) {
   const defaults = packsDoc?.defaults || {};
   const wa = String(defaults.welcome_after || "welcome-after.md");
   const psn = String(defaults.pack_system_nudge || "system-nudge.md");
-  void def;
+  const un = def?.usage_note ? String(def.usage_note) : null;
   return [
     {
       id: "registry",
       label: "登记层（底座共用） · registry/",
       children: [
+        {
+          key: `packs/${packId}/pack.yaml`,
+          label: "pack.yaml",
+          required: true,
+          remark: "Pack 独有 manifest：名称、版本、入口、Agent、产物目录等登记信息",
+        },
         {
           key: "registry/packs.yaml",
           label: "packs.yaml",
@@ -77,6 +83,17 @@ export function buildPackInfoTree(blendHeartRoot, packId, def) {
           required: false,
           remark: "选 Pack 后对用户的口播说明（Markdown）；未建或 welcome_after: false 则跳过",
         },
+        ...(un
+          ? [
+              {
+                key: `packs/${packId}/${un}`,
+                label: un,
+                required: false,
+                remark:
+                  "本 Pack 使用说明（依赖/底座已自动/需用户自行安装/使用方式）；未建或 usage_note: false 则跳过",
+              },
+            ]
+          : []),
         {
           key: `packs/${packId}/${psn}`,
           label: psn,
@@ -299,6 +316,13 @@ export function getConfigPackDetailExtended(blendHeartRoot, packId) {
 
   const capView = buildPackCapabilitiesView(blendHeartRoot, packId);
   const docIndex = buildPackDocIndexView(blendHeartRoot, packId, "effective");
+  const usageNote = (() => {
+    const raw = def?.usage_note;
+    if (raw === false || raw == null) return null;
+    const rel = String(raw).trim().replace(/\\/g, "/");
+    if (!rel || rel === "false" || path.isAbsolute(rel) || rel.split("/").includes("..")) return null;
+    return `packs/${packId}/${rel}`;
+  })();
 
   return {
     id: packId,
@@ -309,6 +333,7 @@ export function getConfigPackDetailExtended(blendHeartRoot, packId) {
     entryType: def?.entry_type ? String(def.entry_type) : null,
     output: def?.output ? String(def.output) : null,
     skills: Array.isArray(def?.skills) ? def.skills.map(String) : [],
+    usageNote,
     infoTree: buildPackInfoTree(blendHeartRoot, packId, def),
     capabilities: capView.rows,
     capSummary: `${capView.rows.filter((r) => r.effective).length}/${capView.rows.length}`,

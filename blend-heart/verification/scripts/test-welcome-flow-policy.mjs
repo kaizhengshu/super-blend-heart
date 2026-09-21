@@ -22,6 +22,13 @@ assert.ok(
   fs.existsSync(path.join(CMD, "bh-dev-assist-start-work.md")),
   "bh-dev-assist-start-work command missing",
 );
+for (const [name, label] of [["bh-new-topic.md", "bh-new-topic"], ["bh-resume-topic.md", "bh-resume-topic"]]) {
+  const file = path.join(CMD, name);
+  assert.ok(fs.existsSync(file), `${label} shortcut command missing`);
+  const body = fs.readFileSync(file, "utf8");
+  assert.match(body, /bh-start-topic/, `${label} must route through canonical start command`);
+  assert.match(body, /agent:\s*bh-welcome/);
+}
 const startWorkMd = path.join(CMD, "bh-start-work.md");
 if (fs.existsSync(startWorkMd)) {
   const alias = fs.readFileSync(startWorkMd, "utf8");
@@ -34,6 +41,8 @@ assert.match(plugin, /FREE_COMBAT_AGENT\s*=\s*"build"/);
 assert.match(plugin, /START_TOPIC_BLOCKED/);
 assert.match(plugin, /tryFreeCombatToBuild/);
 assert.match(plugin, /handleStartTopicCommand/);
+assert.match(plugin, /bh-resume-topic/);
+assert.match(plugin, /bh-new-topic/);
 assert.match(plugin, /开发作业模式「/);
 assert.ok(
   !/冷启动.*立刻调用 question|force question on cold start/i.test(plugin),
@@ -67,6 +76,38 @@ assert.match(startTopicFn[0], /fireOpenQuestionBridge/);
 assert.match(startTopicFn[0], /bootPosted\.add\(sessionID\)/);
 assert.match(startTopicFn[0], /void postStartTopicStandbySpeech/);
 assert.match(startTopicFn[0], /void switchToGuideAgent/);
+
+// 回归：首次 /bh-start-topic 的所有桥接路径都必须挂 10s 自动重试。
+// 曾只有 postText 成功路径挂重试：同回合改写（TUI 主路径）与桥接失败（HTTP/admitted 主路径）
+// 在模型未在时限内调 question 时会静默无弹窗，表现为“第一次没拉起选择，第二次才拉起”。
+const bridgeFn = plugin.match(
+  /async function fireOpenQuestionBridge[\s\S]*?^function scheduleBridgeRetry/m,
+);
+assert.ok(bridgeFn, "fireOpenQuestionBridge present");
+assert.match(
+  bridgeFn[0],
+  /void switchToGuideAgent\(client, sessionID, serverUrl, root\);\s*scheduleBridgeRetry/,
+  "same-turn-rewrite (skipPrompt) path must schedule bridge retry",
+);
+assert.ok(
+  (bridgeFn[0].match(/scheduleBridgeRetry\(client, directory, serverUrl, sessionID, step\)/g) || [])
+    .length >= 2,
+  "fireOpenQuestionBridge must schedule retry on both skipPrompt and postText paths",
+);
+assert.match(
+  plugin,
+  /function ensureStartTopicWatchdog\(sessionID\)/,
+  "armed-without-handle paths must have a first-run watchdog",
+);
+assert.ok(
+  (plugin.match(/ensureStartTopicWatchdog\(sessionID\)/g) || []).length >= 5,
+  "watchdog must be wired into helper + admitted + message.updated + chat.params + skip-rearm",
+);
+assert.match(
+  plugin,
+  /const bridgeRetryStep = new Map\(\)/,
+  "scheduleBridgeRetry must dedupe per wizard step (same-step multi-hook concurrency)",
+);
 
 const bootFn = plugin.match(
   /async function bootstrapTuiWelcome[\s\S]*?^function isPackMenuAnswer/m,
@@ -233,6 +274,30 @@ assert.match(
   plugin,
   /HTTP 默认 Build，武装后仍要灌 question 令/,
   "chat.params injects question system after HTTP start-topic arm",
+);
+
+// 回归：宿主直弹的 question.replied 在 OpenCode V2 事件里可能只有 requestID，
+// 没有 sessionID。必须像 rejected 一样用 wizardQuestionId 反查会话，否则最后一题
+// 已提交却不会落题，随后又被当成未完成 question 卡住。
+const questionReplyStart = plugin.indexOf('&& /replied/i.test(String(event.type || ""))');
+const questionReplyEnd = plugin.indexOf("// question 被拒", questionReplyStart);
+const questionReplyHook = plugin.slice(questionReplyStart, questionReplyEnd);
+assert.ok(questionReplyStart > 0 && questionReplyEnd > questionReplyStart, "question.replied hook present");
+assert.match(
+  questionReplyHook,
+  /wizardQuestionId/,
+  "question.replied must resolve session by requestID when sessionID is absent",
+);
+
+// Esc/关闭必须真的退出本轮开题。异常 question 若被自动重弹，用户会永远困在弹窗里。
+const questionRejectStart = plugin.indexOf('&& /reject/i.test(String(event.type || ""))');
+const questionRejectEnd = plugin.indexOf('\n    "chat.message"', questionRejectStart);
+const questionRejectHook = plugin.slice(questionRejectStart, questionRejectEnd);
+assert.ok(questionRejectStart > 0 && questionRejectEnd > questionRejectStart, "question.rejected hook present");
+assert.doesNotMatch(
+  questionRejectHook,
+  /fireOpenQuestionBridge|自动重新弹出|Esc 不会取消开题/,
+  "question rejection must release the wizard instead of trapping the user in a re-open loop",
 );
 
 console.log("test-welcome-flow-policy: OK");

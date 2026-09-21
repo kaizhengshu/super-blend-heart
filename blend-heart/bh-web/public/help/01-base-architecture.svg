@@ -14,7 +14,7 @@
         <text x="128" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">docs/stacks/ · doc-index</text>
         <rect x="248" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
         <text x="356" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">2 Method Pack</text>
-        <text x="356" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">chat · assist · bmad · SP · MP</text>
+        <text x="356" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">chat · assist · SP · MP</text>
         <rect x="476" y="124" width="216" height="52" rx="6" fill="rgba(26,95,180,0.1)" stroke="#1a5fb4"/>
         <text x="584" y="146" fill="#0f1c2e" font-size="13" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">3 Agent</text>
         <text x="584" y="164" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle">主角色 · 工人 · 融融</text>
@@ -47,7 +47,7 @@
         <text x="421" y="296" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">doc-index.yaml · system-nudge.md</text>
         <text x="421" y="318" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">welcome-boot.md</text>
         <text x="421" y="348" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">Method Pack 正文 packs/</text>
-        <text x="421" y="370" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">chat · bh-dev-assist · bmad · superpowers · mattpocock</text>
+        <text x="421" y="370" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">chat · bh-dev-assist · superpowers · mattpocock</text>
         <text x="421" y="392" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">system-capabilities · continuation 覆盖</text>
         <text x="421" y="414" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">artifact-seed · dispatch · workflow-outline</text>
         <text x="421" y="444" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">技能四槽 skills/</text>
@@ -59,7 +59,7 @@
         <text x="806" y="224" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">L4 .opencode/ · 宿主投影</text>
         <text x="806" y="252" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">plugins/ ① pack-skills ② welcome ③ runtime</text>
         <text x="806" y="274" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">agents/ welcome · chat · assist · plan · build</text>
-        <text x="806" y="296" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">  bmad · superpowers · mattpocock · rongrong（融融）</text>
+        <text x="806" y="296" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">  superpowers · mattpocock · rongrong（融融）</text>
         <text x="806" y="318" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">default-dev-agents/ 工人×7</text>
         <text x="806" y="348" fill="#0f1c2e" font-size="12" font-weight="600" font-family="'Geist', sans-serif">lib/ 核心库（摘要）</text>
         <text x="806" y="370" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">load-result · pack-mount · route · registry</text>
@@ -100,7 +100,7 @@
         <rect x="405" y="756" width="370" height="180" rx="8" fill="#fff" stroke="#1a5fb4"/>
         <text x="421" y="784" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">观测面 · bh-agent 融融</text>
         <text x="421" y="812" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">agents/bh-rongrong.md · companion.yaml</text>
-        <text x="421" y="834" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">导引用法 · batch_supervisor 监工</text>
+        <text x="421" y="834" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">SSE 实时对话 / 取消 · batch_supervisor 监工</text>
         <text x="421" y="856" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">lib：bh-agent-lib · companion-config</text>
         <text x="421" y="886" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">reports/ · dialogues/ 运行时生成不入库</text>
         <text x="421" y="908" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">须实连 OpenCode + 控制台权限</text>
@@ -142,7 +142,7 @@
         <text x="806" y="1086" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">verification/scripts · checks · scenarios</text>
         <text x="806" y="1106" fill="#3d4f66" font-size="11" font-family="'Geist', sans-serif">console e2e · batch · load-result…</text>
         <text x="806" y="1132" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">夹具 → ../test-blend-heart/</text>
-        <text x="806" y="1152" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">vendor/ · _bmad/ 上游只读镜像</text>
+        <text x="806" y="1152" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">vendor/ 上游只读镜像</text>
 
         <!-- Outside -->
         <rect x="20" y="1216" width="1140" height="140" rx="8" fill="#fff" stroke="#1a5fb4" stroke-width="1.6"/>
@@ -155,7 +155,7 @@
         <!-- Rosters -->
         <rect x="20" y="1376" width="1140" height="270" rx="8" fill="rgba(26,95,180,0.05)" stroke="rgba(15,28,46,0.12)"/>
         <text x="36" y="1408" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">Agent 全名单（结构位 · 用法见 02）</text>
-        <text x="36" y="1436" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">主：bh-welcome · bh-chat · bh-dev-assist · bh-plan · bh-build · bh-bmad · bh-superpowers · bh-mattpocock · bh-rongrong</text>
+        <text x="36" y="1436" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">主：bh-welcome · bh-chat · bh-dev-assist · bh-plan · bh-build · bh-bh-superpowers · bh-mattpocock · bh-rongrong</text>
         <text x="36" y="1460" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">工人：researcher · analysis · backend · frontend · gateway · unittest · validation</text>
         <text x="36" y="1492" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">控制面透镜（AGENTS.md §3）</text>
         <text x="36" y="1520" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">开题/路由 → 会话主 Agent → Pack 正文 → 业务真相 → doc-index → stacks/standards → skills/plugins → doctor</text>

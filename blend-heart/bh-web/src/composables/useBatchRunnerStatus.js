@@ -45,6 +45,7 @@ export function useBatchRunnerStatus(active) {
         opencode: { ok: false, error: String(e?.message || e) },
       };
       lastCheckedAt.value = Date.now();
+      return health.value;
     } finally {
       loading.value = false;
     }

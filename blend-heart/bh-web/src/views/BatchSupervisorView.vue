@@ -1,6 +1,5 @@
 <script setup>
 import { ref, onMounted, computed } from "vue";
-import { ElMessage } from "element-plus";
 import {
   getCompanionConfig,
   patchCompanionConfig,

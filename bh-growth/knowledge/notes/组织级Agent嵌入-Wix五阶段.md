@@ -4,6 +4,7 @@
 - 标签：#组织实践 #方法 #治理 #bud
 - 相关来源：[[knowledge/sources/article-wix-agentic-org-scale]] · [[knowledge/sources/article-anthropic-ai-native-org]]
 - 相关讨论：[[knowledge/discussions/D-03-规模化嵌入五阶段vs底座定位]]
+- 延伸阅读：[[knowledge/notes/从辅助到执行-可复用工作流是组织采用单元]]
 
 ## 核心结论
 

@@ -12,8 +12,8 @@ function assert(cond, msg) {
   }
 }
 
-const bh = resolvePlatformEffective(ROOT, "bh-dev-assist");
-assert(!bh.errors.length, `bh-dev-assist errors: ${bh.errors.join("; ")}`);
+const bh = resolvePlatformEffective(ROOT, "superpowers");
+assert(!bh.errors.length, `superpowers errors: ${bh.errors.join("; ")}`);
 assert(bh.effective.proximity_agents === true, "bh proximity");
 assert(bh.effective.compaction_preserve === true, "bh compaction");
 assert(bh.effective.weak_continuation === false, "bh weak_continuation off");
@@ -22,13 +22,13 @@ assert(
   "exclusive must not be in platform effective",
 );
 
-const bmad = resolvePlatformEffective(ROOT, "bmad");
-assert(!bmad.errors.length, `bmad errors: ${bmad.errors.join("; ")}`);
-assert(bmad.effective.proximity_agents === true, "bmad proximity");
-assert(bmad.effective.compaction_preserve === true, "bmad compaction");
-assert(bmad.effective.weak_continuation === false, "bmad weak_continuation off");
+const mattpocock = resolvePlatformEffective(ROOT, "mattpocock");
+assert(!mattpocock.errors.length, `mattpocock errors: ${mattpocock.errors.join("; ")}`);
+assert(mattpocock.effective.proximity_agents === true, "mattpocock proximity");
+assert(mattpocock.effective.compaction_preserve === true, "mattpocock compaction");
+assert(mattpocock.effective.weak_continuation === false, "mattpocock weak_continuation off");
 
 console.log(
-  JSON.stringify({ ok: true, bh: bh.effective, bmad: bmad.effective }, null, 2),
+  JSON.stringify({ ok: true, bh: bh.effective, mattpocock: mattpocock.effective }, null, 2),
 );
 console.log("test-platform-effective: OK");

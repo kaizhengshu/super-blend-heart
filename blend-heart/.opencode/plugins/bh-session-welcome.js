@@ -55,8 +55,9 @@ import {
   switchPrimaryAgent,
   buildRoutesFromPacks,
 } from "../lib/bh-route-lib.js";
-import { setPackMountArmed } from "../lib/bh-pack-mount-lib.js";
+import { resolveSessionPack, setPackMountArmed } from "../lib/bh-pack-mount-lib.js";
 import { initTopic, loadPackOutputs } from "../lib/bh-topic-contract-lib.js";
+import { renameSessionToTopic } from "../lib/bh-session-title-lib.js";
 import {
   classifyWriteForHint,
   ensureTopicProgressSeed,
@@ -83,6 +84,7 @@ import {
 import {
   QUESTION_BRIDGE_PROMPT,
   QUESTION_BRIDGE_SYSTEM,
+  QUESTION_BRIDGE_TOOLS,
   QUESTION_BRIDGE_OPTIONS,
   QUESTION_BRIDGE_MAX_OUTPUT_TOKENS,
   buildHostAppliedSpeech,
@@ -177,6 +179,10 @@ const guideForcedOnce = new Set();
   const startTopicHandleInFlight = new Map();
   /** 本步 question 已弹出：sessionID → wizard step（防同题连弹） */
   const wizardQuestionOnStep = new Map();
+  /** 本步 question 已弹出：sessionID → question id（供 question.rejected 定位会话） */
+  const wizardQuestionId = new Map();
+  /** question 被拒后自动重弹的去重时间（sessionID → 上次重弹时刻） */
+  const wizardRejectRecoverAt = new Map();
   /** 本会话已成功发起过开题桥接（未建题前可重弹；建题后由 routed 拦截） */
   const startTopicArmed = new Set();
   /** 向导桥接兜底：模型连续未调 question 的次数（用于给用户可操作的提示，而不是沉默） */
@@ -187,6 +193,8 @@ const guideForcedOnce = new Set();
   /** 桥接重试：模型未在时限内调 question 时宿主自动重发 */
   const bridgeRetryTimer = new Map();
   const bridgeRetryCount = new Map();
+  /** 桥接重试挂载的向导步：同一步多钩子重复调度只重置计时，不消耗重试预算 */
+  const bridgeRetryStep = new Map();
 /** 冷启动回声中：禁 question、强制 system 口播 */
 const introEchoArmed = new Set();
 /**
@@ -371,7 +379,7 @@ function noteWritePathForTopic(root, sessionID, filePath) {
   if (!root || !sessionID || !filePath) return;
   const topicRel = topicRelBySession.get(sessionID);
   if (!topicRel) return;
-  const packId = readActivePack(root);
+  const packId = resolveSessionPack(root, sessionID) || readActivePack(root);
   const outputs = loadPackOutputs(root);
   const packOut = packId && outputs[packId] ? outputs[packId].outputAbs : null;
   const cls = classifyWriteForHint(root, topicRel, packOut, filePath);
@@ -476,18 +484,28 @@ function getWizard(sessionID) {
 
 function setWizard(sessionID, state) {
   if (!sessionID) return;
+  const prevStep = getWizard(sessionID).step;
   wizardBySession.set(sessionID, state);
+  if (state && state.step && state.step !== prevStep) {
+    // 向导步推进：重试预算与挂载步归零，保证两步向导的每一步
+    // （continue_pick / new_topic）都有独立的两发兜底，不被上一步耗尽。
+    bridgeRetryCount.delete(sessionID);
+    bridgeRetryStep.delete(sessionID);
+  }
 }
 
 function clearWizard(sessionID) {
   if (sessionID) {
     wizardBySession.delete(sessionID);
     wizardQuestionOnStep.delete(sessionID);
+    wizardQuestionId.delete(sessionID);
+    wizardRejectRecoverAt.delete(sessionID);
     if (bridgeRetryTimer.has(sessionID)) {
       clearTimeout(bridgeRetryTimer.get(sessionID));
       bridgeRetryTimer.delete(sessionID);
     }
     bridgeRetryCount.delete(sessionID);
+    bridgeRetryStep.delete(sessionID);
   }
 }
 
@@ -497,6 +515,37 @@ function markWizardQuestionOnStep(sessionID, step) {
 
 function alreadyAskedThisStep(sessionID, step) {
   return Boolean(sessionID) && wizardQuestionOnStep.get(sessionID) === String(step || "");
+}
+
+/** OpenCode V2 question 事件可能只给 requestID，不给 sessionID。 */
+function questionEventSessionId(event) {
+  const props = event?.properties || {};
+  const data = event?.data || {};
+  const direct =
+    props.sessionID ||
+    props.sessionId ||
+    props.info?.sessionID ||
+    props.info?.sessionId ||
+    data.sessionID ||
+    data.sessionId;
+  if (direct) return String(direct);
+  const qid =
+    props.requestID ||
+    props.requestId ||
+    props.questionID ||
+    props.questionId ||
+    props.id ||
+    props.data?.requestID ||
+    data.requestID ||
+    data.requestId ||
+    data.questionID ||
+    data.questionId ||
+    data.id;
+  if (!qid) return "";
+  for (const [sid, knownQuestionId] of wizardQuestionId) {
+    if (knownQuestionId === String(qid)) return sid;
+  }
+  return "";
 }
 
 /** @returns {object[]} 按向导步取题（两步开题） */
@@ -524,6 +573,7 @@ function markRouted(root, sessionID, agent, pack) {
     bridgeRetryTimer.delete(sessionID);
   }
   bridgeRetryCount.delete(sessionID);
+  bridgeRetryStep.delete(sessionID);
   // 本回合仍钉 bh-welcome，好说完第二阶段；入口 Agent 写入盘，idle 后再 pin/切 UI
   pinSessionAgent(sessionID, GUIDE_AGENT);
   persistRouted(root, sessionID, agent, pack);
@@ -540,6 +590,7 @@ async function finalizePackSwitch(client, directory, serverUrl, sessionID) {
   const root = resolveBlendHeartRoot(directory);
   pinSessionAgent(sessionID, pending.agent);
   writeRestoreIntent(root, sessionID, pending.agent, pending.pack);
+  void wizardToast(client, "正在切换入口 Agent 并装载技能树…", { duration: 8000 });
 
   let sw = null;
   try {
@@ -584,6 +635,9 @@ async function finalizePackSwitch(client, directory, serverUrl, sessionID) {
       });
     } catch {
       // ignore
+    }
+    if (reload?.ok) {
+      void wizardToast(client, "技能树装载完成 ✓", { variant: "success", duration: 4000 });
     }
   } catch (e) {
     try {
@@ -854,6 +908,22 @@ function withTimeout(promise, ms, label = "op") {
       timer = setTimeout(() => reject(new Error(`timeout:${label}`)), ms);
     }),
   ]);
+}
+
+/** 向导进度 toast：TUI 可见；无 client / 无 TUI 静默，不抛错。调用方用 void，不阻塞主流程。 */
+async function wizardToast(client, message, opts = {}) {
+  try {
+    await client?.tui?.showToast?.({
+      body: {
+        title: opts.title || "融核",
+        message,
+        variant: opts.variant || "info",
+        duration: opts.duration ?? 6000,
+      },
+    });
+  } catch {
+    // ignore
+  }
 }
 
 function partsText(parts, opts = {}) {
@@ -1389,6 +1459,8 @@ async function finalizeTopicWizard(
     };
   }
 
+  void wizardToast(client, "正在创建本题档案…");
+
   let routeResult;
   try {
     routeResult = applyPackRoute(root, packId);
@@ -1415,6 +1487,7 @@ async function finalizeTopicWizard(
       topic: undefined,
       system_ids: undefined,
     });
+    void wizardToast(client, "建题失败，请更换题名重试", { variant: "error", duration: 5000 });
     return {
       handled: true,
       stayWelcome: true,
@@ -1429,7 +1502,23 @@ async function finalizeTopicWizard(
     };
   }
 
+  void wizardToast(client, "本题已建立 ✓", { variant: "success", duration: 4000 });
   clearWizard(sessionID);
+  // 会话名同步为该题的任务 ID（task_id），便于在 OpenCode 会话列表按题识别
+  const taskId = String(
+    topicOut.meta?.task_id || path.basename(topicOut.dir) || topic,
+  ).trim();
+  const renamed = await renameSessionToTopic(client, {
+    sessionID,
+    title: taskId,
+    directory,
+    serverUrl,
+  });
+  if (!renamed.ok) {
+    pluginTrace(
+      `session title sync failed session=${sessionID} task_id=${JSON.stringify(taskId)} error=${renamed.error || "unknown"}`,
+    );
+  }
   await commitPackAndReload(client, directory, serverUrl, sessionID, routeResult);
   if (sessionID && topicOut?.rel) {
     bindSessionTopic(root, sessionID, topicOut.rel, routeResult.active_pack);
@@ -1437,7 +1526,7 @@ async function finalizeTopicWizard(
 
   const confirmText = buildHostAppliedSpeech(routeResult, root, {
     topic,
-    task_id: topicOut.meta?.task_id || path.basename(topicOut.dir),
+    task_id: taskId,
     rel: topicOut.rel,
     system_ids,
   });
@@ -1466,6 +1555,20 @@ async function commitContinueAndRespond(
   root,
   cont,
 ) {
+  // 续跑会话名同步为该题研发ID（task_id），与开题一致；只有定时任务跑批的会话名才是执行编号。
+  if (sessionID && cont?.task_id) {
+    const renamed = await renameSessionToTopic(client, {
+      sessionID,
+      title: String(cont.task_id),
+      directory,
+      serverUrl,
+    });
+    if (!renamed.ok) {
+      pluginTrace(
+        `session title sync failed session=${sessionID} task_id=${JSON.stringify(cont.task_id)} error=${renamed.error || "unknown"}`,
+      );
+    }
+  }
   await commitPackAndReload(client, directory, serverUrl, sessionID, cont);
   if (sessionID && cont.rel) {
     bindSessionTopic(root, sessionID, cont.rel, cont.active_pack);
@@ -1552,6 +1655,7 @@ async function handleIntentAnswer(
     if (sessionID) awaitingContinue.delete(sessionID);
     void fireOpenQuestionBridge(client, directory, serverUrl, sessionID, {
       preserveStep: true,
+      toast: "选项仍在加载中，请稍候…",
     });
     return {
       handled: true,
@@ -2600,8 +2704,14 @@ async function postText(client, sessionID, text, opts = {}) {
   for (const body of sdkBodies) {
     // 仅 promptAsync / noReply；禁止同步 prompt 卡模型
     if (typeof client?.session?.promptAsync === "function") {
+      // promptAsync 也必须限时：SDK 版本差异可能悬挂，悬挂会让 postText
+      // 后面的重试挂载永远到不了，首次 /bh-start-topic 静默无弹窗。
       runners.push(() =>
-        client.session.promptAsync({ path: { id: sessionID }, body }),
+        withTimeout(
+          client.session.promptAsync({ path: { id: sessionID }, body }),
+          8000,
+          "sdk-prompt-async",
+        ),
       );
     } else if (noReply && typeof client?.session?.prompt === "function") {
       runners.push(() =>
@@ -2691,11 +2801,20 @@ function isStartTopicCommand(text) {
   if (
     /^#\s*\/?bh-start-work\b/i.test(raw) ||
     /^\/?bh-start-work\b/i.test(raw) ||
-    /[/\\]commands[/\\]bh-start-(topic|work)\.md\b/i.test(raw)
+    /^#\s*\/?bh-new-topic\b/i.test(raw) ||
+    /^\/?bh-new-topic\b/i.test(raw) ||
+    /^#\s*\/?bh-resume-topic\b/i.test(raw) ||
+    /^\/?bh-resume-topic\b/i.test(raw) ||
+    /[/\\]commands[/\\]bh-(start-(topic|work)|new-topic|resume-topic)\.md\b/i.test(raw)
   ) {
     return true;
   }
   return false;
+}
+
+function isResumeTopicCommand(text) {
+  const raw = String(text || "").trim();
+  return /^#\s*\/?bh-resume-topic\b/i.test(raw) || /^\/?bh-resume-topic\b/i.test(raw);
 }
 
 /**
@@ -2755,6 +2874,7 @@ async function fireOpenQuestionBridge(
       await switchToGuideAgent(client, sessionID, serverUrl, root);
       return { ok: true, method: "already-asked-step" };
     }
+    void wizardToast(client, opts.toast || "正在加载选项…", { duration: 8000 });
     const questions = resolveWizardQuestions(root, sessionID).map((spec) =>
       normalizeWizardQuestionForUi(spec),
     );
@@ -2766,6 +2886,7 @@ async function fireOpenQuestionBridge(
     );
       if (asked.ok) {
         markWizardQuestionOnStep(sessionID, step);
+        if (asked.id) wizardQuestionId.set(sessionID, String(asked.id));
         try {
         await client?.app?.log?.({
           body: {
@@ -2780,8 +2901,12 @@ async function fireOpenQuestionBridge(
       return { ok: true, method: asked.method || "host-ask" };
     }
     if (opts.skipPrompt) {
-      // 本回合 chat.message 已改写成 QUESTION_BRIDGE_PROMPT，只武装+切 Agent
+      // 本回合 chat.message 已改写成 QUESTION_BRIDGE_PROMPT，只武装+切 Agent。
+      // 同回合改写路径没有 host postText 兜底：必须挂 10s 自动重试，
+      // 否则模型未在时限内调 question（切 Agent 打断 / 先吐确认语）时，
+      // 第一次 /bh-start-topic 会“什么都没发生”，只有第二次才拉起选择。
       void switchToGuideAgent(client, sessionID, serverUrl, root);
+      scheduleBridgeRetry(client, directory, serverUrl, sessionID, step);
       return { ok: true, method: "same-turn-rewrite" };
     }
     pinSessionAgent(sessionID, GUIDE_AGENT);
@@ -2816,8 +2941,10 @@ async function fireOpenQuestionBridge(
     bridgePostAt.set(sessionID, Date.now());
     if (bridged) {
       lastBridgePostAt.set(sessionID, { step, at: Date.now() });
-      scheduleBridgeRetry(client, directory, serverUrl, sessionID, step);
     }
+    // 无论本次 postText 成败都挂重试：失败（bridge-failed）也必须有机会补发，
+    // 否则 HTTP/admitted 路径第一次桥接失败会静默无弹窗，第二次才靠已武装状态拉起。
+    scheduleBridgeRetry(client, directory, serverUrl, sessionID, step);
     coldStartDebug(
       root,
       `bridge → postText ${Date.now() - t0}ms method=${bridged ? "question-bridge-prompt" : "bridge-failed"} session=${sessionID}`,
@@ -2840,11 +2967,21 @@ function scheduleBridgeRetry(client, directory, serverUrl, sessionID, step) {
   if (!sessionID) return;
   const prev = bridgeRetryTimer.get(sessionID);
   if (prev) clearTimeout(prev);
-  const n = (bridgeRetryCount.get(sessionID) || 0) + 1;
-  bridgeRetryCount.set(sessionID, n);
-  if (n > BRIDGE_MAX_RETRIES) return;
+  // 同一向导步的重复调度（command/chat.message/params/admitted/message.updated
+  // 多钩子同毫秒并发）只重置计时，不消耗两发重试预算；向导步推进后才重新计数。
+  const prevStep = bridgeRetryStep.get(sessionID);
+  if (prevStep !== step) {
+    const n = (bridgeRetryCount.get(sessionID) || 0) + 1;
+    bridgeRetryCount.set(sessionID, n);
+    if (n > BRIDGE_MAX_RETRIES) {
+      bridgeRetryStep.delete(sessionID);
+      return;
+    }
+    bridgeRetryStep.set(sessionID, step);
+  }
   const timer = setTimeout(() => {
     bridgeRetryTimer.delete(sessionID);
+    bridgeRetryStep.delete(sessionID);
     const root = resolveBlendHeartRoot(directory);
     if (!startTopicArmed.has(sessionID)) return;
     if (isSessionRouted(root, sessionID) || routed.has(sessionID)) return;
@@ -2860,7 +2997,7 @@ function scheduleBridgeRetry(client, directory, serverUrl, sessionID, step) {
     }
     coldStartDebug(
       root,
-      `bridge retry step=${step} n=${n} session=${sessionID}`,
+      `bridge retry step=${step} n=${bridgeRetryCount.get(sessionID) || 0} session=${sessionID}`,
     );
     void fireOpenQuestionBridge(client, directory, serverUrl, sessionID, {
       preserveStep: true,
@@ -2983,6 +3120,11 @@ async function handleStartTopicCommand(
       }
 
       pinSessionAgent(sessionID, GUIDE_AGENT);
+      // 专用续跑命令跳过「新开/续跑」意图选择，直接展示任务列表。
+      if (isResumeTopicCommand(opts.commandText)) {
+        setWizard(sessionID, { step: WIZARD_STEP.CONTINUE_PICK });
+      }
+      void wizardToast(client, "正在启动开题向导…");
       // 切 Agent 与口播并行；桥接不再等 switch / 口播 verify
       void switchToGuideAgent(client, sessionID, serverUrl, root);
 
@@ -4354,12 +4496,32 @@ export const BhSessionWelcome = async ({
   } catch {
     // ignore
   }
+
   const root = resolveBlendHeartRoot(directory);
   hydrateRouted(root);
 
   // 冷启动：toast「融核启动」；不贴口播、不切 welcome
   void toastColdStartOnce(client, "融核启动", serverUrl);
   void tryRestoreAfterReload(client, directory, serverUrl);
+
+  /**
+   * 首次运行保证：只要会话已武装而 handle 未接管（params/message.updated 先武装、
+   * chat.message 只见改写后的桥接文本等钩子顺序），就补挂 10s 自动重试，
+   * 避免「第一次 /bh-start-topic 没拉起 question，第二次才拉起」。
+   * 同一步重复调度由 scheduleBridgeRetry 的 bridgeRetryStep 去重吸收。
+   */
+  function ensureStartTopicWatchdog(sessionID) {
+    if (!sessionID) return;
+    if (startTopicHandleInFlight.has(sessionID)) return;
+    if (!startTopicArmed.has(sessionID)) return;
+    scheduleBridgeRetry(
+      client,
+      directory,
+      serverUrl,
+      sessionID,
+      getWizard(sessionID).step,
+    );
+  }
 
   return {
     tool: {
@@ -4510,7 +4672,7 @@ export const BhSessionWelcome = async ({
           agent: tool.schema
             .string()
             .describe(
-              "主 Agent 名称。选 Pack 后用工具返回的 agent；常用 bh-dev-assist / bh-plan / bh-build / bh-chat / bh-bmad / bh-superpowers。",
+              "主 Agent 名称。选 Pack 后用工具返回的 agent；常用 bh-dev-assist / bh-plan / bh-build / bh-chat / bh-superpowers。",
             ),
         },
         async execute(args, ctx) {
@@ -4722,7 +4884,17 @@ export const BhSessionWelcome = async ({
         // ignore
       }
       // 只武装+改写送模 payload；贴口播/桥接由 chat.message 或 admitted 单飞 handle
-      armStartTopicInFlight(root, output || input, sessionID, inboundText);
+      const armedNow = armStartTopicInFlight(
+        root,
+        output || input,
+        sessionID,
+        inboundText,
+      );
+      if (armedNow) {
+        // 本钩子只武装不 handle：若 handle 未接管（chat.message 只见改写后的
+        // 桥接文本等钩子顺序），补挂 watchdog，保证首次运行必拉起 question。
+        ensureStartTopicWatchdog(sessionID);
+      }
       if (
         !startTopicArmed.has(sessionID) &&
         !pendingFinalize.has(sessionID)
@@ -4924,6 +5096,14 @@ export const BhSessionWelcome = async ({
       if (ok) {
         markWizardQuestionOnStep(sessionID, step);
         wizardStallCount.delete(sessionID);
+        // 问题已弹出：清掉本步待触发的重试与重试预算，
+        // 让两步向导的下一步（continue_pick / new_topic）也有独立的两发兜底。
+        if (bridgeRetryTimer.has(sessionID)) {
+          clearTimeout(bridgeRetryTimer.get(sessionID));
+          bridgeRetryTimer.delete(sessionID);
+        }
+        bridgeRetryCount.delete(sessionID);
+        bridgeRetryStep.delete(sessionID);
         const postedAt = bridgePostAt.get(sessionID) || 0;
         const waitedMs = postedAt ? Date.now() - postedAt : -1;
         coldStartDebug(
@@ -5088,6 +5268,7 @@ export const BhSessionWelcome = async ({
           // TUI 已走 chat.message/command 时勿再 handle（单飞也会并，但少一次 abort）
           if (startTopicArmed.has(sessionID) || startTopicHandleInFlight.has(sessionID)) {
             armStartTopicInFlight(root, null, sessionID, text);
+            ensureStartTopicWatchdog(sessionID);
           } else {
             armStartTopicInFlight(root, null, sessionID, text);
             void (async () => {
@@ -5233,10 +5414,11 @@ export const BhSessionWelcome = async ({
             wizardStallCount.set(sessionID, n);
             if (n >= 3 && !wizardStallNotified.has(sessionID)) {
               wizardStallNotified.add(sessionID);
+              void wizardToast(client, "选项加载较慢，正在自动重试…", { duration: 5000 });
               void postText(
                 client,
                 sessionID,
-                "开题选项没能自动弹出。\n\n请再输入一次 /bh-start-topic 重试；如果仍不行，也可以直接把需求发给我。",
+                "选项正在重新弹出，请稍候；若 10 秒后仍无弹窗，请再输入一次 /bh-start-topic。",
                 { synthetic: false, noReply: true, serverUrl },
               );
             }
@@ -5264,6 +5446,7 @@ export const BhSessionWelcome = async ({
         if (!text) return;
         // 只武装；实质 handle 由 chat.message / command / admitted 单飞
         if (armStartTopicInFlight(root, null, sessionID, text)) {
+          ensureStartTopicWatchdog(sessionID);
           return;
         }
         if (!startTopicArmed.has(sessionID)) return;
@@ -5286,10 +5469,7 @@ export const BhSessionWelcome = async ({
 
       // question 回复事件（V2）— 宿主 finalize，不经模型
       if (/question/i.test(String(event.type || "")) && /replied/i.test(String(event.type || ""))) {
-        const sessionID =
-          event.properties?.sessionID ||
-          event.properties?.info?.sessionID ||
-          event.data?.sessionID;
+        const sessionID = questionEventSessionId(event);
         const answers =
           event.properties?.answers ||
           event.properties?.info?.answers ||
@@ -5297,6 +5477,8 @@ export const BhSessionWelcome = async ({
         const matrix = extractQuestionAnswersMatrix({ answers });
         const text = extractQuestionAnswerText({ answers });
         if (sessionID && (matrixHasUserAnswers(matrix) || text)) {
+          wizardQuestionOnStep.delete(sessionID);
+          wizardQuestionId.delete(sessionID);
           void tryRouteFromUserEvent(
             client,
             directory,
@@ -5307,6 +5489,52 @@ export const BhSessionWelcome = async ({
             matrixHasUserAnswers(matrix) ? matrix : null,
           );
         }
+      }
+
+      // question 被拒/中止（Esc 关闭等）：取消本轮向导，允许用户真正退出。
+      if (/question/i.test(String(event.type || "")) && /reject/i.test(String(event.type || ""))) {
+        const sid = questionEventSessionId(event);
+        if (!sid) return;
+        if (!startTopicArmed.has(sid) || routed.has(sid) || isSessionRouted(root, sid)) {
+          return;
+        }
+        const wizStep = getWizard(sid).step;
+        clearWizard(sid);
+        startTopicArmed.delete(sid);
+        awaiting.delete(sid);
+        awaitingContinue.delete(sid);
+        questionBridgeInFlight.delete(sid);
+        pinSessionAgent(sid, FREE_COMBAT_AGENT);
+        coldStartDebug(
+          root,
+          `question rejected cancel step=${wizStep} session=${sid}`,
+        );
+        try {
+          await client?.app?.log?.({
+            body: {
+              service: "bh-session-welcome",
+              level: "info",
+              message: `question rejected cancel step=${wizStep} session=${sid}`,
+            },
+          });
+        } catch {
+          // ignore
+        }
+        void wizardToast(client, "已退出开始任务；需要时可再次输入 /bh-start-topic", {
+          duration: 5000,
+        });
+        try {
+          await switchPrimaryAgent(client, FREE_COMBAT_AGENT, {
+            sessionID: sid,
+            serverUrl,
+            blendHeartRoot: root,
+            fromAgent: GUIDE_AGENT,
+            allowCycle: false,
+          });
+        } catch {
+          // pin 仍生效，下一条消息会落到 Build
+        }
+        return;
       }
     },
 
@@ -5354,6 +5582,7 @@ export const BhSessionWelcome = async ({
             directory,
             serverUrl,
             sessionID,
+            { commandText: text },
           );
           return;
         }
@@ -5365,9 +5594,13 @@ export const BhSessionWelcome = async ({
             root,
             `start-topic skip-rearm bridge session=${sessionID} step=${getWizard(sessionID).step}`,
           );
+          ensureStartTopicWatchdog(sessionID);
           return;
         }
         armStartTopic(sessionID);
+        if (isResumeTopicCommand(text)) {
+          setWizard(sessionID, { step: WIZARD_STEP.CONTINUE_PICK });
+        }
         pinSessionAgent(sessionID, GUIDE_AGENT);
         if (output?.message) output.message.agent = GUIDE_AGENT;
         rewriteUserMessageText(output, QUESTION_BRIDGE_PROMPT);

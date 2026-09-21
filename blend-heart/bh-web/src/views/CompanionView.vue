@@ -1,6 +1,5 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from "vue";
-import { ElMessageBox } from "element-plus";
 import { getHealth } from "../api";
 import { companion as companionHelp } from "../copy/consoleHelp.js";
 import ChatTranscript from "../components/ChatTranscript.vue";
@@ -10,7 +9,7 @@ import { useChatLogScroll } from "../composables/useChatLogScroll.js";
 const loading = ref(true);
 const chatInput = ref("");
 const chatHint = ref("");
-const { log: chatLog, thinking: chatting, send, clear, hydrate, startWatch, stopWatch } =
+const { log: chatLog, thinking: chatting, cancelling, send, cancel, clear, hydrate, startWatch, stopWatch } =
   useRongrongChat();
 const { logEl, scrollToLatest, onScroll } = useChatLogScroll(chatLog, [chatting]);
 
@@ -20,7 +19,7 @@ async function load() {
     try {
       const h = await getHealth();
       if (h.batch?.stub) {
-        chatHint.value = "当前是模拟模式（BH_BATCH_STUB≠0），融融无法连模型。请用 start-live.ps1 启动控制台后再对话。";
+        chatHint.value = "当前是模拟模式（BH_BATCH_STUB=1），融融无法连模型。请设 BH_BATCH_STUB=0（或不设）并重启控制台后再对话。";
       } else if (!h.opencode?.ok) {
         chatHint.value = "OpenCode 未连接。请点顶栏「开启链接」后再对话。";
       } else {
@@ -83,17 +82,16 @@ onUnmounted(stopWatch);
         :empty-text="companionHelp.chatPlaceholder"
       />
     </div>
-    <form class="rr-composer" :class="{ 'is-busy': chatting }" @submit.prevent="sendChat">
+    <form class="rr-composer" :class="{ 'is-busy': chatting }" @submit.prevent="chatting ? cancel() : sendChat()">
       <el-input
         v-model="chatInput"
         type="textarea"
-        :disabled="chatting"
         :autosize="{ minRows: 1, maxRows: 4 }"
-        :placeholder="chatting ? '融融思考中，请稍候…' : '跟融融说一句，Ctrl+Enter 发送'"
-        @keydown.ctrl.enter="sendChat"
+        :placeholder="chatting ? '正在生成，可点击取消' : '跟融融说一句，Ctrl+Enter 发送'"
+        @keydown.ctrl.enter.prevent="sendChat"
       />
-      <el-button type="primary" native-type="submit" :loading="chatting" :disabled="chatting">
-        {{ chatting ? "思考中" : "发送" }}
+      <el-button :type="chatting ? 'danger' : 'primary'" native-type="submit" :disabled="cancelling || (!chatting && !chatInput.trim())">
+        {{ cancelling ? "取消中…" : chatting ? "取消" : "发送" }}
       </el-button>
     </form>
   </div>

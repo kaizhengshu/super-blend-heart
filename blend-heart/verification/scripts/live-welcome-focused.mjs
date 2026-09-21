@@ -14,7 +14,7 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const BASE = String(process.argv[2] || "http://127.0.0.1:4096").replace(/\/$/, "");
-const WANT = String(process.argv[3] || "bmad").trim().toLowerCase();
+const WANT = String(process.argv[3] || "mattpocock").trim().toLowerCase();
 const LOG =
   process.argv[4] ||
   process.env.OPENCODE_SERVE_LOG ||
@@ -200,7 +200,7 @@ async function main() {
   const earlyRoutes = [...readLog().matchAll(/\[bh-session-welcome\] route=([^\s]+)/g)].map(
     (m) => m[1],
   );
-  // also plain log style: route=bmad
+  // also plain log style: route=mattpocock
   const earlyPlain = [...readLog().matchAll(/message="route=([^\s]+)/g)].map((m) => m[1]);
   const blocked = (readLog().match(/block bh_choose_route/g) || []).length;
   console.log("pre-select routes", [...earlyRoutes, ...earlyPlain].slice(-8), "blocked", blocked);

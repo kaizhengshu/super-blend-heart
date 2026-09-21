@@ -45,7 +45,7 @@ import {
 } from "../../.opencode/lib/bh-topic-contract-lib.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const PACKS = ["chat", "bh-dev-assist", "bmad", "superpowers"];
+const PACKS = ["chat", "bh-dev-assist", "superpowers"];
 
 /** @type {{ id: string, phase: string, pass: boolean, detail: string }[]} */
 const CASES = [];
@@ -107,7 +107,11 @@ function mkRuntimeTree(opts = {}) {
     path.join(tmp, "registry/system-capabilities.yaml"),
     fs.readFileSync(path.join(ROOT, "registry/system-capabilities.yaml"), "utf8"),
   );
-  write(path.join(tmp, "control/pack-load.yaml"), `active_pack: ${packId}\n`);
+  write(path.join(tmp, "control/pack-load.yaml"), `disabled_packs: []\n`);
+  write(
+    path.join(tmp, ".opencode/bh-welcome-session.json"),
+    JSON.stringify({ sessions: { "test-session": { agent: "demo", pack: packId, topic_rel: null } } }),
+  );
   write(
     path.join(tmp, `packs/${packId}/system-capabilities.yaml`),
     [
@@ -236,7 +240,7 @@ async function phaseA_selectPack() {
           typeof plat.effective.weak_continuation === "boolean",
         JSON.stringify(plat.effective),
       );
-      // chat/bmad/superpowers：独�?runtime 关；assist 开
+      // chat/mattpocock/superpowers：独�?runtime 关；assist 开
       const rt = createRuntime({ root: ROOT, client: null });
       const expectAssist = pack === "bh-dev-assist";
       case_(

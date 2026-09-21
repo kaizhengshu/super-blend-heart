@@ -16,7 +16,7 @@ function setPack(id) {
   return m;
 }
 
-for (const id of ["bh-dev-assist", "bmad", "superpowers"]) {
+for (const id of ["bh-dev-assist", "superpowers"]) {
   const m = setPack(id);
   console.log(
     JSON.stringify(

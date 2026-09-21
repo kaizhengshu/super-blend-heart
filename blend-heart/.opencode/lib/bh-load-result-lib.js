@@ -15,8 +15,7 @@ import {
   resolveGuideMount,
   resolveMount,
   resolveMountForPack,
-  setPackMountArmed,
-  shouldMountActivePack,
+  resolveSkillPath,
 } from "./bh-pack-mount-lib.js";
 import { resolvePlatformEffective } from "./bh-platform-lib.js";
 import { scanContextPackStable } from "./bh-context-threat-lib.js";
@@ -151,7 +150,7 @@ function mergeSkillPaths(mount, blendHeartRoot, extraSkillPaths) {
     const norm = String(rel).replace(/\\/g, "/").replace(/\/+$/, "");
     if (!norm || seen.has(norm)) continue;
     seen.add(norm);
-    const abs = path.resolve(blendHeartRoot, norm);
+    const abs = resolveSkillPath(blendHeartRoot, norm);
     paths.push(norm);
     paths_abs.push(abs);
   }
@@ -181,14 +180,7 @@ function mergeSkillPaths(mount, blendHeartRoot, extraSkillPaths) {
 export function resolveLoadResult(blendHeartRoot, options = {}) {
   /** @type {LoadResultMode} */
   let mode = options.mode || "auto";
-  if (mode === "auto") {
-    if (!shouldMountActivePack(blendHeartRoot)) {
-      setPackMountArmed(blendHeartRoot, false);
-      mode = "guide";
-    } else {
-      mode = "pack";
-    }
-  }
+  if (mode === "auto") mode = "guide";
 
   let mount =
     mode === "guide"

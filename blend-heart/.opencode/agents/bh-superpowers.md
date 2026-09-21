@@ -6,8 +6,6 @@ color: info
 permission:
   edit: allow
   bash: allow
-  skill:
-    "bmad-*": deny
   task:
     "*": allow
 ---
@@ -34,3 +32,4 @@ obra/superpowers：澄清 → 计划 → 小步执行（可 TDD / 子代理）�
 ## 续跑
 
 `read` `task-topic.md` → 若有则 `topic-progress.md`；桥接按需 **`bh-update-topic-progress`**（只写 `topic-progress.md`）。新开则初始化本题。
+

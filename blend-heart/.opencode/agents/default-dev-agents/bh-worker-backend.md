@@ -8,7 +8,6 @@ permission:
   bash: allow
   skill:
     "*": deny
-    "bmad-*": deny
   task: deny
 ---
 
@@ -29,3 +28,4 @@ permission:
 ## 步骤
 
 读必读 → 实现并自检 → 短结论交回。
+

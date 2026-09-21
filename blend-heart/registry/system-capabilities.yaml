@@ -43,4 +43,22 @@ capabilities:
   weak_continuation:
     summary: session.idle 弱催办（挂即运行；参数见 control/continuation）
     # 底线开关：无 Pack 覆盖时默认不挂（与各 Pack 惯例一致）
+    default: false
+
+  # 底座健康 token 观测：只采集标准事实，不负责计价；失败时放行主流程
+  token_observation:
+    summary: 底座健康 token 观测（host adapter → 标准 observation）
     default: true
+    scope: platform
+    pack_override: false
+    failure_mode: fail_open
+
+  # Token 聚合/预算/控制台能力；缺失时退化为 observation 事实日志
+  token_meter:
+    summary: blend-heart 本地 token 观测、公司额度适配器、告警与控制台查询
+    default: true
+    scope: platform
+    pack_override: false
+    failure_mode: degrade_to_observation
+    dimensions: [task_id, pack_id, node_id, module, model, base_prompt_reference]
+    quota_provider: pluggable

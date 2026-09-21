@@ -13,7 +13,7 @@ const pulse = ref(false);
 const input = ref("");
 const drawerW = ref(360);
 const drawerH = ref(420);
-const { log, thinking: sending, send, hydrate, startWatch, stopWatch } = useRongrongChat();
+const { log, thinking: sending, cancelling, send, cancel, hydrate, startWatch, stopWatch } = useRongrongChat();
 const { logEl, scrollToLatest, onScroll } = useChatLogScroll(log, [open, sending]);
 
 let timer = null;
@@ -167,19 +167,17 @@ watch(open, async (v) => {
       <el-input
         v-model="input"
         size="small"
-        :disabled="sending"
-        :placeholder="sending ? '融融思考中，请稍候…' : '跟融融说一句'"
+        :placeholder="sending ? '正在生成，可点击取消' : '跟融融说一句'"
         @keyup.enter="sendChat"
       />
       <el-button
         type="primary"
         size="small"
         class="rr-send"
-        :loading="sending"
-        :disabled="sending"
-        @click="sendChat"
+        :disabled="cancelling || (!sending && !input.trim())"
+        @click="sending ? cancel() : sendChat()"
       >
-        {{ sending ? "思考中" : "发送" }}
+        {{ cancelling ? "取消中…" : sending ? "取消" : "发送" }}
       </el-button>
     </div>
   </div>
@@ -197,13 +195,12 @@ watch(open, async (v) => {
   height: 60px;
   border-radius: 50%;
   border: 2px solid transparent;
-  background:
-    linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(135deg, #22d3ee, #818cf8) border-box;
+  background: var(--bh-surface);
+  border-color: var(--bh-cyan);
   padding: 0;
   overflow: hidden;
   cursor: pointer;
-  box-shadow: 0 10px 28px rgba(124, 131, 247, 0.28);
+  box-shadow: var(--bh-shadow);
 }
 .rr-fab img {
   width: 118%;
@@ -217,10 +214,10 @@ watch(open, async (v) => {
 @keyframes rr-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.22), 0 10px 28px rgba(124, 131, 247, 0.28);
+    box-shadow: 0 0 0 4px rgba(14, 138, 150, 0.18), var(--bh-shadow);
   }
   50% {
-    box-shadow: 0 0 0 10px rgba(129, 140, 248, 0.16), 0 10px 28px rgba(124, 131, 247, 0.28);
+    box-shadow: 0 0 0 10px rgba(14, 138, 150, 0.1), var(--bh-shadow);
   }
 }
 .rr-drawer {
@@ -289,5 +286,10 @@ watch(open, async (v) => {
 .rr-send {
   margin-top: 8px;
   width: 100%;
+}
+
+@media (max-width: 640px) {
+  .rr-fab-wrap { right: 12px; bottom: 12px; }
+  .rr-drawer { right: -4px; min-width: min(280px, calc(100vw - 24px)); }
 }
 </style>

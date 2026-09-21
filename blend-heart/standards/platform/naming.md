@@ -22,22 +22,21 @@
 | agent_id | OpenCode `@` / 文件 | workflow |
 |----------|---------------------|----------|
 | （开题） | `@bh-welcome` → `bh-welcome.md` | `/bh-start-topic` 后（默认 Agent 为 `build`） |
-| （薄壳） | `@bh-dev-assist` → `bh-dev-assist.md` | bh-dev-assist |
-| （规划） | `@bh-plan` → `bh-plan.md` | bh-dev-assist |
-| （执行） | `@bh-build` → `bh-build.md` | bh-dev-assist |
-| `bh-worker-researcher` | `@bh-worker-researcher` → `default-dev-agents/bh-worker-researcher.md` | bh-dev-assist |
-| `bh-worker-analysis` | `@bh-worker-analysis` → `default-dev-agents/bh-worker-analysis.md` | bh-dev-assist |
-| `bh-worker-backend` | `@bh-worker-backend` → `default-dev-agents/bh-worker-backend.md` | bh-dev-assist |
-| `bh-worker-frontend` | `@bh-worker-frontend` → `default-dev-agents/bh-worker-frontend.md` | bh-dev-assist |
-| `bh-worker-gateway` | `@bh-worker-gateway` → `default-dev-agents/bh-worker-gateway.md` | bh-dev-assist |
-| `bh-worker-unittest` | `@bh-worker-unittest` → `default-dev-agents/bh-worker-unittest.md` | bh-dev-assist |
-| `bh-worker-validation` | `@bh-worker-validation` → `default-dev-agents/bh-worker-validation.md` | bh-dev-assist |
+| （薄壳） | `@chat` → `chat.md` | chat |
+| （规划） | `@bh-plan` → `bh-plan.md` | chat |
+| （执行） | `@bh-build` → `bh-build.md` | chat |
+| `bh-worker-researcher` | `@bh-worker-researcher` → `default-dev-agents/bh-worker-researcher.md` | chat |
+| `bh-worker-analysis` | `@bh-worker-analysis` → `default-dev-agents/bh-worker-analysis.md` | chat |
+| `bh-worker-backend` | `@bh-worker-backend` → `default-dev-agents/bh-worker-backend.md` | chat |
+| `bh-worker-frontend` | `@bh-worker-frontend` → `default-dev-agents/bh-worker-frontend.md` | chat |
+| `bh-worker-gateway` | `@bh-worker-gateway` → `default-dev-agents/bh-worker-gateway.md` | chat |
+| `bh-worker-unittest` | `@bh-worker-unittest` → `default-dev-agents/bh-worker-unittest.md` | chat |
+| `bh-worker-validation` | `@bh-worker-validation` → `default-dev-agents/bh-worker-validation.md` | chat |
 | ~~`bh-worker-history`~~ | ~~`@bh-worker-history`~~ | **已删**（历史并入 researcher） |
 | ~~`bh-worker-report`~~ | ~~`@bh-worker-report`~~ | **已删**（deliver 归 bh-build） |
 
 OpenCode Agent：YAML frontmatter + system 正文；**文件名 = `@` 名**（工人统一前缀 `bh-worker-`）。  
 真源是 `.opencode/agents/`（含子目录），勿另建平行登记表。  
-官方 BMAD 不以 `bh-worker-*` 登记文件体，见 `vendor/_bmad/`（根 `_bmad` junction） / `skills/pack/bmad/`。  
 
 ## Skill
 
@@ -62,3 +61,4 @@ Superpowers 是 **Pack**（`skills/pack/superpowers`），不是 hourly。
 | 工具脚本 | `tools/<name>/`（如 `bh-doctor`） |
 
 ID 预留：`bh-tool-<name>`、`bh-cmd-<name>`。
+

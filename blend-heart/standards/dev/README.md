@@ -5,7 +5,7 @@
 
 | 文件 | 干什么用 |
 |------|----------|
-| [pack-routing.md](./pack-routing.md) | **开题怎么选**：0 闲聊 / 1 日常交付 / 2 BMAD / 3 Superpowers |
+| [pack-routing.md](./pack-routing.md) | **开题怎么选**：0 闲聊 / 3 Superpowers / 4 Matt Pocock |
 | [pack-isolation.md](./pack-isolation.md) | Pack 技能隔离；同一话题中途不能换 Pack |
 | [task-frontmatter.md](./task-frontmatter.md) | `task-topic.md` 契约：续跑读本、环境对齐、脚本 init/check |
 | [paths.md](./paths.md) | 路径约定：开题题目录、`config/project_map`、相对 blend-heart 怎么写 |

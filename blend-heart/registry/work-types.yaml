@@ -1,0 +1,32 @@
+version: 1
+types:
+  - { id: system, label: 系统运维, parentId: null, selectable: false, enabled: true, sortOrder: 10, appliesTo: [template, job, message] }
+  - { id: system-maintenance, label: 系统维护, parentId: system, selectable: true, enabled: true, sortOrder: 11, appliesTo: [template, job, message] }
+  - { id: system-upgrade, label: 系统升级, parentId: system, selectable: true, enabled: true, sortOrder: 12, appliesTo: [template, job, message] }
+  - { id: system-health, label: 健康检查, parentId: system, selectable: true, enabled: true, sortOrder: 13, appliesTo: [template, job, message] }
+  - { id: system-security, label: 安全维护, parentId: system, selectable: true, enabled: true, sortOrder: 14, appliesTo: [template, job, message] }
+  - { id: system-announcement, label: 系统公告, parentId: system, selectable: true, enabled: true, sortOrder: 15, appliesTo: [template, job, message] }
+  - { id: engineering, label: 研发工作, parentId: null, selectable: false, enabled: true, sortOrder: 20, appliesTo: [template, job, message] }
+  - { id: engineering-task, label: 研发任务, parentId: engineering, selectable: true, enabled: true, sortOrder: 21, appliesTo: [template, job, message] }
+  - { id: engineering-review, label: 代码评审, parentId: engineering, selectable: true, enabled: true, sortOrder: 22, appliesTo: [template, job, message] }
+  - { id: engineering-test, label: 测试验证, parentId: engineering, selectable: true, enabled: true, sortOrder: 23, appliesTo: [template, job, message] }
+  - { id: engineering-release, label: 发布交付, parentId: engineering, selectable: true, enabled: true, sortOrder: 24, appliesTo: [template, job, message] }
+  - { id: engineering-refactor, label: 重构优化, parentId: engineering, selectable: true, enabled: true, sortOrder: 25, appliesTo: [template, job, message] }
+  - { id: product, label: 产品工作, parentId: null, selectable: false, enabled: true, sortOrder: 30, appliesTo: [template, job, message] }
+  - { id: product-research, label: 产品研究, parentId: product, selectable: true, enabled: true, sortOrder: 31, appliesTo: [template, job, message] }
+  - { id: product-requirement, label: 需求分析, parentId: product, selectable: true, enabled: true, sortOrder: 32, appliesTo: [template, job, message] }
+  - { id: product-planning, label: 产品规划, parentId: product, selectable: true, enabled: true, sortOrder: 33, appliesTo: [template, job, message] }
+  - { id: product-feedback, label: 用户反馈, parentId: product, selectable: true, enabled: true, sortOrder: 34, appliesTo: [template, job, message] }
+  - { id: knowledge, label: 知识研究, parentId: null, selectable: false, enabled: true, sortOrder: 40, appliesTo: [template, job, message] }
+  - { id: knowledge-research, label: 知识研究, parentId: knowledge, selectable: true, enabled: true, sortOrder: 41, appliesTo: [template, job, message] }
+  - { id: knowledge-summary, label: 知识总结, parentId: knowledge, selectable: true, enabled: true, sortOrder: 42, appliesTo: [template, job, message] }
+  - { id: knowledge-monitor, label: 知识监测, parentId: knowledge, selectable: true, enabled: true, sortOrder: 43, appliesTo: [template, job, message] }
+  - { id: operations, label: 运营流程, parentId: null, selectable: false, enabled: true, sortOrder: 50, appliesTo: [template, job, message] }
+  - { id: operations-reminder, label: 运营提醒, parentId: operations, selectable: true, enabled: true, sortOrder: 51, appliesTo: [template, job, message] }
+  - { id: operations-approval, label: 审批流程, parentId: operations, selectable: true, enabled: true, sortOrder: 52, appliesTo: [template, job, message] }
+  - { id: operations-alert, label: 运营告警, parentId: operations, selectable: true, enabled: true, sortOrder: 53, appliesTo: [template, job, message] }
+  - { id: operations-report, label: 运营报告, parentId: operations, selectable: true, enabled: true, sortOrder: 54, appliesTo: [template, job, message] }
+  - { id: ai, label: AI 协作, parentId: null, selectable: false, enabled: true, sortOrder: 60, appliesTo: [template, job, message] }
+  - { id: ai-insight, label: AI 洞察, parentId: ai, selectable: true, enabled: true, sortOrder: 61, appliesTo: [template, job, message] }
+  - { id: ai-action, label: AI 执行, parentId: ai, selectable: true, enabled: true, sortOrder: 62, appliesTo: [template, job, message] }
+  - { id: other, label: 其他, parentId: null, selectable: true, enabled: true, sortOrder: 999, appliesTo: [template, job, message] }

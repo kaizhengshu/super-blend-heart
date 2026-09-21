@@ -8,7 +8,6 @@ permission:
   bash: allow
   skill:
     "*": deny
-    "bmad-*": deny
   task: deny
 ---
 
@@ -26,3 +25,4 @@ permission:
 ## 步骤
 
 读规格与验收波 → 核对记证据 → 可落短记 → 短结论交回。
+

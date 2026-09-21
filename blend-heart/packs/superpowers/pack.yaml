@@ -1,0 +1,14 @@
+format_version: 1
+id: superpowers
+version: 0.1.0
+label: "Superpowers — 先想清楚再写码：brainstorm→计划→小步执行，TDD/子代理"
+category: other
+entry: using-superpowers
+entry_type: skill
+agent: bh-superpowers
+output: ../design-docs/superpowers
+usage_note: usage.md
+skills:
+  - skills/pack/superpowers
+uploader: ""
+description: ""

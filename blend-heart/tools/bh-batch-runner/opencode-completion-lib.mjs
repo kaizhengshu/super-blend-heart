@@ -13,17 +13,38 @@ export const SYSTEM_COMPLETION_ASK_PROMPT = `请仅回复一个 JSON 对象（�
   }
 }
 
-若尚未完成，设 completed 为 false，并在 summary 说明进度；若有阻塞，填写 blocked_reason 与 open_question。`;
+完成口径：
+- completed=true 表示：本机环境下所有可执行的步骤都已做完。因环境缺失工具（mvn / JAVA_HOME / MySQL 等）或未获授权而无法执行的步骤，不属于"未完成"：把它们写进 blocked_reason / open_question，completed 仍为 true。
+- completed=false 只用于：还有本机可执行的步骤没有做。此时 summary 必须写清楚还差什么、下一步怎么做。
+- 不要因为某步"因环境/权限无法执行"就返回 completed=false，也不要把完成确认当作再次提问的机会。`;
+
+/** 作业设置 forceComplete（必须完成、不转待用户）时追加给执行 Agent 的固定段 */
+export const FORCE_COMPLETE_WORKER_BLOCK = `【作业要求必须完成（forceComplete · 不转待用户）】
+本作业没有"转待用户"的出口，系统不会替你询问用户。
+- 若剩余步骤仅因环境缺失工具（mvn / JAVA_HOME / MySQL 等）或未获授权而无法执行：直接设 completed=true，原因写进 blocked_reason，后续需要人工处理的事项写进 open_question。
+- 不要返回 completed=false 等待用户或融融再确认；否则会陷入反复确认的死循环。`;
+
+/** 提示词任务（kind=prompt）产物与开题纪律 — runner 按 kind 追加到初始任务提示词 */
+export const PROMPT_TASK_TOPIC_RULE_BLOCK = `【提示词任务 · 可用 Pack 能力，但落 Pack 产物根必须开题】
+- 提示词任务默认不建题；产物优先写任务提示词明确指定的路径（业务仓 / 工作区目录）。
+- 若你判断需要借用 Pack 能力（skills/pack/、Pack 工作流）或把产物落到 Pack 产物根（../design-docs/<pack>/），必须先开题：
+  1) 在该目录生成 task-topic.md（pack_id / topic / task_id / system_ids，system_ids 从 project_map 的系统 ID 填）；
+  2) 同目录生成 topic-progress.md（summary / next），收口前更新账本。
+  工具：node tools/topic/bh-topic-init.mjs --pack <pack_id> --topic <题名> --system-ids <ids>；账本用 /bh-update-topic-progress。
+- 未开题前禁止在 ../design-docs/ 下创建任何产物；运行结束后系统会对本次新建且缺契约的题目录自动补契约与账本。`;
 
 export const DEFAULT_USER_COMPLETION_ASK_PROMPT =
   "请说明本次任务是否已经做完。若尚未完成，说明进度；若有问题，直接问。";
 
 /**
  * @param {string} [userPrompt]
+ * @param {{ forceComplete?: boolean }} [opts]
  */
-export function composeCompletionAskPrompt(userPrompt) {
+export function composeCompletionAskPrompt(userPrompt, opts = {}) {
   const user = String(userPrompt || "").trim() || DEFAULT_USER_COMPLETION_ASK_PROMPT;
-  return `${user}\n\n${SYSTEM_COMPLETION_ASK_PROMPT}`;
+  const parts = [user, SYSTEM_COMPLETION_ASK_PROMPT];
+  if (opts?.forceComplete === true) parts.push(FORCE_COMPLETE_WORKER_BLOCK);
+  return parts.join("\n\n");
 }
 
 /** @deprecated 等同默认用户段 + 系统段；新代码请用 composeCompletionAskPrompt */
@@ -42,12 +63,61 @@ export const RUN_DISCIPLINE_BLOCK = `【批跑运行纪律】
 - 工具长时间无输出时，主动输出一行文字说明现状与下一步。`;
 
 /**
- * 初始任务 prompt + 运行纪律（空 prompt 也返回纪律块，保证纪律始终在场）。
- * @param {string} [prompt]
+ * 角色与目标块 — 让执行 Agent 明确「你是谁、在什么环境、要做什么」。
+ * @param {string} [detail] 作业信息补充描述（如：本次作业：xxx（id）· 执行角色：build）
  */
-export function composeRunPrompt(prompt) {
+export function composeRoleBlock(detail = "") {
+  const d = String(detail || "").trim();
+  const who = d
+    ? `你是 blend-heart 定时任务（无人值守批跑）的执行 Agent。\n${d}`
+    : "你是 blend-heart 定时任务（无人值守批跑）的执行 Agent。";
+  return `${who}\n你的目标：独立完成「二、本次任务」中本机可执行的步骤，并按「三、执行要求」收口；不等待人工确认、不弹窗提问。`;
+}
+
+/**
+ * 展示用清洗：去掉 env-gate 的 HTML 注释与内部「【本机工具环境】」标题，
+ * 由「四、本机工具环境」节标题承担，避免同一标题出现两次。
+ * @param {string} envGate
+ */
+function cleanEnvGateForPrompt(envGate) {
+  return String(envGate || "")
+    .replace(/<!--\s*\[bh-env-gate\]\s*begin\s*-->/gi, "")
+    .replace(/<!--\s*\[bh-env-gate\]\s*end\s*-->/gi, "")
+    .replace(/^\s*【本机工具环境】\s*/i, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * 初始任务 prompt 结构化组装：角色与目标 → 本次任务 → 执行要求 → 本机工具环境。
+ * 无人值守任务执行规范与批跑运行纪律由系统提示词注入（composeExecutionSystem），不在用户消息内重复；
+ * 空 prompt 也返回完整模板，保证角色与收口要求始终在场。
+ * @param {string} [prompt]
+ * @param {{ envGate?: string, role?: string, kind?: string }} [opts] envGate：本机工具环境门禁；role：角色块补充描述；kind：任务类型（prompt 追加产物/开题纪律）
+ */
+export function composeRunPrompt(prompt, opts = {}) {
   const base = String(prompt || "").trim();
-  return base ? `${base}\n\n${RUN_DISCIPLINE_BLOCK}` : RUN_DISCIPLINE_BLOCK;
+  const envGate = String(opts.envGate || "").trim();
+  const lines = [
+    "# 定时任务执行指令（无人值守批跑）",
+    "",
+    "## 一、角色与目标",
+    composeRoleBlock(opts.role),
+    "",
+    "## 二、本次任务",
+    base || "（任务正文为空，请直接按「三、执行要求」收口。）",
+    "",
+    "## 三、执行要求",
+    "- 本机可执行步骤做完后，按任务约定的 batch_completion JSON 回复收口；因环境缺失工具或未获授权无法执行的步骤写 blocked_reason，不返回 completed=false 干等。",
+    "- 无人值守任务执行规范与批跑运行纪律已由系统提示词注入（优先级最高，压缩、续跑后依然有效），本条不重复。",
+  ];
+  if (envGate) {
+    lines.push("", "## 四、本机工具环境", cleanEnvGateForPrompt(envGate));
+  }
+  if (String(opts.kind || "") === "prompt") {
+    lines.push("", "## 五、提示词任务产物与开题", PROMPT_TASK_TOPIC_RULE_BLOCK);
+  }
+  return lines.join("\n");
 }
 
 /**
@@ -179,6 +249,20 @@ export function shouldForceEmptyIdle(opts) {
  * welcome 门禁口播 — 不得当作 L1 完成
  * @param {string} text
  */
+/**
+ * 首任务提示词落位后，Agent 全程零输出（无正文、无已完成工具、无在途工具）持续超过 silentMs，
+ * 且不在完成确认/融触验收等待中、未达重试上限 → 判定为上游 LLM 静默失败，触发换新会话重发。
+ * @param {{ zeroOutput: boolean, awaitingCompletionReply?: boolean, awaitingWorkerAfterRongrong?: boolean, elapsedSilentMs?: number, retries?: number, retryLimit?: number, silentMs?: number }} opts
+ */
+export function shouldRetryUpstreamSilent(opts) {
+  if (opts?.awaitingCompletionReply || opts?.awaitingWorkerAfterRongrong) return false;
+  if (!opts?.zeroOutput) return false;
+  const silentMs = Number(opts?.silentMs || 45000);
+  if (Number(opts?.elapsedSilentMs || 0) < silentMs) return false;
+  const retries = Number(opts?.retries || 0);
+  const retryLimit = Number(opts?.retryLimit ?? 1);
+  return retries < retryLimit;
+}
 export function isWelcomeGateText(text) {
   const t = String(text || "");
   return (

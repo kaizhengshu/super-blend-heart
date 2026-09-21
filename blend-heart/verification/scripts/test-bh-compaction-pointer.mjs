@@ -41,7 +41,7 @@ try {
   );
   fs.writeFileSync(
     path.join(tmp, "control", "pack-load.yaml"),
-    "active_pack: demo\ndisabled_packs: []\n",
+    "disabled_packs: []\n",
     "utf8",
   );
 

@@ -3,7 +3,7 @@
 > **常规业务仓不需要本文件。** 每个仓根目录**必须**有 `AGENTS.md`（见 [`biz-repo-agents.md`](./biz-repo-agents.md)）。  
 > 仅当项目非常规、复杂、非标（异构协议、特殊部署、强历史包袱等）时，再增加 `探索指南.md`。
 
-复制到业务仓根目录为 `探索指南.md`；并在本机 `config/project_map.md` 登记系统ID。
+复制到业务仓根目录为 `探索指南.md`；并在本机 `%USERPROFILE%\.config\blend-heart\project_map.md` 登记系统ID。
 
 ```markdown
 # <系统名> — 探索指南（非标补充）

@@ -41,7 +41,7 @@ function assert(cond, msg) {
 
 assert(packNeedsTopicWizard("bh-dev-assist") === true, "assist needs wizard");
 assert(packNeedsTopicWizard("chat") === false, "chat skips wizard");
-assert(packNeedsTopicWizard("bmad") === true, "bmad needs wizard");
+assert(packNeedsTopicWizard("mattpocock") === true, "mattpocock needs wizard");
 
 const tn = parseTopicNameAnswer("订单超时优化");
 assert(tn.ok && tn.topic === "订单超时优化", "topic parse ok");
@@ -106,7 +106,7 @@ packs:
     route_id: "1"
 `,
 );
-fs.writeFileSync(path.join(tmp, "control/pack-load.yaml"), "active_pack: null\n");
+fs.writeFileSync(path.join(tmp, "control/pack-load.yaml"), "disabled_packs: []\n");
 fs.writeFileSync(
   path.join(tmp, "config/project_map.md"),
   `| 系统 | 路径 | 探索指南 |
@@ -131,6 +131,10 @@ fs.writeFileSync(
 
 const sys = buildSystemsQuestionSpec(tmp);
 assert(!sys.skip && sys.spec.options.length >= 3, "systems from map");
+assert(
+  sys.spec.options[0].label.includes("暂不确定"),
+  "deferred system is first option",
+);
 const ids = parseSystemsAnswer(
   ["mall-order — 订单", "mall-inv — 库存"],
   sys.spec.options,
@@ -144,6 +148,13 @@ assert(
 assert(
   parseSystemsAnswer(["暂不指定系统"], sys.spec.options).length === 0,
   "none → empty",
+);
+assert(
+  parseSystemsAnswer(
+    ["暂不确定（以最终设计文档为准）", "mall-order — 订单"],
+    sys.spec.options,
+  ).join() === "mall-order",
+  "deferred + concrete keeps concrete system",
 );
 assert(SYSTEMS_NONE_DESC === "_none_", "none sentinel");
 
@@ -164,6 +175,7 @@ assert(WIZARD_STEP.NEW_TOPIC === "new_topic", "step new_topic");
 const intent = buildIntentQuestionSpec(tmp);
 assert(intent.header === "开发方式", "intent header");
 assert(intent.custom === false, "intent no custom");
+assert(String(intent.question).includes("第 6 项"), "intent explains host custom item");
 assert(
   !intent.options.some((o) => o.label.startsWith("续跑 ")),
   "intent: no continue-topic options",
@@ -191,6 +203,10 @@ assert(
 // --- 第二轮新开：NEW_TOPIC ---
 const newTopicQs = buildNewTopicWizardQuestions(tmp);
 assert(newTopicQs.length >= 2, "new topic bundle has systems+topic");
+assert(newTopicQs[0].header === "业务系统", "new topic systems first");
+assert(newTopicQs[0].custom === false, "systems no custom");
+assert(String(newTopicQs[0].question).includes("请勿选择"), "systems explains host custom item");
+assert(String(newTopicQs[0].question).includes("请勿手动输入"), "systems bans manual input");
 assert(newTopicQs[newTopicQs.length - 1].header === "任务名", "new topic last = topic");
 assert(newTopicQs[0].header === "业务系统", "new topic first = systems");
 

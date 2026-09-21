@@ -2,6 +2,12 @@
 setlocal
 cd /d "%~dp0"
 
+echo.
+echo ==========================================
+echo Blend-Heart Console Starter
+echo Working directory: %CD%
+echo ==========================================
+
 rem Use the bundled Node if present, otherwise fall back to node on PATH.
 set "NODE=%~dp0..\.tools\node\node.exe"
 if not exist "%NODE%" set "NODE=node"
@@ -17,10 +23,16 @@ if errorlevel 1 (
 
 set BH_BATCH_STUB=0
 
-echo Starting console API (live mode)...
+echo [1/5] Stopping existing console on port 8787 (if any)...
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8787" ^| findstr "LISTENING"') do (
+  taskkill /F /T /PID %%p >nul 2>nul && echo        stopped old PID %%p
+)
+timeout /t 1 /nobreak >nul
+
+echo [2/5] Starting console API (live mode)...
 start "blend-heart console" /min "%NODE%" tools\bh-console-api\index.mjs --port 8787
 
-echo Waiting for console to be ready...
+echo [3/5] Waiting for console to be ready...
 set /a tries=0
 :waitloop
 if %tries% geq 30 (
@@ -35,7 +47,8 @@ timeout /t 1 /nobreak >nul
 goto waitloop
 
 :ready
-echo Opening console at http://127.0.0.1:8787
+echo [OK] Console API is ready.
+echo [4/5] Opening console at http://127.0.0.1:8787
 start "" http://127.0.0.1:8787
 
 where opencode >nul 2>nul
@@ -44,14 +57,18 @@ if errorlevel 1 (
   echo [WARN] opencode not found. The console is running at http://127.0.0.1:8787,
   echo        but the OpenCode TUI was not started.
   echo        Install OpenCode and add it to PATH, then run `opencode` in this directory.
+  echo.
+  echo [DONE] Backend started in background. Close this window when done.
   pause
   exit /b 0
 )
 
-echo Starting OpenCode TUI...
+echo.
+echo [5/5] Starting OpenCode TUI ...
 opencode
 
 echo.
-echo OpenCode TUI exited. The console API is still running in the "blend-heart console" window.
+echo [INFO] OpenCode TUI exited. The console API is still running in the "blend-heart console" window.
+echo [DONE] You can keep this window open or close it safely.
 pause
 exit /b 0

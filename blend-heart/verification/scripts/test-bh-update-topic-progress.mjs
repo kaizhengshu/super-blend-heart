@@ -1,6 +1,6 @@
 /**
- * bh-update-topic-progress: structure, mount allow on bmad, description trigger eval,
- * and BMAD fixture "would write ledger" simulations (no live LLM).
+ * bh-update-topic-progress: structure, mount allow on mattpocock, description trigger eval,
+ * and MattPocock fixture "would write ledger" simulations (no live LLM).
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -8,9 +8,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  resolveMount,
+  resolveMountForPack,
   resolveGuideMount,
-  writeUserActivePack,
 } from "../../.opencode/lib/bh-pack-mount-lib.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -76,7 +75,7 @@ function triggerScore(description, utterance) {
   let hit = 0;
   for (const t of u) if (d.has(t)) hit++;
   const dl = description.toLowerCase();
-  const phrases = ["\u7eed\u8dd1", "topic-progress", "task-topic", "\u5e72\u5230\u54ea", "resume", "bmad", "progress", "needs_human", "native_hint"];
+  const phrases = ["\u7eed\u8dd1", "topic-progress", "task-topic", "\u5e72\u5230\u54ea", "resume", "progress", "needs_human", "native_hint"];
   for (const p of phrases) {
     if (utterance.toLowerCase().includes(p) && dl.includes(p)) hit += 2;
   }
@@ -99,7 +98,7 @@ ok(fm?.description && fm.description.length > 80, "description long enough");
 ok(fm.description.length <= 1024, "description <= 1024");
 ok(/\u7eed\u8dd1|resume|topic-progress|\u5e72\u5230\u54ea/i.test(fm.description), "description has trigger terms");
 ok(/Do not use|\u4e0d\u8981|Do not update/i.test(fm.description), "description has negative triggers");
-ok(!/\b(bmad|superpowers|bh-dev-assist)\b/i.test(fm.description), "description is pack-agnostic (no pack ids)");
+ok(!/\b(mattpocock|superpowers|bh-dev-assist)\b/i.test(fm.description), "description is pack-agnostic (no pack ids)");
 ok(/topic-progress\.md/.test(body), "body mentions ledger file");
 ok(/Pack/.test(body), "body mentions Pack boundary");
 ok(/write-topic-progress\.mjs/.test(body), "body points to write script");
@@ -115,15 +114,12 @@ ok(guide.paths.some((p) => String(p).includes("skills/global")), "guide mounts c
 ok(guide.skills.includes("bh-skill-global-ping"), "guide lists common skill bh-skill-global-ping");
 ok(guide.skill_permission["bh-skill-global-ping"] === "allow", "guide allows common skill");
 
-const prevPack = resolveMount(root).active_pack;
-writeUserActivePack(root, "bmad");
-const mount = resolveMount(root);
-ok(mount.paths.some((p) => String(p).includes("skills/hourly/bh-update-topic-progress")), "bmad mounts pack_common hourly skill path");
-ok(mount.skills.includes("bh-update-topic-progress"), "bmad skills list includes ledger skill");
-ok(mount.skill_permission["bh-update-topic-progress"] === "allow", "bmad permits bh-update-topic-progress via pack_common");
+const mount = resolveMountForPack(root, "mattpocock");
+ok(mount.paths.some((p) => String(p).includes("skills/hourly/bh-update-topic-progress")), "mattpocock mounts pack_common hourly skill path");
+ok(mount.skills.includes("bh-update-topic-progress"), "mattpocock skills list includes ledger skill");
+ok(mount.skill_permission["bh-update-topic-progress"] === "allow", "mattpocock permits bh-update-topic-progress via pack_common");
 ok(mount.skill_permission["*"] === "deny", "still default deny");
-ok(mount.skill_permission["bmad-*"] == null, "bmad pack has no allow whitelist");
-writeUserActivePack(root, prevPack || "bh-dev-assist");
+ok(mount.skill_permission["mattpocock-*"] == null, "mattpocock pack has no allow whitelist");
 
 const shouldTrigger = [
   { u: "\u7eed\u8dd1\u8ba2\u5355\u8d85\u65f6\u4f18\u5316\u8fd9\u9053\u9898", min: 0.25 },
@@ -145,16 +141,16 @@ for (const s of shouldNot) {
   ok(score < s.max, `no-trigger "${s.u}" score=${score.toFixed(2)} < ${s.max}`);
 }
 
-function simulateBmadSession(scenario) {
+function simulateMattpocockSession(scenario) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bh-topic-progress-"));
   const topicDir = path.join(tmp, "order-timeout");
   fs.mkdirSync(topicDir, { recursive: true });
   fs.writeFileSync(
     path.join(topicDir, "task-topic.md"),
-    `---\ntask_id: t-sim\npack_id: bmad\ntopic: order-timeout\ncontract_version: 1\nlocked: true\n---\n\n# order-timeout\n`,
+    `---\ntask_id: t-sim\npack_id: mattpocock\ntopic: order-timeout\ncontract_version: 1\nlocked: true\n---\n\n# order-timeout\n`,
     "utf8",
   );
-  const packPrd = path.join(tmp, "_bmad-output", "prds", "prd-order");
+  const packPrd = path.join(tmp, "custom-output", "prds", "prd-order");
   fs.mkdirSync(packPrd, { recursive: true });
   fs.writeFileSync(path.join(packPrd, "prd.md"), "# PRD\nstory 2/5 done\n", "utf8");
   const ledger = path.join(topicDir, "topic-progress.md");
@@ -165,7 +161,7 @@ function simulateBmadSession(scenario) {
     decisions.readPack = true;
     const writeScript = path.join(skillDir, "scripts/write-topic-progress.mjs");
     const checkScript = path.join(skillDir, "scripts/check-topic-progress.mjs");
-    const w = spawnSync(process.execPath, [writeScript, "--dir", topicDir, "--summary", "story 3/5", "--next", "continue story 4", "--native-hint", "_bmad-output/prds/prd-order", "--native-hint", "_bmad-output/prds/prd-order/prd.md"], { encoding: "utf8" });
+    const w = spawnSync(process.execPath, [writeScript, "--dir", topicDir, "--summary", "story 3/5", "--next", "continue story 4", "--native-hint", packPrd, "--native-hint", path.join(packPrd, "prd.md")], { encoding: "utf8" });
     if (w.status !== 0) throw new Error(`write script failed: ${w.stderr || w.stdout}`);
     const c = spawnSync(process.execPath, [checkScript, "--dir", topicDir], { encoding: "utf8" });
     if (c.status !== 0) throw new Error(`check script failed: ${c.stderr || c.stdout}`);
@@ -183,29 +179,30 @@ function simulateBmadSession(scenario) {
 }
 
 {
-  const r = simulateBmadSession("resume_then_advance");
-  ok(r.decisions.readTopic && r.decisions.readPack, "BMAD sim resume: read topic+pack");
-  ok(fs.existsSync(r.ledger), "BMAD sim: ledger created under topic dir");
+  const r = simulateMattpocockSession("resume_then_advance");
+  ok(r.decisions.readTopic && r.decisions.readPack, "MattPocock sim resume: read topic+pack");
+  ok(fs.existsSync(r.ledger), "MattPocock sim: ledger created under topic dir");
   const ledgerText = fs.readFileSync(r.ledger, "utf8");
-  ok(/^- native_hint:\s*$/m.test(ledgerText), "BMAD sim: native_hint list key");
-  ok((ledgerText.match(/^\s+- _bmad-output/gm) || []).length >= 2, "BMAD sim: multi native_hint");
-  ok(/^- summary:/m.test(ledgerText) && /^- next:/m.test(ledgerText), "BMAD sim: summary+next shape");
-  ok(!r.decisions.wrotePack, "BMAD sim: Pack prd untouched");
-  ok(fs.readFileSync(path.join(r.topicDir, "task-topic.md"), "utf8").includes("locked: true"), "BMAD sim: frontmatter intact");
+  ok(/^- native_hint:\s*$/m.test(ledgerText), "MattPocock sim: native_hint list key");
+  const ledgerHints = [...ledgerText.matchAll(/^[ \t]+- (.+)$/gm)].map(m => m[1]);
+  ok(ledgerHints.length >= 2 && ledgerHints.every(h => path.isAbsolute(h) && fs.existsSync(h)), "MattPocock sim: native hints are absolute existing paths");
+  ok(/^- summary:/m.test(ledgerText) && /^- next:/m.test(ledgerText), "MattPocock sim: summary+next shape");
+  ok(!r.decisions.wrotePack, "MattPocock sim: Pack prd untouched");
+  ok(fs.readFileSync(path.join(r.topicDir, "task-topic.md"), "utf8").includes("locked: true"), "MattPocock sim: frontmatter intact");
   fs.rmSync(r.tmp, { recursive: true, force: true });
 }
 {
-  const r = simulateBmadSession("trivial_edit");
-  ok(!fs.existsSync(r.ledger), "BMAD sim trivial: no ledger write");
+  const r = simulateMattpocockSession("trivial_edit");
+  ok(!fs.existsSync(r.ledger), "MattPocock sim trivial: no ledger write");
   fs.rmSync(r.tmp, { recursive: true, force: true });
 }
 {
-  const r = simulateBmadSession("bypass_no_topic");
-  ok(!r.decisions.wroteLedger, "BMAD sim bypass: no orphan topic-progress.md");
+  const r = simulateMattpocockSession("bypass_no_topic");
+  ok(!r.decisions.wroteLedger, "MattPocock sim bypass: no orphan topic-progress.md");
   fs.rmSync(r.tmp, { recursive: true, force: true });
 }
 
-for (const ag of ["bh-bmad.md", "bh-superpowers.md", "bh-dev-assist.md"]) {
+for (const ag of ["bh-mattpocock.md", "bh-superpowers.md"]) {
   const t = fs.readFileSync(path.join(root, ".opencode/agents", ag), "utf8");
   ok(t.includes("bh-update-topic-progress"), `${ag} references skill`);
   ok(t.includes("topic-progress.md"), `${ag} references ledger file`);

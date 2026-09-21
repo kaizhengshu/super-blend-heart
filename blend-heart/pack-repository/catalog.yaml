@@ -1,0 +1,20 @@
+version: 1
+packs:
+  - id: chat
+    package: packages/chat.zip
+    version: 0.1.0
+    category: other
+    uploader: ""
+    description: "自由对话与轻量任务，支持完整 topic / progress 流程"
+  - id: superpowers
+    package: packages/superpowers.zip
+    version: 0.1.0
+    category: other
+    uploader: "Blend-heart"
+    description: "工程流程与验证能力"
+  - id: mattpocock
+    package: packages/mattpocock.zip
+    version: 0.1.0
+    category: other
+    uploader: "Blend-heart"
+    description: "工程方法与代码审查能力"

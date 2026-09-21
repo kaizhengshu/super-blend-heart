@@ -43,7 +43,7 @@ if (!guide.contextPack.stable?.length) {
 }
 
 // pack modes
-for (const packId of ["bh-dev-assist", "bmad", "superpowers", "mattpocock"]) {
+for (const packId of ["bh-dev-assist", "superpowers", "mattpocock"]) {
   writeUserActivePack(root, packId);
   const lr = resolveLoadResult(root, { mode: "pack" });
   assertFields(lr, packId);

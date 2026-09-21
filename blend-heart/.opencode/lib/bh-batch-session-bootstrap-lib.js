@@ -27,7 +27,7 @@ function loadSessionState(blendHeartRoot) {
 /**
  * @param {string} blendHeartRoot
  * @param {string} sessionId
- * @param {{ agent: string, pack?: string|null, topicRel?: string|null }} opts
+ * @param {{ agent: string, pack?: string|null, topicRel?: string|null, skillPaths?: string[] }} opts
  */
 export function persistBatchRoutedSession(blendHeartRoot, sessionId, opts) {
   if (!blendHeartRoot || !sessionId || !opts.agent) return;
@@ -36,12 +36,13 @@ export function persistBatchRoutedSession(blendHeartRoot, sessionId, opts) {
   const prev = state.sessions[sessionId] || {};
   state.sessions[sessionId] = {
     agent: String(opts.agent),
-    pack: opts.pack != null ? String(opts.pack || "") || null : prev.pack || null,
+    pack: Object.hasOwn(opts, "pack") ? String(opts.pack || "") || null : prev.pack || null,
     topic_rel:
       opts.topicRel != null
         ? String(opts.topicRel || "").trim() || null
         : prev.topic_rel || null,
     source: "batch",
+    skill_paths: Array.isArray(opts.skillPaths) ? opts.skillPaths.map(String) : [],
     at: new Date().toISOString(),
   };
   try {
@@ -59,7 +60,7 @@ export function persistBatchRoutedSession(blendHeartRoot, sessionId, opts) {
 /**
  * @param {string} blendHeartRoot
  * @param {string} sessionId
- * @param {{ agentId: string, packId?: string|null, topicDir?: string|null, log?: (s: string) => void }} opts
+ * @param {{ agentId: string, packId?: string|null, topicDir?: string|null, skillPaths?: string[], log?: (s: string) => void }} opts
  */
 export function bootstrapRoutedSession(blendHeartRoot, sessionId, opts) {
   const topicRel =
@@ -70,6 +71,7 @@ export function bootstrapRoutedSession(blendHeartRoot, sessionId, opts) {
     agent: opts.agentId,
     pack: opts.packId ?? null,
     topicRel,
+    skillPaths: opts.skillPaths,
   });
   opts.log?.(
     `会话已就绪：${opts.agentId}${opts.packId ? ` · Pack ${opts.packId}` : ""}${topicRel ? ` · 题 ${topicRel}` : ""}`,

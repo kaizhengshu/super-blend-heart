@@ -25,7 +25,7 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const BASE = String(process.argv[2] || "http://127.0.0.1:4096").replace(/\/$/, "");
-const WANT = String(process.argv[3] || "bmad").trim().toLowerCase();
+const WANT = String(process.argv[3] || "mattpocock").trim().toLowerCase();
 const LOG =
   process.argv[4] ||
   process.env.OPENCODE_SERVE_LOG ||
@@ -104,7 +104,7 @@ function resolveWantChoice(root) {
     choices.find((c) => c.id === WANT) ||
     choices.find((c) => (c.aliases || []).includes(WANT)) ||
     choices.find((c) => String(c.label).toLowerCase().includes(WANT)) ||
-    choices.find((c) => c.packId === "bmad") ||
+    choices.find((c) => c.packId === "mattpocock") ||
     choices[0]
   );
 }
@@ -371,7 +371,7 @@ async function main() {
         blob.includes("你现在在这一路") ||
         blob.includes("已为您准备好") ||
         blob.includes("已为你准备好") ||
-        blob.includes("bmad-help") ||
+        blob.includes("ask-matt") ||
         blob.includes("using-superpowers") ||
         blob.includes("/bh-dev-assist-start-work") ||
         blob.includes("/bh-start-topic") ||
@@ -411,7 +411,7 @@ async function main() {
             b.includes("下一步怎么开口") ||
             b.includes("已为您准备好") ||
             b.includes("已为你准备好") ||
-            b.includes("bmad-help") ||
+            b.includes("ask-matt") ||
             b.includes("业务系统") ||
             b.includes("请陈述") ||
             b.includes("using-superpowers") ||

@@ -30,11 +30,12 @@ packs/<id>/
 
 | 目录 | 说明 |
 |------|------|
-| `bh-dev-assist/` | 默认流程 Pack（outline · dispatch · 模板） |
+| `chat/` | 通用 Pack |
 | `chat/` | 轻量无阶段 |
-| `bmad/` · `superpowers/` | vendor 投影接入壳；技能在 `skills/pack/` |
+| `superpowers/` | 方法论 Pack |
 | `_template/` | 脚手架（拷贝起点） |
 
 **不是 Pack：** [`docs/stacks/`](../docs/stacks/) — 经 doc-index 按需读。
 
 **维护：** [`docs/howto/新增-Pack.md`](../docs/howto/新增-Pack.md)
+

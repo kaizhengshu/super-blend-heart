@@ -16,8 +16,8 @@
 ## question
 <!-- 兼容片段；冷启动不再自动出题。开始任务由 /bh-start-topic 触发。 -->
 header: 开发方式
-question: 请选择本次要用的开发方式。
+question: 请选择本次要用的开发方式。Type your own answer 不可用，本问题勿填写。
 multiple: false
-custom: true
+custom: false
 options:
 <!-- BH_OPTIONS -->

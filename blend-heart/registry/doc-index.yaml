@@ -7,9 +7,14 @@
 doc_index_version: 1
 
 entries:
+  bh-send-notification:
+    summary: 主动发送本地普通通知（结果通知、执行编号去重、消息回执）
+    path: skills/global/bh-send-notification/SKILL.md
+    when: 用户或任务要求把结果写入融核消息中心时
+
   doc-project-map:
-    summary: 本机业务系统映射表（系统/路径/探索指南；勿提交）
-    path: config/project_map.md
+    summary: 用户目录业务系统映射表（系统/路径/探索指南；勿提交；模板见 config/project_map.example.md）
+    path: config/project_map.example.md
     when: 需要系统ID、本机路径、登记业务仓或核对地图时
 
   doc-paths:
@@ -22,10 +27,20 @@ entries:
     path: standards/dev/conventions.md
     when: 写业务代码或开PR前必读
 
+  doc-engineering-principles:
+    summary: 通用工程开发原则（目标优先、简洁设计、复用与可维护演进）
+    path: standards/dev/engineering-principles.md
+    when: 进行方案设计、代码实现、架构决策或重构时
+
   doc-delivery-audit:
     summary: 结案交付审计（跨 Pack 治理）
     path: standards/dev/delivery-audit.md
     when: 交付收口、结案时
+
+  doc-bh-base-update:
+    summary: 底座离线分发与增量合并（维护者打包 / 同事端升级）
+    path: docs/howto/底座更新与分发.md
+    when: 维护者发布底座、或同事离线升级底座时
 
   bh-hourly-code-wiki:
     summary: 代码 Wiki（md + Mermaid 知识库）

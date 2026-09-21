@@ -47,8 +47,8 @@ assert(
   runtimeOff.continuationEnabled === false,
 );
 assert(
-  "no bh_continuation_stop when capability off",
-  !runtimeOff.tools.bh_continuation_stop,
+  "bh_continuation_stop 常驻注册（按会话门禁）",
+  Boolean(runtimeOff.tools.bh_continuation_stop),
 );
 assert(
   "event hook may exist for shared cleanup",
@@ -58,8 +58,8 @@ assert(
 if (runtimeOff.runtimeEnabled) {
   assert("has start_work", Boolean(runtimeOff.tools.bh_runtime_start_work));
   assert(
-    "no bh_runtime_stop alias when continuation cap off",
-    !runtimeOff.tools.bh_runtime_stop,
+    "bh_runtime_stop 常驻注册（按会话门禁）",
+    Boolean(runtimeOff.tools.bh_runtime_stop),
   );
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 全 Pack 稳定性 + 生成效果模拟（每 Pack ×3 = 15 题）
- * - 覆盖 packs.yaml：chat / bh-dev-assist / bmad / superpowers / mattpocock
+ * 全 Pack 稳定性 + 生成效果模拟（按当前保留场景）
+ * - 覆盖 packs.yaml：chat / bh-dev-assist / superpowers / mattpocock
  * - 系统系统 ID 来自本机 project_map（mall-admin / mallgoods / mallstock）
  * - 真实调用：applyPackRoute → resolveMount → initTopic → 形态产物 → checkTopic
  * - 额外汇报：挂载稳定性、Pack 往返切换、doctor 前后对比
@@ -107,43 +107,6 @@ const SCENARIOS = [
     summary: "对账页标出有商品无库存 / 有库存无商品。",
     lens: "validation + gateway 派活应出现。",
   },
-  // —— bmad ×3 ——
-  {
-    n: 7,
-    slug: "bmad-brand-crud",
-    title: "品牌 CRUD 契约对齐",
-    pack: "bmad",
-    intensity: "full",
-    systems: ["mall-admin", "mallgoods"],
-    fe: "mall-admin",
-    be: ["mallgoods"],
-    summary: "后管品牌页与 mallgoods API 字段/错误码对齐。",
-    lens: "BMAD 文档链；产物在 bmad-output。",
-  },
-  {
-    n: 8,
-    slug: "bmad-delete-cascade",
-    title: "删商品级联清库存",
-    pack: "bmad",
-    intensity: "full",
-    systems: ["mall-admin", "mallgoods", "mallstock"],
-    fe: "mall-admin",
-    be: ["mallgoods", "mallstock"],
-    summary: "删除商品时级联清理库存并回显。",
-    lens: "epic/story 覆盖双 BE。",
-  },
-  {
-    n: 9,
-    slug: "bmad-category-tree",
-    title: "类目树编辑与后端持久化",
-    pack: "bmad",
-    intensity: "full",
-    systems: ["mall-admin", "mallgoods"],
-    fe: "mall-admin",
-    be: ["mallgoods"],
-    summary: "类目树拖拽排序与 mallgoods 持久化契约。",
-    lens: "文档重选题。",
-  },
   // —— superpowers ×3 ——
   {
     n: 10,
@@ -223,7 +186,6 @@ const SCENARIOS = [
 const PACK_META = {
   chat: { agent: "bh-chat", route: "0", shape: "chat" },
   "bh-dev-assist": { agent: "bh-dev-assist", route: "1", shape: "orch" },
-  bmad: { agent: "bh-bmad", route: "2", shape: "bmad" },
   superpowers: { agent: "bh-superpowers", route: "3", shape: "sp" },
   mattpocock: { agent: "bh-mattpocock", route: "4", shape: "mp" },
 };
@@ -317,24 +279,6 @@ function buildChatArtifacts(dir, sc, taskId) {
   writeSimMeta(dir, sc);
 }
 
-function buildBmadArtifacts(dir, sc, taskId) {
-  write(
-    path.join(dir, "prd.md"),
-    `# PRD · ${sc.title}\n\n## Problem\n${sc.summary}\n\n## FE/BE\n- FE \`${sc.fe}\`\n- BE ${sc.be.map((s) => `\`${s}\``).join(", ")}\n\n## Systems\n${systemsBlock(sc.systems)}\n\n> task_id: ${taskId}\n`,
-  );
-  write(
-    path.join(dir, "architecture.md"),
-    `# Architecture · ${sc.title}\n\n\`\`\`\n${sc.fe} → ${sc.be.join(" → ")}\n\`\`\`\n`,
-  );
-  write(path.join(dir, "epics.md"), `# Epics\n\n1. Epic-A 契约\n2. Epic-B FE\n3. Epic-C BE\n`);
-  write(
-    path.join(dir, "stories.md"),
-    `# Stories\n\n| ID | Story | System |\n|----|-------|--------|\n| S-FE | 前端接入 | ${sc.fe} |\n| S-BE1 | 后端契约 | ${sc.be[0]} |\n| S-BE2 | 后端联动 | ${sc.be[1] || sc.be[0]} |\n`,
-  );
-  write(path.join(dir, "handoff.md"), `# Handoff（模拟·无代码）\n\n进仓前读各仓 AGENTS.md。\n`);
-  write(path.join(dir, "feedback.md"), `# Feedback · ${sc.title} (bmad)\n\n- 文档链完整\n`);
-  writeSimMeta(dir, sc);
-}
 
 function buildSpArtifacts(dir, sc, taskId) {
   write(
@@ -466,7 +410,6 @@ function buildOrchSddArtifacts(dir, sc, taskId) {
 function buildArtifacts(dir, sc, taskId) {
   const shape = PACK_META[sc.pack].shape;
   if (shape === "chat") return buildChatArtifacts(dir, sc, taskId);
-  if (shape === "bmad") return buildBmadArtifacts(dir, sc, taskId);
   if (shape === "sp") return buildSpArtifacts(dir, sc, taskId);
   if (shape === "mp") return buildMpArtifacts(dir, sc, taskId);
   return buildOrchSddArtifacts(dir, sc, taskId);
@@ -598,7 +541,7 @@ function writeRetro(sc, evalResult) {
 
 function main() {
   fs.mkdirSync(RUN_DIR, { recursive: true });
-  const expectedPacks = ["chat", "bh-dev-assist", "bmad", "superpowers", "mattpocock"];
+  const expectedPacks = ["chat", "bh-dev-assist", "superpowers", "mattpocock"];
   const packCounts = Object.fromEntries(expectedPacks.map((p) => [p, 0]));
   const rows = [];
   const allEvals = [];
@@ -767,7 +710,6 @@ function main() {
     "",
     "- **chat**：轻量纪要 + 跨三仓升级提示。",
     "- **bh-dev-assist**：SDD 全套（clarify/spec/plan/派活/验收/交接）+ stage=done。",
-    "- **bmad**：prd/architecture/epics/stories 文档链。",
     "- **superpowers**：clarifying/design-plan/tasks/verification。",
     "- **mattpocock**：grilling/spec/tickets/verification（ask-matt 路由）。",
     "",

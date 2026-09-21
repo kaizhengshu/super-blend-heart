@@ -22,7 +22,7 @@ const router = useRouter();
     <ol>
       <li><strong>研发任务</strong> — 查看题目进度、编辑 topic-progress、加入定时续跑</li>
       <li><strong>定时任务</strong> — 模板 → 我的任务 → 立即执行 / cron → 执行历史</li>
-      <li><strong>设置</strong> — Pack 装载、Skills 目录、平台能力、健康检查</li>
+      <li><strong>设置</strong> — Pack 装载、Skills 目录、平台能力、健康检查、AGENTS.md 编辑</li>
     </ol>
     <h3>三条常用路径</h3>
     <ol>

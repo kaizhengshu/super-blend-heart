@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
 import { getConfigPackCapability, patchConfigPackCapability } from "../../api";
 import { config } from "../../copy/consoleHelp.js";
 import ExplainFold from "../console/ExplainFold.vue";

@@ -1,6 +1,5 @@
 <script setup>
 import { onMounted, ref } from "vue";
-import { ElMessage } from "element-plus";
 import { getPackLoadConfig, patchPackLoadConfig } from "../api";
 import { config } from "../copy/consoleHelp.js";
 import ExplainFold from "../components/console/ExplainFold.vue";
@@ -46,10 +45,6 @@ onMounted(load);
     </ExplainFold>
 
     <el-form v-if="configData" label-width="140px" style="max-width: 560px">
-      <el-form-item label="当前 Pack">
-        <el-input :model-value="configData.activePack" disabled />
-        <FieldHint :html="config.load.activePack" />
-      </el-form-item>
       <el-form-item label="禁用 Pack">
         <el-select v-model="disabledPacks" multiple style="width: 100%">
           <el-option v-for="p in configData.availablePacks" :key="p.id" :label="p.label" :value="p.id" />

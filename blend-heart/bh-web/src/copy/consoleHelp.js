@@ -3,9 +3,14 @@
 export const SKILL_PATH_EXAMPLE = `skills/hourly/code-wiki
 skills/global/bh-skill-global-ping
 skills/local/user/my-local-skill
-skills/pack/bmad/`;
+packs/
+D:/shared-skills/team-audit`;
 
 export const batch = {
+  sessionNamingHint:
+    "开题 / 续跑（/bh-start-topic）的会话名 = 研发ID；定时任务执行的会话名 = 执行编号。",
+  systemMaintenanceHint:
+    "系统维护任务关闭前需确认风险；不可批量删除，单个删除也需二次确认。",
   templateEdit: {
     title: "编辑模板 · 说明",
     intro:
@@ -25,15 +30,15 @@ export const batch = {
     title: "编辑任务 · 说明",
     fromTemplate: "从任务模板预填；无研发Id 时可改 Pack，填写研发Id 后 Pack 随题锁定。",
     workflowIntro:
-      "Pack 任务：填写研发Id = 续跑（Pack 随题）；留空 = 新任务，不绑定研发Id。提示词任务不需要研发Id。",
+        "Pack 任务：填写研发Id = 续跑既有题（Pack 随题）；留空 = 保存时自动开新题并绑定本任务（题名=任务名称）。提示词任务不需要研发Id。",
     kindLocked: "来自题目页续跑，不可改",
     packLocked: "只读 · 填写研发Id 续跑时，Pack 跟随题目",
     packSelect: "选择 Pack 运行环境",
     packFromTemplate: "模板默认 Pack；无研发Id 时可改，填写研发Id 后随题锁定",
     topicIdNotFound: "研发Id 不存在，请检查任务 Id 或从下拉选择",
-    topicIdPlaceholder: "留空 = 新 Pack 任务；填写 = 续跑",
+    topicIdPlaceholder: "留空 = 保存时自动开题；填写 = 续跑",
     topicIdHint:
-      "在研发任务列表的「任务 Id」列即为研发Id（与 task-topic.md 一致）。填写研发Id → 续跑该题（Pack 跟随题目，不可改）。留空 → 新 Pack 任务，不绑定研发Id。",
+        "在研发任务列表的「任务 Id」列即为研发Id（与 task-topic.md 一致）。填写研发Id → 续跑该题（Pack 跟随题目，不可改）。留空 → 保存时自动开新题并绑定本任务（task-topic.md + topic-progress.md + Pack 种子产物，题名=任务名称），保证每次运行都续跑同一题。",
     topicIdLocked: "续跑绑定；Pack 跟随题目，不可改",
     jobIdHint: "系统生成的唯一 ID，不可修改。",
     continueHint: "续跑类 workflow 须配合研发Id；定时 cron 会读 topic-progress.md 按 next 推进。",
@@ -41,10 +46,12 @@ export const batch = {
       "开：执行已空闲后由融融盯（问就代答，像做完了就确认）。关：用下面的问询提示词，不调用融融。盯场说明和次数上限在「定时任务 → 融融监看」。",
     closeJobOnSuccessHint:
       "默认关闭：成功后保持待跑，按 cron 反复运行。打开：成功后关闭任务（仅运行一次）；开监看时必须等 L2 通过。",
-    promptHint: "发给 Agent 的正文；续跑类任务通常说明读账本与推进方式。",
-    skillPathsHint: `<strong>填写规则</strong>：每行一条需加载的 Skill 目录，相对 blend-heart 根目录；行尾 # 后可写注释；留空表示不加载额外 Skill。<br>
-<strong>允许前缀</strong>：skills/global/ · skills/hourly/ · skills/local/ · skills/pack/&lt;pack-id&gt;/（整包目录，建议末尾 /）`,
-    skillPathsNoPack: "提示词任务无 Pack 环境；在此指定本次跑批要挂载的 Skill 目录。",
+    promptHint:
+      "发给 Agent 的正文；续跑类任务通常说明读账本与推进方式。提示词任务若要落产物，请在正文写明确产物路径（业务仓/工作区目录），避免误落 design-docs/<pack>/。",
+    skillPathsHint: `<strong>填写规则</strong>：每行一条需加载的 Skill 目录，相对 blend-heart 根目录，或直接填绝对路径（如 D:/shared-skills/team-audit）；行尾 # 后可写注释；留空表示不加载额外 Skill。<br>
+<strong>允许前缀</strong>：skills/global/ · skills/hourly/ · skills/local/ · skills/pack/&lt;pack-id&gt;/（整包目录，建议末尾 /）；绝对路径不受前缀限制`,
+    skillPathsNoPack:
+      "提示词任务无 Pack 环境；在此指定本次跑批要挂载的 Skill 目录。提示词任务默认不建研发任务；若 Agent 自行决定借用 Pack 能力并落 Pack 产物根（design-docs/<pack>/），必须同时生成 task-topic.md 与 topic-progress.md（系统也会在跑完后自动补）。",
     timeoutHint: "留空或 null 表示不限制单次执行时长；填写毫秒数则超时后终止。",
     enabledHint: "关闭后 cron 不再触发；已排队 Run 不受影响。",
   },
@@ -52,6 +59,11 @@ export const batch = {
     title: "融融监看 · 说明",
     intro:
       "先选谁来盯。融融替你盯：改「遇到问题时怎么办」的可改说明；action 判断规则、JSON 返回格式与任务占位都不可改，会拼进发给融融的整段。只用问询：改发给执行 Agent 的说明，预览拼接结果。",
+  },
+  executionStandards: {
+    title: "执行规范 · 说明",
+    intro:
+      "定时任务（批跑）执行 Agent 的系统级规范：由 runner/插件代码注入系统提示词，与任务绑定哪个 Agent 无关，压缩、续跑后依然有效。真源 control/batch/execution-standards.md，保存后下一轮跑批生效。",
   },
   jobList: {
     title: "我的任务 · 说明",
@@ -77,6 +89,7 @@ export const batch = {
     colStatus: "状态",
     colTrigger: "触发方式",
     colStarted: "开始时间",
+    colFinished: "结束时间",
     empty: "暂无执行记录",
     triggerManual: "手动",
     triggerCron: "定时",
@@ -127,7 +140,7 @@ export const batch = {
     triggerManual: "手动",
     triggerCron: "定时",
     stubRun:
-      "本次为模拟执行（stub）：只写日志，未调用 OpenCode Agent，不会产生业务产物。实连请 BH_BATCH_STUB=0 重启 API。",
+      "本次为模拟执行（stub）：只写日志，未调用 OpenCode Agent，不会产生业务产物。实连是默认模式，重启 API（不设 BH_BATCH_STUB）即可恢复。",
     opencodeError:
       "OpenCode 连接失败导致本次跑批失败；错误已写入下方日志与 Run 记录的 error 字段。",
   },
@@ -152,8 +165,8 @@ export const batch = {
     startClientButton: "开启链接",
     popoverSharedHint: "融融对话和定时跑批共用这一条 OpenCode 链接。",
     popoverStubIntro:
-      "当前为 stub 模拟：不调用 OpenCode。实连请 BH_BATCH_STUB=0 重启 API。",
-    popoverStubSwitch: "设置 BH_BATCH_STUB=0 后重启 Console API（如 tools/bh-console-api/start-live.ps1）",
+      "当前为 stub 模拟：不调用 OpenCode。实连是默认模式，设 BH_BATCH_STUB=0（或不设）后重启 API 即可。",
+    popoverStubSwitch: "当前 stub 由 BH_BATCH_STUB=1 显式开启；设 BH_BATCH_STUB=0 后重启 Console API（如 tools/bh-console-api/start-live.bat）",
   },
   fields: {
     session:
@@ -163,7 +176,6 @@ export const batch = {
     sessionBind: "绑定 Session",
   },
 };
-
 export const topic = {
   list: {
     title: "研发任务 · 说明",
@@ -191,8 +203,7 @@ export const topic = {
 export const config = {
   load: {
     title: "pack-load · 说明",
-    intro: "pack-load：禁用不需要的流程、是否加载个人草稿技能；当前装载只读展示。",
-    activePack: "由开题流程写入 active_pack；续跑时须与研发任务 pack 一致。此处只读。",
+    intro: "pack-load：禁用不需要的流程、是否加载个人草稿技能。",
     disabledPacks: "勾选后该 Pack 不会出现在开题选项；不能禁用当前已装载 Pack。",
   },
   packs: {
@@ -209,12 +220,13 @@ export const config = {
   },
   skills: {
     title: "Skills · 说明",
-    intro: "本机已登记的 Skills；右侧展示 SKILL.md 的 name 与 description。",
+    intro: "这里展示仓库内、Pack 和外部挂载目录中的 Skills。仓库默认挂载只读；用户可在本页追加相对或绝对路径。",
     buckets: {
-      global: "global · 全局 — 全局加载，开题即进会话",
-      hourly: "hourly · 手动 — 不自动加载，须用户主动调用",
+      global: "global · 全局 — common_skills 的默认目录；未选 Pack 的开题和所有 Pack 都可加载",
+      hourly: "hourly · 手动 — 目录可被挂载；是否进入会话取决于 common_skills / pack_common_skills",
       local: "local · 个人 — 本机加载，仅本机试写",
       pack: "pack · 工作方式 — 选定工作方式后随 Pack 加载",
+      external: "external · 外部 — 由用户追加的绝对/相对目录；页面会显示解析后的绝对路径",
     },
   },
   platform: {
@@ -275,11 +287,64 @@ export const config = {
   systems: {
     title: "业务系统登记 · 说明",
     intro:
-      "本机业务系统映射，真源 config/project_map.md（勿提交 Git）。开题与 topic 的 system_ids 须在此登记。",
+      "本机业务系统映射，真源为用户目录 project_map.md。开题与 topic 的 system_ids 须在此登记。路径建议填写绝对路径（如 D:/work/mallgoods），避免相对路径随工作区移动而失效。",
+    fileHint: "改动会直接写入 %USERPROFILE%\\.config\\blend-heart\\project_map.md。",
+    addButton: "新增系统",
+    importButton: "一键导入目录",
+    importTitle: "一键导入系统目录",
+    importIntro: "填写一个本机绝对目录，它下面的每个一级子文件夹都会识别为一个项目。系统 ID 由文件夹名生成，可在预览中修改后全选或部分导入。",
+    sourcePathLabel: "绝对目录",
+    sourcePathPlaceholder: "如：D:/work/all-projects",
+    sourcePathHint: "例如 A 目录下有 B、C、D 三个文件夹，将生成系统 ID b/c/d；分析后可以逐项修改 ID，不会修改实际文件夹。",
+    importConfirm: "开始导入",
+    addTitle: "新增系统",
+    editTitle: "编辑系统",
+    idLabel: "系统 ID",
+    idHint: "小写字母开头，仅含小写字母、数字、中划线；改名会同步更新登记",
+    idPlaceholder: "如：mallgoods",
+    pathLabel: "路径",
+    pathHint: "建议填绝对路径；相对路径会随工作区位置变化失效",
+    pathPlaceholder: "如：D:/work/mallgoods",
+    guideLabel: "探索指南",
+    guideHint: "可选；探索文档路径，建议填绝对路径，没有可留空",
+    guidePlaceholder: "如：D:/work/mallgoods/docs/explore.md",
+    saveButton: "保存",
+    cancelButton: "取消",
+    colId: "系统 ID",
+    colPath: "路径",
+    colGuide: "探索指南",
+    colActions: "操作",
+    actionEdit: "编辑",
+    actionDelete: "删除",
+    empty: "暂无登记系统，可一键导入目录或手动新增",
+    saved: "已保存到用户目录 project_map.md",
+    deleted: "已删除",
+    deleteConfirmTitle: "删除系统",
+    deleteConfirmMessage: (id) =>
+      `确定删除系统「${id}」？删除后开题与研发任务将不再识别该系统。`,
+    deleteOk: "删除",
+    deleteCancel: "取消",
   },
   doctor: {
     title: "健康检查 · 说明",
     intro: "bh-doctor 只读体检；控制台不会自动修复，请按提示在仓库中改配置。",
+  },
+  env: {
+    title: "本机工具环境 · 说明",
+    intro:
+      "声明本机 mvn、JAVA_HOME 与本地数据库连接能力，保存后自动生成提示词，让执行 Agent 与融融对环境边界有统一认知。",
+    saveHint: "保存到 %USERPROFILE%\\.config\\blend-heart\\local-env.yaml，并自动更新 system-nudge.md。数据库连接开关不保存数据库配置；具体如何连接由业务系统决定。",
+    probeHint: "填写 mvn 或 JAVA_HOME 路径后失焦即可检查；Windows 下 / 和 \\ 均可使用。保存时会再次检查并更新提示词。",
+    nudgeOffHint: "system_nudge 当前关闭，写入仅落盘、不注入会话。",
+  },
+  agentsMd: {
+    title: "AGENTS.md · 说明",
+    intro:
+      "AGENTS.md 是会话自动加载的协作约定：工作区根那份是「控制面透镜」（分层 · 边界 · 纪律），底座那份是 blend-heart 内部规则。这里单独展示并支持修改保存。",
+    saveHint:
+      "保存直接覆盖磁盘上的 AGENTS.md；会话在开题时加载，修改后下一会话生效。",
+    dirtyHint: "有未保存修改",
+    missingHint: "文件不存在，保存后将新建。",
   },
 };
 
@@ -296,7 +361,7 @@ export const help = {
   glossary: [
     {
       term: "工作方式（Pack）",
-      desc: "开题时选的方法论（如日常开发、BMAD）。登记在 registry/packs.yaml；当前装载见加载配置。",
+      desc: "开题时选的方法论（如研发、产品、测试）。登记在 registry/packs.yaml；当前装载见加载配置。",
     },
     {
       term: "研发任务",

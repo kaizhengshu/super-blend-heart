@@ -1,0 +1,5 @@
+version: 1
+# Optional outbound destination. Empty URL keeps local-only mode.
+webhook:
+  url: ""
+  headers: {}

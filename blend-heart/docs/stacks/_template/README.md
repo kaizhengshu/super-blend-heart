@@ -1,10 +1,13 @@
-# 新栈模板
+# 新技术栈文档模板
 
-复制为 `docs/stacks/<code>/` 后：
+复制此目录到 `docs/stacks/栈名/`，再按以下结构填写：
 
-1. 写 `README.md`（栈 code · 用途 · 分文件索引表）
-2. 在对应 Pack 的 `doc-index.yaml`（默认开发走 `packs/bh-dev-assist/doc-index.yaml`）加 `doc-<code>-…` 条目；仅当**所有 Pack**都要用时才进公共 `registry/doc-index.yaml`
-3. `node tools/bh-doctor/index.mjs`
+1. README：适用语言/框架、核实日期、参考仓或规范来源、单文件索引。
+2. 进仓：如何确认版本、模块边界、构建和测试入口。
+3. 专题：按实际需要拆接口、数据、日志、测试等，每篇写适用条件与核对步骤。
+4. 未确定项：明确写“尚未制定”或“待业务仓确认”，不虚构公司规则。
+5. 发现入口：更新 [stacks 索引](../README.md)，按使用范围选择 Pack 或公共 doc-index。
 
-栈 code：全局唯一、2–8 字符小写（见 `standards/platform/naming.md`）。  
-开题 Method Pack 在 [`packs/`](../../../packs/)，登记在 [`registry/packs.yaml`](../../../registry/packs.yaml)。
+栈命名见 [naming](../../../standards/platform/naming.md)。检查所有链接和示例路径后运行 `node tools/bh-doctor/index.mjs`；若新增执行命令，还应在适用仓库验证。
+
+模板是编写指南，不代表新栈已登记、已有运行时支持或已完成验收。

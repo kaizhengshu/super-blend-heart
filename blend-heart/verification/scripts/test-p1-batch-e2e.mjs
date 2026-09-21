@@ -141,11 +141,9 @@ fs.writeFileSync(scriptAbs, 'console.log("SCRIPT_OK");\n', "utf8");
 const scriptJob = {
   id: `${PREFIX}script`,
   name: "P1 script",
-  kind: "prompt",
-  exec: "script",
+  kind: "script",
   scriptPath: scriptRel,
   schedule: "0 0 * * *",
-  prompt: "unused",
   enabled: true,
 };
 jobsLib.upsertJob(ROOT, scriptJob);

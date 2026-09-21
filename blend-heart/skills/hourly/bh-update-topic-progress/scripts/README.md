@@ -17,12 +17,12 @@
 
 ```bash
 node skills/hourly/bh-update-topic-progress/scripts/write-topic-progress.mjs \
-  --dir ../design-docs/bmad-output/订单超时优化 \
+  --dir ../design-docs/mattpocock/订单超时优化 \
   --summary "PRD/架构已齐；实现做到故事 2/5" \
   --next "从故事 3 继续实现" \
-  --native-hint "_bmad-output/planning-artifacts/prds/prd-order-timeout-2026-08-04" \
-  --native-hint "_bmad-output/planning-artifacts/prds/prd-order-timeout-2026-08-04/.memlog.md"
+  --native-hint "custom-output/planning-artifacts/prds/prd-order-timeout-2026-08-04" \
+  --native-hint "custom-output/planning-artifacts/prds/prd-order-timeout-2026-08-04/.memlog.md"
 
 node skills/hourly/bh-update-topic-progress/scripts/check-topic-progress.mjs \
-  --dir ../design-docs/bmad-output/订单超时优化
+  --dir ../design-docs/mattpocock/订单超时优化
 ```

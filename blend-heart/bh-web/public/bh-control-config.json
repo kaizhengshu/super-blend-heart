@@ -1,0 +1,10 @@
+{
+  "baseUrl": "http://127.0.0.1:8791",
+  "endpoints": {
+    "push": "/yqbMcp/blendHeartsync",
+    "logs": "/yqbMcp/blendHeartLogPage",
+    "list": "/yqbMcp/noticeMessage/list",
+    "add": "/yqbMcp/noticeMessage/add",
+    "delete": "/yqbMcp/noticeMessage/delete"
+  }
+}

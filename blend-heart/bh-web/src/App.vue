@@ -1,15 +1,76 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import zhCn from "element-plus/es/locale/lang/zh-cn";
 import BatchRunnerStatusBar from "./components/batch/BatchRunnerStatusBar.vue";
 import RongrongFab from "./components/RongrongFab.vue";
 import { useBatchRunnerStatus } from "./composables/useBatchRunnerStatus.js";
+import { getBaseUpdateStatus } from "./api.js";
+import NotificationBell from "./components/NotificationBell.vue";
 
 const route = useRoute();
 const router = useRouter();
+let brandClicks = [];
+function onBrandClick() {
+  const now = Date.now();
+  brandClicks = brandClicks.filter((time) => now - time <= 1200);
+  brandClicks.push(now);
+  if (brandClicks.length === 3) {
+    brandClicks = [];
+    go("/bh-control-center");
+  }
+}
+// 每次进入控制台默认显示完整侧栏；收起/展开仅作用于当前页面会话。
+const asideHidden = ref(false);
+const asideOpen = ref(false);
+function toggleAside() {
+  asideHidden.value = !asideHidden.value;
+}
+function openAside() {
+  asideOpen.value = true;
+}
+function closeAside() {
+  asideOpen.value = false;
+}
 
 const pageTitle = computed(() => route.meta.title || "控制台");
 const isCompanion = computed(() => route.path.startsWith("/agent/companion"));
+const isMarkdownEditor = computed(() => route.path.startsWith("/pack/topics/") && route.path.endsWith("/editor"));
+
+// 底座版本变化自动强制刷新（升级后用户/同事打开的控制台都能看到新代码）
+let verTimer = null;
+let verSig = null;
+async function checkBaseVersion() {
+  try {
+    const s = await getBaseUpdateStatus();
+    const sig = `${s.currentVersion}|${s.installedVersion}`;
+    if (verSig && verSig !== sig) {
+      const last = Number(sessionStorage.getItem("bh-ver-reload") || 0);
+      if (Date.now() - last > 15000) {
+        sessionStorage.setItem("bh-ver-reload", String(Date.now()));
+        const sep = window.location.href.includes("?") ? "&" : "?";
+        window.location.href = `${window.location.href.split("?")[0]}${sep}_t=${Date.now()}`;
+        return;
+      }
+    }
+    verSig = sig;
+  } catch {
+    /* 控制台重启期间忽略，下一轮再试 */
+  }
+}
+onMounted(() => {
+  checkBaseVersion();
+  verTimer = setInterval(checkBaseVersion, 20000);
+  window.addEventListener("keydown", onShellKeydown);
+});
+onBeforeUnmount(() => {
+  if (verTimer) clearInterval(verTimer);
+  window.removeEventListener("keydown", onShellKeydown);
+});
+
+function onShellKeydown(event) {
+  if (event.key === "Escape") closeAside();
+}
 const {
   health: batchHealth,
   loading: batchHealthLoading,
@@ -22,17 +83,20 @@ const {
   disableStub: disableBatchStubClient,
 } = useBatchRunnerStatus(ref(true));
 
-const workNav = [
+const scheduleNav = {
+  title: "定时任务",
+  children: [
+    { path: "/batch/templates", title: "任务模板" },
+    { path: "/batch/jobs", title: "我的任务" },
+    { path: "/batch/runs", title: "执行历史" },
+    { path: "/batch/supervisor", title: "融融监看" },
+    { path: "/batch/execution-standards", title: "执行规范" },
+  ],
+};
+
+const workNav = [{ title: "总览", children: [{ path: "/dashboard", title: "Dashboard" }] },
   { path: "/pack/topics", title: "研发任务" },
-  {
-    title: "定时任务",
-    children: [
-      { path: "/batch/templates", title: "任务模板" },
-      { path: "/batch/jobs", title: "我的任务" },
-      { path: "/batch/runs", title: "执行历史" },
-      { path: "/batch/supervisor", title: "融融监看" },
-    ],
-  },
+  scheduleNav,
 ];
 
 const settingsNav = [
@@ -46,16 +110,19 @@ const settingsNav = [
   {
     title: "环境与能力",
     children: [
-      { path: "/config/skills", title: "Skills" },
+      { path: "/config/skills", title: "Skills管理" },
       { path: "/config/platform", title: "平台能力" },
       { path: "/config/systems", title: "系统仓库" },
       { path: "/config/doctor", title: "健康检查" },
+      { path: "/config/env", title: "本机环境" },
+      { path: "/config/agents-md", title: "AGENTS.md" },
     ],
   },
 ];
 
 const helpNav = [
   { path: "/help/usage", title: "使用说明" },
+  { path: "/base-update/upgrade", title: "离线升级" },
   { path: "/help/arch", title: "架构图" },
   { path: "/dev.html", title: "开发者中心", external: true },
 ];
@@ -65,6 +132,7 @@ function goNav(item) {
     window.open(item.path, "_blank", "noopener,noreferrer");
     return;
   }
+  closeAside();
   go(item.path);
 }
 
@@ -74,16 +142,18 @@ function isActive(path) {
 }
 
 function go(path) {
+  closeAside();
   router.push(path);
 }
 </script>
 
 <template>
-  <el-container class="shell">
-    <el-aside width="220px" class="aside">
+  <el-config-provider :locale="zhCn">
+  <el-container :class="['shell', { 'shell--editor': isMarkdownEditor }]">
+    <el-aside v-if="!isMarkdownEditor" :width="asideHidden ? '0px' : '232px'" :class="['aside', { 'aside--hidden': asideHidden, 'aside--drawer-open': asideOpen }]">
       <div class="brand">
         <span class="brand-logo" aria-label="blend-heart 融核">
-          <span class="brand-en">
+          <span class="brand-en" role="button" tabindex="0" aria-label="blend-heart" @click="onBrandClick" @keydown.enter.prevent="onBrandClick" @keydown.space.prevent="onBrandClick">
             <span class="brand-blend">blend</span><span class="brand-sep">-</span><span class="brand-heart">heart</span>
           </span>
           <span class="brand-cn">融核</span>
@@ -93,6 +163,8 @@ function go(path) {
         <el-menu-item index="/agent/companion" :class="{ 'is-active': isActive('/agent/companion') }" @click="go('/agent/companion')">
           融融助手
         </el-menu-item>
+        <div class="nav-section">总览</div>
+        <el-menu-item index="/dashboard" :class="{ 'is-active': isActive('/dashboard') }" @click="go('/dashboard')">Dashboard</el-menu-item>
         <div class="nav-section">做事</div>
         <el-menu-item index="/pack/topics" :class="{ 'is-active': isActive('/pack/topics') }" @click="go('/pack/topics')">
           研发任务
@@ -100,7 +172,7 @@ function go(path) {
         <el-sub-menu index="batch-group">
           <template #title>定时任务</template>
           <el-menu-item
-            v-for="c in workNav[1].children"
+            v-for="c in scheduleNav.children"
             :key="c.path"
             :index="c.path"
             :class="{ 'is-active': isActive(c.path) }"
@@ -142,39 +214,67 @@ function go(path) {
       </el-menu>
     </el-aside>
     <el-container>
-      <el-header class="header">
+      <el-header v-if="!isMarkdownEditor" class="header">
         <div class="header-row">
-          <h2>{{ pageTitle }}</h2>
-          <BatchRunnerStatusBar
-            :health="batchHealth"
-            :loading="batchHealthLoading"
-            :restarting="batchRestarting"
-            :stopping="batchStopping"
-            :last-checked-at="batchLastCheckedAt"
-            :on-refresh="refreshBatchHealth"
-            :on-restart="restartBatchOpencodeClient"
-            :on-stop="stopBatchOpencodeClient"
-            :on-disable-stub="disableBatchStubClient"
-          />
+          <div class="header-title">
+            <button class="mobile-menu-trigger" type="button" aria-label="打开菜单" @click="openAside">菜单</button>
+            <div class="header-title__copy">
+              <span class="header-title__eyebrow">融核控制台</span>
+              <h2>{{ pageTitle }}</h2>
+            </div>
+          </div>
+          <div class="header-actions">
+            <div class="header-utilities">
+              <BatchRunnerStatusBar
+                :health="batchHealth"
+                :loading="batchHealthLoading"
+                :restarting="batchRestarting"
+                :stopping="batchStopping"
+                :last-checked-at="batchLastCheckedAt"
+                :on-refresh="refreshBatchHealth"
+                :on-restart="restartBatchOpencodeClient"
+                :on-stop="stopBatchOpencodeClient"
+                :on-disable-stub="disableBatchStubClient"
+              />
+              <span v-if="!isCompanion" class="header-utilities__divider" aria-hidden="true"></span>
+              <NotificationBell v-if="!isCompanion" />
+            </div>
+          </div>
         </div>
       </el-header>
-      <el-main class="main" :class="{ 'main--chat': isCompanion }">
-        <router-view />
+      <el-main class="main" :class="{ 'main--chat': isCompanion, 'main--editor': isMarkdownEditor }">
+        <router-view v-slot="{ Component }">
+          <Transition name="bh-route" mode="out-in">
+            <component :is="Component" :key="route.fullPath" />
+          </Transition>
+        </router-view>
       </el-main>
     </el-container>
-    <RongrongFab v-if="!isCompanion" />
+    <button v-if="!isMarkdownEditor && asideOpen" class="aside-overlay" type="button" aria-label="关闭菜单" @click="closeAside" />
+    <button v-if="!isMarkdownEditor" class="aside-toggle" type="button" :aria-label="asideHidden ? '展开菜单' : '收起菜单'" :title="asideHidden ? '展开菜单' : '收起菜单'" @click="toggleAside"><span aria-hidden="true">{{ asideHidden ? '›' : '‹' }}</span></button>
+    <RongrongFab v-if="!isCompanion && !isMarkdownEditor" />
   </el-container>
+  </el-config-provider>
 </template>
 
 <style>
 html, body, #app { height: 100%; margin: 0; }
 .shell { height: 100vh; }
+.shell--editor { height: 100vh; }
 .aside {
+  position: relative;
   border-right: 1px solid var(--bh-line);
-  background:
-    linear-gradient(180deg, rgba(255,255,255,0.72), rgba(247,248,252,0.92)),
-    radial-gradient(420px 240px at 0% 0%, rgba(34, 211, 238, 0.12), transparent 70%);
+  background: var(--bh-surface);
   overflow-y: auto;
+  transition: width 0.2s ease;
+}
+.aside--hidden {
+  overflow: visible;
+  border-right: 0;
+}
+.aside--hidden > * {
+  visibility: hidden;
+  pointer-events: none;
 }
 .brand {
   padding: 20px 16px 18px;
@@ -189,7 +289,7 @@ html, body, #app { height: 100%; margin: 0; }
   bottom: 0;
   height: 2px;
   border-radius: 1px;
-  background: var(--bh-heart);
+  background: var(--bh-cyan);
   opacity: 0.7;
 }
 .brand-logo {
@@ -201,6 +301,8 @@ html, body, #app { height: 100%; margin: 0; }
   line-height: 1.2;
 }
 .brand-en {
+  cursor: pointer;
+  user-select: none;
   font-family: var(--bh-font-brand);
   font-size: 15px;
   letter-spacing: 0.08em;
@@ -217,10 +319,10 @@ html, body, #app { height: 100%; margin: 0; }
   color: transparent;
 }
 .brand-blend {
-  background: linear-gradient(135deg, #0ea5e9 0%, #14b8c6 100%);
+  color: var(--bh-cyan);
   -webkit-background-clip: text;
   background-clip: text;
-  color: transparent;
+  -webkit-text-fill-color: var(--bh-cyan);
 }
 .brand-sep {
   color: #94a3b8;
@@ -229,10 +331,10 @@ html, body, #app { height: 100%; margin: 0; }
   opacity: 0.85;
 }
 .brand-heart {
-  background: var(--bh-heart);
+  color: var(--bh-cyan);
   -webkit-background-clip: text;
   background-clip: text;
-  color: transparent;
+  -webkit-text-fill-color: var(--bh-cyan);
 }
 .nav-section {
   padding: 16px 20px 6px;
@@ -245,26 +347,97 @@ html, body, #app { height: 100%; margin: 0; }
 .header {
   display: flex;
   align-items: center;
+  border-top: 2px solid #29333d;
   border-bottom: 1px solid var(--bh-line);
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(10px);
-  min-height: 58px;
+  background: var(--bh-surface);
+  min-height: 68px;
   height: auto !important;
-  padding: 10px 24px;
+  padding: 10px 28px;
 }
 .header-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 14px;
+  gap: 18px;
   width: 100%;
+}
+.header-title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.header-title__copy {
+  min-width: 0;
+}
+.header-title__eyebrow {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--bh-ink-soft);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+.header-utilities {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.header-utilities__divider {
+  width: 1px;
+  height: 24px;
+  background: var(--bh-line);
+}
+.aside-toggle {
+  position: fixed;
+  z-index: 10;
+  top: 50%;
+  left: 220px;
+  width: 18px;
+  height: 60px;
+  padding: 0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-left: 0;
+  border-radius: 0 9px 9px 0;
+  color: var(--bh-ink-soft);
+  background: var(--bh-surface);
+  box-shadow: 3px 0 12px rgba(28, 36, 52, 0.08);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: left 0.2s ease, background 0.15s ease, color 0.15s ease;
+}
+.aside-toggle:hover,
+.aside-toggle:focus-visible {
+  color: var(--bh-cyan-deep);
+  background: var(--bh-surface);
+  outline: 2px solid rgba(14, 138, 150, 0.22);
+  outline-offset: 2px;
+}
+.aside-toggle span {
+  display: block;
+  font-size: 22px;
+  line-height: 58px;
+}
+.aside--hidden ~ .aside-toggle {
+  left: 0;
 }
 .header h2 {
   margin: 0;
-  font-size: 20px;
+  overflow: hidden;
+  font-size: 19px;
   font-weight: 650;
   letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 .main {
@@ -280,5 +453,50 @@ html, body, #app { height: 100%; margin: 0; }
 .main--chat > * {
   flex: 1;
   min-height: 0;
+}
+.main--editor {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.mobile-menu-trigger,
+.aside-overlay {
+  display: none;
+}
+
+.bh-route-enter-active,
+.bh-route-leave-active { transition: opacity 180ms ease, transform 180ms ease; }
+.bh-route-enter-from,
+.bh-route-leave-to { opacity: 0; transform: translateY(6px); }
+
+@media (max-width: 900px) {
+  .shell { min-width: 0; }
+  .aside { width: 232px !important; max-width: 82vw; position: fixed; inset: 0 auto 0 0; z-index: 30; transform: translateX(-100%); transition: transform 200ms ease; box-shadow: var(--bh-shadow); }
+  .aside.aside--drawer-open { transform: translateX(0); }
+  .aside--hidden { width: 232px !important; }
+  .aside-toggle { display: none; }
+  .aside-overlay { display: block; position: fixed; inset: 0; z-index: 20; border: 0; background: rgba(23, 36, 43, 0.34); }
+  .header { padding: 10px 16px; }
+  .header-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .header-actions { grid-column: 2; grid-row: 1; margin-left: 0; }
+  .main { min-width: 0; padding: 16px; }
+  .mobile-menu-trigger { display: inline-flex; align-items: center; justify-content: center; margin-right: 10px; padding: 0 8px; min-height: 30px; border: 1px solid var(--bh-line); border-radius: var(--bh-radius-sm); color: var(--bh-cyan); background: var(--bh-surface); font-size: 12px; cursor: pointer; }
+  .mobile-menu-trigger:active { transform: scale(0.98); }
+}
+
+@media (max-width: 640px) {
+  .header { min-height: 62px; padding: 9px 12px; }
+  .header-row { align-items: center; gap: 8px; }
+  .header-title__eyebrow { display: none; }
+  .header h2 { font-size: 17px; }
+  .header-utilities { gap: 8px; }
+  .batch-runner-status__inline { min-height: 36px; gap: 7px; padding: 0 9px; border-radius: 9px; font-size: 12px; }
+  .batch-runner-status__label--full { display: none; }
+  .batch-runner-status__label--compact { display: inline; }
+  .batch-runner-status__info-icon { width: 14px; height: 14px; }
+  .main { padding: 12px; }
+  .main--chat { padding: 8px; }
 }
 </style>

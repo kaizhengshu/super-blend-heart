@@ -1,0 +1,27 @@
+# 本机工具链环境（本文件为模板，真值勿提交）
+# 首次保存时写入 %USERPROFILE%\\.config\\blend-heart\\local-env.yaml。
+# enabled=false 即视为「未配置/不可用」。mysql 仅是「本地数据库连接」开关，不填写任何连接信息；具体连接由业务系统决定。
+
+# ── 完整有配置的例子（把下面注释去掉、改成你的本机值即可）──────────────
+# tools:
+#   mvn:
+#     enabled: true
+#     path: D:/super-blend-heart/tools/apache-maven-3.9.6/bin/mvn.cmd
+#   java_home:
+#     enabled: true
+#     path: C:/Users/11798/.jdks/openjdk-24
+#   mysql:
+#     enabled: true
+# ──────────────────────────────────────────────────────────────────────
+
+env_version: 1
+
+tools:
+  mvn:
+    enabled: false
+    path: ""
+  java_home:
+    enabled: false
+    path: ""
+  mysql:
+    enabled: false

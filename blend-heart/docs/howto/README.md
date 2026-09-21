@@ -1,55 +1,18 @@
-# blend-heart 使用说明
+# 使用说明索引
 
+命令默认在 `blend-heart/` 下用 cmd 执行。优先按任务阅读单篇。
 
+| 场景 | 文档 |
+| --- | --- |
+| 第一次使用 | [上手](上手.md) |
+| 建题、续跑、检查题契约 | [开题与续跑](开题与续跑.md) |
+| 选择 Pack、理解会话绑定 | [切换 Pack](切换-Pack.md) |
+| 接入业务仓 | [登记业务系统](登记-业务系统.md) |
+| 离线升级与发布 | [底座更新与分发](底座更新与分发.md) |
+| 新增方法包 | [新增 Pack](新增-Pack.md) |
+| 新增按需技能 | [新增 hourly skill](新增-hourly-skill.md) |
+| 接入公司通知服务 | [消息推送接口：同事开发版](消息推送接口-同事开发版.md) |
+| 写入本地消息池 | [消息推送接口开发模板](消息推送接口开发模板.md) |
+| 查阅旧开发助手迁移说明 | [旧 bh-dev-assist 工作流](工作流-bh-dev-assist.md) |
 
-> 本目录 = **底座使用说明书**（人怎么用控制面）。  
-
-> 契约在 `standards/`；改底座看 [`../maintainers/底座维护.md`](../maintainers/底座维护.md)；栈约定看 [`../stacks/`](../stacks/)。
-
-
-
-## 命名规范
-
-
-
-| 规则 | 例 |
-
-|------|-----|
-
-| 日常操作：`动作或场景.md` | `上手.md`、`切换-Pack.md` |
-
-| 默认流程：`工作流-<pack>.md` | `工作流-bh-dev-assist.md` |
-
-| 维护者专题：`新增-*.md` | `新增-Pack.md` |
-
-| 索引只放本 README；正文链到 `standards/` / `packs/`，不重复契约长文 | |
-
-
-
-## 阅读序
-
-
-
-| 顺序 | 文档 | 何时 |
-
-|------|------|------|
-
-| 1 | [**上手.md**](./上手.md) | 第一次上手（必读） |
-
-| 2 | [工作流-bh-dev-assist.md](./工作流-bh-dev-assist.md) | 默认助手：阶段、门禁、弱续跑、压缩 |
-
-| 3 | [开题与续跑.md](./开题与续跑.md) | topic 脚本（init / check / gate / migrate） |
-
-| 4 | [切换-Pack.md](./切换-Pack.md) | 换入口；BMAD / Superpowers / diagram 试用 |
-
-| 5 | [登记-业务系统.md](./登记-业务系统.md) | 接入真实业务仓 |
-
-| 6 | [../maintainers/底座维护.md](../maintainers/底座维护.md) | 贡献底座能力 |
-
-| — | [新增-hourly-skill.md](./新增-hourly-skill.md) · [新增-Pack.md](./新增-Pack.md) | 维护者接入专题 |
-
-
-
-贡献底座：[`standards/platform/co-building.md`](../../standards/platform/co-building.md)。
-
-
+[开题流程图源文件](opencode-引导流程.drawio) 与开题文档配套。维护底座看 [维护地图](../maintainers/底座维护.md)，技术栈看 [stacks](../stacks/README.md)。

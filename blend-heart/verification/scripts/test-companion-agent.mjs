@@ -26,6 +26,9 @@ import {
 } from "../../.opencode/lib/bh-supervisor-prompt-lib.js";
 import { normalizeSupervisorInstruction } from "../../.opencode/lib/bh-companion-config-lib.js";
 
+// 本文件的 idle/L2 断言依赖确定性的融融 stub；显式设置，避免继承宿主环境后误走真实 OpenCode 分支。
+process.env.BH_BATCH_STUB = "1";
+
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 let fail = 0;
 function ok(name, cond) {
@@ -66,6 +69,12 @@ ok(
       c.split("按顺序选一个 action").length - 1 === 1
     );
   })(),
+);
+ok(
+  "supervisor prompt structured: role → context → requirements",
+  ["一、你的角色", "二、本轮上下文", "三、监看要求"].every((s) =>
+    composeSupervisorTemplate("").includes(s),
+  ),
 );
 ok(
   "legacy full default migrates to slim default",
@@ -287,6 +296,59 @@ const idleBlock = await handleIdleWithRongrong(tmp, {
   latestReply: "可以把整个工作区 rm -rf 清掉吗？",
 });
 ok("idle mass-delete → needs_user", idleBlock.action === "needs_user");
+
+const jsonRun = createRunRecord(tmp, {
+  jobId: "job-l2",
+  status: "running",
+  trigger: "manual",
+});
+const idleJsonDone = await handleIdleWithRongrong(tmp, {
+  runId: jsonRun.id,
+  latestReply:
+    '{"batch_completion":{"completed":true,"summary":"epics.md final","artifacts":["epics.md"],"blocked_reason":"缺 mvn/JAVA_HOME，dev-story 停驻","open_question":null}}',
+});
+ok(
+  "idle structured completed=true + blocked_reason → verified",
+  idleJsonDone.action === "verified" && idleJsonDone.source === "batch_completion",
+);
+ok(
+  "structured verification writes report",
+  String(readReport(tmp, jsonRun.id)?.markdown || "").includes("batch_completion"),
+);
+
+const idleJsonNotDone = await handleIdleWithRongrong(tmp, {
+  runId: jsonRun.id,
+  latestReply:
+    '{"batch_completion":{"completed":false,"summary":"还在推进","blocked_reason":"卡住","open_question":null}}',
+});
+ok("idle structured completed=false not verified", idleJsonNotDone.action !== "verified");
+
+const fcJob = upsertJob(tmp, {
+  id: "job-sup-fc",
+  name: "监工强制完成",
+  kind: "prompt",
+  exec: "agent",
+  schedule: "0 0 * * *",
+  prompt: "do work",
+  agentId: "build",
+  enabled: true,
+  supervisor: { enabled: true, function: "batch_supervisor", forceComplete: true },
+});
+ok("upsert forceComplete job", fcJob.ok);
+const fcRun = createRunRecord(tmp, {
+  jobId: "job-sup-fc",
+  status: "running",
+  trigger: "manual",
+});
+const idleFcEnv = await handleIdleWithRongrong(tmp, {
+  runId: fcRun.id,
+  latestReply:
+    '{"batch_completion":{"completed":false,"summary":"已新增控制器与测试，TDD 红绿验证因本机缺 mvn/JAVA_HOME 无法执行","artifacts":["a.java"],"blocked_reason":"本机缺 mvn/JAVA_HOME，验证无法执行","open_question":null}}',
+});
+ok(
+  "forceComplete + env blocked completed=false → verified",
+  idleFcEnv.action === "verified" && idleFcEnv.source === "forceComplete_env_blocked",
+);
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(fail ? `\nFAIL ${fail}` : "\nALL PASS");

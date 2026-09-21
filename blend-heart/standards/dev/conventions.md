@@ -20,8 +20,7 @@
 ## Git
 
 1. 底座与业务仓分开提交；勿把业务代码提交进 blend-heart。
-2. 禁止提交：`.env`、密钥、`config/project_map.md`、本地 IDE 隐私文件。
+2. 禁止提交：`.env`、密钥、用户目录 `project_map.md`、本地 IDE 隐私文件。
 3. Agent 产物只写 `../design-docs/`，**禁止**提交进 blend-heart。
 4. 改路径模型 / 产物契约 / 分层目录 = 底座大版本，须告知全员。
 5. 本机 map 勿提交；跨系统依赖写在仓根 `AGENTS.md`（或团队知识库）。
-

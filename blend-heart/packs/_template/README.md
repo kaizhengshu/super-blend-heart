@@ -16,7 +16,7 @@ cp -r packs/_template packs/<your-pack>
 4. **登记** — 在 [`registry/packs.yaml`](../../registry/packs.yaml) 加一条（名称、入口 Agent、产物目录、技能路径、开题编号）。  
 5. **入口 Agent** — 新建 `.opencode/agents/bh-<your-pack>.md`，只写角色和硬规则，不要堆路径清单。  
 6. **有技能再挂** — 技能放在 `skills/pack/<id>/`，并在 packs.yaml 里挂上。  
-7. **产物 seed（可选）** — 需要定制题内骨架时加 `artifact-seed.yaml`（可参考 `packs/bh-dev-assist/artifact-seed.yaml` 或 `_template/artifact-seed.yaml.example`）。  
+7. **产物 seed（可选）** — 需要定制题内骨架时加 `artifact-seed.yaml`（可参考 `packs/<pack>/artifact-seed.yaml` 或 `_template/artifact-seed.yaml.example`）。  
 8. **选 Pack 后口播（可选）** — 需要追加对人说明时，把 `welcome-after.md.example` 复制为 `welcome-after.md` 并改文案（接在系统表与收需求之后）。  
 9. **Pack 叠加系统提示（可选）** — 本 Pack 特有短纪律：复制 `system-nudge.md.example` → `system-nudge.md`（`defaults.pack_system_nudge`）。跨 Pack 纪律改 [`registry/system-nudge.md`](../../registry/system-nudge.md)。长文仍走 Skill / doc-index。  
 10. **检查** — `node tools/bh-doctor/index.mjs`，再用 `@bh-welcome` 选一次新 Pack 试开题。
@@ -54,3 +54,4 @@ flowchart TB
 ```
 
 更细的判定（要不要新建 Pack、vendor 怎么接）在 howto。题目录见 [paths](../../standards/dev/paths.md)；`output` 挂靠见 packs.yaml；[隔离](../../standards/dev/pack-isolation.md)。
+

@@ -1,7 +1,7 @@
 # control/batch/ · 跑批 SSOT（P8 重设计）
 
 > 设计：[`design-blend-heart/specs/2026-08-06-控制台与跑批-design.md`](../../design-blend-heart/specs/2026-08-06-控制台与跑批-design.md)  
-> **状态：** P1–P3 闭环 **✅ 2026-08-12** · OpenCode 实连需 `BH_BATCH_STUB=0` + 本地 server
+> **状态：** P1–P3 闭环 **✅ 2026-08-12** · 默认实连（不设或 `BH_BATCH_STUB=0`）；模拟需显式 `BH_BATCH_STUB=1`
 
 ## 文件
 
@@ -11,11 +11,16 @@
 | [`jobs.yaml.example`](./jobs.yaml.example) | 新机器模板 | 示例 |
 | [`scheduler.yaml`](./scheduler.yaml) | 调度器全局参数 | live |
 | [`scheduler.yaml.example`](./scheduler.yaml.example) | 调度器模板 | 示例 |
-| `platform-templates.yaml` | 底座任务模板（只读） | **✅** |
-| `templates.yaml` | 用户自定义模板 | P2+ CRUD |
+| `platform-templates.yaml` | 底座任务模板（Git 管理，人工审核后分发） | **✅** |
+| `templates.yaml` | 用户自定义模板（仅本地） | P2+ CRUD |
+| `maintenance-audit.json` | 底座维护任务暂停/删除审计 | 运行态 |
 | `runs/` | 执行历史 Run | **✅** |
 | `deliveries/` | 任务报告投递 | **✅ file** |
 | `trigger-queue/` | 立即跑入队 | **✅** |
+
+> `skillPaths`（任务与模板均支持）与 `packs.yaml` 技能字段同口径：相对 `blend-heart/` 根目录，或直接填绝对路径（如 `D:/shared-skills/team-audit`）。
+
+模板和任务的执行字段统一；管理范围由 `scope=user|base`、`managedBy`、`visibility`、`distribution`、`reviewStatus` 和来源链字段表达。用户模板可直接升级为待人工审核底座模板，底座模板可复制为独立用户模板。任务列表默认只显示用户任务，底座维护任务需要 `includeBase=true` 才返回；暂停或删除底座任务必须携带确认影响和原因。
 
 ## 写职责（硬）
 
@@ -29,10 +34,10 @@
 ## 调度与 Runner
 
 ```bash
-# stub（默认测试）
+# stub（显式模拟）
 BH_BATCH_STUB=1 node tools/bh-scheduler/index.mjs --once
 
-# OpenCode 实连（需 opencode serve @ runner.yaml 的 url）
+# OpenCode 实连（默认；需 opencode serve @ runner.yaml 的 url）
 BH_BATCH_STUB=0 node tools/bh-scheduler/index.mjs --once
 
 # 取消 running run
@@ -45,13 +50,13 @@ curl -X POST http://127.0.0.1:8787/api/v1/batch/runs/<runId>/cancel
 
 ## 控制台 API（已实现 · P0/P1）
 
-```powershell
-# 模拟（默认）— 不连 OpenCode，适合测调度链路
+```bat
+# 实连（默认）— OpenCode HTTP，跑批会真调 Agent
 node tools/bh-console-api/index.mjs --port 8787
 
-# 实连 OpenCode HTTP（跑批会真调 Agent）
-.\tools\bh-console-api\start-live.ps1 --port 8787
-# 或：$env:BH_BATCH_STUB = "0"; node tools/bh-console-api/index.mjs --port 8787
+# 模拟 stub — 不连 OpenCode，适合测调度链路
+set BH_BATCH_STUB=1 && node tools/bh-console-api/index.mjs --port 8787
+# 或显式实连：.\tools\bh-console-api\start-live.bat --port 8787
 ```
 
 实连前置：本机 OpenCode 已 `serve`，地址见 [`runner.yaml`](./runner.yaml) 的 `opencode.url`（默认 `http://127.0.0.1:4096`）。

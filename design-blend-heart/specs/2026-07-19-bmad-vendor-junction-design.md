@@ -16,7 +16,7 @@
 | 根 `_bmad/` | **仅** Windows junction（或等价 symlink）→ `vendor/_bmad` |
 | `.opencode/skills/bmad/` | 宿主技能投影（正文仍写 `{project-root}/_bmad`，经 junction 解析） |
 
-重建入口：`powershell -File scripts/link-bmad-root.ps1`  
+重建入口：`node scripts/link-bmad-root.mjs（不依赖 PowerShell）`  
 体检：`bh-doctor` 同时校验 `vendor/_bmad` 与根 `_bmad` 可解析。
 
 ## Non-goals

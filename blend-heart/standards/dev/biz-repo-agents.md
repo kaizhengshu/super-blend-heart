@@ -14,7 +14,7 @@
 
 ### 硬规则
 
-1. 系统ID → `config/project_map.md` 表「路径」列解析本机路径。  
+1. 系统ID → 用户配置 `%USERPROFILE%\.config\blend-heart\project_map.md` 表「路径」列解析本机路径。
 2. 根目录已有 `AGENTS.md` → 先读完再改代码。  
 3. 根目录没有 `AGENTS.md` → 停住，按模板起草，与人确认后落盘，再改业务代码。  
 4. 若存在再读 `探索指南.md`；没有则忽略。  

@@ -1,0 +1,12 @@
+format_version: 1
+id: chat
+version: 0.1.0
+label: "闲聊小改 — 直接说、当场改，不建题不绑流程"
+category: other
+entry: bh-chat
+entry_type: agent
+agent: bh-chat
+output: ../design-docs/chat
+usage_note: usage.md
+uploader: ""
+description: ""

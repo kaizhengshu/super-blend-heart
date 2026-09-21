@@ -11,7 +11,7 @@ if (!root) {
   process.exit(1);
 }
 
-const doctor = path.join(root, "plugin/tools/bh-doctor/index.mjs");
+const doctor = path.join(root, "tools/bh-doctor/index.mjs");
 const r = spawnSync(process.execPath, [doctor], { cwd: root, encoding: "utf8" });
 process.stdout.write(r.stdout || "");
 process.stderr.write(r.stderr || "");

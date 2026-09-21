@@ -30,8 +30,8 @@ export const WIZARD_STEP = {
   OPEN_BUNDLE: "open_bundle",
 };
 
-/** Packs that skip topic creation after route */
-export const WIZARD_SKIP_TOPIC_PACKS = new Set(["chat"]);
+/** All Packs use the same topic/progress flow. */
+export const WIZARD_SKIP_TOPIC_PACKS = new Set();
 
 export const SYSTEMS_NONE_DESC = "_none_";
 
@@ -79,20 +79,19 @@ export function buildSystemsQuestionSpec(blendHeartRoot) {
     return { spec: null, skip: true };
   }
   /** @type {Array<{label:string,description:string}>} */
-  const options = rows.map((r) => ({
+  const options = [{
+    label: "暂不确定（以最终设计文档为准）",
+    description: SYSTEMS_NONE_DESC,
+  }, ...rows.map((r) => ({
     label: r.guide && r.guide !== "-" ? `${r.id} — ${r.guide}` : r.id,
     description: r.id,
-  }));
-  options.push({
-    label: "暂不指定系统",
-    description: SYSTEMS_NONE_DESC,
-  });
+  }))];
   return {
     skip: false,
     spec: {
       header: "业务系统",
       question:
-        "请选择本次任务涉及的业务系统（可多选，直接点选列表项即可）。",
+        "可选，仅用于启动时帮助收敛。请直接点选列表项，请勿手动输入；若出现 Type your own answer，请勿选择。尚不确定可选第一项，实际涉及范围以最终设计文档为准。",
       multiple: true,
       custom: false,
       options,
@@ -132,7 +131,7 @@ export function buildContinueTopicOptions(blendHeartRoot, limit = 3) {
 export function buildIntentQuestionSpec(blendHeartRoot) {
   const spec = buildRouteQuestionSpec(blendHeartRoot);
   spec.question =
-    "请选择：继续已有任务，或新开一种开发方式。请直接点选下面的选项，不用在输入框填写。";
+    "请选择：继续已有任务，或新开一种开发方式。请直接点选 1-5 项；第 6 项 Type your own answer 是宿主固定项，不可用。";
   spec.custom = false;
   return spec;
 }
@@ -155,7 +154,7 @@ export function buildContinuePickQuestionSpec(blendHeartRoot) {
   return {
     header: "选择任务",
     question:
-      "请选择要续跑的任务：可点选最近题目，或直接在输入框填写任务 ID / 路径。",
+      "请选择要续跑的任务：可点选最近题目，或直接粘贴任务 ID（从研发任务列表复制）。",
     multiple: false,
     custom: true,
     options,
@@ -432,7 +431,11 @@ export function parseSystemsAnswer(answer, options) {
   const ids = [];
   let none = false;
   for (const p of parts) {
-    if (p === SYSTEMS_NONE_DESC || p.includes("暂不指定")) {
+    if (
+      p === SYSTEMS_NONE_DESC ||
+      p.includes("暂不指定") ||
+      p.includes("暂不确定")
+    ) {
       none = true;
       continue;
     }

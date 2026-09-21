@@ -99,6 +99,26 @@ try {
   assert("stage execute", started.status?.stage === "execute");
   assert("agent bh-build", started.agent === "bh-build");
 
+  // system_ids 是开题收敛提示，不是开工真源：为空时以总设计文档为准。
+  fs.writeFileSync(
+    path.join(topicDir, "task-topic.md"),
+    `---\npack_id: bh-dev-assist\ntopic: ${FIX}\n---\n# ${FIX}\n`,
+    "utf8",
+  );
+  fs.rmSync(path.join(topicDir, "specs"), { recursive: true, force: true });
+  fs.rmSync(path.join(topicDir, "plans"), { recursive: true, force: true });
+  mgr.writeStatus(topicDir, {
+    stage: "approved",
+    systems: [],
+    active_system: null,
+  });
+  assert(
+    "artifacts ok without systems (final design docs are SSOT)",
+    mgr.assertTopicArtifacts(topicDir).ok === true,
+  );
+  const startedWithoutSystems = mgr.ensureStartWork({ topic: FIX });
+  assert("start-work ok without systems", startedWithoutSystems.ok === true);
+
   const taskIdDir = path.resolve(BH, "../design-docs/bh-dev-assist", `${FIX}-t20260818-gate`);
   fs.mkdirSync(taskIdDir, { recursive: true });
   fs.writeFileSync(

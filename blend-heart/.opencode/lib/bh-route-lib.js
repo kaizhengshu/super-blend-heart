@@ -17,7 +17,6 @@ import {
   writeUserActivePack,
   isPackDisabled,
   resolveProjectMapPath,
-  PROJECT_MAP_REL,
 } from "./bh-pack-mount-lib.js";
 import {
   checkTopic,
@@ -100,20 +99,37 @@ export function listOpenRouteChoices(blendHeartRoot) {
 }
 
 /**
- * 读本机 `config/project_map.md` 表行，供开题口播（不编造系统）。
+ * 读用户配置 `project_map.md` 表行，供开题口播（不编造系统）。
  * 开场固定格式：三列表（系统/路径/探索指南）；角色与技术栈在各仓根 AGENTS.md。
  * @param {string} [blendHeartRoot]
  * @returns {{ ok: boolean, markdown: string, rows: Array<{id:string,path:string,guide:string}> }}
  */
+const projectMapSummaryCache = new Map(); // root -> { mtimeMs, value }
+
 export function summarizeProjectMap(blendHeartRoot) {
   const root = blendHeartRoot || process.cwd();
   const { abs: file, exists } = resolveProjectMapPath(root);
   if (!exists) {
+    projectMapSummaryCache.delete(root);
     return {
       ok: false,
       rows: [],
       markdown:
-        `（未找到 \`${PROJECT_MAP_REL}\`。可按 \`docs/howto/登记-业务系统.md\` 从 example 复制后填写。）`,
+        "（未找到用户配置 `project_map.md`。可在控制台登记系统，首次保存会自动创建。）",
+    };
+  }
+  let mtimeMs = 0;
+  try {
+    mtimeMs = fs.statSync(file).mtimeMs;
+  } catch {
+    // stat 失败按原路径处理（readFileSync 抛错），不缓存
+  }
+  const hit = projectMapSummaryCache.get(root);
+  if (hit && hit.mtimeMs === mtimeMs) {
+    return {
+      ok: hit.value.ok,
+      rows: hit.value.rows.map((r) => ({ ...r })),
+      markdown: hit.value.markdown,
     };
   }
   const text = fs.readFileSync(file, "utf8");
@@ -133,31 +149,93 @@ export function summarizeProjectMap(blendHeartRoot) {
       guide: String(m[3] || "").trim() || "-",
     });
   }
+  let value;
   if (!rows.length) {
-    return {
+    value = {
       ok: false,
       rows: [],
       markdown:
         "（`project_map.md` 里还没有系统行。登记后再开题，或先选聊聊小改。）",
     };
+  } else {
+    const lines = [
+      "| 系统 | 路径 | 探索指南 |",
+      "|------|------|----------|",
+      ...rows.map((r) => `| ${r.id} | ${r.path} | ${r.guide} |`),
+    ];
+    value = { ok: true, rows, markdown: lines.join("\n") };
   }
-  const lines = [
-    "| 系统 | 路径 | 探索指南 |",
-    "|------|------|----------|",
-    ...rows.map((r) => `| ${r.id} | ${r.path} | ${r.guide} |`),
-  ];
-  return { ok: true, rows, markdown: lines.join("\n") };
+  projectMapSummaryCache.set(root, { mtimeMs, value });
+  return {
+    ok: value.ok,
+    rows: value.rows.map((r) => ({ ...r })),
+    markdown: value.markdown,
+  };
+}
+
+/**
+ * 全量重写用户配置 `project_map.md` 的表行，保留表头前的说明与表后内容。
+ * 供控制台「系统仓库」页手动新增/修改/删除（本机私有文件，勿提交）。
+ * @param {string} blendHeartRoot
+ * @param {Array<{id:string,path:string,guide:string}>} rows
+ * @returns {{ ok: true } | { ok: false, error: string }}
+ */
+export function saveProjectMapSystems(blendHeartRoot, rows) {
+  const root = blendHeartRoot || process.cwd();
+  const location = resolveProjectMapPath(root);
+  const file = location.userAbs || location.abs;
+  const lines = location.exists ? fs.readFileSync(location.abs, "utf8").split(/\r?\n/) : [];
+  const HEADER = "| 系统 | 路径 | 探索指南 |";
+  const SEP = "| ------ | ------ | -------- |";
+  let headerIdx = -1;
+  let sepIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const cell = String(lines[i].split("|")[1] || "").trim();
+    if (cell === "系统" || cell === "系统ID") {
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx >= 0) {
+    for (let j = headerIdx + 1; j < lines.length; j++) {
+      if (/^\s*\|[\s\-:|]+\|/.test(lines[j])) {
+        sepIdx = j;
+        break;
+      }
+      if (!lines[j].trimStart().startsWith("|")) break;
+    }
+  }
+  let afterIdx = lines.length;
+  if (headerIdx >= 0) {
+    let k = sepIdx >= 0 ? sepIdx + 1 : headerIdx + 1;
+    while (k < lines.length && lines[k].trimStart().startsWith("|")) k++;
+    afterIdx = k;
+  }
+  const before = headerIdx >= 0 ? lines.slice(0, headerIdx) : lines;
+  const after = headerIdx >= 0 ? lines.slice(afterIdx) : [];
+  const tableHead =
+    headerIdx >= 0
+      ? [lines[headerIdx], sepIdx >= 0 ? lines[sepIdx] : SEP]
+      : [HEADER, SEP];
+  const tableRows = rows.map((r) => `| ${r.id} | ${r.path || "-"} | ${r.guide || "-"} |`);
+  const output =
+    [...before, ...tableHead, ...tableRows, ...after]
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trimEnd() + "\n";
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, output, "utf8");
+  } catch (e) {
+    return { ok: false, error: `write_failed: ${e.message}` };
+  }
+  projectMapSummaryCache.delete(root);
+  return { ok: true };
 }
 
 function extraAliases(packId) {
   if (packId === "chat") {
     return ["0", "free", "随便聊聊", "小改", "bh-chat"];
-  }
-  if (packId === "bh-dev-assist") {
-    return ["1", "default", "devorch", "日常开发", "开发助手"];
-  }
-  if (packId === "bmad") {
-    return ["2", "bmad-try", "bmadtry"];
   }
   if (packId === "superpowers") {
     return ["3", "superpowers-try", "sp"];
@@ -356,7 +434,7 @@ export function shortFlowName(label) {
   return s.length > 24 ? `${s.slice(0, 24)}…` : s;
 }
 
-/** 第二阶段：对人请说明需求（不提链接；BMAD 味：定位 → 下一步 → 怎么开口） */
+/** 第二阶段：对人请说明需求（不提链接；流程：定位 → 下一步 → 怎么开口） */
 export const PHASE2_ASK =
   "请陈述开发需求：要解决什么、拟改哪些业务系统；亦可直接提交相关文件。陈述完毕后继续。";
 
@@ -433,6 +511,86 @@ export function loadPackWelcomeAfter(blendHeartRoot, packId, ctx = {}) {
 }
 
 /**
+ * 解析 Pack 使用说明文件路径（相对 packs/<id>/）。
+ * 真源：registry/packs.yaml → pack.usage_note
+ * - false / null / "" → 关闭（返回 null）
+ * - 字符串 → 相对 packs/<id>/ 的文件；禁止 .. 逃逸
+ * @param {string} blendHeartRoot
+ * @param {string} packId
+ * @returns {string|null} 绝对路径，或 null（关闭/无配置）
+ */
+export function resolvePackUsageNotePath(blendHeartRoot, packId) {
+  const id = String(packId || "").trim();
+  if (!id) return null;
+  let packDef = null;
+  try {
+    const cfg = loadPackConfig(blendHeartRoot);
+    packDef = cfg.packs?.[id] || null;
+  } catch {
+    return null;
+  }
+  if (!packDef) return null;
+  const raw = packDef.usage_note;
+  if (raw === false || raw == null) return null;
+  const rel = String(raw).trim().replace(/\\/g, "/");
+  if (!rel || rel === "false") return null;
+  if (path.isAbsolute(rel) || rel.split("/").includes("..")) return null;
+  const packRoot = path.resolve(blendHeartRoot, "packs", id);
+  return path.resolve(packRoot, rel);
+}
+
+/**
+ * 读 Pack 使用说明正文；路径来自 registry 配置。不存在或空 → null。
+ * 可选占位：{{pack_id}} · {{label}} · {{short}}
+ * @param {string} blendHeartRoot
+ * @param {string} packId
+ * @param {{ label?: string, short?: string }} [ctx]
+ * @returns {string|null}
+ */
+export function loadPackUsageNote(blendHeartRoot, packId, ctx = {}) {
+  const id = String(packId || "").trim();
+  if (!id) return null;
+  const abs = resolvePackUsageNotePath(blendHeartRoot, id);
+  if (!abs || !fs.existsSync(abs)) return null;
+  let text = "";
+  try {
+    text = fs.readFileSync(abs, "utf8");
+  } catch {
+    return null;
+  }
+  text = String(text || "").trim();
+  if (!text) return null;
+  const label = String(ctx.label || id);
+  const short = String(ctx.short || shortFlowName(label));
+  return text
+    .replaceAll("{{pack_id}}", id)
+    .replaceAll("{{label}}", label)
+    .replaceAll("{{short}}", short);
+}
+
+/**
+ * 把 usage.md 拆成两部分：
+ *   deps     —— 第 1 部分「软件依赖说明」
+ *   tutorial —— 第 2 部分「简单使用教程」（欢迎词后展示）
+ * 约定：按 Markdown 标题分段；文件可有 H1 标题，随后至少两个小节标题。
+ * @param {string} text
+ * @returns {{ deps: string, tutorial: string }}
+ */
+export function splitUsageNote(text) {
+  const lines = String(text || "").split(/\r?\n/);
+  const headings = [];
+  lines.forEach((raw, i) => {
+    // 只认二级标题（## ）为分节边界；H1 是文件标题，H3/H4 归属所在小节。
+    if (/^##\s+\S/.test(raw.trim())) headings.push(i);
+  });
+  // headings = [「1. 软件依赖说明」, 「2. 简单使用教程」]
+  if (headings.length < 2) return { deps: "", tutorial: String(text || "").trim() };
+  const deps = lines.slice(headings[0] + 1, headings[1]).join("\n").trim();
+  const tutorial = lines.slice(headings[1] + 1).join("\n").trim();
+  return { deps, tutorial };
+}
+
+/**
  * OpenCode `question` 选项规格：界面只展示 label（description 留空，避免第二行 c/0/1/2/3）。
  * 解析靠 label / 用户自填的 0–3/c（parseRouteChoice）。
  * @param {string} [blendHeartRoot]
@@ -459,7 +617,7 @@ export function buildRouteQuestionSpec(blendHeartRoot) {
 
   return {
     header: "开发方式",
-    question: "请选择本次要用的开发方式（点选即可，勿用下方自由输入）。",
+    question: "请选择本次要用的开发方式（只能点选 1-5 项；若出现 Type your own answer，请勿选择）。",
     multiple: false,
     // 关闭 custom：自由输入只留给「任务名」，避免 Type your own 跨题串内容
     custom: false,
@@ -697,6 +855,12 @@ export function buildContinueAppliedMessage(result, blendHeartRoot) {
   if (packAfter) {
     lines.push("", "补充说明", "", String(packAfter).replace(/\*\*/g, ""));
   }
+  // Pack 使用说明（依赖 + 简单使用教程）：与开题口播一致，欢迎词后引用第二部分
+  const usageNote = loadPackUsageNote(root, pack, { label, short });
+  if (usageNote) {
+    const { tutorial } = splitUsageNote(usageNote);
+    if (tutorial) lines.push("", "简单使用教程", "", tutorial);
+  }
   if (!result.check_ok && result.check_errors?.length) {
     lines.push("", "⚠ 契约检查未完全通过：");
     for (const e of result.check_errors) {
@@ -759,6 +923,16 @@ export function buildRouteAppliedMessage(result, blendHeartRoot) {
     );
   }
 
+  // Pack 使用说明（依赖/底座已自动/需用户自行安装/使用方式）
+  // 来源：registry/packs.yaml → usage_note（相对 packs/<id>/；纯展示，不校验）
+  const usageNote = loadPackUsageNote(root, pack, { label, short });
+  if (usageNote) {
+    const { tutorial } = splitUsageNote(usageNote);
+    if (tutorial) {
+      lines.push("", "## 简单使用教程", "", tutorial);
+    }
+  }
+
   lines.push(
     "",
     "## 工具侧（勿对用户念）",
@@ -813,7 +987,10 @@ export async function reloadOpencodeInstance(client, opts = {}) {
     return pathname;
   };
 
+  // 1.18 的 /config/reload 与 /experimental/hotreload 是 SPA 兜底（无效），
+  // /instance/dispose 才是真正能失效配置缓存并触发重解析的端点，故放最前。
   for (const pathname of [
+    "/instance/dispose",
     "/experimental/hotreload",
     "/config/reload",
   ]) {
@@ -1009,6 +1186,28 @@ async function executeTuiCommand(client, command) {
   return { ok: false, error: lastErr };
 }
 
+/** @type {boolean | null} */
+let powershellAvailableCache = null;
+
+/**
+ * 公司策略可能禁用 PowerShell：一次性探测并缓存，避免每次切 Agent 都
+ * 尝试 spawn powershell.exe（EPERM / 策略告警），不可用时按键兜底直接跳过。
+ */
+async function isPowerShellAvailable() {
+  if (powershellAvailableCache !== null) return powershellAvailableCache;
+  try {
+    await execFileAsync(
+      "powershell.exe",
+      ["-NoProfile", "-NonInteractive", "-Command", "$PSVersionTable.PSVersion.Major"],
+      { windowsHide: true, timeout: 3000 },
+    );
+    powershellAvailableCache = true;
+  } catch {
+    powershellAvailableCache = false;
+  }
+  return powershellAvailableCache;
+}
+
 /**
  * Zen TUI ??????user32 keybd_event ?? mod+.?Ctrl+. agent.cycle
  * ???packages/app/.../use-composer-commands.tsx keybind: "mod+."
@@ -1019,6 +1218,9 @@ async function executeTuiCommand(client, command) {
 async function simulateZenAgentCycleKeys(steps, reverse = false) {
   if (process.platform !== "win32" || steps <= 0) {
     return { ok: false, error: "skip keys" };
+  }
+  if (!(await isPowerShellAvailable())) {
+    return { ok: false, error: "powershell unavailable (policy: skip keys)" };
   }
   const n = Math.floor(steps);
   const ps = `
@@ -1342,7 +1544,7 @@ export async function switchPrimaryAgent(client, agentName, opts = {}) {
     // ignore
   }
 
-  // 0) 直接设 Agent（优先于 Tab/Ctrl+. 循环 —— 循环依赖 fromAgent，猜错会切到 BMAD 等错误位）
+  // 0) 直接设 Agent（优先于 Tab/Ctrl+. 循环 —— 循环依赖 fromAgent，猜错会切到其他 Pack 的错误位）
   if (base) {
     try {
       const res = await fetch(`${base}/tui/set-agent`, {

@@ -5,6 +5,11 @@
  *   压缩前：把有效配置路径与 read_in_order 注入 output.context
  *   压缩后：注入短恢复 prompt（先 read 配置 → 按序 read → resume_hint）
  *
+ * 恢复注入必须是 noReply + synthetic 落盘，绝不等待模型回合：
+ *   宿主在压缩流程里 await experimental.compaction.autocontinue / session.compacted，
+ *   若恢复时用同步 prompt 等本轮回复，会与 SessionRunState.ensureRunning 互相等待，
+ *   opencode 整体卡死（实测 1.18.19）。宿主自己的 autocontinue / replay 负责后续回合。
+ *
  * 明确不做：还原完整聊天；切换 Agent；扫描 Pack 独有 plan.md/agent_status。
  *
  * 冷却：同一 session 在 RECOVERY_COOLDOWN_MS 内只 restore 一次。
@@ -22,6 +27,22 @@ export const COMPACTION_MARKER = "[bh-dev-runtime] compaction-preserve";
 export const RECOVERY_MARKER = "[bh-dev-runtime] compaction-restore";
 /** 同一会话两次 restore 的最短间隔 */
 const RECOVERY_COOLDOWN_MS = 20_000;
+
+/**
+ * client 调用限时：旧 SDK / 宿主变体可能悬挂（对齐 bh-session-welcome 的教训）。
+ * @param {Promise<any>} promise
+ * @param {number} ms
+ * @param {string} [label]
+ */
+function withTimeout(promise, ms, label = "op") {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise).finally(() => clearTimeout(timer)),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`timeout:${label}`)), ms);
+    }),
+  ]);
+}
 
 /**
  * @param {{
@@ -49,7 +70,7 @@ export function createCompactionPreserve(deps) {
   const lastRecoveryAt = new Map();
 
   /**
-   * @param {{ title?: string, message: string, variant?: string, duration?: number, sessionID?: string, chatNotice?: boolean }} opts
+   * @param {{ title?: string, message: string, variant?: string, duration?: number, sessionID?: string, chatNotice?: boolean, agent?: string, model?: { providerID: string, modelID: string } }} opts
    */
   async function toast(opts) {
     await notifyUserVisible(client, {
@@ -59,7 +80,39 @@ export function createCompactionPreserve(deps) {
       duration: opts.duration ?? 8000,
       sessionID: opts.sessionID,
       chatNotice: opts.chatNotice === true,
+      ...(opts.agent ? { agent: opts.agent } : {}),
+      ...(opts.model ? { model: opts.model } : {}),
     });
+  }
+
+  /**
+   * 取会话当前 agent/model。恢复提示若不带 agent，
+   * 宿主 createUserMessage 会绑定到 default agent 并改写会话 agent
+   * （违反「压缩后不换 Agent」）。取不到就返回空，调用方跳过注入。
+   *
+   * @param {string} sid
+   * @returns {Promise<{ agent?: string, model?: { providerID: string, modelID: string } }>}
+   */
+  async function readSessionAgentModel(sid) {
+    try {
+      if (typeof client?.session?.get !== "function") return {};
+      const res = await withTimeout(
+        client.session.get({ path: { id: sid } }),
+        3000,
+        "session-get",
+      );
+      const info = res?.data ?? res;
+      if (!info || typeof info !== "object") return {};
+      const out = {};
+      if (typeof info.agent === "string" && info.agent) out.agent = info.agent;
+      const m = info.model;
+      if (m && typeof m === "object" && m.providerID && m.modelID) {
+        out.model = { providerID: String(m.providerID), modelID: String(m.modelID) };
+      }
+      return out;
+    } catch {
+      return {};
+    }
   }
 
   /**
@@ -219,13 +272,33 @@ export function createCompactionPreserve(deps) {
     }
 
     const text = buildRecoveryPrompt(snap);
-    try {
-      await client.session.prompt({
-        path: { id: sid },
-        body: {
-          parts: [{ type: "text", text }],
-        },
+
+    // 恢复提示只落历史（noReply + synthetic），不触发模型回合、不等回复：
+    // 压缩流程正在 await 本 hook，同步 prompt 会与宿主 Runner 互相等待 → 卡死。
+    /** @type {any} */
+    const body = {
+      noReply: true,
+      parts: [{ type: "text", text, synthetic: true }],
+    };
+    const sessionCtx = await readSessionAgentModel(sid);
+    if (!sessionCtx.agent) {
+      await toast({
+        title: "压缩恢复未完成",
+        message: "读不到会话 agent，跳过恢复提示注入（宿主继续兜底）",
+        variant: "warning",
+        duration: 10000,
       });
+      return { ok: false, reason: "no-session-agent" };
+    }
+    body.agent = sessionCtx.agent;
+    if (sessionCtx.model) body.model = sessionCtx.model;
+
+    try {
+      await withTimeout(
+        client.session.prompt({ path: { id: sid }, body }),
+        8000,
+        "compaction-restore",
+      );
       const n = snap.read_in_order.length;
       await toast({
         title: "压缩已恢复",
@@ -234,6 +307,8 @@ export function createCompactionPreserve(deps) {
         duration: 10000,
         sessionID: sid,
         chatNotice: true,
+        agent: sessionCtx.agent,
+        model: sessionCtx.model,
       });
       return { ok: true, reason };
     } catch (e) {
@@ -280,6 +355,8 @@ export function createCompactionPreserve(deps) {
       return;
     }
     if (output && typeof output === "object") {
+      // 保持宿主自带 continue（带原 agent/model 的合成消息），
+      // 恢复提示只是落盘的补充上下文，不接管后续回合。
       output.enabled = true;
     }
     await restore(input?.sessionID, "compaction.autocontinue");

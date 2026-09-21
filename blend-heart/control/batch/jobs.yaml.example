@@ -35,6 +35,7 @@ jobs_version: 1
 #   skillPaths:
 
 #     - skills/hourly/code-wiki
+#     - D:/shared-skills/team-audit   # 支持绝对路径
 
 #   maxRetries: 3
 

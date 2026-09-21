@@ -1,5 +1,5 @@
 <template>
-  <div v-loading="loading" class="topic-files-panel">
+  <div class="topic-files-panel">
     <div class="topic-files-workspace">
       <aside class="topic-nav-pane">
         <section class="topic-nav-block topic-nav-seed">
@@ -31,7 +31,7 @@
             <span class="topic-nav-count">{{ artifactCount }} 个</span>
           </header>
           <p v-if="sameAsTopic" class="topic-nav-desc">与开题目录同路径 · 下列为 Pack 写入的规格 / 计划 / 文档</p>
-          <p v-else class="topic-nav-desc mono">{{ outputRootRel }}</p>
+          <p v-else class="topic-nav-desc mono">题目录：{{ outputRootRel }}<br>含题目录外产物，按实际位置展示</p>
           <el-tree
             v-if="artifactTree.length"
             ref="treeRef"
@@ -45,7 +45,12 @@
           >
             <template #default="{ data }">
               <span class="tree-node">
-                <span :class="isDir(data) ? 'tree-dir' : 'tree-file'">{{ data.label }}</span>
+                <span class="tree-name" :title="data.absolutePath">
+                  <span :class="isDir(data) ? 'tree-dir' : 'tree-file'">{{ data.label }}</span>
+                  <small v-if="duplicateParentLabels.has(data.path)" class="tree-parent">{{ duplicateParentLabels.get(data.path) }}</small>
+                </span>
+                <el-tag v-if="data.misplaced" size="small" type="warning">目录外</el-tag>
+                <el-tag v-if="data.missing" size="small" type="danger">文件缺失</el-tag>
                 <el-tag v-if="!isDir(data) && fileRole(data.path)" size="small" :type="roleTagType(data.path)" class="role-tag">
                   {{ fileRole(data.path) }}
                 </el-tag>
@@ -60,7 +65,13 @@
         <header v-if="selectedPath" class="preview-breadcrumb">
           <span class="preview-zone">{{ previewZone }}</span>
           <span class="preview-sep">›</span>
-          <code class="preview-path">{{ selectedPath }}</code>
+          <code class="preview-path">{{ preview?.absolutePath || selectedPath }}</code>
+          <span class="preview-actions">
+            <el-button size="small" @click="openSelectedFolder">打开文件夹</el-button>
+            <el-button v-if="preview?.isMarkdown || preview?.markdown" size="small" type="primary" @click="openEditor">
+              大窗查看编辑
+            </el-button>
+          </span>
         </header>
 
         <template v-if="previewLoading">
@@ -70,14 +81,15 @@
           <el-alert type="warning" :title="previewError" show-icon :closable="false" />
         </template>
         <template v-else-if="preview">
-          <TopicProgressView
-            v-if="isTopicProgress"
-            :content="preview.content"
-            :topic-id="topicId"
-            :artifact-paths="artifactPaths"
-            @saved="onProgressSaved"
-          />
-          <div v-else-if="preview.isMarkdown" class="md-preview" v-html="renderedHtml" />
+          <iframe
+            v-if="preview.isHtml"
+            class="html-preview"
+            :srcdoc="preview.content || ''"
+            sandbox
+            referrerpolicy="no-referrer"
+            title="HTML 文件预览"
+          ></iframe>
+          <div v-else-if="preview.isMarkdown || preview.markdown" ref="previewPanel" class="md-preview" v-html="renderedHtml"></div>
           <pre v-else class="text-preview">{{ preview.content }}</pre>
         </template>
         <el-empty v-else description="点击左侧文件预览" :image-size="80" />
@@ -87,201 +99,325 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
-import { marked } from 'marked'
-import { getTopicFiles, getTopicFileContent } from '../api.js'
-import TopicProgressView from './TopicProgressView.vue'
+import { ref, computed, watch, onMounted, nextTick } from "vue";
+import { marked } from "marked";
+import { useRouter } from "vue-router";
+import { getTopicFiles, getTopicFileContent, openTopicFileFolder } from "../api.js";
 
-const SEED_PATHS = new Set(['task-topic.md', 'topic-progress.md'])
+const SEED_PATHS = new Set(["task-topic.md", "topic-progress.md"]);
 
 const seedFiles = [
-  { path: 'topic-progress.md', name: 'topic-progress.md', desc: '续跑账本 · summary / next', role: '账本', tagType: 'warning', icon: '📒' },
-  { path: 'task-topic.md', name: 'task-topic.md', desc: '开题契约 · pack / 系统', role: '契约', tagType: 'danger', icon: '📋' },
-]
+  {
+    path: "topic-progress.md",
+    name: "topic-progress.md",
+    desc: "续跑账本 · summary / next",
+    role: "账本",
+    tagType: "warning",
+    icon: "📒",
+  },
+  {
+    path: "task-topic.md",
+    name: "task-topic.md",
+    desc: "开题契约 · pack / 系统",
+    role: "契约",
+    tagType: "danger",
+    icon: "📋",
+  },
+];
 
 const props = defineProps({
   topicId: { type: String, required: true },
   topicDir: { type: String, default: "" },
-})
+});
 
-const emit = defineEmits(['saved'])
+const loading = ref(true);
+const topicTree = ref([]);
+const outputTree = ref([]);
+const outputRootRel = ref("");
+const sameAsTopic = ref(true);
+const selectedPath = ref("");
+const selectedRoot = ref("topic");
+const preview = ref(null);
+const previewLoading = ref(false);
+const previewError = ref("");
+const treeRef = ref(null);
+const previewPanel = ref(null);
+const router = useRouter();
+const mermaidRenderCache = ref(new Map());
+const markdownRenderer = new marked.Renderer();
 
-const loading = ref(true)
-const topicTree = ref([])
-const outputTree = ref([])
-const outputRootRel = ref('')
-const sameAsTopic = ref(true)
-const selectedPath = ref('')
-const selectedRoot = ref('topic')
-const preview = ref(null)
-const previewLoading = ref(false)
-const previewError = ref('')
-const treeRef = ref(null)
+const renderer = markdownRenderer;
 
-const treeProps = { label: 'label', children: 'children' }
+function escapeHtml(value) {
+  const s = String(value || "");
+  return s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
-const artifactTree = computed(() => splitArtifacts(topicTree.value))
+renderer.code = function (code, language = "", escaped = false) {
+  const isObj = code && typeof code === "object";
+  const text = isObj ? String(code.text || "") : String(code || "");
+  const lang = isObj ? String(code.lang || language || "") : String(language || "");
+  if ((lang || "").toLowerCase() === "mermaid") {
+    return `<pre class="md-mermaid" data-mermaid-code="${encodeURIComponent(text)}"></pre>`;
+  }
+  const safe = escaped ? text : escapeHtml(text);
+  return `<pre><code>${safe}</code></pre>`;
+};
 
-const artifactCount = computed(() => countFiles(artifactTree.value))
+const treeProps = { label: "label", children: "children" };
 
-const artifactPaths = computed(() => collectArtifactPaths(artifactTree.value, props.topicDir))
+const artifactTree = computed(() => {
+  const sourceTree = outputTree.value?.length ? outputTree.value : topicTree.value;
+  return splitArtifacts(sourceTree);
+});
 
-const defaultExpandedKeys = computed(() => collectFolderPaths(artifactTree.value))
+const artifactCount = computed(() => countFiles(artifactTree.value));
+
+const duplicateParentLabels = computed(() => {
+  const groups = new Map();
+  function visit(nodes) {
+    for (const node of nodes || []) {
+      if (isDir(node)) visit(node.children);
+      else if (node.misplaced && node.absolutePath) {
+        const group = groups.get(node.label) || [];
+        group.push(node);
+        groups.set(node.label, group);
+      }
+    }
+  }
+  visit(artifactTree.value);
+  const labels = new Map();
+  for (const nodes of groups.values()) {
+    if (nodes.length < 2) continue;
+    const parents = nodes.map(node => node.absolutePath.replaceAll('\\', '/').split('/').slice(0, -1));
+    for (let i = 0; i < nodes.length; i++) {
+      let depth = 1;
+      while (depth < parents[i].length && parents.some((p, j) => j !== i && p.slice(-depth).join('/') === parents[i].slice(-depth).join('/'))) depth++;
+      labels.set(nodes[i].path, parents[i].slice(-depth).join('/'));
+    }
+  }
+  return labels;
+});
 
 const previewZone = computed(() =>
-  SEED_PATHS.has(selectedPath.value) ? '开题 · 底座' : 'Pack 产出',
-)
+  SEED_PATHS.has(selectedPath.value) ? "开题 · 底座" : "Pack 产出",
+);
 
 const renderedHtml = computed(() => {
-  if (!preview.value?.isMarkdown) return ''
-  return marked.parse(preview.value.content || '')
-})
+  if (!(preview.value?.isMarkdown || preview.value?.markdown)) return "";
+  return marked.parse(preview.value.content || "", { gfm: true, breaks: true, renderer });
+});
 
-const isTopicProgress = computed(
-  () => selectedPath.value === 'topic-progress.md' || selectedPath.value.endsWith('/topic-progress.md'),
-)
+async function renderMermaid() {
+  if (!previewPanel.value) return;
+  const blocks = Array.from(previewPanel.value.querySelectorAll("pre.md-mermaid"));
+  if (!blocks.length) return;
 
-function isDir(data) {
-  return data.isDir === true || data.type === 'dir'
+  const nodes = blocks;
+  let mermaidLib = null;
+  try {
+    const mod = await import("mermaid");
+    mermaidLib = mod.default || mod;
+  } catch (e) {
+    for (const block of nodes) {
+      block.innerHTML = `<div class="mermaid-error">未加载 mermaid：${escapeHtml(e.message)}</div>`;
+      block.classList.add("mermaid-broken");
+    }
+    return;
+  }
+
+  if (!mermaidLib.config) {
+    mermaidLib.initialize({ startOnLoad: false, securityLevel: "loose" });
+  }
+
+  for (const block of nodes) {
+    const raw = decodeURIComponent(block.dataset.mermaidCode || "");
+    const cache = mermaidRenderCache.value.get(raw);
+    if (cache) {
+      block.classList.remove("mermaid-error");
+      block.innerHTML = cache;
+      continue;
+    }
+    try {
+      const { svg } = await mermaidLib.render(`bh-mermaid-${Date.now()}-${Math.random().toString(16).slice(2)}`, raw);
+      mermaidRenderCache.value.set(raw, svg);
+      block.classList.remove("mermaid-error");
+      block.innerHTML = svg;
+    } catch (err) {
+      const msg = `<div class="mermaid-error-title">Mermaid 渲染失败</div><pre>${escapeHtml(String(err?.message || err))}</pre>`;
+      mermaidRenderCache.value.set(raw, msg);
+      block.classList.add("mermaid-error");
+      block.innerHTML = msg;
+    }
+  }
 }
 
 function splitArtifacts(nodes) {
-  const out = []
+  const out = [];
   for (const n of nodes || []) {
-    if (!isDir(n) && SEED_PATHS.has(n.path)) continue
+    if (!isDir(n) && SEED_PATHS.has(n.path)) continue;
     if (isDir(n)) {
-      const children = splitArtifacts(n.children)
-      out.push({ ...n, children })
+      const children = splitArtifacts(n.children);
+      out.push({ ...n, children });
     } else {
-      out.push(n)
+      out.push(n);
     }
   }
-  return out
+  return out;
 }
 
 function countFiles(nodes) {
-  let n = 0
+  let n = 0;
   for (const node of nodes || []) {
-    if (isDir(node)) n += countFiles(node.children)
-    else n += 1
+    if (isDir(node)) n += countFiles(node.children);
+    else n += 1;
   }
-  return n
+  return n;
 }
 
 function collectFolderPaths(nodes, acc = []) {
   for (const n of nodes || []) {
     if (isDir(n) && n.path) {
-      acc.push(n.path)
-      collectFolderPaths(n.children, acc)
+      acc.push(n.path);
+      collectFolderPaths(n.children, acc);
     }
   }
-  return acc
-}
-
-function collectArtifactPaths(nodes, topicDir) {
-  const rels = []
-  function walk(list) {
-    for (const n of list || []) {
-      if (isDir(n)) walk(n.children)
-      else if (n.path && !SEED_PATHS.has(n.path)) rels.push(n.path)
-    }
-  }
-  walk(nodes)
-  const base = String(topicDir || "").replace(/\\/g, "/").replace(/\/$/, "")
-  if (!base) return rels
-  return rels.map((p) => `${base}/${p}`.replace(/\/+/g, "/"))
+  return acc;
 }
 
 function findTopicProgressPath(nodes) {
   for (const n of nodes || []) {
-    if (!isDir(n) && n.path?.endsWith('topic-progress.md')) return n.path
+    if (!isDir(n) && n.path?.endsWith("topic-progress.md")) return n.path;
     if (isDir(n) && n.children?.length) {
-      const p = findTopicProgressPath(n.children)
-      if (p) return p
+      const p = findTopicProgressPath(n.children);
+      if (p) return p;
     }
   }
-  return null
+  return null;
 }
 
 function fileRole(path) {
-  if (!path || !path.endsWith('.md')) return ''
-  const base = path.split('/').pop()
-  if (base === 'task-topic.md') return '契约'
-  if (base === 'topic-progress.md') return '账本'
-  if (base.startsWith('plan')) return '计划'
-  if (path.includes('specs/')) return '规格'
-  return '产出'
+  if (!path || !path.endsWith(".md")) return "";
+  const base = path.split("/").pop();
+  if (base === "task-topic.md") return "契约";
+  if (base === "topic-progress.md") return "账本";
+  if (base.startsWith("plan")) return "计划";
+  if (path.includes("specs/")) return "规格";
+  return "产出";
 }
 
 function roleTagType(path) {
-  const r = fileRole(path)
-  if (r === '契约') return 'danger'
-  if (r === '账本') return 'warning'
-  if (r === '计划') return 'success'
-  return 'info'
+  const r = fileRole(path);
+  if (r === "契约") return "danger";
+  if (r === "账本") return "warning";
+  if (r === "计划") return "success";
+  return "info";
 }
 
 async function loadTrees() {
-  loading.value = true
+  loading.value = true;
   try {
-    const data = await getTopicFiles(props.topicId)
-    topicTree.value = data.topicTree || []
-    outputTree.value = data.outputTree || []
-    outputRootRel.value = data.outputRoot?.rel || ''
-    sameAsTopic.value = data.outputRoot?.sameAsTopic !== false
+    const data = await getTopicFiles(props.topicId);
+    topicTree.value = data.topicTree || [];
+    outputTree.value = data.outputTree || [];
+    outputRootRel.value = data.outputRoot?.rel || "";
+    sameAsTopic.value = data.outputRoot?.sameAsTopic !== false;
     if (!selectedPath.value) {
-      const def = findTopicProgressPath(topicTree.value) || 'topic-progress.md'
-      await selectFile(def, 'topic')
+      const def = findTopicProgressPath(topicTree.value) || "topic-progress.md";
+      // 文件树先完成展示，首次预览独立加载，避免预览/Mermaid 异常遮住整页。
+      loading.value = false;
+      selectFile(def, "topic").catch((e) => {
+        previewError.value = e?.message || "文件预览加载失败";
+      });
+      return;
     }
   } catch (e) {
-    previewError.value = e.message
+    previewError.value = e.message;
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function loadPreview(path, root = selectedRoot.value) {
-  if (!path) return
-  previewLoading.value = true
-  previewError.value = ''
-  preview.value = null
+  if (!path) return;
+  previewLoading.value = true;
+  previewError.value = "";
+  preview.value = null;
+  mermaidRenderCache.value.clear();
   try {
-    preview.value = await getTopicFileContent(props.topicId, path, root)
+    preview.value = await getTopicFileContent(props.topicId, path, root);
+    // v-if 在 loading 期间不会挂载预览节点；先结束 loading 再等 DOM 更新。
+    previewLoading.value = false;
+    await nextTick();
+    await renderMermaid();
   } catch (e) {
-    previewError.value = e.message
+    previewError.value = e.message;
   } finally {
-    previewLoading.value = false
+    previewLoading.value = false;
   }
 }
 
-async function selectFile(path, root = 'topic') {
-  selectedPath.value = path
-  selectedRoot.value = root
-  await loadPreview(path, root)
-  await nextTick()
-  if (!SEED_PATHS.has(path)) treeRef.value?.setCurrentKey(path)
+async function selectFile(path, root = "topic") {
+  selectedPath.value = path;
+  selectedRoot.value = root;
+  await loadPreview(path, root);
+  await nextTick();
+  if (!SEED_PATHS.has(path)) treeRef.value?.setCurrentKey(path);
 }
 
 function onTreeClick(data) {
-  if (isDir(data)) return
-  selectFile(data.path, sameAsTopic.value ? 'topic' : 'output')
+  if (isDir(data)) return;
+  selectFile(data.path, sameAsTopic.value ? "topic" : "output");
 }
 
-async function onProgressSaved() {
-  if (selectedPath.value) await loadPreview(selectedPath.value, selectedRoot.value)
-  emit('saved')
+function isDir(data) {
+  return data.isDir === true || data.type === "dir";
 }
 
-watch(() => props.topicId, () => {
-  selectedPath.value = ''
-  preview.value = null
-  selectedRoot.value = 'topic'
-  loadTrees()
-})
+function openSelectedFolder() {
+  if (!selectedPath.value) return;
+  openTopicFileFolder(props.topicId, selectedPath.value, selectedRoot.value)
+    .then(() => {
+      ElMessage.success("已请求打开文件所在目录");
+    })
+    .catch((err) => {
+      ElMessage.error(err?.message || "打开文件夹失败");
+    });
+}
 
-onMounted(loadTrees)
+function openEditor() {
+  if (!(preview.value?.isMarkdown || preview.value?.markdown) || !selectedPath.value) return;
+  const target = router.resolve({
+    path: `/pack/topics/${encodeURIComponent(props.topicId)}/editor`,
+    query: { path: selectedPath.value, root: selectedRoot.value },
+  });
+  const popup = window.open(target.href, "_blank");
+  if (!popup) {
+    window.location.href = target.href;
+  }
+}
 
-defineExpose({ selectFile })
+const defaultExpandedKeys = computed(() => collectFolderPaths(artifactTree.value));
+
+
+watch(
+  () => props.topicId,
+  () => {
+    selectedPath.value = "";
+    preview.value = null;
+    selectedRoot.value = "topic";
+    loadTrees();
+  },
+);
+
+onMounted(loadTrees);
+
+defineExpose({ selectFile });
 </script>
 
 <style scoped>
@@ -415,6 +551,23 @@ defineExpose({ selectFile })
   font-size: 13px;
 }
 
+.artifact-tree :deep(.el-tree-node__content) {
+  height: auto;
+  min-height: 28px;
+}
+
+.tree-name {
+  display: flex;
+  flex-direction: column;
+  padding: 3px 0;
+}
+
+.tree-parent {
+  color: var(--el-text-color-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 .tree-dir {
   font-weight: 500;
 }
@@ -428,6 +581,7 @@ defineExpose({ selectFile })
   overflow: auto;
   max-height: 560px;
   background: var(--el-bg-color);
+  min-width: 0;
 }
 
 .preview-breadcrumb {
@@ -452,6 +606,13 @@ defineExpose({ selectFile })
 .preview-path {
   font-size: 12px;
   color: var(--el-color-primary);
+  overflow-wrap: anywhere;
+}
+
+.preview-actions {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
 }
 
 .preview-loading {
@@ -465,6 +626,20 @@ defineExpose({ selectFile })
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.html-preview {
+  display: block;
+  width: 100%;
+  min-height: 520px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.md-preview {
+  position: relative;
+  overflow: hidden;
 }
 
 .md-preview :deep(h1),
@@ -484,6 +659,24 @@ defineExpose({ selectFile })
   background: var(--el-fill-color-light);
   border-radius: 4px;
   overflow: auto;
+}
+
+.md-mermaid {
+  position: relative;
+  min-height: 60px;
+  margin: 12px 0;
+}
+
+.md-mermaid :deep(.mermaid-error-title) {
+  margin-bottom: 6px;
+}
+
+.mermaid-error {
+  padding: 8px 10px;
+  background: #fff2f0;
+  color: #b02f2f;
+  border-radius: 6px;
+  font-size: 12px;
 }
 
 @media (max-width: 768px) {

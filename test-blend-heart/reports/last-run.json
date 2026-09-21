@@ -1,40 +1,21 @@
 {
-  "started_at": "2026-08-21T16:26:17.375Z",
+  "started_at": "2026-09-21T06:36:21.194Z",
   "bh_root": "D:\\super-blend-heart\\blend-heart",
   "tbh_root": "D:\\super-blend-heart\\test-blend-heart",
-  "track": "base-smoke",
+  "track": "case",
   "results": [
-    {
-      "id": "sc-env-up",
-      "status": "fail",
-      "failed_checks": [
-        "env-fixture-present",
-        "api-pom-present",
-        "web-package-present",
-        "pdp-chain-present"
-      ]
-    },
     {
       "id": "sc-map-wire",
       "status": "fail",
       "failed_checks": [
-        "map-wire",
-        "bh-doctor"
-      ]
-    },
-    {
-      "id": "sc-pdp-chain",
-      "status": "fail",
-      "failed_checks": [
-        "pdp-chain-present",
         "map-wire"
       ]
     }
   ],
-  "finished_at": "2026-08-21T16:26:17.920Z",
+  "finished_at": "2026-09-21T06:36:21.443Z",
   "summary": {
-    "failed": 3,
+    "failed": 1,
     "skipped": 0,
-    "total": 3
+    "total": 1
   }
 }

@@ -4,7 +4,6 @@ import { computed, onMounted, ref, watch } from "vue";
 
 import { useRoute, useRouter } from "vue-router";
 
-import { ElMessage } from "element-plus";
 
 import {
 
@@ -15,6 +14,8 @@ import {
   getJob,
 
   getBatchPacks,
+
+  getBatchAgents,
 
   getBatchTemplates,
 
@@ -28,9 +29,11 @@ import {
 
   getCompletionAsk,
 
+  previewCron,
 } from "../api";
 
 import { enrollJobDefaults } from "../composables/useBatchTopic.js";
+import { confirmMaintenanceDisable } from "../composables/maintenanceConfirmation.js";
 
 import { batch, SKILL_PATH_EXAMPLE } from "../copy/consoleHelp.js";
 
@@ -53,16 +56,35 @@ const isNew = computed(() => route.path.endsWith("/new"));
 const enrollTopic = computed(() => route.query.enrollTopic || "");
 
 const fromTemplate = computed(() => route.query.fromTemplate || "");
+const requestedScope = computed(() => route.query.scope === "base" ? "base" : "user");
 
 const enrollLocked = computed(() => !!enrollTopic.value);
 
+const cronPreview = ref(null);
+async function checkCron() {
+  try {
+    const r = await previewCron(form.value.schedule || "");
+    cronPreview.value = { ok: true, runs: r.runs || [] };
+  } catch (e) {
+    cronPreview.value = {
+      ok: false,
+      error: e?.message || "cron 表达式校验失败，请按「分 时 日 月 周」格式填写，例如 0 4 * * *",
+    };
+  }
+}
+
 const isWorkflow = computed(() => form.value.kind === "workflow");
+const isScript = computed(() => form.value.kind === "script");
+const isBaseJob = computed(() => form.value.scope === "base" || form.value.managedBy === "base" || form.value.baseProtection === true);
 
 
 
 const saving = ref(false);
+const originalJob = ref(null);
 
 const packs = ref([]);
+
+const agents = ref([]);
 
 const enrollConflict = ref(null);
 
@@ -83,8 +105,14 @@ const form = ref({
   name: "",
 
   kind: "workflow",
+  type: "other",
+  sourceTemplateId: "",
+  scope: "user",
+  managedBy: "user",
+  visibility: "normal",
+  baseProtection: false,
 
-  packId: "bh-dev-assist",
+  packId: "chat",
 
   agentId: "build",
 
@@ -108,16 +136,19 @@ const form = ref({
 
   enabled: true,
 
-  exec: "agent",
+  scriptPath: "",
 
   systemIds: [],
 
   supervisor: {
     enabled: false,
     function: "batch_supervisor",
+    forceComplete: false,
   },
   closeJobOnSuccess: false,
   completionUserPrompt: "",
+  notification: undefined,
+  successNotification: { enabled: false, title: "", content: "" },
 
 });
 
@@ -296,9 +327,11 @@ async function load() {
 
   await loadRecentTopics();
 
-  const [p, sys, companion, ask] = await Promise.all([
+  const [p, ag, sys, companion, ask] = await Promise.all([
 
     getBatchPacks(),
+
+    getBatchAgents().catch(() => ({ agents: [] })),
 
     getSystemsConfig(),
 
@@ -309,6 +342,8 @@ async function load() {
   ]);
 
   packs.value = p.packs || [];
+
+  agents.value = Array.isArray(ag.agents) ? ag.agents : [];
 
   systems.value = sys.rows || sys.systems || sys.items || [];
 
@@ -329,6 +364,7 @@ async function load() {
   if (!isNew.value) {
 
     const job = await getJob(route.params.id);
+    originalJob.value = job;
 
     fill(job);
 
@@ -384,7 +420,13 @@ async function load() {
 
 function applyTemplate(tpl) {
 
-  form.value.name = tpl.name || form.value.name;
+    form.value.name = tpl.name || form.value.name;
+  form.value.type = tpl.type || "other";
+  form.value.sourceTemplateId = tpl.id || "";
+  form.value.scope = requestedScope.value;
+  form.value.managedBy = requestedScope.value === "base" ? "base" : "user";
+  form.value.visibility = requestedScope.value === "base" ? "maintenance" : "normal";
+  form.value.baseProtection = requestedScope.value === "base";
 
   form.value.kind = tpl.kind || "workflow";
 
@@ -407,6 +449,9 @@ function applyTemplate(tpl) {
   form.value.sessionId = tpl.sessionId || "";
 
   form.value.skillPathsText = (tpl.skillPaths || []).join("\n");
+  form.value.scriptPath = tpl.scriptPath || "";
+  form.value.notification = tpl.notification && typeof tpl.notification === "object" ? { ...tpl.notification } : undefined;
+  form.value.successNotification = { title: "", content: "", ...tpl.successNotification, enabled: false };
 
 }
 
@@ -419,10 +464,16 @@ function fill(job) {
     id: job.id,
 
     name: job.name || "",
+    type: job.type || "other",
+    sourceTemplateId: job.sourceTemplateId || "",
+    scope: job.scope || "user",
+    managedBy: job.managedBy || (job.scope === "base" ? "base" : "user"),
+    visibility: job.visibility || (job.scope === "base" ? "maintenance" : "normal"),
+    baseProtection: job.baseProtection === true || job.scope === "base",
 
     kind: job.kind || "workflow",
 
-    packId: job.packId || "bh-dev-assist",
+    packId: job.packId || "chat",
 
     agentId: job.agentId || "build",
 
@@ -450,7 +501,7 @@ function fill(job) {
 
     enabled: job.enabled !== false,
 
-    exec: job.exec || "agent",
+    scriptPath: job.scriptPath || "",
 
     systemIds: Array.isArray(job.systemIds) ? [...job.systemIds] : [],
 
@@ -458,13 +509,17 @@ function fill(job) {
       ? {
           enabled: job.supervisor.enabled === true,
           function: job.supervisor.function || "batch_supervisor",
+          forceComplete: job.supervisor.forceComplete === true,
         }
       : {
           enabled: false,
           function: "batch_supervisor",
+          forceComplete: false,
         },
     closeJobOnSuccess: job.completionCheck?.closeJobOnSuccess === true,
     completionUserPrompt: job.completionCheck?.userPrompt || "",
+    notification: job.notification && typeof job.notification === "object" ? { ...job.notification } : undefined,
+    successNotification: { enabled: false, title: "", content: "", ...job.successNotification },
 
   };
 
@@ -494,13 +549,31 @@ function bodyFromForm() {
 
   delete body.id;
 
-  if (body.kind === "prompt") {
+  if (body.kind === "script") {
 
     delete body.packId;
 
     delete body.topicId;
 
     delete body.continue;
+
+    delete body.agentId;
+
+    delete body.skillPaths;
+
+    delete body.prompt;
+
+    body.scriptPath = String(form.value.scriptPath || "").trim();
+
+  } else if (body.kind === "prompt") {
+
+    delete body.packId;
+
+    delete body.topicId;
+
+    delete body.continue;
+
+    delete body.scriptPath;
 
     body.skillPaths = String(form.value.skillPathsText || "")
 
@@ -511,6 +584,8 @@ function bodyFromForm() {
       .filter(Boolean);
 
   } else {
+
+    delete body.scriptPath;
 
     delete body.agentId;
 
@@ -537,6 +612,8 @@ function bodyFromForm() {
     enabled: sup.enabled === true,
 
     function: sup.function || "batch_supervisor",
+
+    forceComplete: sup.forceComplete === true,
 
   };
 
@@ -568,7 +645,19 @@ function bodyFromForm() {
 
   else delete body.completionCheck;
 
-  if (!body.continue) body.continue = false;
+  if (body.kind === "script") {
+
+    delete body.supervisor;
+
+    delete body.completionCheck;
+
+    delete body.continue;
+
+  } else if (!body.continue) {
+
+    body.continue = false;
+
+  }
 
   return body;
 
@@ -587,6 +676,12 @@ function parseConflictJobId(message) {
 
 
 async function save() {
+
+  if (form.value.successNotification.enabled &&
+      (!form.value.successNotification.title.trim() || !form.value.successNotification.content.trim())) {
+    ElMessage.error("开启通知后，请填写消息标题和内容");
+    return;
+  }
 
   if (isWorkflow.value && String(form.value.topicId || "").trim()) {
 
@@ -609,14 +704,22 @@ async function save() {
   try {
 
     const body = bodyFromForm();
+    if (originalJob.value && originalJob.value.enabled !== false && body.enabled === false) {
+      const confirmation = await confirmMaintenanceDisable(originalJob.value);
+      if (!confirmation) {
+        form.value.enabled = true;
+        return;
+      }
+      Object.assign(body, confirmation);
+    }
 
     if (isNew.value) await createJob(body);
 
     else await patchJob(form.value.id, body);
 
-    ElMessage.success("已保存");
+    ElMessage.success(isBaseJob.value ? "底座维护任务已创建，已在下方底座维护区展示" : "已保存");
 
-    router.push("/batch/jobs");
+    router.push(isBaseJob.value ? "/batch/jobs?scope=base" : "/batch/jobs");
 
   } catch (e) {
 
@@ -650,7 +753,9 @@ async function save() {
 
 
 
-onMounted(load);
+onMounted(async () => {
+  await load();
+});
 
 </script>
 
@@ -662,7 +767,7 @@ onMounted(load);
 
     <el-button link type="primary" @click="router.push('/batch/jobs')">← 我的任务</el-button>
 
-    <h2 style="margin: 12px 0">{{ isNew ? "新建定时任务" : "编辑任务" }}</h2>
+    <div class="bh-page-head"><h2>{{ isNew ? "新建定时任务" : "编辑任务" }}</h2></div>
 
 
 
@@ -708,7 +813,7 @@ onMounted(load);
 
 
 
-    <el-form label-width="120px" style="max-width: 720px">
+    <el-form class="job-edit-form" label-width="120px">
 
       <el-divider content-position="left">① 做什么</el-divider>
 
@@ -726,9 +831,11 @@ onMounted(load);
 
         <el-select v-model="form.kind" :disabled="enrollLocked">
 
-          <el-option label="Pack 任务" value="workflow" />
+          <el-option label="任务包任务" value="workflow" />
 
           <el-option label="提示词任务" value="prompt" />
+
+          <el-option label="脚本任务" value="script" />
 
         </el-select>
 
@@ -736,7 +843,7 @@ onMounted(load);
 
       </el-form-item>
 
-      <el-form-item v-if="isWorkflow" label="Pack">
+      <el-form-item v-if="isWorkflow" label="任务包">
 
         <el-select v-model="form.packId" :disabled="packLocked">
 
@@ -748,11 +855,23 @@ onMounted(load);
 
       </el-form-item>
 
-      <el-form-item v-else label="Agent">
+      <el-form-item v-if="form.kind === 'prompt'" label="执行助手">
 
-        <el-input v-model="form.agentId" />
+        <el-select v-model="form.agentId" filterable allow-create style="width: 100%">
 
-        <FieldHint html="提示词任务使用的 OpenCode Agent，默认 build。" />
+          <el-option v-for="a in agents" :key="a.id" :label="a.label" :value="a.id" />
+
+        </el-select>
+
+        <FieldHint html="提示词任务使用的执行助手：内置 build / plan，其余来自融核的 .opencode/agents。" />
+
+      </el-form-item>
+
+      <el-form-item v-if="isScript" label="脚本路径">
+
+        <el-input v-model="form.scriptPath" placeholder="tools/bh-platform-sim/scripts/xxx.mjs" style="font-family: ui-monospace, monospace; font-size: 12px" />
+
+        <FieldHint html="相对 blend-heart 根目录；由 runner 直接 node 执行，脚本 stdout 作为执行结果。" />
 
       </el-form-item>
 
@@ -840,11 +959,11 @@ onMounted(load);
 
         </el-select>
 
-        <FieldHint html="新题保存时 initTopic；题名 = 任务名称" />
+        <FieldHint html="可选。不填研发Id 时保存会自动开题并绑定本任务（题名=任务名称，任务说明与进度文件及任务包种子产物）；不选业务系统也会照常开题。" />
 
       </el-form-item>
 
-      <el-form-item label="融融监看">
+      <el-form-item v-if="!isScript" label="融融监看">
 
         <el-switch v-model="form.supervisor.enabled" />
 
@@ -860,9 +979,16 @@ onMounted(load);
 
         </p>
 
+        <p
+          v-if="form.supervisor.enabled"
+          style="margin: 6px 0 0; font-size: 12px; color: var(--el-color-primary)"
+        >
+          已开启：问询提示词不生效（已隐藏），已填内容保留，关回后仍可用。
+        </p>
+
       </el-form-item>
 
-      <el-form-item label="问询提示词">
+      <el-form-item v-if="!isScript && !form.supervisor.enabled" label="问询提示词">
 
         <CompletionAskBlock
 
@@ -880,7 +1006,7 @@ onMounted(load);
 
       </el-form-item>
 
-      <template v-if="form.supervisor.enabled">
+      <template v-if="!isScript && form.supervisor.enabled">
 
         <el-form-item v-if="companionFunctions.length > 1" label="监看功能">
 
@@ -902,6 +1028,14 @@ onMounted(load);
 
         </el-form-item>
 
+        <el-form-item label="必须完成（不转待用户）">
+
+          <el-switch v-model="form.supervisor.forceComplete" />
+
+          <FieldHint html="开启后融融判「待用户」时不再停下等人，自动按可逆默认继续，直到完成或轮次用尽；不可逆/授权类操作也会被自动代答，请确认可接受再开。" />
+
+        </el-form-item>
+
       </template>
 
       <el-form-item label="成功后关闭任务">
@@ -912,7 +1046,7 @@ onMounted(load);
 
       </el-form-item>
 
-      <el-form-item v-if="form.kind === 'prompt'" label="SkillPaths">
+      <el-form-item v-if="form.kind === 'prompt'" label="技能路径">
 
         <el-input
 
@@ -932,7 +1066,7 @@ onMounted(load);
 
       </el-form-item>
 
-      <el-form-item label="提示词">
+      <el-form-item v-if="!isScript" label="提示词">
 
         <el-input v-model="form.prompt" type="textarea" :rows="5" />
 
@@ -944,11 +1078,17 @@ onMounted(load);
 
       <el-divider content-position="left">② 何时执行</el-divider>
 
-      <el-form-item label="Cron">
+      <el-form-item label="定时规则">
 
         <el-input v-model="form.schedule" />
 
         <CronHint :schedule="form.schedule" />
+
+        <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+          <el-button size="small" @click="checkCron">校验并预览最近 3 次</el-button>
+          <span v-if="cronPreview?.ok" style="font-size:12px;color:#67c23a">{{ cronPreview.runs.map(r => r.local).join(" · ") }}</span>
+          <span v-else-if="cronPreview" style="font-size:12px;color:#f56c6c">{{ cronPreview.error }}</span>
+        </div>
 
       </el-form-item>
 
@@ -968,7 +1108,7 @@ onMounted(load);
 
       </el-form-item>
 
-      <el-form-item label="会话">
+      <el-form-item v-if="!isScript" label="会话">
 
         <el-select v-model="form.sessionMode">
 
@@ -982,7 +1122,7 @@ onMounted(load);
 
       </el-form-item>
 
-      <el-form-item v-if="form.sessionMode === 'bind'" label="sessionId">
+      <el-form-item v-if="!isScript && form.sessionMode === 'bind'" label="sessionId">
 
         <el-input v-model="form.sessionId" :placeholder="batch.fields.sessionIdPlaceholder" />
 
@@ -998,6 +1138,21 @@ onMounted(load);
 
       <el-form-item>
 
+        <el-divider content-position="left">③ 结果通知</el-divider>
+      </el-form-item>
+      <el-form-item label="成功后发通知">
+        <el-switch v-model="form.successNotification.enabled" aria-label="成功后发送通知" />
+        <FieldHint html="任务成功后向消息中心发送通知，默认关闭。" />
+      </el-form-item>
+      <template v-if="form.successNotification.enabled">
+        <el-form-item label="消息标题" required>
+          <el-input v-model="form.successNotification.title" aria-label="消息标题" maxlength="20" show-word-limit />
+        </el-form-item>
+        <el-form-item label="消息内容" required>
+          <el-input v-model="form.successNotification.content" aria-label="消息内容" type="textarea" :rows="4" maxlength="100" show-word-limit />
+        </el-form-item>
+      </template>
+      <el-form-item>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
 
       </el-form-item>
@@ -1008,4 +1163,20 @@ onMounted(load);
 
 </template>
 
+<style scoped>
+.job-edit-form {
+  width: min(100%, 820px);
+  padding: 4px 0 20px;
+}
+.job-edit-form :deep(.el-form-item) { margin-bottom: 18px; }
+.job-edit-form :deep(.el-select),
+.job-edit-form :deep(.el-autocomplete),
+.job-edit-form :deep(.el-input-number) { max-width: 100%; }
+@media (max-width: 640px) {
+  .job-edit-form { width: 100%; }
+  .job-edit-form :deep(.el-form-item) { display: block; }
+  .job-edit-form :deep(.el-form-item__label) { display: block; width: auto !important; padding: 0 0 6px; line-height: 1.4; text-align: left; }
+  .job-edit-form :deep(.el-form-item__content) { margin-left: 0 !important; }
+}
+</style>
 

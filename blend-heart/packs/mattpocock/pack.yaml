@@ -1,0 +1,14 @@
+format_version: 1
+id: mattpocock
+version: 0.1.0
+label: "Matt Pocock — 真工程技能集（grill / tdd / 规格化，小步可组合）"
+category: other
+entry: ask-matt
+entry_type: skill
+agent: bh-mattpocock
+output: ../design-docs/mattpocock
+usage_note: usage.md
+skills:
+  - skills/pack/mattpocock
+uploader: ""
+description: ""

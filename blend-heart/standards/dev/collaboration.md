@@ -4,7 +4,7 @@
 
 ## 1. 统一标识
 
-- 口头与文档使用 **系统ID**（见本机 `config/project_map.md`），不要用「那个后管前端」含糊指代。  
+- 口头与文档使用 **系统ID**（见本机 `%USERPROFILE%\.config\blend-heart\project_map.md`），不要用「那个后管前端」含糊指代。
 - 路径优先写相对 `blend-heart/`；业务仓路径只写在本机 `project_map.md` 的「路径」列。官方夹具在同级 `test-blend-heart/`。见 `standards/dev/paths.md`。
 
 ## 2. 任务契约面 = design-docs

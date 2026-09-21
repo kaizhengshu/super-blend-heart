@@ -11,18 +11,17 @@
 ## 本阶段「完成」标准
 
 - [x] 宪章含场景、分层、黑盒档位、路径模型  
-- [x] 系统注册用系统ID；本机路径在 `config/project_map.md`  
+- [x] 系统注册用系统ID；本机路径在用户目录 `project_map.md`
 - [x] 角色流水线与 design-docs 产物契约存在  
 - [x] Skill 默认/手动分流约定存在  
 - [x] 多人协作规范存在（`collaboration.md`）  
 - [x] 命名 / 清单 / 模块化 / 维护契约  
-- [x] Method Pack：默认 **bh-dev-assist** + BMAD / Superpowers 可选；`permission.skill` + `skills.paths` 隔离  
+- [x] Method Pack：按注册表选择 chat / Superpowers / Matt Pocock；`permission.skill` + `skills.paths` 隔离  
 - [x] Pack `output`（题目录挂靠）+ `task-frontmatter` + `bh-doctor`  
 - [x] 会话规则文件为 OpenCode 默认 **`AGENTS.md`**
 - [x] 治理层契约：路由 / 交付审计 / lessons 回流（`standards/dev/delivery-audit.md`、`standards/dev/task-frontmatter.md` 等）  
 - [x] 百人共建契约：先搜后建、分层贡献、禁止暗挂（`standards/platform/co-building.md`，v0.8.9）  
-- [ ] 试点小队按系统ID + `config/project_map.md` 跑通一次任务交接（内容期验证）  
-- [ ] 试点小队按官方 `bmad-help` 跑通一条 BMAD 需求（内容期验证）
+- [ ] 试点小队按系统ID + 用户目录 `project_map.md` 跑通一次任务交接（内容期验证）
 ## 本阶段刻意不做（留给内容期）
 
 - 厚领域 knowledge / 全面安全红线库  
