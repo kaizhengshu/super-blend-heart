@@ -78,7 +78,7 @@ const dirty = lib.upsertJob(tmp, {
   agentId: "build",
   topicId: { id: "should-not-keep" },
   skillPaths: { foo: 1 },
-  packId: "bh-dev-assist",
+  packId: "mattpocock",
 });
 ok("prompt strips topicId/packId/object skillPaths", dirty.ok && !dirty.job.topicId && !dirty.job.packId && Array.isArray(dirty.job.skillPaths) && dirty.job.skillPaths.length === 0);
 
@@ -114,7 +114,7 @@ const badTopic = lib.upsertJob(ROOT, {
   exec: "agent",
   schedule: "0 4 * * *",
   prompt: "test",
-  packId: "bh-dev-assist",
+  packId: "mattpocock",
   topicId: "nonexistent-topic-id-xyz",
   enabled: true,
 });
@@ -128,7 +128,7 @@ const syncedWf = SYNC_TOPIC
   exec: "agent",
   schedule: "0 4 * * *",
   prompt: "test {{topicProgressPath}}",
-  packId: "bh-dev-assist",
+  packId: "mattpocock",
   topicId: SYNC_TOPIC,
   enabled: true,
     })
@@ -150,14 +150,14 @@ for (const c of autoInitCases) {
     exec: "agent",
     schedule: "0 4 * * *",
     prompt: "test",
-    packId: "bh-dev-assist",
+    packId: "mattpocock",
     enabled: false,
     ...c.extra,
   });
   ok(`workflow 自动开题并绑定（${c.label}）`, res.ok && !!res.job?.topicId);
   const tid = res.job?.topicId || "";
   if (tid) {
-    const topicDir = path.resolve(ROOT, "../design-docs/bh-dev-assist", tid);
+    const topicDir = path.resolve(ROOT, "../design-docs/mattpocock", tid);
     ok(
       `自动开题产物完整（${c.label}）`,
       fs.existsSync(path.join(topicDir, "task-topic.md")) &&

@@ -65,6 +65,15 @@ export function allocateJobId(blendHeartRoot) {
  */
 export function normalizeJobRecord(job) {
   const j = { ...job };
+  // 旧版将空通知文本写为 YAML 空节点，读回会得到对象；这里纠正为空字符串，
+  // 保留开关与有效草稿（否则空文本保存后读回类型改变，前端与验收都会异常）。
+  if (j.successNotification && typeof j.successNotification === "object" && !Array.isArray(j.successNotification)) {
+    j.successNotification = { ...j.successNotification };
+    for (const key of ["title", "content"]) {
+      const value = j.successNotification[key];
+      if (typeof value !== "string" || value === "[object Object]") j.successNotification[key] = "";
+    }
+  }
   // 兼容旧数据：kind=prompt + exec=script 迁移为 kind=script（脚本是一等类型）。
   if (String(j.kind || "") === "prompt" && String(j.exec || "") === "script") {
     j.kind = "script";
@@ -175,7 +184,10 @@ function formatJobYaml(job) {
       lines.push(`    ${key}:`);
       for (const [nestedKey, nestedValue] of Object.entries(notification)) {
         if (nestedValue == null || typeof nestedValue === "object") continue;
-        lines.push(`      ${nestedKey}: ${yamlScalar(nestedValue)}`);
+        // 成功通知的文本一律带引号输出：空串若写成空节点，读回会变成对象，破坏类型与前端展示。
+        const scalar = key === "successNotification" && typeof nestedValue === "string"
+          ? JSON.stringify(nestedValue) : yamlScalar(nestedValue);
+        lines.push(`      ${nestedKey}: ${scalar}`);
       }
       continue;
     }

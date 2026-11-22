@@ -24,6 +24,7 @@ skills/local/test-skill/
 .opencode/bh-pack-mount-armed
 .opencode/bh-welcome-session.json
 .opencode/bh-agent-restore-intent.json
+.opencode/.bh-host-config/
 control/batch/runtime-load.json
 control/batch/opencode-link.json
 control/agents/rongrong-session.json

@@ -215,11 +215,6 @@ const agentExists = (name) =>
   exists(`.opencode/agents/${name}.md`) ||
   exists(`.opencode/agents/default-dev-agents/${name}.md`);
 
-if (/agent:\s*bh-dev-assist|entry:\s*bh-dev-assist/.test(packsText)) {
-  if (!agentExists("bh-dev-assist")) {
-    fail("packs.bh-dev-assist 缺少 Agent：bh-dev-assist.md");
-  } else ok("bh-dev-assist agent 就绪");
-}
 
 if (
   exists("modules/dev-orch") ||
@@ -256,19 +251,15 @@ if (!exists(".opencode/plugins/bh-dev-runtime.js")) {
   fail("缺少 bh-dev-runtime: .opencode/plugins/bh-dev-runtime.js");
 } else ok("bh-dev-runtime 插件就绪");
 
-if (!exists(".opencode/lib/bh-dev-runtime/topic-stage-manager.js")) {
-  fail("缺少 topic-stage-manager");
-} else ok("bh-dev-runtime TopicStageManager 就绪");
+if (!exists(".opencode/lib/bh-worker-agent-lib.js")) {
+  fail("缺少 shared worker guard");
+} else ok("共用工人防递归模块就绪");
 
 if (!exists(".opencode/lib/bh-agents-proximity.js")) {
   warn("缺少 agents-proximity.js，AGENTS 邻近加载不可用");
 } else ok("agents-proximity 就绪");
 
-if (!agentExists("bh-plan")) fail("缺少 Agent: bh-plan.md");
-else ok("bh-plan agent 就绪");
 
-if (!agentExists("bh-build")) fail("缺少 Agent: bh-build.md");
-else ok("bh-build agent 就绪");
 
 if (!exists(".opencode/lib/bh-pack-mount-lib.js")) fail("缺少 bh-pack-mount-lib");
 else ok("bh-pack-mount-lib 就绪");

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { sendJobSuccessNotification, validateSuccessNotification } from "../../.opencode/lib/bh-batch-notification-lib.js";
-import { formatJobsYaml, validateJob } from "../../.opencode/lib/bh-batch-jobs-lib.js";
+import { formatJobsYaml, validateJob, normalizeJobRecord, upsertJob, getJob, patchJob } from "../../.opencode/lib/bh-batch-jobs-lib.js";
 import { parsePackYaml } from "../../.opencode/lib/bh-pack-mount-lib.js";
 import { listMessages } from "../../.opencode/lib/bh-notification-pool-lib.js";
 
@@ -13,6 +13,22 @@ try {
   fs.copyFileSync(new URL("../../registry/work-types.yaml", import.meta.url), path.join(root, "registry/work-types.yaml"));
   const job = { id: "job-archive", name: "归档", kind: "script", type: "system-maintenance", scriptPath: "archive.mjs", schedule: "30 18 * * *", notification: { mode: "ingest", provider: "base" }, successNotification: { enabled: true, title: "{{jobName}}完成", content: "{{summary}}\n编号：{{runId}}" } };
   const result = { status: "success", outputText: JSON.stringify({ ok: true, summary: "实际归档 3 条" }) };
+  const empty = { enabled: false, title: "", content: "" };
+  const emptyRoundTrip = parsePackYaml(formatJobsYaml({ jobs: [{ ...job, successNotification: empty }] })).jobs[0];
+  assert.deepEqual(emptyRoundTrip.successNotification, empty, "空通知文本保存后仍须为字符串");
+  for (const text of ["true", "false", "123", "null", "~", "第一行\n第二行"]) {
+    const config = { enabled: true, title: text, content: text };
+    assert.deepEqual(parsePackYaml(formatJobsYaml({ jobs: [{ ...job, successNotification: config }] })).jobs[0].successNotification, config);
+  }
+  for (const bad of [{}, "[object Object]", null]) {
+    const legacy = { ...job, successNotification: { enabled: false, title: bad, content: bad } };
+    assert.deepEqual(normalizeJobRecord(legacy).successNotification, empty);
+    assert.equal(validateJob(legacy).ok, true, "关闭通知不应阻断任务保存");
+    assert.equal(upsertJob(root, { ...legacy, enabled: false }).ok, true);
+    assert.deepEqual(getJob(root, job.id).successNotification, empty);
+    assert.equal(patchJob(root, job.id, j => ({ ...j, name: "再次保存" })).ok, true);
+  }
+  assert.equal(validateSuccessNotification({ enabled: false, title: "题".repeat(21), content: {} }), null);
   const roundTrip = parsePackYaml(formatJobsYaml({ jobs: [job] })).jobs[0];
   assert.deepEqual(roundTrip.successNotification, job.successNotification);
   assert.deepEqual(roundTrip.notification, job.notification);
