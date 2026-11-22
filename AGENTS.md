@@ -51,7 +51,7 @@
 | `AGENTS.md`（根 + `blend-heart/AGENTS.md`） | 给 Agent 的环境指引；两边可以完全不同，**不要求一致**，也不要把本仓的版本强行套到公司版 |
 | Agent 规则类文件 | `docs/agent-guidance/`、`.cursor/rules/` 等，同理 |
 | 本机配置 | `config/project_map.md`、`local-env.yaml`、`skill-mounts.yaml`、`control/batch/jobs.yaml`（均不入库、不随包） |
-| 环境相关约定 | 内网无 PowerShell / 不能联网装依赖，外网可用 Node 与其他工具——按各自环境写，不要互相迁就 |
+| 环境相关约定 | 内网**无 PowerShell**、不能联网装依赖、**禁止擅自 `git push`** 等限制**只适用于公司侧**；本仓是外网开发环境，可用 Node/PowerShell/其他工具、可推送，按用户指示执行（仍不把 push 当默认动作） |
 
 **需要合给公司版的**：代码与能力（`.opencode/lib`、`tools/`、`bh-web/`、`registry/`、`packs/`、`skills/` 等），以及与该能力直接相关的设计文档（`design-blend-heart/specs/`）。
 
@@ -94,8 +94,9 @@ Pack 与产物目录以 `blend-heart/registry/packs.yaml` 的当前配置为准�
 
 ## 3.1 执行环境
 
-- 本工作区按无 PowerShell 环境执行；命令优先使用 `cmd.exe`、Node.js 或 Python。
-- 涉及命令选择、脚本兼容和失败处理时，先读取 [Windows 命令环境约束](./docs/agent-guidance/windows-command-policy.md)。
+- **公司侧**（内网、无 PowerShell）按无 PowerShell 环境执行；**本仓是外网自开发环境**，PowerShell / Node 均可用（见 §0.4）。
+- 但仓库内的脚本与文档示例仍优先用 `cmd.exe` / Node.js / Python 编写，保持**可移植**到公司侧；不要把 PowerShell 专用语法固化进要交付的文件。
+- 涉及命令选择、脚本兼容和失败处理时，先读 [Windows 命令环境约束](./docs/agent-guidance/windows-command-policy.md)（该文面向公司侧）。
 
 ## 4. 常用入口
 

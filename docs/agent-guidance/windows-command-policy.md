@@ -1,6 +1,10 @@
 # Windows 命令环境约束
 
-适用范围：工作区根目录及其所有子目录。本文是根 `AGENTS.md` 指向的执行环境规则。
+适用范围：**公司内网版 `blend-heart` 及需要交付到公司侧的内容**。本文是根 `AGENTS.md` 指向的执行环境规则。
+
+> **边界补充（2026-11）**：本仓 `super-blend-heart` 是**外网自开发环境**，PowerShell / Node 均可用，不受「无 PowerShell」限制。
+> 但为保证脚本可移植到公司侧，仓库内的脚本与文档示例仍优先用 `cmd.exe` / Node.js / Python 编写，**不要把 PowerShell 专用语法固化进要交付的文件**。
+> 同类只适用于公司侧的限制（如禁止擅自 `git push`）见根 [`AGENTS.md`](../../AGENTS.md) §0.4。
 
 ## 目标环境
 
