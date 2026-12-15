@@ -33,6 +33,7 @@
 | 9l | [V-模块边界.md](./V-模块边界.md) | 超级 Agent 作为 BH 内部相对独立模块：目录、BhPort、特性开关、模板 git、复用登录 |
 | 9m | [W-触发与依赖.md](./W-触发与依赖.md) | 节点不是定时任务：not-before vs cron，触发权在 Mission，BH job 一次性 |
 | 10 | [Y-ClaudeCode-workflow设计.md](./Y-ClaudeCode-workflow设计.md) | Claude Code workflow 调研：subagent / skill / agent team / dynamic workflow / hooks 的分层与“计划进代码” |
+| 11 | [Z-动态流程编排调研.md](./Z-动态流程编排调研.md) | 动态流程编排引擎调研：OpenWorkflow / Mastra / Temporal / Inngest / trigger.dev，Pack 作为节点执行者的集成方案 |
 | 10 | [H-资料获取与登录管理.md](./H-资料获取与登录管理.md) | 登录墙资料怎么查：四条技术路线、本机限制、安全与合规边界 |
 | 11 | [C-市面最佳实践.md](./C-市面最佳实践.md) | 23 个对象逐个分析 + 横向对比 + 16 条失败模式 + 27 个一手来源 |
 | 12 | [A-BH能力盘点.md](./A-BH能力盘点.md) | BH 任务/跑批/Pack/Skill/审批/控制台的现状与缺口（带 file:line） |
