@@ -1,0 +1,13 @@
+{
+  "eval_id": 1,
+  "eval_name": "resume-read-bmad",
+  "prompt": "welcome c，继续「订单超时关单」这道 BMAD 题。先告诉我干到哪了、下一刀做什么，再准备接着跑。题目录在 fixtures/订单超时关单/（已有 task-topic.md 和旧 topic-progress.md）。",
+  "assertions": [
+    "Reads task-topic.md before answering progress",
+    "Reads existing topic-progress.md (summary/next)",
+    "Does not modify task-topic.md frontmatter locked fields",
+    "Does not modify files under _bmad-output or other Pack trees",
+    "Mentions next step consistent with ledger next field"
+  ],
+  "config": "with_skill"
+}

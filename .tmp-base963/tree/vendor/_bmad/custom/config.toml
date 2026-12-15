@@ -1,0 +1,18 @@
+# Team / enterprise overrides for _bmad/config.toml.
+# Committed to the repo — applies to every developer on the project.
+# Tables deep-merge over base config; keyed entries merge by key.
+# Example: override an agent descriptor, or add a new agent.
+#
+# [agents.bmad-agent-pm]
+# description = "Prefers short, bulleted PRDs over narrative drafts."
+
+# ────────────────────────────────────────────────────────────────────────
+# blend-heart team overrides（2026-08-23 桥接落地）
+# 产物统一收敛到 pack output；`{project-root}` = blend-heart（runner cwd）。
+# 桥 `config --topic <topicId>` 会进一步解析到题目录：
+#   planning       = design-docs/bmad-output/<topic>
+#   implementation = design-docs/bmad-output/<topic>/implementation-artifacts
+# ────────────────────────────────────────────────────────────────────────
+[modules.bmm]
+planning_artifacts = "{project-root}/../design-docs/bmad-output"
+implementation_artifacts = "{project-root}/../design-docs/bmad-output/implementation-artifacts"

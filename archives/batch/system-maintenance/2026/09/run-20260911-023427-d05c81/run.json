@@ -1,0 +1,17 @@
+{
+  "id": "run-20260911-023427-d05c81",
+  "jobId": "job-bh-base-version-custom",
+  "jobName": null,
+  "topicId": null,
+  "status": "skipped_overlap",
+  "trigger": "manual",
+  "startedAt": "2026-09-10T18:34:27.880Z",
+  "attempt": 1,
+  "message": "同 job 已有 running 跑次",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-version",
+  "sourceMessageId": null
+}

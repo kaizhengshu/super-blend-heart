@@ -1,0 +1,2 @@
+read task-topic.md
+read topic-progress.md

@@ -1,0 +1,6 @@
+node_modules
+bun.lock
+bh-pack-skills-debug.json
+bh-load-result-debug.json
+bh-welcome-session.json
+bh-pack-mount-armed

@@ -1,0 +1,22 @@
+{
+  "id": "run-20260909-030001-e563a4",
+  "jobId": "job-h2ubs1",
+  "jobName": "token-sim-prompt-2",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T19:00:01.248Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T19:00:01.250Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "finishedAt": "2026-09-08T19:00:01.262Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=3\n模拟只读分析：检查 token 观测接口，不修改文件，不执行危险命令，输出摘要。\n[stub] completed at 2026-09-09 03:00:01",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-h2ubs1/run-20260909-030001-e563a4.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-030001-e563a4/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

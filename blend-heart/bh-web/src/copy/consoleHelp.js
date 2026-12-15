@@ -1,4 +1,4 @@
-/** 文案 SSOT — 摘录自 design-blend-heart/batch-redesign/bh-console-ia-demo.html */
+/** 控制台文案；行为以对应 API / runner / 配置解析实现为准。 */
 
 export const SKILL_PATH_EXAMPLE = `skills/hourly/code-wiki
 skills/global/bh-skill-global-ping
@@ -8,7 +8,7 @@ D:/shared-skills/team-audit`;
 
 export const batch = {
   sessionNamingHint:
-    "开题 / 续跑（/bh-start-topic）的会话名 = 研发ID；定时任务执行的会话名 = 执行编号。",
+    "开题 / 续跑（/bh-start-topic、/bh-resume-topic）的会话名 = 研发ID；定时任务执行的会话名 = 执行编号。",
   systemMaintenanceHint:
     "系统维护任务关闭前需确认风险；不可批量删除，单个删除也需二次确认。",
   templateEdit: {
@@ -45,14 +45,14 @@ export const batch = {
     supervisorHint:
       "开：执行已空闲后由融融盯（问就代答，像做完了就确认）。关：用下面的问询提示词，不调用融融。盯场说明和次数上限在「定时任务 → 融融监看」。",
     closeJobOnSuccessHint:
-      "默认关闭：成功后保持待跑，按 cron 反复运行。打开：成功后关闭任务（仅运行一次）；开监看时必须等 L2 通过。",
+      "打开后成功即关闭任务；开启监看时还须通过融融验收。未指定此项时，提示词和续跑任务默认保持待跑，非续跑 Pack 任务默认成功后关闭。",
     promptHint:
       "发给 Agent 的正文；续跑类任务通常说明读账本与推进方式。提示词任务若要落产物，请在正文写明确产物路径（业务仓/工作区目录），避免误落 design-docs/<pack>/。",
     skillPathsHint: `<strong>填写规则</strong>：每行一条需加载的 Skill 目录，相对 blend-heart 根目录，或直接填绝对路径（如 D:/shared-skills/team-audit）；行尾 # 后可写注释；留空表示不加载额外 Skill。<br>
 <strong>允许前缀</strong>：skills/global/ · skills/hourly/ · skills/local/ · skills/pack/&lt;pack-id&gt;/（整包目录，建议末尾 /）；绝对路径不受前缀限制`,
     skillPathsNoPack:
       "提示词任务无 Pack 环境；在此指定本次跑批要挂载的 Skill 目录。提示词任务默认不建研发任务；若 Agent 自行决定借用 Pack 能力并落 Pack 产物根（design-docs/<pack>/），必须同时生成 task-topic.md 与 topic-progress.md（系统也会在跑完后自动补）。",
-    timeoutHint: "留空或 null 表示不限制单次执行时长；填写毫秒数则超时后终止。",
+    timeoutHint: "留空或 null 不额外设置任务超时，仍受运行器等待上限约束；填写毫秒数后取任务超时与运行器上限中的较小值。",
     enabledHint: "关闭后 cron 不再触发；已排队 Run 不受影响。",
   },
   supervisor: {
@@ -193,7 +193,7 @@ export const topic = {
     nextHint: "填什么：下一刀具体动作；失败后续跑时优先改此项。",
     nativeHintWhat:
       "填什么：续跑时 Agent 按需 read 的 Pack 产出文档路径（须出现在左侧「Pack 产出」树中；宿主 write/edit 钩子也会写入此处）。",
-    nativeHintFormat: "格式：每行一条；一般为 ../design-docs/<pack>/<task_id>/<file>",
+    nativeHintFormat: "格式：每行一条实际产物路径；保存时解析为绝对路径，可从本题产物中选择。",
     nativeHintEmpty:
       "无 Pack 产出时可留空；有 spec/plan 后补 1～3 条最常续跑要读的即可。",
     nativeHintPathsLabel: "本题可选路径",
@@ -203,8 +203,8 @@ export const topic = {
 export const config = {
   load: {
     title: "pack-load · 说明",
-    intro: "pack-load：禁用不需要的流程、是否加载个人草稿技能。",
-    disabledPacks: "勾选后该 Pack 不会出现在开题选项；不能禁用当前已装载 Pack。",
+    intro: "pack-load：维护禁用的工作方式；当前会话的 Pack 由题目绑定。",
+    disabledPacks: "勾选后该 Pack 不会出现在开题选项；保存会更新禁用名单。",
   },
   packs: {
     title: "工作方式 · 说明",
@@ -222,7 +222,7 @@ export const config = {
     title: "Skills · 说明",
     intro: "这里展示仓库内、Pack 和外部挂载目录中的 Skills。仓库默认挂载只读；用户可在本页追加相对或绝对路径。",
     buckets: {
-      global: "global · 全局 — common_skills 的默认目录；未选 Pack 的开题和所有 Pack 都可加载",
+      global: "global · 公共 — common_skills 的默认目录；未选 Pack 时加载，Pack 可配置排除",
       hourly: "hourly · 手动 — 目录可被挂载；是否进入会话取决于 common_skills / pack_common_skills",
       local: "local · 个人 — 本机加载，仅本机试写",
       pack: "pack · 工作方式 — 选定工作方式后随 Pack 加载",
@@ -287,8 +287,8 @@ export const config = {
   systems: {
     title: "业务系统登记 · 说明",
     intro:
-      "本机业务系统映射，真源为用户目录 project_map.md。开题与 topic 的 system_ids 须在此登记。路径建议填写绝对路径（如 D:/work/mallgoods），避免相对路径随工作区移动而失效。",
-    fileHint: "改动会直接写入 %USERPROFILE%\\.config\\blend-heart\\project_map.md。",
+      "本机业务系统映射，默认保存在用户目录 project_map.md。开题可暂不选系统；填写的 system_ids 须已登记。相对路径以 blend-heart 为基准，保存不验证仓库实际存在。",
+    fileHint: "默认写入 ~\\.config\\blend-heart\\project_map.md；设置 BH_CONFIG_HOME 时使用该配置目录。",
     addButton: "新增系统",
     importButton: "一键导入目录",
     importTitle: "一键导入系统目录",
@@ -300,10 +300,10 @@ export const config = {
     addTitle: "新增系统",
     editTitle: "编辑系统",
     idLabel: "系统 ID",
-    idHint: "小写字母开头，仅含小写字母、数字、中划线；改名会同步更新登记",
+    idHint: "小写字母开头，仅含小写字母、数字、中划线；改名只更新登记，不改写既有题目的系统 ID",
     idPlaceholder: "如：mallgoods",
     pathLabel: "路径",
-    pathHint: "建议填绝对路径；相对路径会随工作区位置变化失效",
+    pathHint: "可填绝对路径或相对 blend-heart 的路径；请确认对应目录真实存在",
     pathPlaceholder: "如：D:/work/mallgoods",
     guideLabel: "探索指南",
     guideHint: "可选；探索文档路径，建议填绝对路径，没有可留空",
@@ -327,13 +327,13 @@ export const config = {
   },
   doctor: {
     title: "健康检查 · 说明",
-    intro: "bh-doctor 只读体检；控制台不会自动修复，请按提示在仓库中改配置。",
+    intro: "bh-doctor 检查底座配置与路径；读取旧配置时可能触发用户目录迁移。请按具体诊断处理。",
   },
   env: {
     title: "本机工具环境 · 说明",
     intro:
       "声明本机 mvn、JAVA_HOME 与本地数据库连接能力，保存后自动生成提示词，让执行 Agent 与融融对环境边界有统一认知。",
-    saveHint: "保存到 %USERPROFILE%\\.config\\blend-heart\\local-env.yaml，并自动更新 system-nudge.md。数据库连接开关不保存数据库配置；具体如何连接由业务系统决定。",
+    saveHint: "默认保存到 ~\\.config\\blend-heart\\local-env.yaml（BH_CONFIG_HOME 可覆盖目录），并更新 system-nudge.md 的环境块。数据库连接开关仅记录声明，连接方式由业务系统决定。",
     probeHint: "填写 mvn 或 JAVA_HOME 路径后失焦即可检查；Windows 下 / 和 \\ 均可使用。保存时会再次检查并更新提示词。",
     nudgeOffHint: "system_nudge 当前关闭，写入仅落盘、不注入会话。",
   },
@@ -361,7 +361,7 @@ export const help = {
   glossary: [
     {
       term: "工作方式（Pack）",
-      desc: "开题时选的方法论（如研发、产品、测试）。登记在 registry/packs.yaml；当前装载见加载配置。",
+       desc: "开题时选的工作方式（当前为 chat、superpowers、mattpocock）。注册表指向各 Pack manifest；会话按题目绑定。",
     },
     {
       term: "研发任务",

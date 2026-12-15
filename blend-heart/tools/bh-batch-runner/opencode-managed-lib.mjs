@@ -3,6 +3,7 @@
  */
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import { prepareOpencodeEnvironment } from "../../.opencode/lib/bh-opencode-environment-lib.js";
 import net from "node:net";
 import path from "node:path";
 import { probeOpencodeHttp } from "./opencode-probe-lib.mjs";
@@ -452,7 +453,8 @@ export async function startManagedOpencode(blendHeartRoot, opts = {}) {
     const child = spawn(command, args, {
       cwd: blendHeartRoot,
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env },
+      env: { ...prepareOpencodeEnvironment(blendHeartRoot), BH_OPENCODE_SERVER_URL: url },
+      windowsHide: true,
       shell: bin.shell,
     });
 

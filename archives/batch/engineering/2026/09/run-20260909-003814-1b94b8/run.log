@@ -1,0 +1,13 @@
+[2026-09-09 00:38:14] [INFO ] [runner] 开始执行 run-20260909-003814-1b94b8（任务 job-p2ezhy）
+[2026-09-09 00:38:14] [INFO ] [runner] [2026-09-09 00:38:14] 装载：无 Pack（提示词任务）；入口 build（提示词任务）
+[2026-09-09 00:38:14] [INFO ] [runner] [2026-09-09 00:38:14] 技能：bh-skill-global-ping、rebuild-restart-bh-console、test-skill
+[2026-09-09 00:38:14] [INFO ] [runner] [2026-09-09 00:38:14] 技能目录：
+[2026-09-09 00:38:14] [INFO ] [runner]   - skills/global
+[2026-09-09 00:38:14] [INFO ] [runner]   - skills/local
+[2026-09-09 00:38:14] [INFO ] [runner] [2026-09-09 00:38:14] 装载错误：无
+[2026-09-09 00:38:14] [INFO ] [skills] 技能配置重载：ok
+[2026-09-09 00:38:14] [INFO ] [runner] [stub] kind=prompt agent=build
+[stub] skills=3
+负责任务模拟：只读取健康状态和预算，不读密钥、不写工作区、不删除文件，给出风险报告。
+[stub] completed at 2026-09-09 00:38:14
+[2026-09-09 00:38:14] [INFO ] [supervisor] 融融监看（模拟）：已验收

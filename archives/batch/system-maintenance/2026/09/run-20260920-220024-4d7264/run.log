@@ -1,0 +1,4 @@
+[2026-09-20 22:00:24] [INFO ] [runner] 开始执行 run-20260920-220024-4d7264（任务 job-bh-base-notifications-custom）
+[2026-09-20 22:00:24] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\pull-platform-messages.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-20 22:00:24] [INFO ] [runner] A system error occurred: uv_os_get_passwd returned ENOMEM (not enough memory)
+

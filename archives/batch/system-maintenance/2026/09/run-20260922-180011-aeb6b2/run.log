@@ -1,0 +1,65 @@
+[2026-09-22 18:00:11] [INFO ] [runner] 开始执行 run-20260922-180011-aeb6b2（任务 job-bh-base-archive-custom）
+[2026-09-22 18:00:11] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-22 18:00:11] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [
+    {
+      "id": "run-20260918-140412-9811c7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260918-140412-9811c7",
+      "archivedAt": "2026-09-22T10:00:11.402Z"
+    },
+    {
+      "id": "run-20260918-140127-ced44b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260918-140127-ced44b",
+      "archivedAt": "2026-09-22T10:00:11.406Z"
+    },
+    {
+      "id": "run-20260918-140012-d8c47f",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260918-140012-d8c47f",
+      "archivedAt": "2026-09-22T10:00:11.408Z"
+    },
+    {
+      "id": "run-20260918-120742-450b77",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260918-120742-450b77",
+      "archivedAt": "2026-09-22T10:00:11.409Z"
+    },
+    {
+      "id": "run-20260918-120402-58140e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260918-120402-58140e",
+      "archivedAt": "2026-09-22T10:00:11.412Z"
+    },
+    {
+      "id": "run-20260918-120142-821b8d",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260918-120142-821b8d",
+      "archivedAt": "2026-09-22T10:00:11.414Z"
+    },
+    {
+      "id": "run-20260918-120003-17a66b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260918-120003-17a66b",
+      "archivedAt": "2026-09-22T10:00:11.416Z"
+    },
+    {
+      "id": "run-20260918-100751-11ad41",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260918-100751-11ad41",
+      "archivedAt": "2026-09-22T10:00:11.418Z"
+    }
+  ],
+  "archivedMessages": [],
+  "archivedEvents": 0,
+  "kept": 100,
+  "keptMessages": 492,
+  "keptEvents": 3442,
+  "keepPerCategory": 100,
+  "keepEventDays": 30,
+  "summary": "归档成功：执行历史 8 条、已读消息 0 条、观测事件 0 条。每类保留 100 条执行历史，观测事件保留 30 天。"
+}
+
+[2026-09-22 18:00:11] [INFO ] [notification] 成功通知已写入 msg-muci6ilz-374d3d

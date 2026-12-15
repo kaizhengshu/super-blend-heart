@@ -1,0 +1,1031 @@
+[2026-10-26 18:00:45] [INFO ] [runner] 开始执行 run-20261026-180045-6994bd（任务 job-bh-base-archive-custom）
+[2026-10-26 18:00:45] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-10-26 18:00:45] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [
+    {
+      "id": "run-20261026-161049-4264b0",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-161049-4264b0",
+      "archivedAt": "2026-10-26T10:00:45.538Z"
+    },
+    {
+      "id": "run-20261026-160949-4d5d7c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-160949-4d5d7c",
+      "archivedAt": "2026-10-26T10:00:45.540Z"
+    },
+    {
+      "id": "run-20261026-160749-54382e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-160749-54382e",
+      "archivedAt": "2026-10-26T10:00:45.542Z"
+    },
+    {
+      "id": "run-20261026-160548-ca6a7a",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-160548-ca6a7a",
+      "archivedAt": "2026-10-26T10:00:45.544Z"
+    },
+    {
+      "id": "run-20261026-160549-e2d0e2",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-160549-e2d0e2",
+      "archivedAt": "2026-10-26T10:00:45.546Z"
+    },
+    {
+      "id": "run-20261026-160348-57416d",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-160348-57416d",
+      "archivedAt": "2026-10-26T10:00:45.548Z"
+    },
+    {
+      "id": "run-20261026-160148-4a68bd",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-160148-4a68bd",
+      "archivedAt": "2026-10-26T10:00:45.551Z"
+    },
+    {
+      "id": "run-20261026-160248-94768a",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-160248-94768a",
+      "archivedAt": "2026-10-26T10:00:45.554Z"
+    },
+    {
+      "id": "run-20261026-155948-2c96cd",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-155948-2c96cd",
+      "archivedAt": "2026-10-26T10:00:45.556Z"
+    },
+    {
+      "id": "run-20261026-160048-d84e9b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-160048-d84e9b",
+      "archivedAt": "2026-10-26T10:00:45.558Z"
+    },
+    {
+      "id": "run-20261026-155948-afa69e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-155948-afa69e",
+      "archivedAt": "2026-10-26T10:00:45.560Z"
+    },
+    {
+      "id": "run-20261026-155748-2698a3",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-155748-2698a3",
+      "archivedAt": "2026-10-26T10:00:45.562Z"
+    },
+    {
+      "id": "run-20261026-155548-e3ce84",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-155548-e3ce84",
+      "archivedAt": "2026-10-26T10:00:45.563Z"
+    },
+    {
+      "id": "run-20261026-155548-9b2361",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-155548-9b2361",
+      "archivedAt": "2026-10-26T10:00:45.565Z"
+    },
+    {
+      "id": "run-20261026-155348-b174d1",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-155348-b174d1",
+      "archivedAt": "2026-10-26T10:00:45.569Z"
+    },
+    {
+      "id": "run-20261026-155148-4df840",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-155148-4df840",
+      "archivedAt": "2026-10-26T10:00:45.571Z"
+    },
+    {
+      "id": "run-20261026-155248-9ee783",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-155248-9ee783",
+      "archivedAt": "2026-10-26T10:00:45.573Z"
+    },
+    {
+      "id": "run-20261026-154948-007a07",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-154948-007a07",
+      "archivedAt": "2026-10-26T10:00:45.574Z"
+    },
+    {
+      "id": "run-20261026-155048-ccfc95",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-155048-ccfc95",
+      "archivedAt": "2026-10-26T10:00:45.576Z"
+    },
+    {
+      "id": "run-20261026-154948-ad144e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-154948-ad144e",
+      "archivedAt": "2026-10-26T10:00:45.578Z"
+    },
+    {
+      "id": "run-20261026-154748-3e7a27",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-154748-3e7a27",
+      "archivedAt": "2026-10-26T10:00:45.580Z"
+    },
+    {
+      "id": "run-20261026-154548-846b42",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-154548-846b42",
+      "archivedAt": "2026-10-26T10:00:45.581Z"
+    },
+    {
+      "id": "run-20261026-154548-2bf211",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-154548-2bf211",
+      "archivedAt": "2026-10-26T10:00:45.584Z"
+    },
+    {
+      "id": "run-20261026-154348-70d909",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-154348-70d909",
+      "archivedAt": "2026-10-26T10:00:45.586Z"
+    },
+    {
+      "id": "run-20261026-154148-89a6bf",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-154148-89a6bf",
+      "archivedAt": "2026-10-26T10:00:45.588Z"
+    },
+    {
+      "id": "run-20261026-154248-c685f8",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-154248-c685f8",
+      "archivedAt": "2026-10-26T10:00:45.589Z"
+    },
+    {
+      "id": "run-20261026-153948-972b89",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-153948-972b89",
+      "archivedAt": "2026-10-26T10:00:45.591Z"
+    },
+    {
+      "id": "run-20261026-154048-c98ab5",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-154048-c98ab5",
+      "archivedAt": "2026-10-26T10:00:45.592Z"
+    },
+    {
+      "id": "run-20261026-153948-fb35b7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-153948-fb35b7",
+      "archivedAt": "2026-10-26T10:00:45.593Z"
+    },
+    {
+      "id": "run-20261026-153748-45237f",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-153748-45237f",
+      "archivedAt": "2026-10-26T10:00:45.595Z"
+    },
+    {
+      "id": "run-20261026-153548-d68903",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-153548-d68903",
+      "archivedAt": "2026-10-26T10:00:45.596Z"
+    },
+    {
+      "id": "run-20261026-153548-581595",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-153548-581595",
+      "archivedAt": "2026-10-26T10:00:45.598Z"
+    },
+    {
+      "id": "run-20261026-153348-244e19",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-153348-244e19",
+      "archivedAt": "2026-10-26T10:00:45.600Z"
+    },
+    {
+      "id": "run-20261026-153148-19f126",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-153148-19f126",
+      "archivedAt": "2026-10-26T10:00:45.602Z"
+    },
+    {
+      "id": "run-20261026-153248-27a859",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-153248-27a859",
+      "archivedAt": "2026-10-26T10:00:45.604Z"
+    },
+    {
+      "id": "run-20261026-152948-d167c9",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-152948-d167c9",
+      "archivedAt": "2026-10-26T10:00:45.606Z"
+    },
+    {
+      "id": "run-20261026-153048-f1e263",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-153048-f1e263",
+      "archivedAt": "2026-10-26T10:00:45.607Z"
+    },
+    {
+      "id": "run-20261026-152948-3ac73f",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-152948-3ac73f",
+      "archivedAt": "2026-10-26T10:00:45.609Z"
+    },
+    {
+      "id": "run-20261026-152748-a9fa9f",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-152748-a9fa9f",
+      "archivedAt": "2026-10-26T10:00:45.610Z"
+    },
+    {
+      "id": "run-20261026-152548-816673",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-152548-816673",
+      "archivedAt": "2026-10-26T10:00:45.611Z"
+    },
+    {
+      "id": "run-20261026-152548-ecd24e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-152548-ecd24e",
+      "archivedAt": "2026-10-26T10:00:45.613Z"
+    },
+    {
+      "id": "run-20261026-152348-f56293",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-152348-f56293",
+      "archivedAt": "2026-10-26T10:00:45.614Z"
+    },
+    {
+      "id": "run-20261026-152148-65cf31",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-152148-65cf31",
+      "archivedAt": "2026-10-26T10:00:45.616Z"
+    },
+    {
+      "id": "run-20261026-152248-adb225",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-152248-adb225",
+      "archivedAt": "2026-10-26T10:00:45.617Z"
+    },
+    {
+      "id": "run-20261026-151948-4fbd2f",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-151948-4fbd2f",
+      "archivedAt": "2026-10-26T10:00:45.619Z"
+    },
+    {
+      "id": "run-20261026-152048-652d98",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-152048-652d98",
+      "archivedAt": "2026-10-26T10:00:45.620Z"
+    },
+    {
+      "id": "run-20261026-151948-d91ad6",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-151948-d91ad6",
+      "archivedAt": "2026-10-26T10:00:45.621Z"
+    },
+    {
+      "id": "run-20261026-151748-053f76",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-151748-053f76",
+      "archivedAt": "2026-10-26T10:00:45.623Z"
+    },
+    {
+      "id": "run-20261026-151548-b89328",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-151548-b89328",
+      "archivedAt": "2026-10-26T10:00:45.624Z"
+    },
+    {
+      "id": "run-20261026-151548-3a102a",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-151548-3a102a",
+      "archivedAt": "2026-10-26T10:00:45.625Z"
+    },
+    {
+      "id": "run-20261026-151348-e42c75",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-151348-e42c75",
+      "archivedAt": "2026-10-26T10:00:45.627Z"
+    },
+    {
+      "id": "run-20261026-151148-05ba26",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-151148-05ba26",
+      "archivedAt": "2026-10-26T10:00:45.628Z"
+    },
+    {
+      "id": "run-20261026-151248-67e33a",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-151248-67e33a",
+      "archivedAt": "2026-10-26T10:00:45.630Z"
+    },
+    {
+      "id": "run-20261026-150948-2d02dc",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150948-2d02dc",
+      "archivedAt": "2026-10-26T10:00:45.632Z"
+    },
+    {
+      "id": "run-20261026-151048-86c033",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-151048-86c033",
+      "archivedAt": "2026-10-26T10:00:45.633Z"
+    },
+    {
+      "id": "run-20261026-150948-e0af54",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150948-e0af54",
+      "archivedAt": "2026-10-26T10:00:45.635Z"
+    },
+    {
+      "id": "run-20261026-150948-3bb1f7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150948-3bb1f7",
+      "archivedAt": "2026-10-26T10:00:45.637Z"
+    },
+    {
+      "id": "run-20261026-150748-4495a7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150748-4495a7",
+      "archivedAt": "2026-10-26T10:00:45.638Z"
+    },
+    {
+      "id": "run-20261026-150548-d43146",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150548-d43146",
+      "archivedAt": "2026-10-26T10:00:45.639Z"
+    },
+    {
+      "id": "run-20261026-150548-bc0994",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150548-bc0994",
+      "archivedAt": "2026-10-26T10:00:45.641Z"
+    },
+    {
+      "id": "run-20261026-150548-f0a61b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150548-f0a61b",
+      "archivedAt": "2026-10-26T10:00:45.642Z"
+    },
+    {
+      "id": "run-20261026-150348-dfe186",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150348-dfe186",
+      "archivedAt": "2026-10-26T10:00:45.644Z"
+    },
+    {
+      "id": "run-20261026-150148-b0862a",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150148-b0862a",
+      "archivedAt": "2026-10-26T10:00:45.646Z"
+    },
+    {
+      "id": "run-20261026-150248-99adf8",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150248-99adf8",
+      "archivedAt": "2026-10-26T10:00:45.648Z"
+    },
+    {
+      "id": "run-20261026-150248-7b944c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150248-7b944c",
+      "archivedAt": "2026-10-26T10:00:45.649Z"
+    },
+    {
+      "id": "run-20261026-145948-809f0a",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-145948-809f0a",
+      "archivedAt": "2026-10-26T10:00:45.650Z"
+    },
+    {
+      "id": "run-20261026-150048-29c3e9",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150048-29c3e9",
+      "archivedAt": "2026-10-26T10:00:45.652Z"
+    },
+    {
+      "id": "run-20261026-150048-ccc11f",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150048-ccc11f",
+      "archivedAt": "2026-10-26T10:00:45.654Z"
+    },
+    {
+      "id": "run-20261026-150048-9e93aa",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-150048-9e93aa",
+      "archivedAt": "2026-10-26T10:00:45.655Z"
+    },
+    {
+      "id": "run-20261026-145948-3bd82b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-145948-3bd82b",
+      "archivedAt": "2026-10-26T10:00:45.657Z"
+    },
+    {
+      "id": "run-20261026-145748-057c65",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-145748-057c65",
+      "archivedAt": "2026-10-26T10:00:45.658Z"
+    },
+    {
+      "id": "run-20261026-145548-ef721b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-145548-ef721b",
+      "archivedAt": "2026-10-26T10:00:45.660Z"
+    },
+    {
+      "id": "run-20261026-145548-821101",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-145548-821101",
+      "archivedAt": "2026-10-26T10:00:45.662Z"
+    },
+    {
+      "id": "run-20261026-145348-7a99af",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-145348-7a99af",
+      "archivedAt": "2026-10-26T10:00:45.664Z"
+    },
+    {
+      "id": "run-20261026-145148-1e3aa9",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-145148-1e3aa9",
+      "archivedAt": "2026-10-26T10:00:45.665Z"
+    },
+    {
+      "id": "run-20261026-145248-ff7ba7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-145248-ff7ba7",
+      "archivedAt": "2026-10-26T10:00:45.667Z"
+    },
+    {
+      "id": "run-20261026-144948-c30860",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-144948-c30860",
+      "archivedAt": "2026-10-26T10:00:45.668Z"
+    },
+    {
+      "id": "run-20261026-145048-2afd77",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-145048-2afd77",
+      "archivedAt": "2026-10-26T10:00:45.670Z"
+    },
+    {
+      "id": "run-20261026-144948-9515af",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-144948-9515af",
+      "archivedAt": "2026-10-26T10:00:45.671Z"
+    },
+    {
+      "id": "run-20261026-144748-85ca36",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-144748-85ca36",
+      "archivedAt": "2026-10-26T10:00:45.673Z"
+    },
+    {
+      "id": "run-20261026-144548-34b480",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-144548-34b480",
+      "archivedAt": "2026-10-26T10:00:45.674Z"
+    },
+    {
+      "id": "run-20261026-144548-2159c1",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-144548-2159c1",
+      "archivedAt": "2026-10-26T10:00:45.677Z"
+    },
+    {
+      "id": "run-20261026-144348-4db357",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-144348-4db357",
+      "archivedAt": "2026-10-26T10:00:45.679Z"
+    },
+    {
+      "id": "run-20261026-144148-e001be",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-144148-e001be",
+      "archivedAt": "2026-10-26T10:00:45.680Z"
+    },
+    {
+      "id": "run-20261026-144248-5a5fa7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-144248-5a5fa7",
+      "archivedAt": "2026-10-26T10:00:45.682Z"
+    },
+    {
+      "id": "run-20261026-143948-ec8682",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-143948-ec8682",
+      "archivedAt": "2026-10-26T10:00:45.683Z"
+    },
+    {
+      "id": "run-20261026-144048-380d74",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-144048-380d74",
+      "archivedAt": "2026-10-26T10:00:45.685Z"
+    },
+    {
+      "id": "run-20261026-143948-811a87",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-143948-811a87",
+      "archivedAt": "2026-10-26T10:00:45.686Z"
+    },
+    {
+      "id": "run-20261026-143748-27a965",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-143748-27a965",
+      "archivedAt": "2026-10-26T10:00:45.688Z"
+    },
+    {
+      "id": "run-20261026-143548-007226",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-143548-007226",
+      "archivedAt": "2026-10-26T10:00:45.689Z"
+    },
+    {
+      "id": "run-20261026-143548-603c9c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-143548-603c9c",
+      "archivedAt": "2026-10-26T10:00:45.691Z"
+    },
+    {
+      "id": "run-20261026-143348-596637",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-143348-596637",
+      "archivedAt": "2026-10-26T10:00:45.692Z"
+    },
+    {
+      "id": "run-20261026-143148-6afe92",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-143148-6afe92",
+      "archivedAt": "2026-10-26T10:00:45.694Z"
+    },
+    {
+      "id": "run-20261026-143248-713a53",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-143248-713a53",
+      "archivedAt": "2026-10-26T10:00:45.695Z"
+    },
+    {
+      "id": "run-20261026-142948-92ce3e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142948-92ce3e",
+      "archivedAt": "2026-10-26T10:00:45.697Z"
+    },
+    {
+      "id": "run-20261026-143048-844784",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-143048-844784",
+      "archivedAt": "2026-10-26T10:00:45.698Z"
+    },
+    {
+      "id": "run-20261026-142948-9b93b4",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142948-9b93b4",
+      "archivedAt": "2026-10-26T10:00:45.700Z"
+    },
+    {
+      "id": "run-20261026-142748-b71c02",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142748-b71c02",
+      "archivedAt": "2026-10-26T10:00:45.701Z"
+    },
+    {
+      "id": "run-20261026-142548-c98293",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142548-c98293",
+      "archivedAt": "2026-10-26T10:00:45.703Z"
+    },
+    {
+      "id": "run-20261026-142548-aa94d1",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142548-aa94d1",
+      "archivedAt": "2026-10-26T10:00:45.704Z"
+    },
+    {
+      "id": "run-20261026-142548-beaa09",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142548-beaa09",
+      "archivedAt": "2026-10-26T10:00:45.705Z"
+    },
+    {
+      "id": "run-20261026-142349-993095",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142349-993095",
+      "archivedAt": "2026-10-26T10:00:45.707Z"
+    },
+    {
+      "id": "run-20261026-142057-f46e5c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142057-f46e5c",
+      "archivedAt": "2026-10-26T10:00:45.710Z"
+    },
+    {
+      "id": "run-20261026-142248-3c2f2c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142248-3c2f2c",
+      "archivedAt": "2026-10-26T10:00:45.711Z"
+    },
+    {
+      "id": "run-20261026-142148-d4a356",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142148-d4a356",
+      "archivedAt": "2026-10-26T10:00:45.713Z"
+    },
+    {
+      "id": "run-20261026-142057-58e2e6",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261026-142057-58e2e6",
+      "archivedAt": "2026-10-26T10:00:45.714Z"
+    },
+    {
+      "id": "run-20261024-081933-288564",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261024-081933-288564",
+      "archivedAt": "2026-10-26T10:00:45.716Z"
+    },
+    {
+      "id": "run-20261024-081933-90f70c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261024-081933-90f70c",
+      "archivedAt": "2026-10-26T10:00:45.717Z"
+    },
+    {
+      "id": "run-20261023-181928-ee551c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-181928-ee551c",
+      "archivedAt": "2026-10-26T10:00:45.719Z"
+    },
+    {
+      "id": "run-20261023-173601-3ee618",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-173601-3ee618",
+      "archivedAt": "2026-10-26T10:00:45.722Z"
+    },
+    {
+      "id": "run-20261023-175000-abdedc",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-175000-abdedc",
+      "archivedAt": "2026-10-26T10:00:45.723Z"
+    },
+    {
+      "id": "run-20261023-174600-b42120",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-174600-b42120",
+      "archivedAt": "2026-10-26T10:00:45.725Z"
+    },
+    {
+      "id": "run-20261023-174300-480188",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-174300-480188",
+      "archivedAt": "2026-10-26T10:00:45.727Z"
+    },
+    {
+      "id": "run-20261023-174101-d4fcda",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-174101-d4fcda",
+      "archivedAt": "2026-10-26T10:00:45.728Z"
+    },
+    {
+      "id": "run-20261023-173008-e62a5b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-173008-e62a5b",
+      "archivedAt": "2026-10-26T10:00:45.731Z"
+    },
+    {
+      "id": "run-20261023-172809-ba8b78",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-172809-ba8b78",
+      "archivedAt": "2026-10-26T10:00:45.733Z"
+    },
+    {
+      "id": "run-20261023-172707-71e7d7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-172707-71e7d7",
+      "archivedAt": "2026-10-26T10:00:45.734Z"
+    },
+    {
+      "id": "run-20261023-172507-ed563e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-172507-ed563e",
+      "archivedAt": "2026-10-26T10:00:45.736Z"
+    },
+    {
+      "id": "run-20261023-172408-728fca",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-172408-728fca",
+      "archivedAt": "2026-10-26T10:00:45.739Z"
+    },
+    {
+      "id": "run-20261023-172307-419a6b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-172307-419a6b",
+      "archivedAt": "2026-10-26T10:00:45.741Z"
+    },
+    {
+      "id": "run-20261023-172307-00dce5",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-172307-00dce5",
+      "archivedAt": "2026-10-26T10:00:45.742Z"
+    },
+    {
+      "id": "run-20261023-172207-e1b3f1",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-172207-e1b3f1",
+      "archivedAt": "2026-10-26T10:00:45.744Z"
+    },
+    {
+      "id": "run-20261023-171344-b7c594",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-171344-b7c594",
+      "archivedAt": "2026-10-26T10:00:45.745Z"
+    },
+    {
+      "id": "run-20261023-171948-9d63e4",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-171948-9d63e4",
+      "archivedAt": "2026-10-26T10:00:45.747Z"
+    },
+    {
+      "id": "run-20261023-171244-9114f1",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-171244-9114f1",
+      "archivedAt": "2026-10-26T10:00:45.748Z"
+    },
+    {
+      "id": "run-20261023-171244-7a2ff2",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-171244-7a2ff2",
+      "archivedAt": "2026-10-26T10:00:45.750Z"
+    },
+    {
+      "id": "run-20261023-171143-fae0c2",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-171143-fae0c2",
+      "archivedAt": "2026-10-26T10:00:45.751Z"
+    },
+    {
+      "id": "run-20261023-171043-69ff70",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-171043-69ff70",
+      "archivedAt": "2026-10-26T10:00:45.753Z"
+    },
+    {
+      "id": "run-20261023-171043-f78ca4",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-171043-f78ca4",
+      "archivedAt": "2026-10-26T10:00:45.755Z"
+    },
+    {
+      "id": "run-20261023-170943-b9967a",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170943-b9967a",
+      "archivedAt": "2026-10-26T10:00:45.757Z"
+    },
+    {
+      "id": "run-20261023-170943-00d597",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170943-00d597",
+      "archivedAt": "2026-10-26T10:00:45.759Z"
+    },
+    {
+      "id": "run-20261023-170843-770314",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170843-770314",
+      "archivedAt": "2026-10-26T10:00:45.760Z"
+    },
+    {
+      "id": "run-20261023-170743-1318c5",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170743-1318c5",
+      "archivedAt": "2026-10-26T10:00:45.762Z"
+    },
+    {
+      "id": "run-20261023-170643-a898b5",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170643-a898b5",
+      "archivedAt": "2026-10-26T10:00:45.764Z"
+    },
+    {
+      "id": "run-20261023-170543-c78c85",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170543-c78c85",
+      "archivedAt": "2026-10-26T10:00:45.766Z"
+    },
+    {
+      "id": "run-20261023-170543-d3c726",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170543-d3c726",
+      "archivedAt": "2026-10-26T10:00:45.767Z"
+    },
+    {
+      "id": "run-20261023-170442-e5e9bd",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170442-e5e9bd",
+      "archivedAt": "2026-10-26T10:00:45.769Z"
+    },
+    {
+      "id": "run-20261023-170243-0980e0",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170243-0980e0",
+      "archivedAt": "2026-10-26T10:00:45.771Z"
+    },
+    {
+      "id": "run-20261023-170243-c2d928",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170243-c2d928",
+      "archivedAt": "2026-10-26T10:00:45.773Z"
+    },
+    {
+      "id": "run-20261023-170144-3aecd0",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170144-3aecd0",
+      "archivedAt": "2026-10-26T10:00:45.775Z"
+    },
+    {
+      "id": "run-20261023-164105-a439d2",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-164105-a439d2",
+      "archivedAt": "2026-10-26T10:00:45.777Z"
+    },
+    {
+      "id": "run-20261023-170042-ccd123",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-170042-ccd123",
+      "archivedAt": "2026-10-26T10:00:45.779Z"
+    },
+    {
+      "id": "run-20261023-165943-7f1c96",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-165943-7f1c96",
+      "archivedAt": "2026-10-26T10:00:45.781Z"
+    },
+    {
+      "id": "run-20261023-165542-b80d71",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-165542-b80d71",
+      "archivedAt": "2026-10-26T10:00:45.782Z"
+    },
+    {
+      "id": "run-20261023-165244-53462d",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-165244-53462d",
+      "archivedAt": "2026-10-26T10:00:45.784Z"
+    },
+    {
+      "id": "run-20261023-165043-4b30ed",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-165043-4b30ed",
+      "archivedAt": "2026-10-26T10:00:45.786Z"
+    },
+    {
+      "id": "run-20261023-164943-d42f7e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-164943-d42f7e",
+      "archivedAt": "2026-10-26T10:00:45.788Z"
+    },
+    {
+      "id": "run-20261023-164601-7b6881",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-164601-7b6881",
+      "archivedAt": "2026-10-26T10:00:45.789Z"
+    },
+    {
+      "id": "run-20261023-164300-841243",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-164300-841243",
+      "archivedAt": "2026-10-26T10:00:45.791Z"
+    },
+    {
+      "id": "run-20261023-164105-401cca",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-164105-401cca",
+      "archivedAt": "2026-10-26T10:00:45.793Z"
+    },
+    {
+      "id": "run-20261023-164001-8fc72b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-164001-8fc72b",
+      "archivedAt": "2026-10-26T10:00:45.794Z"
+    },
+    {
+      "id": "run-20261023-164002-5f08d4",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-164002-5f08d4",
+      "archivedAt": "2026-10-26T10:00:45.796Z"
+    },
+    {
+      "id": "run-20261023-163907-e24e66",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-163907-e24e66",
+      "archivedAt": "2026-10-26T10:00:45.798Z"
+    },
+    {
+      "id": "run-20261023-163801-c507ca",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-163801-c507ca",
+      "archivedAt": "2026-10-26T10:00:45.800Z"
+    },
+    {
+      "id": "run-20261023-163700-1590b6",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-163700-1590b6",
+      "archivedAt": "2026-10-26T10:00:45.802Z"
+    },
+    {
+      "id": "run-20261023-163224-c3d9bf",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-163224-c3d9bf",
+      "archivedAt": "2026-10-26T10:00:45.804Z"
+    },
+    {
+      "id": "run-20261023-163559-dbd610",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-163559-dbd610",
+      "archivedAt": "2026-10-26T10:00:45.805Z"
+    },
+    {
+      "id": "run-20261023-163224-907790",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-163224-907790",
+      "archivedAt": "2026-10-26T10:00:45.807Z"
+    },
+    {
+      "id": "run-20261023-163124-d6d674",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-163124-d6d674",
+      "archivedAt": "2026-10-26T10:00:45.810Z"
+    },
+    {
+      "id": "run-20261023-163024-e684fc",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-163024-e684fc",
+      "archivedAt": "2026-10-26T10:00:45.812Z"
+    },
+    {
+      "id": "run-20261023-163023-ba16ec",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-163023-ba16ec",
+      "archivedAt": "2026-10-26T10:00:45.814Z"
+    },
+    {
+      "id": "run-20261023-162923-eba6f7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-162923-eba6f7",
+      "archivedAt": "2026-10-26T10:00:45.816Z"
+    },
+    {
+      "id": "run-20261023-162924-e466ea",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-162924-e466ea",
+      "archivedAt": "2026-10-26T10:00:45.818Z"
+    },
+    {
+      "id": "run-20261023-162824-978239",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-162824-978239",
+      "archivedAt": "2026-10-26T10:00:45.821Z"
+    },
+    {
+      "id": "run-20261023-162724-1b8e7e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-162724-1b8e7e",
+      "archivedAt": "2026-10-26T10:00:45.822Z"
+    },
+    {
+      "id": "run-20261023-162624-571fbd",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-162624-571fbd",
+      "archivedAt": "2026-10-26T10:00:45.824Z"
+    },
+    {
+      "id": "run-20261023-162524-a506cd",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-162524-a506cd",
+      "archivedAt": "2026-10-26T10:00:45.826Z"
+    },
+    {
+      "id": "run-20261023-162524-760c23",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-162524-760c23",
+      "archivedAt": "2026-10-26T10:00:45.827Z"
+    },
+    {
+      "id": "run-20261023-162423-afd15a",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\10\\run-20261023-162423-afd15a",
+      "archivedAt": "2026-10-26T10:00:45.829Z"
+    }
+  ],
+  "archivedMessages": [],
+  "archivedEvents": 0,
+  "kept": 100,
+  "keptMessages": 504,
+  "keptEvents": 435,
+  "keepPerCategory": 100,
+  "keepEventDays": 30,
+  "summary": "归档成功：执行历史 169 条、已读消息 0 条、观测事件 0 条。每类保留 100 条执行历史，观测事件保留 30 天。"
+}
+
+[2026-10-26 18:00:45] [INFO ] [notification] 成功通知已写入 msg-mvp367tq-321750

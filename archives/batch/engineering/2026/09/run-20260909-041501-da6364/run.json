@@ -1,0 +1,22 @@
+{
+  "id": "run-20260909-041501-da6364",
+  "jobId": "job-base-notifications",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T20:15:01.708Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T20:15:01.710Z",
+  "timeoutMs": 600000,
+  "model": null,
+  "packId": null,
+  "finishedAt": "2026-09-08T20:15:01.731Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=4\n使用消息池 Skill 获取底座通知并写入消息池；没有新通知时不写入。\n[stub] completed at 2026-09-09 04:15:01",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-base-notifications/run-20260909-041501-da6364.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-041501-da6364/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

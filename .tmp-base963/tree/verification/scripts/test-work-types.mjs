@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+import fs from "node:fs";
+import os from "node:os";
+import { loadWorkTypes, normalizeType, matchesType, typeLabel, workTypeTree } from "../../.opencode/lib/bh-work-types-lib.js";
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "bh-work-types-"));
+fs.mkdirSync(path.join(root, "registry"), { recursive: true });
+fs.copyFileSync(path.resolve(import.meta.dirname, "../..", "registry/work-types.yaml"), path.join(root, "registry/work-types.yaml"));
+const types = loadWorkTypes(root);
+assert.equal(types.length, 30);
+assert.equal(workTypeTree(root).length, 7);
+assert.equal(normalizeType({}), "other");
+assert.equal(typeLabel(root, {}), "其他");
+assert.equal(matchesType(root, { type: "engineering-review" }, "engineering"), true);
+assert.equal(matchesType(root, { type: "unknown-legacy" }, "other"), true);
+assert.equal(typeLabel(root, { type: "unknown-legacy" }), "其他（原类型：unknown-legacy）");
+console.log("test-work-types: ALL PASS");

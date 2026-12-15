@@ -25,14 +25,14 @@ appendObservation(root, createObservation({
   occurredAt: "2026-09-08T04:00:00.000Z",
   usage: { inputTokens: 100, outputTokens: 50 },
   usageSource: "host",
-  scope: { packId: "bh-dev-assist", taskId: "task-1", nodeId: "node-run", nodeLabel: "运行节点" },
+  scope: { packId: "superpowers", taskId: "task-1", nodeId: "node-run", nodeLabel: "运行节点" },
   attribution: { input: { base: 20, pack: 30, task: 50 }, output: { task: 50 }, modules: { "base.platform": 20, "pack.system": 30, "task.prompt": 50, "task.output": 50 } },
 }));
 appendObservation(root, createObservation({
   occurredAt: "2026-09-08T04:02:00.000Z",
   usage: { inputTokens: 150, outputTokens: 50 },
   usageSource: "host",
-  scope: { packId: "bh-dev-assist", taskId: "task-2", nodeId: "node-answer" },
+  scope: { packId: "superpowers", taskId: "task-2", nodeId: "node-answer" },
   attribution: { mode: "scope-only", source: "opencode-host-total" },
   basePromptReference: { inputTokens: 20, source: "prompt-assembly", confidence: 0.9 },
 }));
@@ -41,11 +41,11 @@ assert.deepEqual(breakdown.byOwner, { base: 20, pack: 30, task: 100, unknown: 20
 assert.equal(breakdown.actualTokens, 350);
 assert.equal(breakdown.basePromptReferenceTokens, 20);
 assert.equal(breakdown.unattributedTokens, 200);
-assert.equal(breakdown.byPack["bh-dev-assist"].base, 20);
+assert.equal(breakdown.byPack["superpowers"].base, 20);
 assert.equal(breakdown.byNode["node-run"].label, "运行节点");
 assert.equal(breakdown.byTask["task-1"].byNode["node-run"], 150);
 assert.deepEqual(tokenMeterTasks(root, { day: "2026-09-08", taskId: "task-1" }).tasks.map((item) => item.taskId), ["task-1"]);
-assert.equal(tokenMeterBreakdown(root, { day: "2026-09-08", packId: "bh-dev-assist" }).byTask["task-1"].total, 150);
+assert.equal(tokenMeterBreakdown(root, { day: "2026-09-08", packId: "superpowers" }).byTask["task-1"].total, 150);
 assert.equal(tokenMeterTimeseries(root, { day: "2026-09-08" }).points[0].total, 350);
 assert.equal(tokenMeterTasks(root, { day: "2026-09-08" }).tasks[0].taskId, "task-2");
 assert.equal(tokenMeterTasks(root, { day: "2026-09-08", taskId: "task-2" }).tasks[0].basePromptReference, 20);

@@ -1,0 +1,22 @@
+{
+  "id": "msg-mtti0re9-d4c882",
+  "schemaVersion": 1,
+  "title": "模拟底座通知",
+  "content": "这是用于联调的模拟消息，后续替换 Provider 后仍沿用相同消息结构。",
+  "contentFormat": "markdown",
+  "messageKind": "notification",
+  "type": "system-maintenance",
+  "level": "info",
+  "priority": 0,
+  "source": {
+    "kind": "base-template",
+    "id": "bh-pull-base-notifications"
+  },
+  "dedupeKey": "simulated:system-maintenance",
+  "createdAt": "2026-09-09T02:48:05.553Z",
+  "readAt": "2026-09-09T06:19:54.617Z",
+  "deletedAt": "2026-09-10T02:37:10.970Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {}
+}

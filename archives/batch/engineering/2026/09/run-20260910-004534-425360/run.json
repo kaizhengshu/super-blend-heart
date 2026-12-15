@@ -1,0 +1,32 @@
+{
+  "id": "run-20260910-004534-425360",
+  "jobId": "job-base-notifications",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-09T16:45:34.302Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-09T16:45:52.196Z",
+  "timeoutMs": 600000,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_f78f080feffesO8RlNOczLmc6U",
+  "diagnostics": {
+    "durationMs": 24494,
+    "messageCount": 8,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-09T16:46:00.429Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"执行 bh-notification-pool skill 的 pull-simulated 命令拉取底座通知并写入消息池：created=0、deduped=24，全部候选消息均被去重键命中，即消息池中已存在同键消息、无新通知，因此按任务约定未写入任何新消息。本机可执行步骤已完成。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-base-notifications/run-20260910-004534-425360.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260910-004534-425360/run.log",
+  "supervisorVerified": null
+}

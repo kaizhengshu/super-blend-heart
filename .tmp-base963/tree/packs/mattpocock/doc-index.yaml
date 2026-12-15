@@ -1,0 +1,9 @@
+# Pack 文档发现（叠加公共 registry/doc-index.yaml）
+
+doc_index_version: 1
+
+entries:
+  mattpocock-workflow-map:
+    summary: Matt Pocock 技能集接入壳：入口 ask-matt、产物根与底座纪律
+    path: packs/mattpocock/README.md
+    when: 使用 Matt Pocock 技能、不清楚入口/产物根或与底座边界时

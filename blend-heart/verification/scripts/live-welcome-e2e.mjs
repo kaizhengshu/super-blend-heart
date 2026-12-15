@@ -178,7 +178,7 @@ async function main() {
     // ignore
   }
   // 避免上一轮 active_pack 残留导致假绿
-  writeUserActivePack(ROOT, "bh-dev-assist");
+  writeUserActivePack(ROOT, "mattpocock");
 
   const spec = buildRouteQuestionSpec(ROOT);
   ok(`registry options n=${(spec.options || []).length}`);
@@ -373,7 +373,6 @@ async function main() {
         blob.includes("已为你准备好") ||
         blob.includes("ask-matt") ||
         blob.includes("using-superpowers") ||
-        blob.includes("/bh-dev-assist-start-work") ||
         blob.includes("/bh-start-topic") ||
         blob.includes("Pack 补充") ||
         blob.includes("业务系统");
@@ -414,8 +413,7 @@ async function main() {
             b.includes("ask-matt") ||
             b.includes("业务系统") ||
             b.includes("请陈述") ||
-            b.includes("using-superpowers") ||
-            b.includes("/bh-dev-assist-start-work"))
+            b.includes("using-superpowers"))
         );
       });
       return {

@@ -1,0 +1,11 @@
+[2026-09-11 01:55:37] [INFO ] [runner] 开始执行 run-20260911-015537-9c62d2（任务 job-bh-base-archive-custom）
+[2026-09-11 01:55:37] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-11 01:55:37] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [],
+  "archivedMessages": [],
+  "kept": 100,
+  "keptMessages": 12,
+  "keepPerCategory": 100
+}
+

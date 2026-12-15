@@ -10,8 +10,8 @@
  * 本文件只解析 argv、调 lib、打印 JSON / exit code。
  *
  * Usage:
- *   node tools/topic/bh-topic-init.mjs --pack bh-dev-assist --topic merchant-crud --system-ids mall-admin,mallgoods
- *   node tools/topic/bh-topic-init.mjs --pack bh-dev-assist --topic merchant-crud --force
+ *   node tools/topic/bh-topic-init.mjs --pack superpowers --topic merchant-crud --system-ids mall-admin,mallgoods
+ *   node tools/topic/bh-topic-init.mjs --pack superpowers --topic merchant-crud --force
  *
  * 退出码：0 成功 · 1 参数错或 lib 抛错
  */

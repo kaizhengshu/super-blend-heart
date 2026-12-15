@@ -1,0 +1,27 @@
+{
+  "id": "msg-mtvmdoxc-42bf26",
+  "schemaVersion": 1,
+  "title": "版本更新：1.0.68 → 1.0.69",
+  "content": "检测到底座版本变化。上一次：1.0.68，当前：1.0.69。请确认升级内容与兼容性。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "platform-sim",
+    "id": "base-version-checker"
+  },
+  "dedupeKey": "platform-version:1.0.69",
+  "createdAt": "2026-09-10T14:25:39.696Z",
+  "readAt": "2026-09-10T15:10:17.428Z",
+  "deletedAt": "2026-09-10T15:10:19.567Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "provider": "8099",
+    "scenario": "version-change",
+    "previous": "1.0.68",
+    "current": "1.0.69",
+    "changedAt": "2026-09-10T14:25:02.372Z"
+  }
+}

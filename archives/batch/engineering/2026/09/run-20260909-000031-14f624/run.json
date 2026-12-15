@@ -1,0 +1,29 @@
+{
+  "id": "run-20260909-000031-14f624",
+  "jobId": "job-base-notifications",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T16:00:31.223Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:01:01.724Z",
+  "timeoutMs": 600000,
+  "model": null,
+  "packId": null,
+  "sessionId": "ses_f7e401c0affe0NrOO7MSn3jpAb",
+  "diagnostics": {
+    "durationMs": 30555,
+    "messageCount": 8,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-08T16:01:03.406Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已使用 bh-notification-pool Skill 执行消息池拉取（pull-simulated）：24 条模拟底座通知均被 dedupeKey 去重（此前已存在），created=0，即没有新通知，按任务要求未写入新消息。无新增产物、无阻断。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-base-notifications/run-20260909-000031-14f624.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-000031-14f624/run.log",
+  "supervisorVerified": null
+}

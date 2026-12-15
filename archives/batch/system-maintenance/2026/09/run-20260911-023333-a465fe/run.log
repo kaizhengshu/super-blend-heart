@@ -1,0 +1,37 @@
+[2026-09-11 02:33:33] [INFO ] [runner] 开始执行 run-20260911-023333-a465fe（任务 job-bh-base-version-custom）
+[2026-09-11 02:33:33] [INFO ] [runner] [2026-09-11 02:33:33] 装载：无 Pack（提示词任务）；入口 build（提示词任务）
+[2026-09-11 02:33:33] [INFO ] [runner] [2026-09-11 02:33:33] 技能：bh-skill-global-ping、rebuild-restart-bh-console、test-skill
+[2026-09-11 02:33:33] [INFO ] [runner] [2026-09-11 02:33:33] 技能目录：
+[2026-09-11 02:33:33] [INFO ] [runner]   - skills/global
+[2026-09-11 02:33:33] [INFO ] [runner]   - skills/local
+[2026-09-11 02:33:33] [INFO ] [runner] [2026-09-11 02:33:33] 装载错误：无
+[2026-09-11 02:33:33] [INFO ] [skills] 技能配置重载：ok
+[2026-09-11 02:33:33] [INFO ] [session] 已开会话 http://127.0.0.1:61810
+[2026-09-11 02:33:33] [INFO ] [runner] 会话已就绪：build
+[2026-09-11 02:33:33] [INFO ] [prompt] ==== 首次调度提示词 ====
+  # 定时任务执行指令（无人值守批跑）
+  
+  ## 一、角色与目标
+  你是 blend-heart 定时任务（无人值守批跑）的执行 Agent。
+  本次作业：版本更新检查 · 每1分钟（job-bh-base-version-custom）。
+  执行角色：build。
+  你的目标：独立完成「二、本次任务」中本机可执行的步骤，并按「三、执行要求」收口；不等待人工确认、不弹窗提问。
+  
+  ## 二、本次任务
+  （任务正文为空，请直接按「三、执行要求」收口。）
+  
+  ## 三、执行要求
+  - 本机可执行步骤做完后，按任务约定的 batch_completion JSON 回复收口；因环境缺失工具或未获授权无法执行的步骤写 blocked_reason，不返回 completed=false 干等。
+  - 无人值守任务执行规范与批跑运行纪律已由系统提示词注入（优先级最高，压缩、续跑后依然有效），本条不重复。
+  
+  ## 四、本机工具环境
+  可用：mvn、JAVA_HOME
+  缺失：本地数据库连接
+  - mvn 路径：D:/super-blend-heart/tools/apache-maven-3.9.6/bin/mvn.cmd
+  - JAVA_HOME：C:/Users/11798/.jdks/openjdk-24
+  - 执行 Maven/Java 步骤时优先使用上述配置；不要修改系统级环境变量。
+  - 禁止一切与缺失工具相关的动作与工具调用；依赖缺失工具的步骤跳过并记 blocked_reason。
+[2026-09-11 02:33:33] [INFO ] [prompt] ==== 结束 ====
+[2026-09-11 02:33:34] [INFO ] [agent] 已向执行 Agent 发送任务（build）
+[2026-09-11 02:33:36] [DEBUG] [agent] 运行中 2s · 消息 2 · 在途 工具
+[2026-09-11 02:34:09] [INFO ] [completion] 执行已空闲，第 1 次询问是否完成

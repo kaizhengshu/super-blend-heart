@@ -1,0 +1,13 @@
+[2026-09-09 02:00:00] [INFO ] [runner] 开始执行 run-20260909-020000-135a3a（任务 job-code-wiki）
+[2026-09-09 02:00:00] [INFO ] [runner] [2026-09-09 02:00:00] 装载：无 Pack（提示词任务）；入口 build（提示词任务）
+[2026-09-09 02:00:00] [INFO ] [runner] [2026-09-09 02:00:00] 技能：bh-skill-global-ping、code-wiki、rebuild-restart-bh-console、test-skill
+[2026-09-09 02:00:00] [INFO ] [runner] [2026-09-09 02:00:00] 技能目录：
+[2026-09-09 02:00:00] [INFO ] [runner]   - skills/global
+[2026-09-09 02:00:00] [INFO ] [runner]   - skills/local
+[2026-09-09 02:00:00] [INFO ] [runner]   - skills/hourly/code-wiki
+[2026-09-09 02:00:00] [INFO ] [runner] [2026-09-09 02:00:00] 装载错误：无
+[2026-09-09 02:00:00] [INFO ] [skills] 技能配置重载：ok
+[2026-09-09 02:00:00] [INFO ] [runner] [stub] kind=prompt agent=build
+[stub] skills=4
+请使用 code-wiki 技能扫描当前底座代码，生成或更新完整 Wiki 文档、架构图、模块说明和入门文档。只写入允许的 Wiki 输出目录，完成后汇报生成文件和摘要。
+[stub] completed at 2026-09-09 02:00:00

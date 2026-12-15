@@ -39,8 +39,8 @@ function assert(cond, msg) {
   }
 }
 
-assert(packNeedsTopicWizard("bh-dev-assist") === true, "assist needs wizard");
-assert(packNeedsTopicWizard("chat") === false, "chat skips wizard");
+assert(packNeedsTopicWizard("superpowers") === true, "superpowers needs wizard");
+assert(packNeedsTopicWizard("chat") === true, "chat needs wizard");
 assert(packNeedsTopicWizard("mattpocock") === true, "mattpocock needs wizard");
 
 const tn = parseTopicNameAnswer("订单超时优化");
@@ -85,7 +85,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bh-wiz-"));
 fs.mkdirSync(path.join(tmp, "registry"), { recursive: true });
 fs.mkdirSync(path.join(tmp, "control"), { recursive: true });
 fs.mkdirSync(path.join(tmp, "config"), { recursive: true });
-fs.mkdirSync(path.join(tmp, "packs/bh-dev-assist/_template"), { recursive: true });
+fs.mkdirSync(path.join(tmp, "packs/mattpocock/_template"), { recursive: true });
 fs.writeFileSync(
   path.join(tmp, "registry/packs.yaml"),
   `packs_version: 1
@@ -97,13 +97,13 @@ packs:
     agent: bh-chat
     output: design-docs/chat
     route_id: "0"
-  bh-dev-assist:
-    label: assist
-    entry: bh-dev-assist
+  mattpocock:
+    label: mattpocock
+    entry: bh-mattpocock
     entry_type: agent
-    agent: bh-dev-assist
-    output: design-docs/bh-dev-assist
-    route_id: "1"
+    agent: bh-mattpocock
+    output: design-docs/mattpocock
+    route_id: "4"
 `,
 );
 fs.writeFileSync(path.join(tmp, "control/pack-load.yaml"), "disabled_packs: []\n");
@@ -116,7 +116,7 @@ fs.writeFileSync(
 `,
 );
 fs.writeFileSync(
-  path.join(tmp, "packs/bh-dev-assist/artifact-seed.yaml"),
+  path.join(tmp, "packs/mattpocock/artifact-seed.yaml"),
   `artifact_seed_version: 1
 templates_dir: _template
 once:
@@ -125,7 +125,7 @@ once:
 `,
 );
 fs.writeFileSync(
-  path.join(tmp, "packs/bh-dev-assist/_template/clarify.md"),
+  path.join(tmp, "packs/mattpocock/_template/clarify.md"),
   "# {{topic}}\n",
 );
 
@@ -158,10 +158,10 @@ assert(
 );
 assert(SYSTEMS_NONE_DESC === "_none_", "none sentinel");
 
-const route = applyPackRoute(tmp, "bh-dev-assist");
-assert(route.active_pack === "bh-dev-assist", "route assist");
+const route = applyPackRoute(tmp, "mattpocock");
+assert(route.active_pack === "mattpocock", "route mattpocock");
 const topic = initTopic(tmp, {
-  pack_id: "bh-dev-assist",
+  pack_id: "mattpocock",
   topic: "向导闭环题",
   system_ids: ids,
 });
@@ -185,7 +185,7 @@ assert(
   "intent: continue menu first",
 );
 assert(
-  intent.options.some((o) => String(o.label).includes("assist")),
+  intent.options.some((o) => String(o.label).includes("mattpocock")),
   "intent: has pack options",
 );
 
@@ -216,8 +216,8 @@ assert(newTopicQs[0].header === "业务系统", "new topic first = systems");
   assert(v?.kind === "continue", "interpretIntent: menu → continue");
 }
 {
-  const v = interpretIntentAnswer(tmp, "assist");
-  assert(v?.kind === "pack" && v.choice.packId === "bh-dev-assist", "interpretIntent: pack");
+  const v = interpretIntentAnswer(tmp, "mattpocock");
+  assert(v?.kind === "pack" && v.choice.packId === "mattpocock", "interpretIntent: pack");
 }
 {
   const v = interpretIntentAnswer(tmp, topic.meta.task_id);
@@ -231,7 +231,7 @@ assert(newTopicQs[0].header === "业务系统", "new topic first = systems");
   const parsed = parseNewTopicBundle(
     [["mall-order — 订单"], ["测试新题"]],
     tmp,
-    { packId: "bh-dev-assist", label: "assist" },
+    { packId: "mattpocock", label: "mattpocock" },
   );
   assert(parsed.ok && parsed.topic === "测试新题", "parseNewTopicBundle ok");
   assert(parsed.system_ids.includes("mall-order"), "parseNewTopicBundle systems");
@@ -241,7 +241,7 @@ assert(newTopicQs[0].header === "业务系统", "new topic first = systems");
   const parsed = parseNewTopicBundle(
     [["mall-order — 订单", "mall-inv — 库存"], ["rwre"]],
     tmp,
-    { packId: "bh-dev-assist", label: "assist" },
+    { packId: "mattpocock", label: "mattpocock" },
   );
   assert(parsed.ok && parsed.topic === "rwre", "bundle accepts rwre as topic");
   assert(
@@ -315,9 +315,9 @@ const U = ["Unanswered"];
   assert(v.kind === "continue-menu", "legacy interpret: menu only → continue-menu");
 }
 {
-  const v = interpretOpenWizardBundle([["assist"], U, ["我的新任务"]], tmp);
+  const v = interpretOpenWizardBundle([["mattpocock"], U, ["我的新任务"]], tmp);
   assert(
-    v.kind === "pack" && v.choice.packId === "bh-dev-assist",
+    v.kind === "pack" && v.choice.packId === "mattpocock",
     "legacy interpret: pack + new topic",
   );
 }

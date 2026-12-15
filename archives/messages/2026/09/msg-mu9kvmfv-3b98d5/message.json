@@ -1,0 +1,25 @@
+{
+  "id": "msg-mu9kvmfv-3b98d5",
+  "schemaVersion": 1,
+  "title": "控制中心联调公告",
+  "content": "这是模拟通知，用于验证查询、新增和删除。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "info",
+  "priority": 1,
+  "source": {
+    "kind": "service-center",
+    "id": "noticeMessage"
+  },
+  "dedupeKey": "[\"service-center\",\"noticeMessage\",\"8\"]",
+  "createdAt": "2026-09-20T08:52:23.515Z",
+  "readAt": "2026-09-20T13:04:14.484Z",
+  "deletedAt": "2026-09-20T13:04:16.821Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "platformMessageId": 8,
+    "platformCreatedAt": "2026-09-20 16:44:41",
+    "um": "demo.alpha"
+  }
+}

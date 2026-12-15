@@ -1,0 +1,29 @@
+{
+  "id": "run-20260909-002339-26074d",
+  "jobId": "job-k36n42",
+  "jobName": "消息任务：模拟底座通知：product-requirement",
+  "topicId": null,
+  "status": "success",
+  "trigger": "manual",
+  "startedAt": "2026-09-08T16:23:39.158Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:25:02.617Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "sessionId": "ses_f7e2aefddffeOWTak6khDIqd6x",
+  "diagnostics": {
+    "durationMs": 86083,
+    "messageCount": 16,
+    "inFlightTool": "",
+    "lastTool": "read:completed, bash:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-08T16:25:06.874Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已接收并处理消息任务 job-k36n42（type=product-requirement，sourceMessageId=msg-mtsro4vu-6cd9bc）。该任务为模拟底座通知的联调占位消息，正文无真实需求、未绑定业务系统，无可构建内容；消息结构解析正常，本机可执行步骤已完成。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": \"模拟消息无真实需求内容，未产生开发产物；后续接入真实 Provider 后如消息正文包含实际需求与系统 ID，请重新下发任务以执行构建。\"\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-k36n42/run-20260909-002339-26074d.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-002339-26074d/run.log",
+  "supervisorVerified": null
+}

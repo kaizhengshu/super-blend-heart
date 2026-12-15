@@ -1,0 +1,40 @@
+[2026-09-20 18:30:23] [INFO ] [runner] 开始执行 run-20260920-183023-1c93f4（任务 job-bh-base-archive-custom）
+[2026-09-20 18:30:23] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-20 18:30:24] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [
+    {
+      "id": "run-20260911-134124-9b272f",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134124-9b272f",
+      "archivedAt": "2026-09-20T10:30:24.002Z"
+    },
+    {
+      "id": "run-20260911-134023-9bc465",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134023-9bc465",
+      "archivedAt": "2026-09-20T10:30:24.004Z"
+    },
+    {
+      "id": "run-20260911-134023-821291",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134023-821291",
+      "archivedAt": "2026-09-20T10:30:24.006Z"
+    },
+    {
+      "id": "run-20260911-134023-a0a3f3",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134023-a0a3f3",
+      "archivedAt": "2026-09-20T10:30:24.009Z"
+    }
+  ],
+  "archivedMessages": [],
+  "archivedEvents": 0,
+  "kept": 100,
+  "keptMessages": 491,
+  "keptEvents": 3360,
+  "keepPerCategory": 100,
+  "keepEventDays": 30,
+  "summary": "归档成功：执行历史 4 条、已读消息 0 条、观测事件 0 条。每类保留 100 条执行历史，观测事件保留 30 天。"
+}
+

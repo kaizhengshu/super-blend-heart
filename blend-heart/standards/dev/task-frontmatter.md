@@ -18,7 +18,7 @@ node tools/topic/bh-topic-check.mjs --topic <题名> [--expect-active] [--audit]
 ```yaml
 ---
 task_id: 商品规格查询接口-t20260720-ab12
-pack_id: bh-dev-assist
+pack_id: superpowers
 topic: 商品规格查询接口
 system_ids:
   - mall-meta
@@ -29,7 +29,7 @@ locked: true
 # 商品规格查询接口
 ```
 
-目录：`../design-docs/bh-dev-assist/商品规格查询接口-t20260720-ab12/`
+目录：`../design-docs/superpowers/商品规格查询接口-t20260720-ab12/`
 
 ## 字段
 

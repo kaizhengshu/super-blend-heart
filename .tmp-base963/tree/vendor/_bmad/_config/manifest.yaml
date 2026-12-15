@@ -1,0 +1,22 @@
+installation:
+  version: 6.10.0
+  installDate: 2026-08-03T08:31:45.555Z
+  lastUpdated: 2026-08-03T08:31:45.555Z
+modules:
+  - name: core
+    version: 6.10.0
+    installDate: 2026-08-03T08:31:39.408Z
+    lastUpdated: 2026-08-03T08:31:45.538Z
+    source: built-in
+    npmPackage: null
+    repoUrl: null
+  - name: bmm
+    version: 6.10.0
+    installDate: 2026-08-03T08:31:44.787Z
+    lastUpdated: 2026-08-03T08:31:45.555Z
+    source: built-in
+    npmPackage: null
+    repoUrl: null
+ides:
+  - opencode
+  - cursor

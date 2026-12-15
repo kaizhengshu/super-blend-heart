@@ -1,0 +1,4 @@
+[2026-09-10 17:32:50] [INFO ] [runner] 开始执行 run-20260910-173250-c2095d（任务 job-bh-base-version-custom）
+[2026-09-10 17:32:50] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\check-platform-version.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-10 17:32:50] [INFO ] [runner] EPERM: operation not permitted, rename 'D:\super-blend-heart\blend-heart\control\notifications\messages.json.tmp' -> 'D:\super-blend-heart\blend-heart\control\notifications\messages.json'
+

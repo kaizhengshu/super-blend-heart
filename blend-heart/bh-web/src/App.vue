@@ -83,8 +83,18 @@ const {
   disableStub: disableBatchStubClient,
 } = useBatchRunnerStatus(ref(true));
 
+const flowNav = [
+  { path: "/flows/templates", title: "编排模板" },
+  { path: "/flows/instances", title: "编排实例" },
+];
+
+const researchNav = [
+  { path: "/topic-wizard", title: "开题向导" },
+  { path: "/pack/topics", title: "任务列表" },
+];
+
 const scheduleNav = {
-  title: "定时任务",
+  title: "执行调度",
   children: [
     { path: "/batch/templates", title: "任务模板" },
     { path: "/batch/jobs", title: "我的任务" },
@@ -93,11 +103,6 @@ const scheduleNav = {
     { path: "/batch/execution-standards", title: "执行规范" },
   ],
 };
-
-const workNav = [{ title: "总览", children: [{ path: "/dashboard", title: "Dashboard" }] },
-  { path: "/pack/topics", title: "研发任务" },
-  scheduleNav,
-];
 
 const settingsNav = [
   {
@@ -118,6 +123,10 @@ const settingsNav = [
       { path: "/config/agents-md", title: "AGENTS.md" },
     ],
   },
+  {
+    title: "日志",
+    children: [{ path: "/logs", title: "运行日志" }],
+  },
 ];
 
 const helpNav = [
@@ -134,6 +143,16 @@ function goNav(item) {
   }
   closeAside();
   go(item.path);
+}
+
+function openOpencode() {
+  const url = batchHealth.value?.opencode?.url || "";
+  closeAside();
+  if (!url) {
+    ElMessage.warning("OpenCode 未连接，请先点顶栏「开启链接」");
+    return;
+  }
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 function isActive(path) {
@@ -165,12 +184,35 @@ function go(path) {
         </el-menu-item>
         <div class="nav-section">总览</div>
         <el-menu-item index="/dashboard" :class="{ 'is-active': isActive('/dashboard') }" @click="go('/dashboard')">Dashboard</el-menu-item>
-        <div class="nav-section">做事</div>
-        <el-menu-item index="/pack/topics" :class="{ 'is-active': isActive('/pack/topics') }" @click="go('/pack/topics')">
-          研发任务
-        </el-menu-item>
+        <button type="button" class="nav-action" @click="openOpencode">打开 OC</button>
+        <div class="nav-section">研发</div>
+        <el-menu-item index="/requirements" :class="{ 'is-active': isActive('/requirements') }" @click="go('/requirements')">需求中心</el-menu-item>
+        <el-sub-menu index="flow-group">
+          <template #title>流程编排</template>
+          <el-menu-item
+            v-for="c in flowNav"
+            :key="c.path"
+            :index="c.path"
+            :class="{ 'is-active': isActive(c.path) }"
+            @click="go(c.path)"
+          >
+            {{ c.title }}
+          </el-menu-item>
+        </el-sub-menu>
+        <el-sub-menu index="research-task-group">
+          <template #title>研发任务</template>
+          <el-menu-item
+            v-for="c in researchNav"
+            :key="c.path"
+            :index="c.path"
+            :class="{ 'is-active': isActive(c.path) }"
+            @click="go(c.path)"
+          >
+            {{ c.title }}
+          </el-menu-item>
+        </el-sub-menu>
         <el-sub-menu index="batch-group">
-          <template #title>定时任务</template>
+          <template #title>{{ scheduleNav.title }}</template>
           <el-menu-item
             v-for="c in scheduleNav.children"
             :key="c.path"
@@ -343,6 +385,33 @@ html, body, #app { height: 100%; margin: 0; }
   color: var(--bh-ink-soft);
   text-transform: uppercase;
   letter-spacing: 0.14em;
+}
+.nav-action {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(100% - 20px);
+  height: 40px;
+  margin: 2px 10px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--bh-radius-sm);
+  color: var(--el-menu-text-color, #303133);
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.nav-action:hover,
+.nav-action:focus-visible {
+  color: var(--bh-cyan-deep);
+  background: var(--el-menu-hover-bg-color, var(--bh-cyan-soft));
+}
+.nav-action:focus-visible {
+  outline: 2px solid rgba(14, 138, 150, 0.32);
+  outline-offset: -2px;
 }
 .header {
   display: flex;

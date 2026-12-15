@@ -1,0 +1,25 @@
+{
+  "id": "msg-mu9rycxt-1a10d1",
+  "schemaVersion": 1,
+  "title": "恶趣味请问",
+  "content": "恶趣味请问",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "info",
+  "priority": 1,
+  "source": {
+    "kind": "service-center",
+    "id": "noticeMessage"
+  },
+  "dedupeKey": "[\"service-center\",\"noticeMessage\",\"11\"]",
+  "createdAt": "2026-09-20T12:10:28.481Z",
+  "readAt": "2026-09-20T12:10:42.800Z",
+  "deletedAt": "2026-09-20T13:04:13.993Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "platformMessageId": 11,
+    "platformCreatedAt": "2026-09-20 20:05:17",
+    "um": "demo.alpha"
+  }
+}

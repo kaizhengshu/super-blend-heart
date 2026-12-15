@@ -1,0 +1,27 @@
+{
+  "id": "msg-mtwfvx3a-61727f",
+  "schemaVersion": 1,
+  "title": "版本更新：1.0.108 → 1.0.109",
+  "content": "检测到底座版本变化。上一次：1.0.108，当前：1.0.109。请确认升级内容与兼容性。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "platform-sim",
+    "id": "base-version-checker"
+  },
+  "dedupeKey": "platform-version:1.0.109",
+  "createdAt": "2026-09-11T04:11:38.951Z",
+  "readAt": "2026-09-20T06:46:57.215Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "provider": "8099",
+    "scenario": "version-change",
+    "previous": "1.0.108",
+    "current": "1.0.109",
+    "changedAt": "2026-09-11T04:10:24.626Z"
+  }
+}

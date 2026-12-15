@@ -1,0 +1,29 @@
+{
+  "id": "run-20260908-230828-e72158",
+  "jobId": "job-base-notifications",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "manual",
+  "startedAt": "2026-09-08T15:08:28.387Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T15:09:02.411Z",
+  "timeoutMs": 600000,
+  "model": null,
+  "packId": null,
+  "sessionId": "ses_f7e6fc2b6ffePkp8Dc1qsjOMla",
+  "diagnostics": {
+    "durationMs": 32528,
+    "messageCount": 9,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-08T15:09:02.481Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已通过消息池 Skill 执行 pull-simulated 拉取底座通知：created=0，deduped=24，全部 24 条模拟通知此前已存在于消息池，本次无新通知，按约定未写入任何消息。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-base-notifications/run-20260908-230828-e72158.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260908-230828-e72158/run.log",
+  "supervisorVerified": null
+}

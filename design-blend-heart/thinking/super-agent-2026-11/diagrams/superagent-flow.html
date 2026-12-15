@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>dsh-superagent-prototype 怎么运转</title>
+<style>
+  :root{
+    --paper:#f7f8fc; --surface:#fff; --ink:#1c2434; --soft:#59657a; --faint:#8a93a6;
+    --line:rgba(28,36,52,.10); --line2:rgba(28,36,52,.18);
+    --blue:#7c83f7; --blue-soft:#eef0fe;
+    --cyan:#14b8c6; --cyan-soft:#e9fafb;
+    --amber:#c2740a; --amber-soft:#fff6e8;
+    --green:#19734a; --green-soft:#eaf6f0;
+    --font:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 400px at 8% -10%, rgba(20,184,198,.08), transparent 60%),var(--paper);color:var(--ink);font-family:var(--font);padding:28px 32px 48px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:14px}
+  h1{margin:0;font-size:22px}
+  .sub{margin:6px 0 0;color:var(--soft);font-size:12.5px}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--soft);flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:12px;height:12px;border-radius:3px;border:1.5px solid}
+  .sw.auto{background:var(--blue-soft);border-color:var(--blue)}
+  .sw.llm{background:var(--amber-soft);border-color:var(--amber)}
+  .sw.human{background:var(--green-soft);border-color:var(--green)}
+  .board{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:8px 10px;overflow:auto}
+  svg{display:block;width:100%;height:auto;min-width:1080px}
+  .story{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+  .card h3{margin:0 0 10px;font-size:12px;letter-spacing:.6px;color:var(--faint);font-weight:600}
+  ol.steps{margin:0;padding-left:20px;font-size:12.5px;line-height:1.95;color:var(--soft)}
+  ol.steps b{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+  th{font-size:10.5px;color:var(--faint);font-weight:600;letter-spacing:.4px}
+  td b{color:var(--ink);font-weight:600}
+  .tag{font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:5px;background:rgba(28,36,52,.05);color:var(--soft)}
+  .foot{margin-top:14px;display:flex;gap:18px;flex-wrap:wrap;font-size:11.5px;color:var(--faint)}
+  .foot b{color:var(--soft)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>dsh-superagent-prototype 怎么运转</h1>
+    <p class="sub">一句话：事件进来 → 判断该不该接 → 开工单派人干 → 回报状态 → 该找人时找人。</p>
+  </div>
+  <div class="legend">
+    <span><i class="sw auto"></i>程序/确定性</span>
+    <span><i class="sw llm"></i>模型判断</span>
+    <span><i class="sw human"></i>要人</span>
+  </div>
+</header>
+
+<div class="board">
+<svg viewBox="0 0 1240 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="dsh-superagent 运转流程图">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(28,36,52,.45)"/>
+    </marker>
+    <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(25,115,74,.7)"/>
+    </marker>
+  </defs>
+
+  <!-- row labels -->
+  <g font-size="10" fill="#8a93a6" letter-spacing=".8">
+    <text x="40" y="92">① 进来</text>
+    <text x="40" y="238">② 决定接不接</text>
+    <text x="300" y="238">③ 开工单</text>
+    <text x="580" y="238">④ 派工</text>
+    <text x="800" y="238">⑤ 干活</text>
+    <text x="300" y="452">⑥ 汇报</text>
+    <text x="580" y="452">⑦ 该找谁</text>
+  </g>
+
+  <!-- Source -->
+  <rect x="40" y="106" width="180" height="86" rx="12" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.4"/>
+  <text x="56" y="132" font-size="13" font-weight="600" fill="#1c2434">Source 事件源</text>
+  <text x="56" y="154" font-size="10.5" fill="#59657a">GitHub：Issue / PR / CI</text>
+  <text x="56" y="172" font-size="10.5" fill="#59657a">飞书：群聊 / 私聊</text>
+  <text x="56" y="188" font-size="9.5" fill="#8a93a6">记读位，重启不重放</text>
+
+  <!-- Trigger -->
+  <rect x="250" y="106" width="180" height="86" rx="12" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.4"/>
+  <text x="266" y="132" font-size="13" font-weight="600" fill="#1c2434">Trigger</text>
+  <text x="266" y="154" font-size="10.5" fill="#59657a">一条不可变事件</text>
+  <text x="266" y="172" font-size="10.5" fill="#59657a">带来源、发送者、是否 @</text>
+  <text x="266" y="188" font-size="9.5" fill="#8a93a6">同一条只算一次</text>
+
+  <!-- Thread -->
+  <rect x="460" y="106" width="180" height="86" rx="12" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.4"/>
+  <text x="476" y="132" font-size="13" font-weight="600" fill="#1c2434">Thread</text>
+  <text x="476" y="154" font-size="10.5" fill="#59657a">同一话题的消息串</text>
+  <text x="476" y="172" font-size="10.5" fill="#59657a">一个 PR / 一个群话题</text>
+  <text x="476" y="188" font-size="9.5" fill="#8a93a6">同一时刻只跑一个 Eval</text>
+
+  <!-- Drop -->
+  <rect x="680" y="106" width="150" height="86" rx="12" fill="#f4f6fb" stroke="rgba(28,36,52,.18)" stroke-dasharray="4 4"/>
+  <text x="696" y="132" font-size="12" font-weight="600" fill="#59657a">直接丢掉</text>
+  <text x="696" y="154" font-size="10.5" fill="#59657a">自己发的消息</text>
+  <text x="696" y="172" font-size="10.5" fill="#59657a">不在监听范围</text>
+
+  <!-- Eval -->
+  <rect x="40" y="258" width="230" height="160" rx="14" fill="#fff6e8" stroke="#c2740a" stroke-width="1.8"/>
+  <text x="56" y="284" font-size="13" font-weight="600" fill="#1c2434">Eval 评估</text>
+  <rect x="56" y="296" width="198" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+  <text x="66" y="315" font-size="10.5" fill="#1c2434">Gate：谁发的？@了吗？白名单？</text>
+  <rect x="56" y="332" width="198" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+  <text x="66" y="351" font-size="10.5" fill="#1c2434">Assessment：按规则判断值不值得做</text>
+  <text x="56" y="384" font-size="10" fill="#c2740a">接受 / 停止 / 忽略 / 没跑完</text>
+  <text x="56" y="402" font-size="9.5" fill="#8a93a6">默认 observe：只记录「本来会接」</text>
+
+  <!-- Ticket -->
+  <rect x="300" y="258" width="240" height="160" rx="14" fill="#e9fafb" stroke="#14b8c6" stroke-width="1.8"/>
+  <text x="316" y="284" font-size="13" font-weight="600" fill="#1c2434">Ticket 工单 + Mandate</text>
+  <text x="316" y="310" font-size="10.5" fill="#59657a">Mandate：范围 / 强度 / 规则版本</text>
+  <text x="316" y="332" font-size="10.5" fill="#59657a">从此这件事有了「凭什么能做」</text>
+  <text x="316" y="360" font-size="10" fill="#0e8a96">人消息 → 可以恢复工单</text>
+  <text x="316" y="378" font-size="10" fill="#0e8a96">规则改了 → 通知，不撤销</text>
+  <text x="316" y="402" font-size="9.5" fill="#8a93a6">只有 Eval 能开工单</text>
+
+  <!-- Assignment -->
+  <rect x="580" y="258" width="180" height="160" rx="14" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.4"/>
+  <text x="596" y="284" font-size="13" font-weight="600" fill="#1c2434">Assignment 派工</text>
+  <text x="596" y="310" font-size="10.5" fill="#59657a">待启动 → 执行中 → 结束</text>
+  <text x="596" y="338" font-size="10.5" fill="#59657a">一个工单可多次派工</text>
+  <text x="596" y="366" font-size="10.5" fill="#59657a">重启后重新派，带恢复说明</text>
+  <text x="596" y="398" font-size="9.5" fill="#8a93a6">准备命令：建 worktree 等</text>
+
+  <!-- Executor -->
+  <rect x="800" y="258" width="300" height="160" rx="14" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.4"/>
+  <text x="816" y="284" font-size="13" font-weight="600" fill="#1c2434">Executor 执行器</text>
+  <text x="816" y="310" font-size="10.5" fill="#59657a">一个 worker-&lt;工单号&gt; 会话 + 一个目录</text>
+  <text x="816" y="332" font-size="10.5" fill="#59657a">前台命令 5 秒后转后台，能继续接消息</text>
+  <text x="816" y="354" font-size="10.5" fill="#59657a">可再开子 agent（subagent）</text>
+  <text x="816" y="382" font-size="10" fill="#59657a">一轮结束后：后台工作最多再跑 30 分钟</text>
+  <text x="816" y="400" font-size="9.5" fill="#8a93a6">每工单一个目录，互不干扰</text>
+
+  <!-- Report -->
+  <rect x="300" y="472" width="240" height="118" rx="14" fill="#e9fafb" stroke="#14b8c6" stroke-width="1.6"/>
+  <text x="316" y="498" font-size="13" font-weight="600" fill="#1c2434">Report 报告</text>
+  <text x="316" y="522" font-size="10.5" fill="#59657a">进展 · 等待 · 就绪 · 受阻 · 失败 · 无需处理</text>
+  <text x="316" y="546" font-size="10.5" fill="#0e8a96">“就绪”= 有 PR / 有结果，等人评审</text>
+  <text x="316" y="568" font-size="9.5" fill="#8a93a6">报告决定工单下一站，不是聊天记录</text>
+
+  <!-- branches -->
+  <rect x="580" y="472" width="240" height="118" rx="14" fill="#eaf6f0" stroke="#19734a" stroke-width="1.6"/>
+  <text x="596" y="498" font-size="13" font-weight="600" fill="#1c2434">该找人时：Attention</text>
+  <text x="596" y="522" font-size="10.5" fill="#59657a">结构化问题 + 选项 + 影响</text>
+  <text x="596" y="546" font-size="10.5" fill="#59657a">人答完 → 工单继续</text>
+  <text x="596" y="568" font-size="9.5" fill="#8a93a6">面板只列「在等人」的工单</text>
+
+  <rect x="860" y="472" width="240" height="118" rx="14" fill="#f4f6fb" stroke="rgba(28,36,52,.18)"/>
+  <text x="876" y="498" font-size="13" font-weight="600" fill="#1c2434">回消息 / 结束</text>
+  <text x="876" y="522" font-size="10.5" fill="#59657a">回到原来的群 / PR 里说话</text>
+  <text x="876" y="546" font-size="10.5" fill="#59657a">无需处理 → 安静结束，不打扰</text>
+  <text x="876" y="568" font-size="9.5" fill="#8a93a6">PR 合并/关闭 → 工单完成</text>
+
+  <!-- arrows -->
+  <g stroke="rgba(28,36,52,.45)" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M220 149 L248 149"/>
+    <path d="M430 149 L458 149"/>
+    <path d="M640 149 L678 149"/>
+    <path d="M550 192 L550 220 L155 220 L155 256"/>
+    <path d="M270 338 L298 338"/>
+    <path d="M540 338 L578 338"/>
+    <path d="M760 338 L798 338"/>
+    <path d="M950 418 L950 446 L420 446 L420 470"/>
+    <path d="M540 531 L578 531"/>
+    <path d="M820 531 L858 531"/>
+  </g>
+
+  <!-- subscription dashed: Thread -> Ticket -->
+  <g stroke="rgba(25,115,74,.55)" stroke-width="1.5" fill="none" stroke-dasharray="5 4" marker-end="url(#ad)">
+    <path d="M550 192 L550 214 L420 214 L420 256"/>
+  </g>
+
+  <!-- reject branch -->
+  <g stroke="rgba(28,36,52,.28)" stroke-width="1.2" fill="none" stroke-dasharray="4 4" marker-end="url(#a)">
+    <path d="M270 400 L270 436 L200 436 L200 444"/>
+  </g>
+  <text x="282" y="440" font-size="9.5" fill="#8a93a6">忽略/停止：只留记录</text>
+
+  <!-- labels -->
+  <g font-size="9.5" fill="#8a93a6">
+    <text x="224" y="142">读成</text>
+    <text x="434" y="142">归到</text>
+    <text x="646" y="142">过滤</text>
+    <text x="160" y="214">没被订阅 → 进评估</text>
+    <text x="546" y="208" fill="#19734a">已订阅 → 直接给工单（不授权）</text>
+    <text x="274" y="330">接单</text>
+    <text x="544" y="330">派工</text>
+    <text x="764" y="330">执行</text>
+    <text x="426" y="440">回写</text>
+    <text x="900" y="440">按状态分流</text>
+  </g>
+
+  <!-- bottom durability strip -->
+  <rect x="40" y="612" width="1120" height="18" rx="6" fill="none"/>
+  <text x="40" y="622" font-size="10.5" fill="#8a93a6">不丢的三件事：派工/投递先落库再执行；失败按 2 秒起、翻倍到 1 分钟重试；重启后会话、目录、订阅都还在。</text>
+</svg>
+</div>
+
+<div class="story">
+  <div class="card">
+    <h3>用一个真事走一遍</h3>
+    <ol class="steps">
+      <li>群里有人说：<b>「这个双击 bug 每天误触几十次」</b>，并 @ 了它。</li>
+      <li>飞书 Source 读到 → 变成 <b>Trigger</b>；发现是同一个话题 → 归到 <b>Thread</b>。</li>
+      <li><b>Gate</b>：发送者在白名单、且 @ 了 → 明确请求；<b>Assessment</b>：命中「修 bug」规则 → <b>接受</b>。</li>
+      <li>建 <b>Ticket + Mandate</b>：范围是这个仓库的 bug 修复，强度明确，记录规则版本。</li>
+      <li><b>派工</b>：开一个 <code>worker-&lt;工单号&gt;</code> 会话，准备一个独立目录（worktree）。</li>
+      <li>它复现、改代码、跑测试、开 PR。中途前台还能接新消息，长命令转后台跑。</li>
+      <li>交 <b>Report</b>：<b>就绪</b>（PR 开好了）→ 工单进入「等人评审」。</li>
+      <li>评审意见直接进这个工单（已订阅），不用重新 @；合并后 PR 关闭 → <b>工单结束</b>。</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>工单的七种「在哪」</h3>
+    <table>
+      <thead><tr><th>状态</th><th>人话</th></tr></thead>
+      <tbody>
+        <tr><td><b>输入没送到</b></td><td>消息没投进执行会话，正在重试</td></tr>
+        <tr><td><b>等回答</b></td><td>它问了一个问题，等你答</td></tr>
+        <tr><td><b>等评审</b></td><td>活干完了（PR/结果），等你看</td></tr>
+        <tr><td><b>受阻 / 失败</b></td><td>干不下去，等你或等修</td></tr>
+        <tr><td><b>排队</b></td><td>排上了，等一个执行位</td></tr>
+        <tr><td><b>空闲</b></td><td>这轮结束、没在等人；有新消息可唤醒</td></tr>
+        <tr><td><b>干活中</b></td><td>正在跑</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="foot">
+  <span><b>默认不自动接活：</b>观察模式只记录「本来会做什么」</span>
+  <span><b>订阅不等于授权：</b>后续消息只给上下文，能不能干仍看 Mandate</span>
+  <span><b>人可以说停：</b>只有人能撤销授权</span>
+</div>
+</body>
+</html>

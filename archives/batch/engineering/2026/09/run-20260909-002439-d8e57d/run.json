@@ -1,0 +1,29 @@
+{
+  "id": "run-20260909-002439-d8e57d",
+  "jobId": "job-kxw25s",
+  "jobName": "消息任务：模拟底座通知：ai-insight",
+  "topicId": null,
+  "status": "success",
+  "trigger": "manual",
+  "startedAt": "2026-09-08T16:24:39.291Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:25:13.127Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "sessionId": "ses_f7e2a0504ffeSwfsWD36iGp1le",
+  "diagnostics": {
+    "durationMs": 38786,
+    "messageCount": 8,
+    "inFlightTool": "",
+    "lastTool": "read:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-08T16:25:19.360Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已收到 ai-insight（job-kxw25s）模拟底座通知，消息结构解析正常。任务正文为联调占位（后续替换 Provider 沿用相同结构），未指定产物路径或可执行步骤，本机无需改动代码与落盘，已按收口规范完成。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-kxw25s/run-20260909-002439-d8e57d.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-002439-d8e57d/run.log",
+  "supervisorVerified": null
+}

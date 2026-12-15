@@ -19,8 +19,8 @@ assert.ok(
   "bh-start-topic command missing",
 );
 assert.ok(
-  fs.existsSync(path.join(CMD, "bh-dev-assist-start-work.md")),
-  "bh-dev-assist-start-work command missing",
+  !fs.existsSync(path.join(CMD, "bh-dev-assist-start-work.md")),
+  "retired start-work command must remain absent",
 );
 for (const [name, label] of [["bh-new-topic.md", "bh-new-topic"], ["bh-resume-topic.md", "bh-resume-topic"]]) {
   const file = path.join(CMD, name);

@@ -1,0 +1,33 @@
+{
+  "id": "msg-mtti0rkh-4d1126",
+  "schemaVersion": 1,
+  "title": "模拟底座通知",
+  "content": "请执行一次对应类型检查并返回结果。",
+  "contentFormat": "markdown",
+  "messageKind": "executable-prompt",
+  "type": "other",
+  "level": "error",
+  "priority": 3,
+  "source": {
+    "kind": "base-template",
+    "id": "bh-pull-base-notifications"
+  },
+  "dedupeKey": "simulated:other",
+  "createdAt": "2026-09-09T02:48:05.777Z",
+  "readAt": "2026-09-09T06:19:54.617Z",
+  "deletedAt": "2026-09-10T02:37:10.970Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "prompt": "请执行一次对应类型检查并返回结果。",
+    "execution": {
+      "state": "queued",
+      "jobId": "job-ttnehs",
+      "queuedAt": "2026-09-09T18:00:23.089Z"
+    },
+    "proposal": {
+      "runPolicy": "once",
+      "delayMs": 600000
+    }
+  }
+}

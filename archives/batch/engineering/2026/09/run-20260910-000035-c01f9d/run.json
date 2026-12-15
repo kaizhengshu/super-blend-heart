@@ -1,0 +1,32 @@
+{
+  "id": "run-20260910-000035-c01f9d",
+  "jobId": "job-base-notifications",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-09T16:00:35.041Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-09T16:01:09.470Z",
+  "timeoutMs": 600000,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_f7919b054ffeKXNdbDNG1wwPQh",
+  "diagnostics": {
+    "durationMs": 34691,
+    "messageCount": 9,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-09T16:01:11.544Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"使用消息池 Skill 执行拉取底座通知（job-base-notifications）：node skills/hourly/bh-notification-pool/scripts/notification-pool.mjs pull-simulated，返回 created:0 / deduped:24，即 24 类模拟通知全部命中 dedupeKey（simulated:<type>）为已有通知，无新通知，故未写入任何新消息；拉取后未读数为 0。本机可执行步骤已全部完成。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-base-notifications/run-20260910-000035-c01f9d.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260910-000035-c01f9d/run.log",
+  "supervisorVerified": null
+}

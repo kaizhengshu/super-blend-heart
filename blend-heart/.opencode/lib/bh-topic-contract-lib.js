@@ -949,7 +949,7 @@ export function buildContinueAskMessage(blendHeartRoot) {
     "示例：",
     "- 任务 ID：`t-20260721-85c5`",
     "- 题名：`real-brand-filter`",
-    "- 路径：`../design-docs/bh-dev-assist/real-brand-filter`",
+    "- 路径：`../design-docs/superpowers/real-brand-filter`",
     "",
   ];
   if (list.length) {

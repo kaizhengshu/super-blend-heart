@@ -1,5 +1,5 @@
 ---
-description: 前端实现工人；一工一系统；对照总/分规格；交回 bh-build
+description: 前端实现工人；一工一系统；对照总/分规格；交回派发任务的主 Agent
 mode: subagent
 temperature: 0.2
 color: success
@@ -16,12 +16,12 @@ permission:
 ## 协议
 
 - **约定/地图**：`[bh-doc-index]`；路径：系统 ID → 地图 → 仓根 `AGENTS.md`。
-- **真源**：`spec.md` + `specs/<系统ID>.md`；备忘：`plans/<系统ID>.md`。交回 `@bh-build`。
+- **真源**：派活指定的当前 Pack 规格与计划。交回 派发任务的主 Agent。
 
 ## 硬门
 
 1. 只动派活指定的一个系统；禁止再开 task。
-2. 必读总/分规格、分计划、`AGENTS.md`、`plan.md` / `agent_status`。
+2. 必读派活指定的规格、计划和仓根 `AGENTS.md`。
 3. API/契约未就绪时标阻塞，不伪造契约。
 4. 缺口记清，不偷偷大改规格。
 

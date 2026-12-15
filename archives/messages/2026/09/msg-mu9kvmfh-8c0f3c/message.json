@@ -1,0 +1,25 @@
+{
+  "id": "msg-mu9kvmfh-8c0f3c",
+  "schemaVersion": 1,
+  "title": "联动验收 · 全局通知 0920",
+  "content": "验证隐藏控制页 → 公司接口模拟服务 → 底座通知任务 → 本地通知中心 → 已读归档 → 重拉去重。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "info",
+  "priority": 1,
+  "source": {
+    "kind": "service-center",
+    "id": "noticeMessage"
+  },
+  "dedupeKey": "[\"service-center\",\"noticeMessage\",\"9\"]",
+  "createdAt": "2026-09-20T08:52:23.501Z",
+  "readAt": "2026-09-20T08:53:45.010Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "platformMessageId": 9,
+    "platformCreatedAt": "2026-09-20 16:52:08",
+    "um": "demo.alpha"
+  }
+}

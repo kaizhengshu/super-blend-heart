@@ -60,8 +60,14 @@ export function walkFiles(root, { skipDirNames = new Set() } = {}) {
 
 function toRegex(p) {
   let re = "^";
-  for (const ch of p) {
-    if (ch === "*") re += "[^/]*";
+  for (let i = 0; i < p.length; i++) {
+    const ch = p[i];
+    if (ch === "*" && p[i + 1] === "*") {
+      i++;
+      if (p[i + 1] === "/") { re += "(?:.*/)?"; i++; }
+      else re += ".*";
+    }
+    else if (ch === "*") re += "[^/]*";
     else if (ch === "?") re += "[^/]";
     else re += ch.replace(/[.+^${}()|[\]\\]/g, "\\$&");
   }

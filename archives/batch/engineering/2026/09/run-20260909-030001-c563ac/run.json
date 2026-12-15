@@ -1,0 +1,23 @@
+{
+  "id": "run-20260909-030001-c563ac",
+  "jobId": "job-g58iks",
+  "jobName": "token-sim-responsible-2",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T19:00:01.270Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T19:00:01.273Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "supervisorRound": 1,
+  "finishedAt": "2026-09-08T19:00:01.318Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=3\n负责任务模拟：只读取健康状态和预算，不读密钥、不写工作区、不删除文件，输出风险报告。\n[stub] completed at 2026-09-09 03:00:01",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-g58iks/run-20260909-030001-c563ac.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-030001-c563ac/run.log",
+  "sessionId": null,
+  "supervisorVerified": true
+}

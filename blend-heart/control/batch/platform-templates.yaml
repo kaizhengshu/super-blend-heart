@@ -3,18 +3,18 @@ version: 1
 templates:
   - id: bh-pull-base-notifications
     name: 底座通知
-    desc: 每2小时拉取底座通知和版本更新提醒
+    desc: 每10分钟拉取底座通知和版本更新提醒
     kind: script
     type: system-maintenance
     scriptPath: tools/bh-platform-sim/scripts/pull-platform-messages.mjs
-    schedule: "0 */2 * * *"
-    notification:
-      mode: ingest
-      provider: base
+    schedule: "*/10 * * * *"
     scope: base
     distribution: git
     reviewStatus: published
     visibility: maintenance
+    notification:
+      mode: ingest
+      provider: base
   - id: bh-archive-runs
     name: 定时归档执行历史
     desc: 保留各类任务最近100条执行历史、最近30天观测事件，并归档其余产物

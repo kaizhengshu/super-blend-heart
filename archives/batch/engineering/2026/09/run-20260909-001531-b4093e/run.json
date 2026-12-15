@@ -1,0 +1,29 @@
+{
+  "id": "run-20260909-001531-b4093e",
+  "jobId": "job-base-notifications",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T16:15:31.085Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:15:48.347Z",
+  "timeoutMs": 600000,
+  "model": null,
+  "packId": null,
+  "sessionId": "ses_f7e32619bffe6nW720o5pKgSz9",
+  "diagnostics": {
+    "durationMs": 28575,
+    "messageCount": 9,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-08T16:16:00.661Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已执行消息池拉取 pull-simulated：created=0、deduped=24，全部为去重重复消息，无新通知，按约定未写入任何新消息；未读计数 26 为历史存量。本机可执行步骤已全部完成。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-base-notifications/run-20260909-001531-b4093e.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-001531-b4093e/run.log",
+  "supervisorVerified": null
+}

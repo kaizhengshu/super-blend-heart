@@ -9,7 +9,7 @@
  *   → `checkTopic` · `listTopicsNewestFirst`（未直接用）· `loadPackOutputs`
  *
  * Usage:
- *   node tools/topic/bh-topic-check.mjs --topic merchant-crud [--pack bh-dev-assist]
+ *   node tools/topic/bh-topic-check.mjs --topic merchant-crud [--pack superpowers]
  *   node tools/topic/bh-topic-check.mjs --topic merchant-crud --expect-active --audit --json
  *   node tools/topic/bh-topic-check.mjs --all [--expect-active] [--audit] [--json]
  *

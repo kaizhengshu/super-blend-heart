@@ -23,8 +23,6 @@
 |----------|---------------------|----------|
 | （开题） | `@bh-welcome` → `bh-welcome.md` | `/bh-start-topic` 后（默认 Agent 为 `build`） |
 | （薄壳） | `@chat` → `chat.md` | chat |
-| （规划） | `@bh-plan` → `bh-plan.md` | chat |
-| （执行） | `@bh-build` → `bh-build.md` | chat |
 | `bh-worker-researcher` | `@bh-worker-researcher` → `default-dev-agents/bh-worker-researcher.md` | chat |
 | `bh-worker-analysis` | `@bh-worker-analysis` → `default-dev-agents/bh-worker-analysis.md` | chat |
 | `bh-worker-backend` | `@bh-worker-backend` → `default-dev-agents/bh-worker-backend.md` | chat |
@@ -33,7 +31,7 @@
 | `bh-worker-unittest` | `@bh-worker-unittest` → `default-dev-agents/bh-worker-unittest.md` | chat |
 | `bh-worker-validation` | `@bh-worker-validation` → `default-dev-agents/bh-worker-validation.md` | chat |
 | ~~`bh-worker-history`~~ | ~~`@bh-worker-history`~~ | **已删**（历史并入 researcher） |
-| ~~`bh-worker-report`~~ | ~~`@bh-worker-report`~~ | **已删**（deliver 归 bh-build） |
+| ~~`bh-worker-report`~~ | ~~`@bh-worker-report`~~ | **已删**（交付归派发任务的主 Agent） |
 
 OpenCode Agent：YAML frontmatter + system 正文；**文件名 = `@` 名**（工人统一前缀 `bh-worker-`）。  
 真源是 `.opencode/agents/`（含子目录），勿另建平行登记表。  

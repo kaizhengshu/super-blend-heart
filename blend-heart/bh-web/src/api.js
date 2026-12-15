@@ -616,6 +616,15 @@ export function getAgentReport(runId) {
   return api(`/agent/reports/${encodeURIComponent(runId)}`);
 }
 
+// ─── 需求中心（固定假数据） ───
+export function getRequirements(params = {}) {
+  return api("/requirements" + queryString(params));
+}
+
+export function getRequirement(teamId, requirementId) {
+  return api(`/requirements/${encodeURIComponent(teamId)}/${encodeURIComponent(requirementId)}`);
+}
+
 // ─── 通用 ───
 export function getHealth() {
   return api("/health");

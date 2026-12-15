@@ -1,6 +1,6 @@
 # BH 文档入口
 
-本目录面向使用者和维护者。操作说明按 2026-09-20 工作区代码核对；发布记录单独标注历史范围，不代表当前版本已发布。
+本目录面向使用者和维护者。本页于 2026-09-23 按工作区代码核对；各下级文档以自身核对范围为准，发布记录不代表当前版本已发布。
 
 | 需求 | 入口 |
 | --- | --- |
@@ -18,7 +18,7 @@
 
 - 当前注册 Pack：`chat`、`superpowers`、`mattpocock`。入口和菜单号看 [注册表](../registry/packs.yaml)，入口技能、Agent、产物根看各 Pack 的 `pack.yaml`。
 - Pack 按题目和会话绑定；不再通过全局 `active_pack` 切换。
-- 业务路径来自用户目录 `%USERPROFILE%\.config\blend-heart\project_map.md`。仓库 [示例](../config/project_map.example.md) 不是本机业务路径真源。
+- 业务路径来自用户目录 `~\.config\blend-heart\project_map.md`。仓库 [示例](../config/project_map.example.md) 不是本机业务路径真源。
 - 新任务交付文档写到注册 `output` 下的本题目录；业务代码与项目已有文档原位维护。本目录只放底座可复用说明。
 - 设计记忆在 [CURRENT](../../design-blend-heart/CURRENT.md) 和相关 specs；历史快照有冲突时须对照当前实现。
 

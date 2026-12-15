@@ -238,7 +238,7 @@ function writeReport(extra = "") {
     ``,
     `- 自启 \`opencode serve\` http://127.0.0.1:56373。S0 / C1 通过：冷启动「你好」未弹向导、未贴基座待命。`,
     `- C2 失败：\`/bh-start-topic\` 经 HTTP \`/api/session/:id/prompt\` 落到默认 **Build**，模型自己 grep 文档；插件 \`chat.message\` 未武装；无「融核 · 基座待命」、无向导 question。`,
-    `- C3 失败：\`control/pack-load.yaml\` 的 \`disabled_packs\` 禁用了 bh-dev-assist / mattpocock / superpowers，菜单只剩「继续 + chat」两项（不是预定的五选）。`,
+    `- C3 失败：\`control/pack-load.yaml\` 的 \`disabled_packs\` 禁用了 mattpocock / superpowers，菜单只剩「继续 + chat」两项（不是预定的五选）。`,
     `- 矩阵脚本只读 \`GET /session/:id/message\`（此路径对 HTTP 会话为空）；真消息在 \`GET /api/session/:id/message\`。日志里也没有 \`asking id=que_\`（1.18 的 question part id 是 \`call-…\` / \`prt_…\`）。`,
     `- P0 / R1 / P1a 随后失败（无 questionId 可回复）。进程已停，避免继续空转。`,
     ``,
@@ -476,8 +476,8 @@ async function main() {
       { systems: ["mallgoods"], expect: ["mallgoods"], tag: "goods" },
       { systems: ["mallstock"], expect: ["mallstock"], tag: "stock" },
     ];
-    for (const packId of ["bh-dev-assist", "superpowers"]) {
-      const short = packId === "bh-dev-assist" ? "assist" : packId;
+    for (const packId of ["mattpocock", "superpowers"]) {
+      const short = packId;
       for (const s of sysChoices) {
         newOpenCases.push({
           id: `P-${short}-${s.tag}`,
@@ -489,10 +489,10 @@ async function main() {
       }
     }
     newOpenCases.push({
-      id: "P-assist-multi",
-      packId: "bh-dev-assist",
+      id: "P-mattpocock-multi",
+      packId: "mattpocock",
       systems: ["mall-admin", "mallgoods"],
-      topic: `qa-st-assist-multi-${STAMP.slice(-8)}`,
+      topic: `qa-st-mattpocock-multi-${STAMP.slice(-8)}`,
       expectSystems: ["mall-admin", "mallgoods"],
     });
 
@@ -542,11 +542,7 @@ async function main() {
         if (c.expectSystems.length === 0) {
           systemsOk = /system_ids:\s*\[\s*\]/.test(raw) || !/mall-admin/.test(raw);
         }
-        if (c.packId === "bh-dev-assist") {
-          seedOk = ["clarify.md", "spec.md", "plan.md"].every((f) =>
-            fs.existsSync(path.join(done.hit.dir, f)),
-          );
-        }
+        seedOk = fs.existsSync(path.join(done.hit.dir, "topic-progress.md"));
       }
       record(
         c.id,

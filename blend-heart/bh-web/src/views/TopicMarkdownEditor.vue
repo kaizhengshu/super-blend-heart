@@ -9,7 +9,7 @@
         </div>
       </div>
       <div class="tme-actions">
-        <el-button v-if="mode === 'read'" @click="setMode('edit')" type="primary">编辑</el-button>
+        <el-button v-if="mode === 'read' && isMarkdown" @click="setMode('edit')" type="primary">编辑</el-button>
         <el-button v-if="mode === 'read'" type="warning" plain @click="toggleFullscreenWorkspace">
           {{ isFullscreenMode ? "恢复布局" : "全屏" }}
         </el-button>
@@ -80,16 +80,20 @@
           </div>
           <div class="tme-tree-group">
             <div class="tme-tree-group-title">Pack 产出</div>
-            <button
-              v-for="file in outputFiles"
-              :key="`output-${file.path}`"
-              :class="['tme-file-item', isSelectedFile(file, 'output') && 'is-selected']"
-              @click="selectFile(file, 'output')"
+            <el-tree
+              :data="outputTree"
+              node-key="path"
+              default-expand-all
+              :expand-on-click-node="false"
+              @node-click="file => !file.isDir && selectFile(file, 'output')"
             >
-              <span class="tme-file-icon">📄</span>
-              <span class="tme-file-label">{{ getDisplayFileName(file) }}</span>
-              <span class="tme-file-type">MD</span>
-            </button>
+              <template #default="{ data: file }">
+                <span :class="['tme-tree-node', isSelectedFile(file, 'output') && 'is-selected']" :title="file.absolutePath || file.path">
+                  <span>{{ file.isDir ? '📁' : '📄' }}</span>
+                  <span>{{ file.label || getDisplayFileName(file) }}</span>
+                </span>
+              </template>
+            </el-tree>
           </div>
         </template>
           </div>
@@ -100,7 +104,8 @@
       </aside>
       <section class="tme-editor-pane">
         <template v-if="mode === 'read'">
-          <div ref="previewRef" class="tme-preview" v-html="renderedHtml" @click="handlePreviewClick" @dblclick="handlePreviewDoubleClick" />
+          <iframe v-if="isHtml" class="tme-html-preview" :srcdoc="source" sandbox="allow-scripts" :title="`${fileName} HTML 预览`" />
+          <div v-else ref="previewRef" class="tme-preview" v-html="renderedHtml" @click="handlePreviewClick" @keydown="handleDiagramKeydown" @dblclick="handlePreviewDoubleClick" />
         </template>
         <template v-else>
             <textarea
@@ -121,6 +126,7 @@
               class="tme-preview"
               v-html="renderedHtml"
               @click="handlePreviewClick"
+              @keydown="handleDiagramKeydown"
               @scroll.passive="syncPreviewScrollToSource"
             />
           </div>
@@ -149,6 +155,20 @@
         </template>
       </aside>
     </div>
+    <el-dialog v-model="diagramVisible" title="Mermaid 大图" width="94vw" top="3vh" append-to-body destroy-on-close>
+      <div class="tme-diagram-toolbar">
+        <el-button :disabled="diagramZoom <= 0.25" @click="diagramZoom = Math.max(0.25, diagramZoom - 0.25)">缩小</el-button>
+        <span>{{ Math.round(diagramZoom * 100) }}%</span>
+        <el-button :disabled="diagramZoom >= 4" @click="diagramZoom = Math.min(4, diagramZoom + 0.25)">放大</el-button>
+        <el-button @click="diagramZoom = 1">重置</el-button>
+      </div>
+      <div class="tme-diagram-viewport" :class="{ 'is-dragging': diagramDragging }"
+        @wheel.prevent="zoomDiagramAtPointer" @pointerdown="startDiagramDrag"
+        @pointermove="moveDiagramDrag" @pointerup="endDiagramDrag"
+        @pointercancel="endDiagramDrag" @lostpointercapture="diagramDragging = false">
+        <img :src="diagramUrl" alt="Mermaid 放大图" draggable="false" :style="{ width: `${diagramWidth * diagramZoom}px` }" />
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -200,6 +220,50 @@ const fullscreenLayout = ref({
 });
 const topicFiles = ref([]);
 const outputFiles = ref([]);
+const outputTree = ref([]);
+const diagramVisible = ref(false);
+const diagramUrl = ref("");
+const diagramWidth = ref(1000);
+const diagramZoom = ref(1);
+const diagramDragging = ref(false);
+let diagramDrag = null;
+
+async function zoomDiagramAtPointer(event) {
+  const viewport = event.currentTarget;
+  const rect = viewport.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  const previous = diagramZoom.value;
+  const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1);
+  const next = Math.min(4, Math.max(0.25, previous * Math.exp(-delta * 0.002)));
+  const left = (viewport.scrollLeft + x) * next / previous - x;
+  const top = (viewport.scrollTop + y) * next / previous - y;
+  diagramZoom.value = next;
+  await nextTick();
+  viewport.scrollLeft = left;
+  viewport.scrollTop = top;
+}
+
+function startDiagramDrag(event) {
+  if (event.button !== 0) return;
+  const viewport = event.currentTarget;
+  event.preventDefault();
+  viewport.setPointerCapture(event.pointerId);
+  diagramDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+  diagramDragging.value = true;
+}
+
+function moveDiagramDrag(event) {
+  if (!diagramDragging.value || diagramDrag?.id !== event.pointerId) return;
+  event.currentTarget.scrollLeft = diagramDrag.left - (event.clientX - diagramDrag.x);
+  event.currentTarget.scrollTop = diagramDrag.top - (event.clientY - diagramDrag.y);
+}
+
+function endDiagramDrag(event) {
+  if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  diagramDragging.value = false;
+  diagramDrag = null;
+}
 const skipHistory = ref(false);
 const editReturnCursor = ref(0);
 const pendingSaveReturnCursor = ref(0);
@@ -293,6 +357,7 @@ function getMermaidRenderCandidates(rawSource) {
 }
 
 const isMarkdown = computed(() => Boolean(sourceMeta.value?.isMarkdown ?? sourceMeta.value?.markdown));
+const isHtml = computed(() => Boolean(sourceMeta.value?.isHtml));
 
 renderer.code = function (code, lang = "", escaped = false) {
   const isObj = code && typeof code === "object";
@@ -872,6 +937,36 @@ async function syncTocAndMermaid(headings) {
   const blocks = Array.from(previewRef.value.querySelectorAll("pre.md-mermaid"));
   if (!blocks.length) return;
   await renderMermaidBlocks(blocks);
+  for (const block of blocks) {
+    if (!block.querySelector("svg")) continue;
+    block.tabIndex = 0;
+    block.setAttribute("role", "button");
+    block.setAttribute("aria-label", "放大查看 Mermaid 图");
+    block.title = "点击放大查看";
+  }
+}
+
+function openDiagram(target) {
+  const svg = target?.closest(".md-mermaid")?.querySelector("svg");
+  if (!svg) return false;
+  const copy = svg.cloneNode(true);
+  const viewBox = svg.viewBox?.baseVal;
+  const width = viewBox?.width || svg.getBoundingClientRect().width || 1000;
+  const height = viewBox?.height || svg.getBoundingClientRect().height || 600;
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  copy.setAttribute("width", String(width));
+  copy.setAttribute("height", String(height));
+  copy.style.maxWidth = "none";
+  diagramUrl.value = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+  diagramWidth.value = Math.max(width, 1000);
+  diagramZoom.value = 1;
+  diagramDragging.value = false;
+  diagramVisible.value = true;
+  return true;
+}
+
+function handleDiagramKeydown(event) {
+  if ((event.key === "Enter" || event.key === " ") && openDiagram(event.target)) event.preventDefault();
 }
 
 async function renderMermaidBlocks(blocks) {
@@ -989,7 +1084,7 @@ function estimateCursorByDomPosition(event) {
 function handlePreviewDoubleClick(event) {
   if (mode.value !== "read" || !isMarkdown.value) return;
   const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest("a")) return;
+  if (target?.closest("a, .md-mermaid")) return;
   event.preventDefault();
   const cursor = estimateCursorByDomPosition(event);
   const normalizedCursor = clamp01Pos(cursor);
@@ -1002,6 +1097,10 @@ function handlePreviewDoubleClick(event) {
 
 function handlePreviewClick(event) {
   const target = event.target instanceof Element ? event.target : null;
+  if (openDiagram(target)) {
+    event.preventDefault();
+    return;
+  }
   const a = target ? target.closest("a") : null;
   const heading = !a ? (target ? target.closest("h1, h2, h3, h4, h5, h6") : null) : null;
   if (heading?.id) {
@@ -1050,10 +1149,15 @@ async function loadFile() {
   try {
     const data = await getTopicFileContent(topicId.value, filePath.value, fileRoot.value);
     sourceMeta.value = data;
+    if (data.isHtml) tocVisible.value = false;
     source.value = data.content || "";
     modifiedAt.value = data.modifiedAt || data.mtime || null;
     mermaidCache.value = new Map();
-    renderMarkdown(source.value);
+    if (isMarkdown.value) renderMarkdown(source.value);
+    else {
+      renderedHtml.value = `<pre>${escapeHtml(source.value)}</pre>`;
+      tocItems.value = [];
+    }
     clearHistories();
     if (!(data.isMarkdown ?? data.markdown)) {
       mode.value = "read";
@@ -1071,15 +1175,14 @@ async function loadFile() {
   }
 }
 
-function flattenMarkdown(nodes, prefix = "") {
+function flattenFiles(nodes) {
   return (Array.isArray(nodes) ? nodes : []).flatMap((node) => {
     if (!node) return [];
     if (node.isDir) {
-      const nextPrefix = `${prefix ? `${prefix}/` : ""}${node.path || node.label || ""}`.replace(/^\/+|\/+$/g, "");
-      return flattenMarkdown(node.children, nextPrefix);
+      return flattenFiles(node.children);
     }
     const path = String(node.path || node.label || "");
-    return /\.(md|markdown)$/i.test(path) ? [{ ...node, path: prefix ? `${prefix}/${path}` : path }] : [];
+    return path ? [{ ...node, path }] : [];
   });
 }
 
@@ -1095,8 +1198,9 @@ async function loadFileTree() {
         if (!nextPath) return { ...item, path: "" };
         return { ...item, path: nextPath };
       });
-      const rawTopic = dedupeNodesByPath(normalizeNodes(flattenMarkdown(data.topicTree), { stripTopicPrefix: false }));
-    const rawOutput = dedupeNodesByPath(normalizeNodes(flattenMarkdown(data.outputTree), { stripTopicPrefix: shouldStripOutputPrefix }));
+    outputTree.value = data.outputTree || [];
+    const rawTopic = dedupeNodesByPath(normalizeNodes(flattenFiles(data.topicTree), { stripTopicPrefix: false }));
+    const rawOutput = dedupeNodesByPath(normalizeNodes(flattenFiles(data.outputTree), { stripTopicPrefix: shouldStripOutputPrefix }));
     const foundationFiles = rawTopic.filter((item) => isTopicAnchorFile(item));
     const foundationPaths = new Set(foundationFiles.map((item) => normalizeFilePathValue(item.path)));
     const outputCandidates = [...rawOutput, ...rawTopic.filter((item) => !foundationPaths.has(normalizeFilePathValue(item.path)))];
@@ -1209,6 +1313,21 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.tme-html-preview {
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  border: 0;
+  background: white;
+}
+
+.tme-preview :deep(.md-mermaid[role="button"]) { cursor: zoom-in; }
+.tme-preview :deep(.md-mermaid:focus-visible) { outline: 2px solid var(--el-color-primary); }
+.tme-diagram-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.tme-diagram-viewport { height: 75vh; overflow: auto; background: #fff; cursor: grab; touch-action: none; user-select: none; }
+.tme-diagram-viewport.is-dragging { cursor: grabbing; }
+.tme-diagram-viewport img { display: block; max-width: none; height: auto; }
+
 .topic-markdown-editor-page {
   display: flex;
   flex-direction: column;
@@ -1655,6 +1774,23 @@ onMounted(() => {
   gap: 4px;
 }
 
+.tme-tree-content :deep(.el-tree) {
+  min-width: max-content;
+}
+
+.tme-tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+  font-size: 12px;
+}
+
+.tme-tree-node.is-selected {
+  color: var(--el-color-primary);
+  font-weight: 600;
+}
+
 .tme-tree-group-title {
   padding: 4px 8px;
   font-size: 12px;
@@ -1742,4 +1878,3 @@ onMounted(() => {
   }
 }
 </style>
-

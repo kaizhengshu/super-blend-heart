@@ -1,0 +1,7 @@
+# bmad · 加载哪些系统基础能力
+system_capabilities_version: 1
+
+capabilities:
+  proximity_agents: true
+  compaction_preserve: true
+  weak_continuation: false

@@ -109,7 +109,7 @@ function parseQuestionId(log, sid) {
 }
 
 async function main() {
-  writeUserActivePack(ROOT, "bh-dev-assist");
+  writeUserActivePack(ROOT, "mattpocock");
   try {
     fs.unlinkSync(INTENT);
   } catch {

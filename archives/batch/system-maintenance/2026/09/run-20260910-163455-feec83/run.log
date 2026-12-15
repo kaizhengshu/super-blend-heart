@@ -1,0 +1,10 @@
+[2026-09-10 16:34:55] [INFO ] [runner] 开始执行 run-20260910-163455-feec83（任务 job-bh-base-notifications-custom）
+[2026-09-10 16:34:55] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\pull-platform-messages.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-10 16:34:55] [INFO ] [runner] {"id":"msg-mtv9u6rm-1678c0e4","created":false,"deduped":true}
+{"id":"msg-mtv9u6rn-5488bb8f","created":true,"deduped":false}
+{
+  "ok": true,
+  "pulled": 2,
+  "unread": 179
+}
+

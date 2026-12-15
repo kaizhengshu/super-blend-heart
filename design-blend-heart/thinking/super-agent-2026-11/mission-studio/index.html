@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BH Mission Studio · 可操作编排 DEMO</title>
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="simple">
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">BH</div>
+    <div>
+      <b>Mission Studio</b>
+      <span>可操作编排 · 模拟运行</span>
+    </div>
+  </div>
+
+  <select id="scenario" class="select" title="切换场景"></select>
+
+  <div class="mission">
+    <div class="mission-line">
+      <span id="mTitle">—</span>
+      <span id="mStatus" class="pill idle"><i></i><span>未开始</span></span>
+      <span id="mAttn" class="attn hidden">1 项待你决定</span>
+    </div>
+    <div class="mission-sub">
+      <span>进度 <b id="mProg">0%</b></span>
+      <span>Token <b id="mTok">0k</b></span>
+      <span>耗时 <b id="mTime">0s</b></span>
+      <span>并发 <b id="mPar">2</b></span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btnRun" class="btn primary">▶ 运行</button>
+    <button id="btnStep" class="btn adv">单步</button>
+    <button id="btnReset" class="btn">重置</button>
+    <button id="btnUndo" class="btn ghost" title="撤销 Ctrl+Z">↶</button>
+    <button id="btnRedo" class="btn ghost" title="重做 Ctrl+Shift+Z">↷</button>
+    <select id="speed" class="select small adv" title="模拟速度">
+      <option value="1">1×</option>
+      <option value="2" selected>2×</option>
+      <option value="4">4×</option>
+    </select>
+    <label class="check adv"><input type="checkbox" id="autoApprove" /> 自动通过闸门</label>
+    <button id="btnLayout" class="btn adv">自动布局</button>
+    <button id="btnFit" class="btn adv">适应窗口</button>
+    <button id="btnExport" class="btn ghost adv">导出</button>
+    <button id="btnImport" class="btn ghost adv">导入</button>
+    <button id="btnTemplates" class="btn ghost">模板</button>
+    <button id="btnDetail" class="btn ghost">详细</button>
+    <a class="btn ghost adv" href="../architecture.html" target="_blank" rel="noopener">架构说明</a>
+    <input type="file" id="fileInput" accept="application/json" class="hidden" />
+  </div>
+</header>
+
+<div class="planline" id="planline"></div>
+
+<div class="main">
+  <aside class="left">
+    <div class="left-tabs">
+      <button data-left="task" class="on">任务</button>
+      <button data-left="pack">Pack</button>
+    </div>
+
+    <div id="taskPane" class="left-pane">
+      <div id="simpleTasks" class="simple-tasks"></div>
+      <div class="left-actions">
+        <button id="addNodeBtn" class="btn">＋ 节点</button>
+      </div>
+      <div id="addMenu" class="add-menu hidden">
+        <button data-add="task">任务</button>
+        <button data-add="gate">闸门</button>
+        <button data-add="script">脚本</button>
+        <button data-add="join">汇聚</button>
+      </div>
+    </div>
+
+    <div id="packPane" class="left-pane hidden">
+      <input id="packSearch" class="text" placeholder="搜索 Pack，拖到画布" />
+      <div id="packList" class="pack-list"></div>
+    </div>
+
+    <section class="panel adv">
+      <h3>DAG 校验</h3>
+      <div id="validation" class="validation"></div>
+    </section>
+  </aside>
+
+  <section class="canvas-wrap" id="canvasWrap">
+    <div class="canvas" id="canvas">
+      <svg id="edges" class="edges"></svg>
+      <div id="world" class="world"></div>
+    </div>
+    <div id="canvasEmpty" class="canvas-empty hidden">从左侧 Pack 拖一个任务到这里</div>
+    <div class="minimap" id="minimap"><svg id="miniSvg"></svg></div>
+    <div class="zoom-ctl">
+      <button id="zoomOut" title="缩小">−</button>
+      <span id="zoomLabel">90%</span>
+      <button id="zoomIn" title="放大">＋</button>
+      <button id="zoomFit" title="适应窗口">⤢</button>
+    </div>
+    <div class="canvas-hint">拖动节点 · 从右侧圆点连线 · 滚轮缩放 · 空白处平移</div>
+    <div class="canvas-legend">
+      <span><i class="d-idle"></i>排队</span>
+      <span><i class="d-sched"></i>等到点</span>
+      <span><i class="d-run"></i>进行中</span>
+      <span><i class="d-wait"></i>等你点头</span>
+      <span><i class="d-done"></i>完成</span>
+      <span><i class="d-fail"></i>卡住</span>
+    </div>
+  </section>
+
+  <aside class="right">
+    <div class="buddy" id="buddy" data-mood="idle">
+      <div class="buddy-face">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="18" fill="#ffe3cf"/>
+          <circle cx="14" cy="18" r="2.1" fill="#1c2434"/>
+          <circle cx="26" cy="18" r="2.1" fill="#1c2434"/>
+          <path class="mouth-smile" d="M13 25 q7 6 14 0" stroke="#1c2434" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <path class="mouth-worried" d="M14 27 q6 -4 12 0" stroke="#1c2434" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <circle cx="9" cy="23" r="2.4" fill="#f7b49a" opacity=".55"/>
+          <circle cx="31" cy="23" r="2.4" fill="#f7b49a" opacity=".55"/>
+        </svg>
+      </div>
+      <div class="buddy-text"><b>融融</b><span id="buddyText">准备好了就点「运行」，我来拆。</span></div>
+    </div>
+    <div class="tabs">
+      <button data-tab="inspect" class="on">详情</button>
+      <button data-tab="events">事件</button>
+      <button data-tab="reports" class="adv">报告</button>
+      <button data-tab="coverage" class="adv">覆盖</button>
+    </div>
+    <div id="tab-inspect" class="tab-body"></div>
+    <div id="tab-events" class="tab-body hidden"></div>
+    <div id="tab-reports" class="tab-body hidden"></div>
+    <div id="tab-coverage" class="tab-body hidden"></div>
+  </aside>
+</div>
+
+<footer class="statusbar">
+  <span id="statLeft">就绪</span>
+  <span id="statRight"></span>
+</footer>
+
+<div id="toast" class="toast"></div>
+<div id="ctxMenu" class="ctx-menu hidden"></div>
+
+<div class="modal hidden" id="tplModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div><b>团队模板</b><span>粘贴需求，一键套用；应用后仍可改节点</span></div>
+      <button class="modal-x" id="tplClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="tpl-req">
+        <input id="tplReq" placeholder="例如：支付网关 v2 迁移，两周内完成，可回滚" />
+        <button class="btn primary" id="tplMatch">匹配模板</button>
+      </div>
+      <div class="tpl-list" id="tplList"></div>
+    </div>
+  </div>
+</div>
+
+<script src="./engine.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "day": "2026-09-10",
+  "userId": "001",
+  "summary": {
+    "day": "2026-09-10",
+    "events": 2466,
+    "byType": {
+      "run": 2466
+    },
+    "byPack": {
+      "bh-dev-assist": 2,
+      "bmad": 1,
+      "unknown": 2460,
+      "superpowers": 3
+    },
+    "byTemplate": {
+      "custom": 2465,
+      "bh-archive-runs": 1
+    },
+    "byStatus": {
+      "success": 2422,
+      "failed": 1,
+      "error": 43
+    },
+    "outputs": 2466,
+    "durationMs": 2462139
+  },
+  "pushed": true,
+  "status": 200,
+  "reason": null
+}

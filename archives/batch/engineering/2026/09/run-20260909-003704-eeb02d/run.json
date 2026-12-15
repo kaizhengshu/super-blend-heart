@@ -1,0 +1,22 @@
+{
+  "id": "run-20260909-003704-eeb02d",
+  "jobId": "job-71qrjc",
+  "jobName": "消息任务：可执行联调",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T16:37:04.750Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:37:04.755Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "finishedAt": "2026-09-08T16:37:04.778Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=3\n模拟提示词\n[stub] completed at 2026-09-09 00:37:04",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-71qrjc/run-20260909-003704-eeb02d.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-003704-eeb02d/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

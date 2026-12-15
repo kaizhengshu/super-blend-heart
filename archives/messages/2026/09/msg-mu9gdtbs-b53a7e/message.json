@@ -1,0 +1,24 @@
+{
+  "id": "msg-mu9gdtbs-b53a7e",
+  "schemaVersion": 1,
+  "title": "系统维护：归档完成",
+  "content": "维护已完成。\n{{summary}}\n执行编号：{{runId}}",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "success",
+  "priority": 1,
+  "source": {
+    "kind": "batch",
+    "id": "job-bh-base-archive-custom"
+  },
+  "dedupeKey": "batch:job-bh-base-archive-custom:run-20260920-144633-d94435:success",
+  "createdAt": "2026-09-20T06:46:34.168Z",
+  "readAt": "2026-09-20T06:46:57.215Z",
+  "deletedAt": "2026-09-20T06:47:01.000Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "jobId": "job-bh-base-archive-custom",
+    "runId": "run-20260920-144633-d94435"
+  }
+}

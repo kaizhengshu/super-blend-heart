@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "comment": "升级白名单：这些路径视为同事本机文件（底座通常不带，由同事自行添加）。升级时永不删除、永不覆盖、不产生冲突；本机缺失且底座提供时才补齐。路径相对 blend-heart/，支持与 release-excludes 相同的 glob 模式（如 rebuild-bh-web.bat 或 scripts/*.bat）。",
+  "files": [
+    "rebuild-bh-web.bat"
+  ]
+}

@@ -18,6 +18,8 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const pages = [
   "/pack/topics",
+  "/requirements",
+  "/requirements/CTT449/P674780",
   "/batch/templates",
   "/batch/jobs",
   "/batch/runs",

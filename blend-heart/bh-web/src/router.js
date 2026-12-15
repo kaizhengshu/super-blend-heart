@@ -5,6 +5,13 @@ const lazy = (name) => () => import(`./views/${name}.vue`);
 const routes = [
   { path: "/", redirect: "/dashboard" },
   { path: "/dashboard", component: lazy("Dashboard"), meta: { title: "Dashboard" } },
+  { path: "/requirements", component: lazy("Requirements"), meta: { title: "需求管理" } },
+  { path: "/requirements/:team/:id", component: lazy("RequirementDetail"), meta: { title: "需求详情" } },
+  { path: "/flows", redirect: "/flows/templates" },
+  { path: "/flows/templates", component: lazy("MenuPlaceholder"), meta: { title: "编排模板", placeholder: "流程编排入口已还原；当前仅还原菜单，流程编排能力待接入。" } },
+  { path: "/flows/instances", component: lazy("MenuPlaceholder"), meta: { title: "编排实例", placeholder: "流程编排入口已还原；当前仅还原菜单，流程编排能力待接入。" } },
+  { path: "/topic-wizard", component: lazy("MenuPlaceholder"), meta: { title: "开题向导", placeholder: "开题向导入口已还原；当前仅还原菜单，实际开题能力待接入。" } },
+  { path: "/logs", component: lazy("MenuPlaceholder"), meta: { title: "运行日志", placeholder: "日志入口已还原；当前仅还原菜单，日志页面待接入。" } },
   { path: "/pack/topics", component: lazy("PackTopics"), meta: { title: "研发任务" } },
   { path: "/pack/topics/:id", component: lazy("PackTopicDetail"), meta: { title: "研发任务详情" } },
   { path: "/pack/topics/:id/editor", component: lazy("TopicMarkdownEditor"), meta: { title: "Markdown 编辑器" } },

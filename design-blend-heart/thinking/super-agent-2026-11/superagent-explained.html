@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Super-agent 架构图解 · 从零看懂</title>
+<style>
+  :root{
+    --paper:#fbfaf7; --surface:#ffffff; --ink:#1f2430; --soft:#5b6474; --faint:#8d94a3;
+    --line:rgba(31,36,48,.10); --line2:rgba(31,36,48,.18);
+    --indigo:#5b5bd6; --indigo-soft:#eeeeff;
+    --teal:#0f8b8d; --teal-soft:#e7f6f5;
+    --amber:#b45309; --amber-soft:#fdf3e3;
+    --green:#1f7a4d; --green-soft:#e9f5ee;
+    --red:#b42318; --red-soft:#fdeceb;
+    --font:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.8;-webkit-font-smoothing:antialiased}
+  a{color:var(--indigo);text-decoration:none;border-bottom:1px solid rgba(91,91,214,.25)}
+  .layout{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1280px;margin:0 auto}
+  /* nav */
+  .nav{position:sticky;top:0;align-self:start;height:100vh;padding:38px 20px;border-right:1px solid var(--line);font-size:12px}
+  .nav .brand{display:flex;gap:9px;align-items:center;margin-bottom:26px}
+  .nav .mark{width:30px;height:30px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:11px}
+  .nav b{display:block;font-size:12.5px;line-height:1.3}
+  .nav small{display:block;font-size:10px;color:var(--faint);margin-top:2px}
+  .nav a{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border:none;border-radius:7px;color:var(--soft);margin-bottom:1px}
+  .nav a i{font-family:var(--mono);font-style:normal;font-size:9px;color:var(--faint);width:15px;flex:none}
+  .nav a:hover{background:rgba(31,36,48,.04);color:var(--ink)}
+  .nav a.on{background:var(--indigo-soft);color:var(--ink);font-weight:600}
+  .nav a.on i{color:var(--indigo)}
+  .nav .foot{margin-top:24px;font-size:10px;color:var(--faint);line-height:1.8}
+
+  main{min-width:0;padding:0 54px 80px}
+  .hero{padding:64px 0 40px;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;right:-60px;top:-40px;width:420px;height:300px;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(91,91,214,.10),transparent 70%)}
+  .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--faint)}
+  h1{font-size:38px;line-height:1.2;letter-spacing:-.5px;margin:16px 0 14px;font-weight:700}
+  h1 em{font-style:normal;color:var(--indigo)}
+  .lead{font-size:16px;color:var(--soft);max-width:700px;line-height:1.85}
+  .hero-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+  .hero-tags span{font-size:11px;color:var(--soft);background:var(--surface);border:1px solid var(--line);padding:4px 9px;border-radius:20px}
+  .hero-tags b{color:var(--ink)}
+
+  section{padding:50px 0;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+  section:last-of-type{border-bottom:none}
+  .chno{font-family:var(--mono);font-size:11px;color:var(--indigo);letter-spacing:2px;margin-bottom:6px}
+  h2{font-size:25px;line-height:1.3;margin:0 0 8px;letter-spacing:-.2px;font-weight:650}
+  h3{font-size:15.5px;margin:28px 0 8px;font-weight:650}
+  p{color:var(--soft);margin:10px 0}
+  p b,li b{color:var(--ink);font-weight:600}
+  .kicker{font-size:13px;color:var(--faint);max-width:760px;margin:0 0 22px}
+
+  /* callouts */
+  .say{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:0 10px 10px 0;padding:12px 16px;margin:16px 0;font-size:13.5px}
+  .say b{color:var(--teal)}
+  .cost{background:var(--amber-soft);border:1px solid rgba(180,83,9,.18);border-radius:10px;padding:11px 14px;margin:14px 0;font-size:12.5px;color:#7c4a0a}
+  .warn{background:var(--red-soft);border:1px solid rgba(180,35,24,.16);border-radius:10px;padding:11px 14px;margin:14px 0;font-size:12.5px;color:#7a1d16}
+  .remember{font-size:15px;line-height:1.8;color:var(--ink);border-left:3px solid var(--indigo);padding:4px 0 4px 16px;margin:22px 0}
+  .remember b{color:var(--indigo)}
+
+  /* cards */
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 16px}
+  .card h4{margin:0 0 6px;font-size:13.5px}
+  .card p{margin:0;font-size:12.5px;line-height:1.7}
+  .card .mini{font-size:10px;letter-spacing:.8px;color:var(--faint);text-transform:uppercase;margin-bottom:5px}
+
+  /* diagram */
+  .fig{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;margin:18px 0;overflow:auto}
+  .fig svg{display:block;width:100%;height:auto;min-width:860px}
+  .cap{font-size:11px;color:var(--faint);text-align:center;margin-top:6px}
+
+  /* tables */
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin:16px 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:10.5px;letter-spacing:.6px;color:var(--faint);font-weight:600;background:#fcfbf9}
+  tr:last-child td{border-bottom:none}
+  td b{color:var(--ink)}
+  .mono{font-family:var(--mono);font-size:11px}
+
+  /* steps */
+  .steps{list-style:none;margin:20px 0 0;padding:0;counter-reset:s}
+  .steps li{position:relative;padding:0 0 18px 44px;border-left:1px solid var(--line);margin-left:12px}
+  .steps li:last-child{border-left-color:transparent;padding-bottom:0}
+  .steps li::before{counter-increment:s;content:counter(s,decimal-leading-zero);position:absolute;left:-13px;top:-2px;
+    width:26px;height:26px;border-radius:50%;background:var(--surface);border:1px solid var(--line2);
+    display:grid;place-items:center;font-family:var(--mono);font-size:10px;color:var(--soft)}
+  .steps li b{display:block;font-size:13.5px;margin-bottom:1px}
+  .steps li span{font-size:12.5px;color:var(--soft)}
+
+  /* stage cards */
+  .stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+  .stage{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 11px}
+  .stage b{display:block;font-size:12px;margin-bottom:3px}
+  .stage span{font-size:11px;color:var(--soft);line-height:1.6}
+  .stage.p{border-top:3px solid var(--amber)}
+  .stage.w{border-top:3px solid var(--teal)}
+  .stage.i{border-top:3px solid var(--faint)}
+  .stage.d{border-top:3px solid var(--green)}
+
+  /* quiz */
+  .quiz{counter-reset:q}
+  .quiz details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 15px;margin-bottom:8px}
+  .quiz summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .quiz details p{margin:8px 0 0;font-size:12.5px}
+
+  /* glossary */
+  .gl{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+  .gl div{padding:7px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+  .gl b{display:inline-block;min-width:92px;color:var(--ink);font-family:var(--mono);font-size:11px}
+  .gl span{color:var(--soft)}
+
+  footer{padding:28px 0 10px;font-size:11px;color:var(--faint);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+  @media (max-width:960px){
+    .layout{grid-template-columns:1fr}
+    .nav{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);padding:16px 18px}
+    .nav .links{display:flex;flex-wrap:wrap;gap:3px}
+    .nav .foot{display:none}
+    main{padding:0 20px 60px}
+    h1{font-size:30px}
+    .g2,.g3,.g4,.stages,.gl{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="nav">
+    <div class="brand">
+      <div class="mark">SA</div>
+      <div><b>Super-agent 图解</b><small>从零看懂这套架构</small></div>
+    </div>
+    <div class="links">
+      <a href="#what"><i>00</i>它到底是什么</a>
+      <a href="#why"><i>01</i>三个瓶颈</a>
+      <a href="#modules"><i>02</i>五个模块</a>
+      <a href="#domain"><i>03</i>领域模型</a>
+      <a href="#story"><i>04</i>一个 bug 的旅程</a>
+      <a href="#split"><i>05</i>Router 与 Worker</a>
+      <a href="#auth"><i>06</i>授权：谁能发起</a>
+      <a href="#events"><i>07</i>事件驱动</a>
+      <a href="#exec"><i>08</i>执行与恢复</a>
+      <a href="#observe"><i>09</i>观测与面板</a>
+      <a href="#data"><i>10</i>实验数字</a>
+      <a href="#boundary"><i>11</i>边界与误读</a>
+      <a href="#principles"><i>12</i>五条设计原则</a>
+      <a href="#quiz"><i>13</i>自测六问</a>
+      <a href="#bh"><i>14</i>回到 BH</a>
+    </div>
+    <div class="foot">单文件图解 · 2026-11-23<br>基于官方文章与原型 docs 000–003</div>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <div class="eyebrow">DSH · SUPER-AGENT · 架构图解</div>
+      <h1>它不是<em>超级智能</em>，<br>是给 Agent 头上加了一层主管</h1>
+      <p class="lead">
+        Super 是方位词，和 sub 相对：sub 是往下加小弟，super 是往上加主管。<br>
+        这套架构解决的不是「模型更聪明」，而是「一个人同时盯几件事」的注意力瓶颈。
+      </p>
+      <div class="hero-tags">
+        <span>四目标 <b>连续 / 高效 / 主动 / 持久</b></span>
+        <span>两角色 <b>Router / Worker</b></span>
+        <span>一核心 <b>Session 只是实现细节</b></span>
+      </div>
+    </header>
+
+    <!-- 00 -->
+    <section id="what">
+      <div class="chno">00</div>
+      <h2>先用一句话讲清楚</h2>
+      <p class="kicker">如果只记一句：把「记着谁在干什么」从人脑搬到系统里。</p>
+      <p>
+        你现在用 AI 干活，一个窗口挺顺。但同时推三四件事——这边修 bug、那边审代码、群里又冒新需求——
+        你就变成了监工：来回切窗口，自己记着哪件做到哪、哪条反馈还没传过去。
+      </p>
+      <p>
+        官方说一个人同时能跟的活大概 <b>3 到 5 个</b>。单件事干得好不好看模型；<b>同时能干几件事，看人的注意力</b>。
+        而人的注意力，不会因为模型变强就变强。
+      </p>
+      <div class="remember">
+        <b>Super-agent 的赌注：</b>把「维护会话、分派任务、传递上下文」这些活从人身上拿走，
+        让人只负责说「我要什么」和「行不行」。
+      </div>
+      <div class="grid g3">
+        <div class="card"><div class="mini">Continuous</div><h4>连续</h4><p>换入口，工作仍接得上；跨群聊和 PR 保留上下文。</p></div>
+        <div class="card"><div class="mini">Efficient</div><h4>高效</h4><p>多项工作并行推进；后台耗时不挡新指令。</p></div>
+        <div class="card"><div class="mini">Proactive</div><h4>主动</h4><p>看见值得处理的事件；不需要介入时保持安静。</p></div>
+      </div>
+      <div class="grid g3" style="margin-top:10px">
+        <div class="card"><div class="mini">Durable</div><h4>持久</h4><p>长期在线；保留状态、恢复故障、检查进展。</p></div>
+        <div class="card"><div class="mini">Not</div><h4>不是更聪明的模型</h4><p>模型能力不变，变的是「谁在管多任务」。</p></div>
+        <div class="card"><div class="mini">Not</div><h4>不是聊天窗</h4><p>你面对一个实体，内部可以有多个执行会话。</p></div>
+      </div>
+    </section>
+
+    <!-- 01 -->
+    <section id="why">
+      <div class="chno">01</div>
+      <h2>三个瓶颈，对应三个解耦</h2>
+      <p class="kicker">看懂这张表，后面所有模块都是它的展开。</p>
+      <table>
+        <thead><tr><th>瓶颈</th><th>现象</th><th>它的解耦</th></tr></thead>
+        <tbody>
+          <tr><td><b>人的注意力</b></td><td>一个人同时盯 3–5 件就到顶</td><td>工单持有状态，人只看需要决策的地方</td></tr>
+          <tr><td><b>会话串行</b></td><td>一个 ReAct Loop 一次只能推一件事</td><td>Router（连续、全局）+ Worker（隔离、并发）</td></tr>
+          <tr><td><b>状态与环境耦合</b></td><td>休眠、重启、窗口一满，工作就断</td><td>计算 / 持久状态 / 执行环境分离，外部 Watchdog 兜底</td></tr>
+        </tbody>
+      </table>
+      <div class="say">
+        <b>人话：</b>以前是「一个人 + 一个聊天窗」；现在是「一个前台 + 多个专员 + 一个档案柜 + 一个巡场」。
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="modules">
+      <div class="chno">02</div>
+      <h2>五个模块，一套系统</h2>
+      <p class="kicker">这是官方文章的分法：双层、事件驱动、面向人的交互、存算分离、外部 Watchdog。</p>
+      <div class="fig">
+        <svg viewBox="0 0 1080 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="五个模块总览">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(31,36,48,.45)"/>
+            </marker>
+          </defs>
+          <g font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+            <text x="40" y="34" font-size="10" fill="#8d94a3" letter-spacing="1">① 事件驱动</text>
+            <text x="450" y="34" font-size="10" fill="#8d94a3" letter-spacing="1">② 双层架构</text>
+            <text x="840" y="34" font-size="10" fill="#8d94a3" letter-spacing="1">③ 面向人的交互</text>
+
+            <rect x="35" y="50" width="170" height="76" rx="10" fill="#fdf3e3" stroke="#b45309" stroke-width="1.2"/>
+            <text x="50" y="76" font-size="12" font-weight="600" fill="#1f2430">环境事件</text>
+            <text x="50" y="96" font-size="10" fill="#5b6474">群聊 · PR · CI · 邮件</text>
+            <text x="50" y="113" font-size="9.5" fill="#8d94a3">Trigger</text>
+
+            <rect x="240" y="50" width="160" height="76" rx="10" fill="#fdf3e3" stroke="#b45309" stroke-width="1.2"/>
+            <text x="254" y="76" font-size="12" font-weight="600" fill="#1f2430">两级过滤</text>
+            <text x="254" y="96" font-size="10" fill="#5b6474">程序快筛 → 模型慢判</text>
+            <text x="254" y="113" font-size="9.5" fill="#8d94a3">Fast / Slow Path</text>
+
+            <rect x="440" y="42" width="230" height="96" rx="12" fill="#eeeeff" stroke="#5b5bd6" stroke-width="1.6"/>
+            <text x="456" y="68" font-size="13" font-weight="600" fill="#1f2430">Router 协调层</text>
+            <text x="456" y="89" font-size="10" fill="#5b6474">理解要求 · 找已有任务 · 分派</text>
+            <text x="456" y="107" font-size="10" fill="#5b6474">汇总结果 · 统一对外说话</text>
+            <text x="456" y="126" font-size="9.5" fill="#5b5bd6">常驻 · 轻模型 · 可以不动手</text>
+
+            <rect x="720" y="50" width="160" height="76" rx="10" fill="#eeeeff" stroke="#5b5bd6" stroke-width="1.2"/>
+            <text x="734" y="76" font-size="12" font-weight="600" fill="#1f2430">多信道交互</text>
+            <text x="734" y="96" font-size="10" fill="#5b6474">IM 短回复 · PR/邮件长文</text>
+            <text x="734" y="113" font-size="9.5" fill="#8d94a3">多信道输出</text>
+
+            <rect x="440" y="190" width="150" height="86" rx="10" fill="#ffffff" stroke="#0f8b8d" stroke-width="1.3"/>
+            <text x="454" y="215" font-size="12" font-weight="600" fill="#1f2430">Worker 1</text>
+            <text x="454" y="235" font-size="10" fill="#5b6474">独立上下文</text>
+            <text x="454" y="253" font-size="9.5" fill="#8d94a3">一个任务一个</text>
+
+            <rect x="620" y="190" width="150" height="86" rx="10" fill="#ffffff" stroke="#0f8b8d" stroke-width="1.3"/>
+            <text x="634" y="215" font-size="12" font-weight="600" fill="#1f2430">Worker N</text>
+            <text x="634" y="235" font-size="10" fill="#5b6474">互不干扰</text>
+            <text x="634" y="253" font-size="9.5" fill="#8d94a3">可再开 subagent</text>
+
+            <rect x="830" y="190" width="190" height="86" rx="10" fill="#e7f6f5" stroke="#0f8b8d" stroke-width="1.2"/>
+            <text x="844" y="215" font-size="12" font-weight="600" fill="#1f2430">执行环境</text>
+            <text x="844" y="235" font-size="10" fill="#5b6474">文件 / 代码 / 依赖</text>
+            <text x="844" y="253" font-size="9.5" fill="#8d94a3">④ 存算分离 · 原地接入</text>
+
+            <rect x="440" y="330" width="330" height="66" rx="10" fill="#f5f4ef" stroke="rgba(31,36,48,.18)" stroke-width="1.2"/>
+            <text x="455" y="355" font-size="12" font-weight="600" fill="#1f2430">持久状态</text>
+            <text x="455" y="375" font-size="10" fill="#5b6474">目标 · 会话 · 任务进度 · 事件（Session DB）</text>
+
+            <rect x="830" y="320" width="190" height="86" rx="10" fill="#fdeceb" stroke="#b42318" stroke-width="1.2" stroke-dasharray="5 4"/>
+            <text x="844" y="344" font-size="12" font-weight="600" fill="#1f2430">⑤ 外部 Watchdog</text>
+            <text x="844" y="364" font-size="10" fill="#5b6474">看系统是否还在有效工作</text>
+            <text x="844" y="382" font-size="9.5" fill="#8d94a3">看进展、看偏航</text>
+
+            <g stroke="rgba(31,36,48,.45)" stroke-width="1.3" fill="none" marker-end="url(#ar)">
+              <path d="M205 88 L238 88"/>
+              <path d="M400 88 L438 88"/>
+              <path d="M670 88 L718 88"/>
+              <path d="M555 138 L555 188"/>
+              <path d="M695 138 L695 188"/>
+            </g>
+            <g stroke="rgba(31,36,48,.25)" stroke-width="1.2" fill="none" stroke-dasharray="4 4">
+              <path d="M605 276 L605 328"/>
+              <path d="M830 276 L830 318"/>
+              <path d="M770 363 L828 363"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <p class="cap">图：事件进来先过滤，Router 分派，Worker 隔离执行，状态落库，Watchdog 旁挂。</p>
+
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card"><h4>② 双层架构：统一交互 + 并行工作</h4><p>Router 保留协调能力，不被长执行占住；Worker 各自带着上下文干活。</p></div>
+        <div class="card"><h4>⑤ 存算分离：计算可重启，工作不丢</h4><p>会话日志、目标、进度放在外部；执行环境留在原地（文件、依赖、服务）。</p></div>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section id="domain">
+      <div class="chno">03</div>
+      <h2>领域模型：一张图看懂工作怎么流动</h2>
+      <p class="kicker">这套东西真正的贡献不是 Router/Worker，而是把「授权—工单—派工—报告—注意力」做成了对象。</p>
+      <div class="fig">
+        <svg viewBox="0 0 1100 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="领域模型">
+          <defs>
+            <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(31,36,48,.45)"/>
+            </marker>
+          </defs>
+          <g font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+            <rect x="20" y="70" width="130" height="72" rx="9" fill="#f5f4ef" stroke="rgba(31,36,48,.2)"/>
+            <text x="34" y="96" font-size="12" font-weight="600" fill="#1f2430">Source</text>
+            <text x="34" y="116" font-size="9.5" fill="#5b6474">GitHub / 飞书</text>
+            <text x="34" y="132" font-size="9" fill="#8d94a3">读位 · 自己的 bot 身份</text>
+
+            <rect x="185" y="70" width="130" height="72" rx="9" fill="#f5f4ef" stroke="rgba(31,36,48,.2)"/>
+            <text x="199" y="96" font-size="12" font-weight="600" fill="#1f2430">Trigger</text>
+            <text x="199" y="116" font-size="9.5" fill="#5b6474">不可变事件</text>
+            <text x="199" y="132" font-size="9" fill="#8d94a3">幂等：同一事件只开工单一次</text>
+
+            <rect x="350" y="70" width="130" height="72" rx="9" fill="#f5f4ef" stroke="rgba(31,36,48,.2)"/>
+            <text x="364" y="96" font-size="12" font-weight="600" fill="#1f2430">Thread</text>
+            <text x="364" y="116" font-size="9.5" fill="#5b6474">同一话题的消息串</text>
+            <text x="364" y="132" font-size="9" fill="#8d94a3">同一时刻只跑一个 Eval</text>
+
+            <rect x="515" y="62" width="140" height="90" rx="10" fill="#fdf3e3" stroke="#b45309" stroke-width="1.5"/>
+            <text x="529" y="88" font-size="12" font-weight="600" fill="#1f2430">Eval</text>
+            <text x="529" y="108" font-size="9.5" fill="#5b6474">Gate：谁能发起</text>
+            <text x="529" y="124" font-size="9.5" fill="#5b6474">Assessment：值不值得</text>
+            <text x="529" y="141" font-size="9" fill="#b45309">accept / stop / ignore</text>
+
+            <rect x="690" y="52" width="160" height="110" rx="10" fill="#eeeeff" stroke="#5b5bd6" stroke-width="1.6"/>
+            <text x="704" y="78" font-size="12" font-weight="600" fill="#1f2430">Ticket 工单</text>
+            <text x="704" y="98" font-size="9.5" fill="#5b6474">被授权的工作单元</text>
+            <rect x="704" y="108" width="132" height="42" rx="6" fill="#fff" stroke="rgba(31,36,48,.14)"/>
+            <text x="713" y="124" font-size="9.5" fill="#1f2430">Mandate 授权单</text>
+            <text x="713" y="140" font-size="9" fill="#5b6474">范围 / 强度 / 规则版本</text>
+
+            <rect x="885" y="70" width="150" height="72" rx="9" fill="#e7f6f5" stroke="#0f8b8d" stroke-width="1.3"/>
+            <text x="899" y="96" font-size="12" font-weight="600" fill="#1f2430">Assignment</text>
+            <text x="899" y="116" font-size="9.5" fill="#5b6474">派工：一次执行</text>
+            <text x="899" y="132" font-size="9" fill="#8d94a3">pending → running → ended</text>
+
+            <rect x="885" y="210" width="150" height="72" rx="9" fill="#e7f6f5" stroke="#0f8b8d" stroke-width="1.3"/>
+            <text x="899" y="236" font-size="12" font-weight="600" fill="#1f2430">Executor</text>
+            <text x="899" y="256" font-size="9.5" fill="#5b6474">worker 会话 + 目录</text>
+            <text x="899" y="272" font-size="9" fill="#8d94a3">独立上下文</text>
+
+            <rect x="690" y="210" width="160" height="72" rx="9" fill="#e7f6f5" stroke="#0f8b8d" stroke-width="1.3"/>
+            <text x="704" y="236" font-size="12" font-weight="600" fill="#1f2430">Report 报告</text>
+            <text x="704" y="256" font-size="9" fill="#5b6474">进展 / 等待 / 就绪</text>
+            <text x="704" y="272" font-size="9" fill="#5b6474">受阻 / 失败 / 无需处理</text>
+
+            <rect x="515" y="210" width="140" height="72" rx="9" fill="#fdeceb" stroke="#b42318" stroke-width="1.2"/>
+            <text x="529" y="236" font-size="12" font-weight="600" fill="#1f2430">Attention</text>
+            <text x="529" y="256" font-size="9.5" fill="#5b6474">结构化问题</text>
+            <text x="529" y="272" font-size="9" fill="#8d94a3">选项 + 影响</text>
+
+            <rect x="185" y="210" width="230" height="72" rx="9" fill="#f5f4ef" stroke="rgba(31,36,48,.2)"/>
+            <text x="199" y="236" font-size="12" font-weight="600" fill="#1f2430">Channel</text>
+            <text x="199" y="256" font-size="9.5" fill="#5b6474">回消息 / PR / 评论</text>
+            <text x="199" y="272" font-size="9" fill="#8d94a3">写回原话题</text>
+
+            <g stroke="rgba(31,36,48,.45)" stroke-width="1.3" fill="none" marker-end="url(#ar2)">
+              <path d="M150 106 L183 106"/>
+              <path d="M315 106 L348 106"/>
+              <path d="M480 106 L513 106"/>
+              <path d="M655 106 L688 106"/>
+              <path d="M850 106 L883 106"/>
+              <path d="M960 142 L960 208"/>
+              <path d="M885 246 L852 246"/>
+              <path d="M690 246 L657 246"/>
+              <path d="M515 246 L417 246"/>
+            </g>
+            <g stroke="rgba(31,36,48,.22)" stroke-width="1.2" fill="none" stroke-dasharray="4 4">
+              <path d="M515 300 L480 300 L480 150"/>
+              <path d="M770 194 L770 208"/>
+            </g>
+            <text x="470" y="320" font-size="9" fill="#8d94a3">忽略 / 停止 → 只记录</text>
+          </g>
+        </svg>
+      </div>
+      <p class="cap">图：Source → Trigger → Thread → Eval → Ticket + Mandate → Assignment → Executor → Report → Attention / Channel。</p>
+
+      <h3>六个对象，各回答一个问题</h3>
+      <div class="grid g3">
+        <div class="card"><div class="mini">Eval</div><h4>这事该不该接？</h4><p>Gate 判「谁能发起、强度是明确还是推断」，Assessment 判「值不值得做」。</p></div>
+        <div class="card"><div class="mini">Ticket</div><h4>这是一件什么事？</h4><p>被授权的工作单元；状态独立于执行会话。</p></div>
+        <div class="card"><div class="mini">Mandate</div><h4>凭什么能做、做多大？</h4><p>范围、强度、依据的规则版本、命中的规则。</p></div>
+        <div class="card"><div class="mini">Assignment</div><h4>这次派给谁跑？</h4><p>一次派工；工单可以换执行器、多次派工。</p></div>
+        <div class="card"><div class="mini">Report</div><h4>干到哪了？</h4><p>六态；是事实，不是聊天记录。</p></div>
+        <div class="card"><div class="mini">Attention</div><h4>要我决定什么？</h4><p>结构化问题 + 选项 + 影响；可恢复。</p></div>
+      </div>
+
+      <h3>五条反直觉但重要的规则</h3>
+      <div class="grid g2">
+        <div class="card"><h4>①「人」不是领域概念</h4><p>人只是 Trigger 上的 actor 元数据；白名单是 Source 的策略。</p></div>
+        <div class="card"><h4>② 工单状态不跟随会话</h4><p>因为工单可换执行器、可恢复、可被多人接手。</p></div>
+        <div class="card"><h4>③ 订阅不等于授权</h4><p>关注一个 Thread 只拿到上下文；能不能干活由 Mandate 决定。</p></div>
+        <div class="card"><h4>④ 规则变更不撤销在途</h4><p>只通知、只在恢复时重校验——「取消」会留下半成品。</p></div>
+        <div class="card"><h4>⑤ 等待属于 Source</h4><p>「N 小时没人认领」应有一个会等待的 Source 产生事件，Eval 不 sleep。</p></div>
+        <div class="card"><h4>只有 Eval 能开工单</h4><p>不是 Router，不是 Worker，不是模型临场决定。</p></div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="story">
+      <div class="chno">04</div>
+      <h2>一个 bug 的旅程</h2>
+      <p class="kicker">群里有人说：「这个双击 bug 每天误触几十次。」并 @ 了它。接下来发生什么？</p>
+      <div class="fig">
+        <svg viewBox="0 0 1080 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="一次工单的时序">
+          <defs>
+            <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(31,36,48,.5)"/>
+            </marker>
+          </defs>
+          <g font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+            <g font-size="11" font-weight="600" fill="#1f2430">
+              <rect x="40" y="18" width="150" height="34" rx="8" fill="#f5f4ef" stroke="rgba(31,36,48,.18)"/>
+              <text x="56" y="40">群聊 / Source</text>
+              <rect x="260" y="18" width="130" height="34" rx="8" fill="#fdf3e3" stroke="#b45309"/>
+              <text x="292" y="40">Eval</text>
+              <rect x="460" y="18" width="130" height="34" rx="8" fill="#eeeeff" stroke="#5b5bd6"/>
+              <text x="492" y="40">Ticket</text>
+              <rect x="660" y="18" width="150" height="34" rx="8" fill="#e7f6f5" stroke="#0f8b8d"/>
+              <text x="692" y="40">Worker</text>
+              <rect x="880" y="18" width="130" height="34" rx="8" fill="#fdeceb" stroke="#b42318"/>
+              <text x="916" y="40">人</text>
+            </g>
+            <g stroke="rgba(31,36,48,.18)" stroke-width="1.1" stroke-dasharray="4 5">
+              <path d="M115 52 L115 500"/>
+              <path d="M325 52 L325 500"/>
+              <path d="M525 52 L525 500"/>
+              <path d="M735 52 L735 500"/>
+              <path d="M945 52 L945 500"/>
+            </g>
+            <g stroke="rgba(31,36,48,.5)" stroke-width="1.3" fill="none" marker-end="url(#ar3)">
+              <path d="M115 92 L323 92"/>
+              <path d="M325 132 L523 132"/>
+              <path d="M525 172 L733 172"/>
+              <path d="M735 232 L527 232"/>
+              <path d="M525 272 L117 272"/>
+              <path d="M735 312 L947 312"/>
+              <path d="M945 352 L737 352"/>
+              <path d="M735 412 L947 412"/>
+              <path d="M945 452 L527 452"/>
+            </g>
+            <g font-size="9.5" fill="#5b6474">
+              <text x="140" y="84">① 消息 @ 了它 → Trigger</text>
+              <text x="350" y="124">② Gate 过白名单，Assessment 命中「修 bug」</text>
+              <text x="550" y="164">③ accept → 建 Ticket + Mandate</text>
+              <text x="560" y="224">④ Assignment → worker-&lt;工单号&gt;</text>
+              <text x="150" y="264">⑤ Report「就绪」：PR 开好了</text>
+              <text x="760" y="304">⑥ 人 review PR</text>
+              <text x="760" y="344">⑦ PR 评论直通 worker（订阅）</text>
+              <text x="760" y="404">⑧ 人合并</text>
+              <text x="150" y="444">⑨ Ticket 结束，回复原话题</text>
+            </g>
+            <g font-size="8.5" fill="#8d94a3">
+              <text x="130" y="108">幂等：同一条消息只开一个工单</text>
+              <text x="540" y="190">范围=这个仓库的 bug；强度=明确请求</text>
+              <text x="760" y="248">独立目录（git worktree）· 不共享上下文</text>
+              <text x="150" y="288">不是自由文本，是六态之一</text>
+              <text x="760" y="368">不再经过 Eval；但只给上下文，不给新权限</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <p class="cap">图：一条群消息如何变成一次受授权、可追踪、可恢复的工作。</p>
+
+      <div class="say">
+        <b>最关键的一步在 ⑦：</b>PR 评审意见直接进 worker 的原执行会话，不再绕回 Router。
+        实测去掉这条「直通」，Router 决策数 +30%，读缓存 token +37%。
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section id="split">
+      <div class="chno">05</div>
+      <h2>Router 与 Worker：一个动嘴，一个动手</h2>
+      <p class="kicker">双层不是「两个都很聪明」，而是职责彻底分开。</p>
+      <table>
+        <thead><tr><th></th><th>Router</th><th>Worker</th></tr></thead>
+        <tbody>
+          <tr><td>角色</td><td>主管 / 前台</td><td>专员 / 执行者</td></tr>
+          <tr><td>在做什么</td><td>理解要求、找已有任务、分派、汇总、对外</td><td>在独立上下文里完成具体任务</td></tr>
+          <tr><td>模型</td><td>轻量就够</td><td>按任务选强模型</td></tr>
+          <tr><td>工具</td><td>可以不动手（甚至不配 Bash）</td><td>完整工具；内部可再开 subagent</td></tr>
+          <tr><td>上下文</td><td>全局、跨任务</td><td>隔离、单任务</td></tr>
+          <tr><td>对谁说话</td><td>统一对外</td><td>只向工单汇报</td></tr>
+          <tr><td>拆不拆任务</td><td><b>不拆</b>：只管派给谁</td><td>接了什么就做什么</td></tr>
+        </tbody>
+      </table>
+      <div class="remember">
+        <b>Router 不介入单任务内部拆解。</b>这是它和「超级 Agent 包打一切」最大的区别，也是为什么它能保持轻量、连续、不被长执行占住。
+      </div>
+      <div class="cost">
+        <b>代价：</b>Router 的上下文会随任务数增长；所以要有全局记忆、分页、摘要。原型也不是无限扩展的。
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section id="auth">
+      <div class="chno">06</div>
+      <h2>授权：不是每个消息都能开工单</h2>
+      <p class="kicker">Eval 分两层：Gate 用确定性规则，Assessment 用模型判断。</p>
+
+      <div class="grid g2">
+        <div class="card">
+          <h4>Gate（确定性）</h4>
+          <p>发送者在不在白名单？是否 @ 了 agent？是直接消息还是群里顺带一句？<br>
+          输出「明确请求」或「推断候选」，以及一条准入结论。</p>
+        </div>
+        <div class="card">
+          <h4>Assessment（模型）</h4>
+          <p>这件事值不值得做？有没有已有工单？是否该合并？<br>
+          只有通过 Gate 的才交给模型，省成本也可审计。</p>
+        </div>
+      </div>
+
+      <h3>三种接单模式</h3>
+      <div class="grid g3">
+        <div class="card"><h4>off</h4><p>不主动接；只有明确请求才进。</p></div>
+        <div class="card" style="border-color:rgba(180,83,9,.3);background:#fffdf8"><h4>observe（默认）</h4><p>照常判断，但不接单，只记录「本来会接什么」。</p></div>
+        <div class="card"><h4>auto</h4><p>命中人写的规则才接；新信息不会自行扩大授权。</p></div>
+      </div>
+
+      <h3>Mandate：授权是一个对象</h3>
+      <p>接单时生成不可变授权单：<b>范围、强度、依据的 Policy 版本、命中的规则、发起人身份</b>。恢复前重新校验；<b>只有人能撤销</b>，规则变更只通知、不撤销。</p>
+      <div class="warn">
+        <b>为什么重要：</b>没有 Mandate，「自主」就只是一句提示词。有了它，系统才能回答「这次执行为什么被允许、范围多大、什么时候失效」。
+      </div>
+    </section>
+
+    <!-- 07 -->
+    <section id="events">
+      <div class="chno">07</div>
+      <h2>事件驱动：让工作跟着环境走</h2>
+      <p class="kicker">输入不再是人敲的 prompt，而是环境里发生的事。</p>
+
+      <h3>① 两级过滤：不是每条消息都值得叫模型</h3>
+      <p>程序先按来源、白名单、群组快筛；只有通过快筛的才做语义判断。绝大多数消息在调模型之前就被丢掉。</p>
+
+      <h3>② 订阅直通：后续消息直接进执行者</h3>
+      <p>一个 PR、一个群话题就是一个 Thread。工单订阅它之后，后续消息由程序直接投递给 Worker，不再经过 Router。但<b>这些消息只是上下文，不授予新权限</b>。</p>
+
+      <h3>③ Inline &amp; Spill：上下文是有限资源</h3>
+      <p>近期相关信息直接内联；长内容只留摘要和 ID，按需再读；每个对象内联「下一跳」的 ID，形成一张可展开的引用图。</p>
+      <div class="say"><b>一句话：</b>不要把所有东西塞进窗口；让模型知道「去哪拿」。</div>
+
+      <h3>④ 投机执行：先做，有价值才交付</h3>
+      <p>后台先试着复现/修复，找到有价值的修复才提 PR；找不到就保持安静。典型例子是「静默复现并修复」——群里没人 @ 它，它自己把 bug 修了。</p>
+      <div class="cost"><b>代价：</b>投机执行会消耗 token，也可能白做；所以要有预算和「找不到就闭嘴」的规则。</div>
+    </section>
+
+    <!-- 08 -->
+    <section id="exec">
+      <div class="chno">08</div>
+      <h2>执行与恢复：工单怎么活下来</h2>
+      <p class="kicker">每个工单一个执行会话、一个目录；工单状态自己定义，不跟随会话。</p>
+
+      <h3>工单的七种「在哪」</h3>
+      <div class="stages">
+        <div class="stage p"><b>输入没送到</b><span>投递失败，重试中</span></div>
+        <div class="stage p"><b>等回答</b><span>有 Attention，等人答</span></div>
+        <div class="stage p"><b>等评审</b><span>报告 ready，等人看</span></div>
+        <div class="stage p"><b>受阻 / 失败</b><span>报告 blocked / failed</span></div>
+        <div class="stage i"><b>排队</b><span>等一个执行位</span></div>
+        <div class="stage i"><b>空闲</b><span>这轮结束，等新事件</span></div>
+        <div class="stage w"><b>干活中</b><span>正在跑</span></div>
+      </div>
+
+      <h3>执行器的硬规则</h3>
+      <ul style="font-size:13px;color:var(--soft);line-height:2;padding-left:20px">
+        <li>前台命令 <b>5 秒</b>后转后台，保证还能接新消息。</li>
+        <li>一轮结束但还有后台工作：保留执行位，最多再跑 <b>30 分钟</b>。</li>
+        <li>交给人（ready/blocked）立即释放执行位；subagent 停止，shell 任务可继续。</li>
+        <li>任务结束：杀 shell 任务、释放 subagent、丢弃它们唤醒的回合。</li>
+      </ul>
+
+      <h3>重启之后</h3>
+      <p>正在跑的 Assignment 结束；新的 Assignment 带「恢复说明」重新派工。会话、目录、订阅、事件都还在。工单不会因为进程重启而消失。</p>
+      <div class="remember"><b>记住：</b>Session 是执行器，不是工作本身。工作住在工单与事件流里。</div>
+    </section>
+
+    <!-- 09 -->
+    <section id="observe">
+      <div class="chno">09</div>
+      <h2>观测与面板：只显示需要人的东西</h2>
+      <p class="kicker">官方哲学里有一句很狠：每条消息、每个设置、每个面板元素都在花别人的注意力。</p>
+      <div class="grid g2">
+        <div class="card"><h4>外部 Watchdog</h4><p>独立会话定时检查：系统是否还在有效工作、Worker 有没有实质进展、方向有没有偏。</p></div>
+        <div class="card"><h4>面板只列「在等人」</h4><p>等回答、等评审、受阻、失败优先；健康状态不占空间。</p></div>
+      </div>
+      <div class="say"><b>主动性的代价是噪音，噪音会杀死主动性。</b>所以它只在「有人必须行动」或「结果可被使用」时说话。</div>
+    </section>
+
+    <!-- 10 -->
+    <section id="data">
+      <div class="chno">10</div>
+      <h2>实验数字：好，但账要算清楚</h2>
+      <p class="kicker">约 300 条消息、20 项工作请求、每方案 5 次；编码由耗时工具替代，模型版本未注明。</p>
+      <table>
+        <thead><tr><th>方案</th><th>p50 / p95（分钟）</th><th>读缓存 token</th></tr></thead>
+        <tbody>
+          <tr><td><b>Super-agent</b></td><td>12.4 / 15.7</td><td>23.23M</td></tr>
+          <tr><td>去掉 Thread 直通</td><td>12.5 / 15.5</td><td>31.77M（+36.8%）</td></tr>
+          <tr><td>单会话 + 子 Agent（中性提示）</td><td>20.4 / 29.5</td><td>6.05M</td></tr>
+          <tr><td>单会话 + 子 Agent（优先委派）</td><td>13.8 / 29.0</td><td>10.82M</td></tr>
+        </tbody>
+      </table>
+      <div class="grid g3">
+        <div class="card"><h4>3.8×</h4><p>相比中性单会话，总 token 约 3.8 倍；用钱换稳定和时延。</p></div>
+        <div class="card"><h4>0 / 5</h4><p>给模型 subagent 工具、中性提示，五次里一次都没派活。</p></div>
+        <div class="card"><h4>+36.8%</h4><p>去掉直通，调度开销显著上升；直通不提速，只省调度。</p></div>
+      </div>
+      <div class="warn"><b>最反直觉的发现：</b>「要不要分工」交给模型临场判断，它靠不住。分工要由架构强制——Router 管调度，Worker 只管干活。</div>
+    </section>
+
+    <!-- 11 -->
+    <section id="boundary">
+      <div class="chno">11</div>
+      <h2>边界：哪些是文章，哪些是原型</h2>
+      <p class="kicker">这一节很重要，避免把「设计愿景」当成「已经能用」。</p>
+      <table>
+        <thead><tr><th>维度</th><th>文章设计</th><th>公开原型</th></tr></thead>
+        <tbody>
+          <tr><td>Router 工具</td><td>可以完全不配 Bash</td><td>保留了 Bash，只限制前台等待</td></tr>
+          <tr><td>云端分离</td><td>计算 / 状态 / 环境三者分离</td><td>本地原型没有完整云端分离</td></tr>
+          <tr><td>语义 Watchdog</td><td>用模型判断进展与偏航</td><td>没有完整的公开实现</td></tr>
+          <tr><td>产品化</td><td>架构探讨</td><td>研究代码，单仓库，非产品</td></tr>
+        </tbody>
+      </table>
+      <div class="cost"><b>别把文章当排期。</b>原型自己也说：部分设计是未来方向，尚未实现；代码风格与工程实践也不一致。</div>
+    </section>
+
+    <!-- 12 -->
+    <section id="principles">
+      <div class="chno">12</div>
+      <h2>五条可迁移的设计原则</h2>
+      <p class="kicker">就算不抄它的实现，这五条也值得带走。</p>
+      <div class="grid g2">
+        <div class="card"><div class="mini">01</div><h4>把「授权」做成对象</h4><p>不是提示词里写「你可以做」；是范围、强度、依据版本都可查。</p></div>
+        <div class="card"><div class="mini">02</div><h4>工单状态独立于会话</h4><p>会话可换、可重启；工单不能丢。</p></div>
+        <div class="card"><div class="mini">03</div><h4>订阅只给上下文，不给权限</h4><p>关注 ≠ 许可；这两件事一合并，权限就会泄漏。</p></div>
+        <div class="card"><div class="mini">04</div><h4>分工由架构强制</h4><p>别指望模型每次都主动派活；把角色和边界写进系统。</p></div>
+        <div class="card"><div class="mini">05</div><h4>噪音会杀死主动性</h4><p>只在必须行动时说话；健康状态不占人。</p></div>
+        <div class="card" style="border-color:rgba(91,91,214,.3)"><div class="mini">06</div><h4>人只做判断与验收</h4><p>系统接管会话、同步、派工；人上移到决策层。</p></div>
+      </div>
+    </section>
+
+    <!-- 13 -->
+    <section id="quiz">
+      <div class="chno">13</div>
+      <h2>自测六问</h2>
+      <p class="kicker">能答上来，说明你真懂了；答不上来，回到对应章节。</p>
+      <div class="quiz">
+        <details><summary>1. Super-agent 的「super」是什么意思？</summary><p>方位词：在干活的 Agent 头上加一层主管；不是「超级智能」。</p></details>
+        <details><summary>2. 为什么 Router 不拆任务？</summary><p>它要保持轻量、连续、全局；单任务内部拆解交给 Worker 或节点内 subagent。Router 只负责「派给谁」。</p></details>
+        <details><summary>3. 为什么订阅了 Thread 还不能随便干活？</summary><p>订阅只提供上下文；能不能干由 Mandate 的 scope/strength 决定。权限和上下文必须分开。</p></details>
+        <details><summary>4. 工单状态为什么不跟着 Session 走？</summary><p>工单可换执行器、可恢复、可被多人接手；Session 只是执行器。状态跟着会话，重启就丢。</p></details>
+        <details><summary>5. 为什么默认是 observe，不是 auto？</summary><p>主动性的代价是噪音和风险；先记录「本来会做什么」，确认没跑偏再放开。</p></details>
+        <details><summary>6. 这套东西最贵的地方在哪？</summary><p>Token：约 3.8× 于单会话；还有跨任务的协调成本。用更短、更稳的完成时间换钱，值不值看场景。</p></details>
+      </div>
+    </section>
+
+    <!-- 14 -->
+    <section id="bh">
+      <div class="chno">14</div>
+      <h2>回到 BH：你现在可以怎么指导我</h2>
+      <p class="kicker">理解这套架构后，再谈结合就不会停在「加个 Router」。</p>
+      <div class="grid g2">
+        <div class="card">
+          <h4>BH 已经有的</h4>
+          <p>异构 Worker（prompt / workflow / script）、Pack 方法注入、题作为 join key、run 记录、融融监看、token 计量——这些是执行面资产。</p>
+        </div>
+        <div class="card">
+          <h4>BH 还缺的</h4>
+          <p>授权对象（Mandate）、结构化报告（Report 六态）、可恢复的注意力（Attention）、入口研判（Eval）、事件源与订阅。</p>
+        </div>
+      </div>
+      <div class="remember">
+        <b>一句判断：</b>Super-agent 的 Router/Worker 是「形」，Mandate / Report / Attention / Eval 才是「神」。
+        BH 要补的是神，不是再造一个调度器。
+      </div>
+      <p style="font-size:12.5px">
+        延伸阅读：<a href="../I-Super-agent概念深挖.md">I · 概念深挖</a> ·
+        <a href="../K-BH与Super-agent映射.md">K · BH 映射</a> ·
+        <a href="../L-调度控制权.md">L · 调度控制权</a> ·
+        <a href="./architecture.html">BH Mission 架构说明</a> ·
+        <a href="./bh-module-map.html">BH 模块交互图</a>
+      </p>
+    </section>
+
+    <footer>
+      <span>Super-agent 架构图解 · 单文件版 · 2026-11-23</span>
+      <span>基于 DSH Super-agent 官方文章与开源原型 docs 000–003</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+  (function () {
+    if (location.hash) {
+      setTimeout(function () {
+        var el = document.getElementById(location.hash.slice(1));
+        if (el) {
+          document.documentElement.style.scrollBehavior = 'auto';
+          window.scrollTo(0, el.offsetTop - 10);
+        }
+      }, 30);
+    }
+    var links = Array.prototype.slice.call(document.querySelectorAll('.nav a'));
+    var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+    function onScroll() {
+      var pos = window.scrollY + 110, idx = 0;
+      sections.forEach(function (s, i) { if (s && s.offsetTop <= pos) idx = i; });
+      links.forEach(function (a, i) { a.classList.toggle('on', i === idx); });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  })();
+</script>
+</body>
+</html>

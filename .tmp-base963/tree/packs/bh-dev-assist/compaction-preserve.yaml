@@ -1,0 +1,8 @@
+# 压缩保全 · bh-dev-assist Pack 覆盖
+# 本机主策略：control/compaction-preserve/compaction-preserve.yaml
+
+compaction_preserve_version: 1    # 配置格式版本，以后改字段时用来兼容
+
+read_in_order: []                # 压缩后按序 read 的文件（相对 blend-heart 根；可空）
+
+resume_hint: 打开当前题目录里的 plan.md 和 agent_status.json，核对待办和 stage，对齐后再改代码。   # 读完后用人话确认什么

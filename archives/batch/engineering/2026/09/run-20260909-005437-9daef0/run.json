@@ -1,0 +1,22 @@
+{
+  "id": "run-20260909-005437-9daef0",
+  "jobId": "job-mmfx38",
+  "jobName": "消息任务：接口可执行格式验收",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T16:54:37.931Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:54:37.938Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "finishedAt": "2026-09-08T16:54:37.961Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=3\n请执行一次验收任务\n[stub] completed at 2026-09-09 00:54:37",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-mmfx38/run-20260909-005437-9daef0.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-005437-9daef0/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

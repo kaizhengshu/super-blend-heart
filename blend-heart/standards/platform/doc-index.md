@@ -9,7 +9,7 @@
 | 用途 | 看 |
 |------|-----|
 | 开题 | `@bh-welcome` + [`registry/packs.yaml`](../../registry/packs.yaml) |
-| 怎么做 | [`packs/<pack>/`](../../packs/)（默认 [`bh-dev-assist`](../../packs/bh-dev-assist/)） |
+| 怎么做 | [`packs/<pack>/`](../../packs/)（以当前题的 Pack 为准） |
 | 约定与地图（按需文档） | **有效 INDEX**（公共 ⊕ Pack） |
 | vendor 按需包装 | [`skills/hourly/`](../../skills/hourly/)；整包走 Pack |
 

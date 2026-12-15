@@ -199,7 +199,7 @@ function write(p, text) {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-for (const p of ["bh-dev-assist", "chat", "superpowers"]) {
+for (const p of ["mattpocock", "chat", "superpowers"]) {
   const r = resolveCompactionPreserve(ROOT, p);
   row(
     "compaction-live",
@@ -255,7 +255,7 @@ for (const p of ["bh-dev-assist", "chat", "superpowers"]) {
       "nudge:",
       "  message: |",
       `    ${NUDGE_MARKER} pack-msg`,
-      "  agent: bh-build",
+      "  agent: bh-superpowers",
       "",
     ].join("\n"),
   );
@@ -268,7 +268,7 @@ for (const p of ["bh-dev-assist", "chat", "superpowers"]) {
     pol.incomplete.kind === "open_todos" &&
       pol.max_nudges_per_session === 3 &&
       pol.nudge.message.includes("pack-msg") &&
-      pol.nudge.agent === "bh-build" &&
+      pol.nudge.agent === "bh-superpowers" &&
       pol.warnings.length >= 2,
   );
 
@@ -306,9 +306,9 @@ for (const p of ["bh-dev-assist", "chat", "superpowers"]) {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-for (const p of ["bh-dev-assist", "chat", "superpowers"]) {
+for (const p of ["mattpocock", "chat", "superpowers"]) {
   const pol = loadContinuationPolicy(ROOT, p);
-  const hasPack = p === "bh-dev-assist";
+  const hasPack = false; // Current Packs use the common continuation defaults.
   row(
     "continuation-live",
     `L-${p}`,
@@ -324,11 +324,11 @@ for (const p of ["bh-dev-assist", "chat", "superpowers"]) {
 
 // ========== RUNTIME ==========
 {
-  const plat = resolvePlatformEffective(ROOT, "bh-dev-assist");
+  const plat = resolvePlatformEffective(ROOT, "mattpocock");
   const rt = createRuntime({ root: ROOT, client: null });
   row(
     "runtime",
-    "R1 assist wiring defaults",
+    "R1 shared runtime defaults",
     "weak=false, cont=false, compaction=true, stop tool 常驻, has compacting hook",
     `weak=${plat.effective.weak_continuation}|cont=${rt.continuationEnabled}|comp=${rt.compactionPreserveEnabled}|stop=${Boolean(rt.tools.bh_continuation_stop)}|hook=${Boolean(rt.hooks["experimental.session.compacting"])}`,
     plat.effective.weak_continuation === false &&

@@ -1,0 +1,56 @@
+[2026-09-14 02:00:22] [INFO ] [runner] 开始执行 run-20260914-020022-c21a80（任务 job-bh-base-notifications-custom）
+[2026-09-14 02:00:22] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\pull-platform-messages.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-14 02:00:23] [INFO ] [runner] {"id":"msg-mu04d7wo-3aca65aa","created":true,"deduped":false}
+{"id":"msg-mu04d7wo-9eb1b501","created":true,"deduped":false}
+{"id":"msg-mu046sf4-c6e62349","created":true,"deduped":false}
+{"id":"msg-mu046sf4-9efa72b3","created":true,"deduped":false}
+{"id":"msg-mu040cxj-3e51463f","created":true,"deduped":false}
+{"id":"msg-mu040cxj-9e6034ae","created":true,"deduped":false}
+{"id":"msg-mu03txfs-f89d85fd","created":true,"deduped":false}
+{"id":"msg-mu03txfs-a0f02b7b","created":true,"deduped":false}
+{"id":"msg-mu03nhy4-3a690bfa","created":true,"deduped":false}
+{"id":"msg-mu03nhy4-f3f79c6a","created":true,"deduped":false}
+{"id":"msg-mu03h2gr-bbfc6bf1","created":true,"deduped":false}
+{"id":"msg-mu03h2gs-22c48861","created":true,"deduped":false}
+{"id":"msg-mu03amz8-b9e195db","created":true,"deduped":false}
+{"id":"msg-mu03amz8-6f4c6750","created":true,"deduped":false}
+{"id":"msg-mu0347hv-23ecc527","created":true,"deduped":false}
+{"id":"msg-mu0347hv-38af19a4","created":true,"deduped":false}
+{"id":"msg-mu02xs06-3abae421","created":true,"deduped":false}
+{"id":"msg-mu02xs07-86b97f7f","created":true,"deduped":false}
+{"id":"msg-mu02rcim-829f7682","created":true,"deduped":false}
+{"id":"msg-mu02rcim-5ce3ca3b","created":true,"deduped":false}
+{"id":"msg-mu02kx17-85458ee9","created":true,"deduped":false}
+{"id":"msg-mu02kx17-56786970","created":true,"deduped":false}
+{"id":"msg-mu02ehjl-159dc7db","created":true,"deduped":false}
+{"id":"msg-mu02ehjl-513ded43","created":true,"deduped":false}
+{"id":"msg-mu028229-753554bb","created":true,"deduped":false}
+{"id":"msg-mu02822a-8c2369a2","created":true,"deduped":false}
+{"id":"msg-mu021mku-dfd10c5d","created":true,"deduped":false}
+{"id":"msg-mu021mku-60c40c2c","created":true,"deduped":false}
+{"id":"msg-mu01v733-cf1f4977","created":true,"deduped":false}
+{"id":"msg-mu01v733-77e7e7cd","created":true,"deduped":false}
+{"id":"msg-mu01orlm-d19b6332","created":true,"deduped":false}
+{"id":"msg-mu01orlm-bee416e0","created":true,"deduped":false}
+{"id":"msg-mu01ic44-4f267f29","created":true,"deduped":false}
+{"id":"msg-mu01ic45-7d2ee18f","created":true,"deduped":false}
+{"id":"msg-mu01bwme-1af3fabc","created":true,"deduped":false}
+{"id":"msg-mu01bwmf-f1f3b3e4","created":true,"deduped":false}
+{"id":"msg-mu015h51-00299e20","created":true,"deduped":false}
+{"id":"msg-mu015h52-11674cd6","created":true,"deduped":false}
+{"id":"msg-mu00z1nf-de8a36c4","created":true,"deduped":false}
+{"id":"msg-mu00z1nf-a72c20c7","created":true,"deduped":false}
+{"id":"msg-mu00sm5t-d0c10384","created":true,"deduped":false}
+{"id":"msg-mu00sm5t-3a7ae4c4","created":true,"deduped":false}
+{"id":"msg-mu00m6od-17ddf45e","created":true,"deduped":false}
+{"id":"msg-mu00m6od-988c13f1","created":true,"deduped":false}
+{"id":"msg-mu00fr6q-f6ce48ad","created":true,"deduped":false}
+{"id":"msg-mu00fr6q-11ac9a69","created":true,"deduped":false}
+{"id":"msg-mu009bp1-ef31830a","created":true,"deduped":false}
+{"id":"msg-mu009bp1-eb75f6e5","created":true,"deduped":false}
+{
+  "ok": true,
+  "pulled": 48,
+  "unread": 479
+}
+

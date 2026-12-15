@@ -1,0 +1,32 @@
+{
+  "id": "run-20260910-000035-c90546",
+  "jobId": "job-woo1za",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-09T16:00:35.059Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-09T16:01:09.826Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_f7919afddffeBtIQic7pna70iY",
+  "diagnostics": {
+    "durationMs": 32719,
+    "messageCount": 9,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-09T16:01:09.868Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已通过 bh-notification-pool Skill 拉取底座通知（job-woo1za）：created=0、deduped=24、未读数=0，消息池内 24 条均已在库，无新增的维护/升级/健康检查/公告类通知；按任务约定没有新通知时不写入消息，本次无需结构化写入。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-woo1za/run-20260910-000035-c90546.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260910-000035-c90546/run.log",
+  "supervisorVerified": null
+}

@@ -1,0 +1,22 @@
+{
+  "id": "msg-mtsro4uo-142462",
+  "schemaVersion": 1,
+  "title": "模拟底座通知：system-announcement",
+  "content": "这是用于联调的模拟消息，后续替换 Provider 后仍沿用相同消息结构。",
+  "contentFormat": "markdown",
+  "messageKind": "approval",
+  "type": "system-announcement",
+  "level": "info",
+  "priority": 0,
+  "source": {
+    "kind": "base-template",
+    "id": "bh-pull-base-notifications"
+  },
+  "dedupeKey": "simulated:system-announcement",
+  "createdAt": "2026-09-08T14:30:26.448Z",
+  "readAt": "2026-09-08T17:55:59.894Z",
+  "deletedAt": "2026-09-08T17:56:01.014Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {}
+}

@@ -4,10 +4,26 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {bootstrapRoutedSession} from '../../.opencode/lib/bh-batch-session-bootstrap-lib.js';
+import {createOpencodeClient} from '../../.opencode/node_modules/@opencode-ai/sdk/dist/v2/client.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const health=await fetch('http://127.0.0.1:8787/api/v1/health').then(r=>r.json());
 assert.ok(health.opencode?.ok && health.opencode.managed);
-async function api(route,body){const r=await fetch(health.opencode.url+route+'?directory='+encodeURIComponent(root),{method:body?'POST':'GET',headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(20000)});const t=await r.text();assert.ok(r.ok,route+': '+r.status);return t?JSON.parse(t):null;}
+let sdk=createOpencodeClient({baseUrl:health.opencode.url,directory:root,throwOnError:true});
+async function api(route,body){
+ const common={directory:root};let result;
+ if(route==='/session/status')result=await sdk.session.status(common);
+ else if(route==='/instance/dispose')result=await sdk.instance.dispose(common);
+ else if(route==='/agent')result=await sdk.app.agents(common);
+ else if(route==='/session')result=await sdk.session.create({...common,...body});
+ else {const [,id,action]=route.match(/^\/session\/([^/]+)\/(.+)$/)||[];assert.ok(id,'unsupported SDK route '+route);
+  const params={...common,sessionID:id,...body};
+  if(action==='message')result=await sdk.session.messages(params);
+  else if(action==='prompt_async')result=await sdk.session.promptAsync(params);
+  else if(action==='abort')result=await sdk.session.abort(params);
+  else throw Error('unsupported SDK action '+action);
+ }
+ return result.data;
+}
 async function waitIdle(){for(let i=0;i<20;i++){const state=await api('/session/status');if(!Object.values(state).some(s=>s.type==='busy'||s.type==='retry'))return;await new Promise(r=>setTimeout(r,1000));}throw Error('Do not reload busy sessions');}
 assert.equal(health.batch.runningRuns,0,'Do not interrupt batch runs');
 await waitIdle();
@@ -49,10 +65,14 @@ async function checked(calls){const results=await Promise.allSettled(calls);for(
 try {
  const [sp,matt]=await checked([run('superpowers','using-superpowers','ask-matt'),run('mattpocock','ask-matt','using-superpowers')]);
  await waitIdle();
- await api('/instance/dispose',{});
+ const restart=await fetch('http://127.0.0.1:8787/api/v1/batch/opencode/restart',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+ assert.ok(restart.ok,'managed restart failed');
+ const fresh=await fetch('http://127.0.0.1:8787/api/v1/health').then(r=>r.json());assert.ok(fresh.opencode?.ok);
+ sdk=createOpencodeClient({baseUrl:fresh.opencode.url,directory:root,throwOnError:true});
+ console.log('RESTARTED',health.opencode.url,'->',fresh.opencode.url);
  await checked([run('superpowers','using-superpowers','ask-matt',sp),run('mattpocock','ask-matt','using-superpowers',matt)]);
  const child=await api('/session',{title:'Skill isolation child regression',parentID:sp.id,permission:[{permission:'*',pattern:'*',action:'deny'},{permission:'skill',pattern:'*',action:'allow'}]});ids.push(child.id);
  await run('superpowers','using-superpowers','ask-matt',child);
- console.log('PASS managed live: concurrent catalogs, own/cross calls, same sessions after reload, child inheritance');
+ console.log('PASS managed SDK: concurrent catalogs, own/cross calls, same sessions after process restart, child inheritance');
 }
 finally {for(const id of ids)await api('/session/'+id+'/abort',{}).catch(()=>{});const st=JSON.parse(fs.readFileSync(stateFile,'utf8'));for(const id of ids)delete st.sessions[id];fs.writeFileSync(stateFile,JSON.stringify(st,null,2)+'\n');}

@@ -8,8 +8,14 @@ opencode:
   pollMaxMs: 1200000
   activeGraceMs: 1800000
   hardMaxMs: 7200000
+  stuckInFlightMs: 300000
   idleConfirmMs: 10000
   completionMaxAsks: 3
+  upstreamSilentMs: 45000
+  silentIdleFloorMs: 45000
+  upstreamRetryLimit: 1
+  authRecoveryLimit: 1
+  authRecoverWaitMs: 30000
 
 webhook:
   maxRetries: 3

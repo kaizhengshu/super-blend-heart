@@ -1,0 +1,3007 @@
+<!DOCTYPE HTML>
+
+<html id="ne_wrap" data-publishtime="2026-11-01 00:30:27" version="20220428" data-category="互联网">
+<head>
+    <script>
+        var hideOuterSearch="0",getReferFrom=function(){var t,e=[{test:/https?:\/\/www\.163\.com[^\/]*?$/i,val:"163_index",type:"url"},{test:/https?\:\/\/.*\.163\.com(?:\/news\/(?:a|d|article)\/|(?:\/[^\/]+)?\/[0-9]{2}\/[0-9]{4}\/[0-9]{2}\/|(?:\/v2)?\/article\/(?:detail\/)?)([^\.\/]+)\.html.*/i,val:"163_doc",type:"url"},{test:/https?:\/\/.*\.163\.com\/(?:news\/v\/|v\/video\/|static\/[0-9]{1}\/|paike\/.*\/)([^\.\/]+)\.html.*/i,val:"163_video",type:"url"},{test:/163\.com$/i,val:"163",type:"domain"},{test:/baidu\.com$/i,val:"baidu",type:"domain"},{test:/sm\.cn$/i,val:"sm",type:"domain"},{test:/sogou\.com$/i,val:"sogou",type:"domain"},{test:/so\.com$/i,val:"360",type:"domain"},{test:/google/i,val:"google",type:"domain"},{test:/bing/i,val:"bing",type:"domain"},{test:/weibo/i,val:"weibo",type:"domain"},{test:/toutiao/i,val:"toutiao",type:"domain"}],i=document.referrer,o="",a="";if(i&&(o=(t=i.match(/^([hH][tT]{2}[pP]:\/\/|[hH][tT]{2}[pP][sS]:\/\/)([^\/]+).*?/))&&t[2]?t[2]:o),o){a=o;for(var r,s=0;s<e.length;s++)if((r=e[s]).test.test("url"===r.type?location.href:o)){a=r.val;break}}return a};function isTargetRefer(t){return!!t&&("baidu"===t||"toutiao"===t||"sm"===t||"google"===t||"360"===t||"sogou"===t||"bing"===t)}isTargetRefer(getReferFrom())&&hideOuterSearch&&"1"===hideOuterSearch&&(window.location.href="https://www.163.com/search?keyword=DeepSeek又开源了！公布Super agent架构");
+    </script>
+    <title>DeepSeek又开源了！公布Super agent架构|调用|路由|上下文|新模型|deepseek_网易订阅</title>
+    <link rel="preconnect" href="https://static.ws.126.net" crossorigin>
+    <link rel="preconnect" href="https://nimg.ws.126.net">
+    <link rel="dns-prefetch" href="//gw.m.163.com">
+    <link rel="dns-prefetch" href="//nex.163.com">
+    <meta name="keywords" content="调用,路由,上下文,新模型,agent,deepseek"/>
+    <meta name="description" content="DeepSeek又开源了！公布Super agent架构,调用,路由,上下文,新模型,agent,deepseek"/>
+    <meta name="author" content="网易">
+    <meta name="Copyright" content="网易版权所有">
+    <link rel="apple-touch-icon" href="https://static.ws.126.net/163/f2e/common/share-icon.png">
+    <meta name="msapplication-TileImage" content="https://static.ws.126.net/163/f2e/common/share-icon.png">
+    <link rel="mask-icon" href="https://static.ws.126.net/163/f2e/common/share-icon.png">
+    <base target="_blank"><!--[if lte IE 6]></base><![endif]-->
+    <meta http-equiv="expires" content="0">
+    <meta http-equiv="Cache-Control" content="no-transform"/>
+    <meta http-equiv="Cache-Control" content="no-siteapp" />
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta property="og:type" content="news">
+    <meta property="og:title" content="DeepSeek又开源了！公布Super agent架构">
+    <meta property="og:description" content="DeepSeek又开源了！公布Super agent架构,调用,路由,上下文,新模型,agent,deepseek">
+    <meta property="og:url" content="https://www.163.com/dy/article/LAK152S2051180F7.html">
+    <meta property="article:author" content="网易">
+    <meta property="article:published_time" content="2026-11-01T00:30:27+08:00">
+    <meta name="referrer" content="always">
+    <link rel="alternate" media="only screen and(max-width: 640px)" href="https://m.163.com/dy/article/LAK152S2051180F7.html">
+    <link rel="canonical" href="https://www.163.com/dy/article/LAK152S2051180F7.html">
+    <meta name="mobile-agent" content="format=html5; url=https://m.163.com/dy/article/LAK152S2051180F7.html">
+    <meta name="mobile-agent" content="format=xhtml; url=https://m.163.com/dy/article/LAK152S2051180F7.html">
+    <meta name="mobile-agent" content="format=wml; url=https://m.163.com/dy/article/LAK152S2051180F7.html">
+    <script src="https://static.ws.126.net/163/f2e/product/post2020_dy/static/redirect3.1.js?v=20261119" async="async"></script>
+    <!--[if lt IE 9]>
+    <script type="text/javascript" src="https://static.ws.126.net/163/f2e/post_nodejs/libs/js/html5shiv.min.js"></script><script type="text/javascript" src="https://static.ws.126.net/163/f2e/post_nodejs/libs/js/respond.min.js"></script>
+    <![endif]-->
+    <script src="https://static.ws.126.net/utf8/assets/js/jquery-1.10.2.min.js"></script>
+    <script>jQuery.ajaxSettings.cache = true</script>
+    
+    <script>(function(){var bp=document.createElement('script');var curProtocol=window.location.protocol.split(':')[0];if(curProtocol==='https'){bp.src='https://zz.bdstatic.com/linksubmit/push.js'}else{bp.src='http://push.zhanzhang.baidu.com/push.js'}var s=document.getElementsByTagName("script")[0];s.parentNode.insertBefore(bp,s)})();;(function(){
+var el = document.createElement("script");
+el.src = "https://lf1-cdn-tos.bytegoofy.com/goofy/ttzz/push.js?de70e43cfa5b194e21ef889e98d7123a7deb9487dce7ed62313212129c4244a219d1c501ebd3301f5e2290626f5b53d078c8250527fa0dfd9783a026ff3cf719";
+el.id = "ttzz";
+var s = document.getElementsByTagName("script")[0];
+s.parentNode.insertBefore(el, s);
+})(window);</script>
+    
+    <!--include virtual="/special/ntes_common_model/post_dy_css.html" -->
+      <script src="https://static.ws.126.net/163/f2e/libs/hls.min.js"></script>
+<meta name="modelversion" content="1795078001688"><link href="https://static.ws.126.net/163/f2e/product/post2020_dy/static/css/main.961bdc52.css" rel="stylesheet"></head>
+<body aria-url="https://www.163.com/dy/article/LAK152S2051180F7_pdya11y.html" class="float_ad_flag">
+    <!-- header -->
+    <link rel="stylesheet" href="https://static.ws.126.net/163/f2e/commonnav2019/css/commonnav_headcss-fad753559b.css"/>
+<!-- urs -->
+<script _keep="true" src="https://urswebzj.nosdn.127.net/webzj_cdn101/message.js" type="text/javascript"></script>
+<div class="ntes_nav_wrap" id="js_N_NTES_wrap">
+  <div class="ntes-nav" id="js_N_nav">
+    <div class="ntes-nav-main clearfix">
+            <div class="c-fl" id="js_N_nav_left">
+        <a class="ntes-nav-index-title ntes-nav-entry-wide c-fl" href="https://www.163.com/" title="网易首页">网易首页</a>
+        <!-- 应用 -->
+        <div class="js_N_navSelect ntes-nav-select ntes-nav-select-wide ntes-nav-app  c-fl">
+          <a href="https://www.163.com/#f=topnav" class="ntes-nav-select-title ntes-nav-entry-bgblack JS_NTES_LOG_FE">应用
+            <em class="ntes-nav-select-arr"></em>
+          </a>
+          <div class="ntes-nav-select-pop">
+            <ul class="ntes-nav-select-list clearfix">
+              <li>
+                <a href="https://m.163.com/newsapp/#f=topnav">
+                  <span>
+                    <em class="ntes-nav-app-newsapp">网易新闻</em>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="https://open.163.com/#f=topnav">
+                  <span>
+                    <em class="ntes-nav-app-open">网易公开课</em>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="https://hongcai.163.com/?from=pcsy-button">
+                  <span>
+                    <em class="ntes-nav-app-hongcai">网易红彩</em>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="https://u.163.com/aosoutbdbd8">
+                  <span>
+                    <em class="ntes-nav-app-yanxuan">网易严选</em>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href="https://mail.163.com/client/dl.html?from=mail46">
+                  <span>
+                    <em class="ntes-nav-app-mail">邮箱大师</em>
+                  </span>
+                </a>
+              </li>
+              <li class="last">
+                <a href="https://study.163.com/client/download.htm?from=163app&utm_source=163.com&utm_medium=web_app&utm_campaign=business">
+                  <span>
+                    <em class="ntes-nav-app-study">网易云课堂</em>
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="c-fr">
+        <!-- 片段开始 -->
+        <div class="ntes-nav-quick-navigation">
+          <a rel="noreferrer"class="ntes-nav-quick-navigation-btn" id="js_N_ntes_nav_quick_navigation_btn" target="_self">
+            <em>快速导航
+              <span class="menu1"></span>
+              <span class="menu2"></span>
+              <span class="menu3"></span>
+            </em>
+          </a>
+          <div class="ntes-quicknav-pop" id="js_N_ntes_quicknav_pop">
+            <div class="ntes-quicknav-list">
+              <div class="ntes-quicknav-content">
+                <ul class="ntes-quicknav-column ntes-quicknav-column-1">
+                  <li>
+                    <h3>
+                      <a href="https://news.163.com">新闻</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://news.163.com/domestic">国内</a>
+                  </li>
+                  <li>
+                    <a href="https://news.163.com/world">国际</a>
+                  </li>
+                  <li>
+                    <a href="https://news.163.com/special/wangsansanhome/">王三三</a>
+                  </li>
+                </ul>
+                <ul class="ntes-quicknav-column ntes-quicknav-column-2">
+                  <li>
+                    <h3>
+                      <a href="https://sports.163.com">体育</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://sports.163.com/nba">NBA</a>
+                  </li>
+                  <li>
+                    <a href="https://sports.163.com/cba">CBA</a>
+                  </li>
+                  <li>
+                    <a href="https://sports.163.com/allsports">综合</a>
+                  </li>
+                  <li>
+                    <a href="https://sports.163.com/zc">中超</a>
+                  </li>
+                  <li>
+                    <a href="https://sports.163.com/world">国际足球</a>
+                  </li>
+                  <li>
+                    <a href="https://sports.163.com/yc">英超</a>
+                  </li>
+                  <li>
+                    <a href="https://sports.163.com/xj">西甲</a>
+                  </li>
+                  <li>
+                    <a href="https://sports.163.com/yj">意甲</a>
+                  </li>
+                </ul>
+                <ul class="ntes-quicknav-column ntes-quicknav-column-3">
+                  <li>
+                    <h3>
+                      <a href="https://ent.163.com">娱乐</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://ent.163.com/star">明星</a>
+                  </li>
+                  <li>
+                    <a href="https://ent.163.com/movie">电影</a>
+                  </li>
+                  <li>
+                    <a href="https://ent.163.com/tv">电视</a>
+                  </li>
+                  <li>
+                    <a href="https://ent.163.com/music">音乐</a>
+                  </li>
+                  <li>
+                    <a href="https://ent.163.com/special/fmgs/">封面故事</a>
+                  </li>
+                </ul>
+                <ul class="ntes-quicknav-column ntes-quicknav-column-4">
+                  <li>
+                    <h3>
+                      <a href="https://money.163.com">财经</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://money.163.com/stock">股票</a>
+                  </li>
+                  <li>
+                    <a href="https://money.163.com/special/caijingyuanchuang/">原创</a>
+                  </li>
+                  <li>
+                    <a href="https://money.163.com/special/wycjzk-pc/">智库</a>
+                  </li>
+                </ul>
+                <ul class="ntes-quicknav-column ntes-quicknav-column-5">
+                  <li>
+                    <h3>
+                      <a href="https://auto.163.com">汽车</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://auto.163.com/buy">购车</a>
+                  </li>
+                  <li>
+                    <a href="http://product.auto.163.com">车型库</a>
+                  </li>
+                </ul>
+                <ul class="ntes-quicknav-column ntes-quicknav-column-6">
+                  <li>
+                    <h3>
+                      <a href="https://tech.163.com">科技</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://tech.163.com/smart/">网易智能</a>
+                  </li>
+                  <li>
+                    <a href="https://tech.163.com/special/S1554800475317/">原创</a>
+                  </li>
+                  <li>
+                    <a href="https://tech.163.com/it">IT</a>
+                  </li>
+                  <li>
+                    <a href="https://tech.163.com/internet">互联网</a>
+                  </li>
+                  <li>
+                    <a href="https://tech.163.com/telecom/">通信</a>
+                  </li>
+                </ul>
+                <ul class="ntes-quicknav-column ntes-quicknav-column-7">
+                  <li>
+                    <h3>
+                      <a href="https://fashion.163.com">时尚</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://fashion.163.com/art">艺术</a>
+                  </li>
+                  <li>
+                    <a href="https://travel.163.com">旅游</a>
+                  </li>
+                </ul>
+                <ul class="ntes-quicknav-column ntes-quicknav-column-8">
+                  <li>
+                    <h3>
+                      <a href="https://mobile.163.com">手机</a>
+                      <span>/</span>
+                      <a href="https://digi.163.com/">数码</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://mobile.163.com/special/jqkj_list/">惊奇科技</a>
+                  </li>
+                  <li>
+                    <a href="https://mobile.163.com/special/cpshi_list/">易评机</a>
+                  </li>
+                  <li>
+                    <a href="https://hea.163.com/">家电</a>
+                  </li>
+                </ul>
+                <ul class="ntes-quicknav-column ntes-quicknav-column-9">
+                  <li>
+                    <h3>
+                      <a href="https://house.163.com">房产</a>
+                      <span>/</span>
+                      <a href="https://home.163.com">家居</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://bj.house.163.com">北京房产</a>
+                  </li>
+                  <li>
+                    <a href="https://sh.house.163.com">上海房产</a>
+                  </li>
+                  <li>
+                    <a href="https://gz.house.163.com">广州房产</a>
+                  </li>
+                  <li>
+                    <a href="https://xf.house.163.com/">楼盘库</a>
+                  </li>
+                  <li>
+                    <a href="https://designer.home.163.com/search">设计师库</a>
+                  </li>
+                  <li>
+                    <a href="https://photo.home.163.com/">案例库</a>
+                  </li>
+                </ul>
+                <ul class="ntes-quicknav-column ntes-quicknav-column-11">
+                  <li>
+                    <h3>
+                      <a href="https://edu.163.com">教育</a>
+                    </h3>
+                  </li>
+                  <li>
+                    <a href="https://edu.163.com/liuxue">留学</a>
+                  </li>
+                  <li>
+                    <a href="https://edu.163.com/gaokao">高考</a>
+                  </li>
+                </ul>
+                <div class="ntes-nav-sitemap">
+                  <a href="https://sitemap.163.com/">
+                    <i></i>查看网易地图</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="c-fr">
+          <div class="c-fl" id="js_N_navLoginBefore">
+            <div id="js_N_navHighlight" class="js_loginframe ntes-nav-login ntes-nav-login-normal">
+              <a href="https://reg.163.com/" class="ntes-nav-login-title" id="js_N_nav_login_title">登录</a>
+              <div class="ntes-nav-loginframe-pop" id="js_N_login_wrap">
+                <!--加载登陆组件-->
+              </div>
+            </div>
+            <div class="js_N_navSelect ntes-nav-select ntes-nav-select-wide  JS_NTES_LOG_FE c-fl">
+              <a class="ntes-nav-select-title ntes-nav-select-title-register" href="https://mail.163.com/register/index.htm?from=163navi&regPage=163">注册免费邮箱
+                <em class="ntes-nav-select-arr"></em>
+              </a>
+              <div class="ntes-nav-select-pop">
+                <ul class="ntes-nav-select-list clearfix" style="width:210px;">
+                  <li>
+                    <a href="https://reg1.vip.163.com/newReg1/reg?from=new_topnav&utm_source=new_topnav">
+                      <span style="width:190px;">注册VIP邮箱（特权邮箱，付费）</span>
+                    </a>
+                  </li>
+                  <li class="last JS_NTES_LOG_FE">
+                    <a href="https://mail.163.com/client/dl.html?from=mail46">
+                      <span style="width:190px;">免费下载网易官方手机邮箱应用</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="c-fl" id="js_N_navLoginAfter" style="display:none">
+            <div id="js_N_logined_warp" class="js_N_navSelect ntes-nav-select ntes-nav-logined JS_NTES_LOG_FE">
+              <a class="ntes-nav-select-title ntes-nav-logined-userinfo">
+                <span id="js_N_navUsername" class="ntes-nav-logined-username"></span>
+                <em class="ntes-nav-select-arr"></em>
+              </a>
+              <div id="js_login_suggest_wrap" class="ntes-nav-select-pop">
+                <ul id="js_logined_suggest" class="ntes-nav-select-list clearfix"></ul>
+              </div>
+            </div>
+            <a class="ntes-nav-entry-wide c-fl" target="_self" id="js_N_navLogout">安全退出</a>
+          </div>
+        </div>
+
+        <ul class="ntes-nav-inside">
+          <li>
+            <div class="js_N_navSelect ntes-nav-select c-fl">
+              <a href="https://www.163.com/newsapp/#f=163nav" class="ntes-nav-mobile-title ntes-nav-entry-bgblack">
+                <em class="ntes-nav-entry-mobile">移动端</em>
+              </a>
+              <div class="qrcode-img">
+                <a href="https://www.163.com/newsapp/#f=163nav">
+                  <img src="//static.ws.126.net/f2e/include/common_nav/images/topapp.jpg">
+                </a>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="js_N_navSelect ntes-nav-select c-fl">
+              <a id="js_love_url" href="https://open.163.com/#ftopnav0" class="ntes-nav-select-title ntes-nav-select-title-huatian ntes-nav-entry-bgblack">
+                <em class="ntes-nav-entry-huatian">网易公开课</em>
+                <em class="ntes-nav-select-arr"></em>
+                <span class="ntes-nav-msg">
+                  <em class="ntes-nav-msg-num"></em>
+                </span>
+              </a>
+              <div class="ntes-nav-select-pop ntes-nav-select-pop-huatian">
+                <ul class="ntes-nav-select-list clearfix">
+                  <li>
+                    <a href="https://open.163.com/ted/#ftopnav1">
+                      <span>TED</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://open.163.com/cuvocw/#ftopnav2">
+                      <span>中国大学视频公开课</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://open.163.com/ocw/#ftopnav3">
+                      <span>国际名校公开课</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://open.163.com/appreciation/#ftopnav4">
+                      <span>赏课·纪录片</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://vip.open.163.com/#ftopnav5">
+                      <span>付费精品课程</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://open.163.com/special/School/beida.html#ftopnav6">
+                      <span>北京大学公开课</span>
+                    </a>
+                  </li>
+                  <li class="last">
+                    <a href="https://open.163.com/newview/movie/courseintro?newurl=ME7HSJR07#ftopnav7">
+                      <span>英语课程学习</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="js_N_navSelect ntes-nav-select c-fl">
+              <a id="js_lofter_icon_url" href="https://you.163.com/?from=web_fc_menhu_xinrukou_1" class="ntes-nav-select-title ntes-nav-select-title-lofter ntes-nav-entry-bgblack">
+                <em class="ntes-nav-entry-lofter">网易严选</em>
+                <em class="ntes-nav-select-arr"></em>
+                <span class="ntes-nav-msg" id="js_N_navLofterMsg">
+                  <em class="ntes-nav-msg-num"></em>
+                </span>
+              </a>
+              <div class="ntes-nav-select-pop ntes-nav-select-pop-lofter">
+                <ul id="js_lofter_pop_url" class="ntes-nav-select-list clearfix">
+                  <li>
+                    <a href="https://act.you.163.com/act/pub/ABuyLQKNmKmK.html?from=out_ynzy_xinrukou_2">
+                      <span>新人特价</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://you.163.com/topic/v1/pub/Pew1KBH9Au.html?from=out_ynzy_xinrukou_3">
+                      <span>9.9专区</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://you.163.com/item/newItemRank?from=out_ynzy_xinrukou_4">
+                      <span>新品热卖</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://you.163.com/item/recommend?from=out_ynzy_xinrukou_5">
+                      <span>人气好物</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://you.163.com/item/list?categoryId=1005000&from=out_ynzy_xinrukou_7">
+                      <span>居家生活</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://you.163.com/item/list?categoryId=1010000&from=out_ynzy_xinrukou_8">
+                      <span>服饰鞋包</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://you.163.com/item/list?categoryId=1011000&from=out_ynzy_xinrukou_9">
+                      <span>母婴亲子</span>
+                    </a>
+                  </li>
+                  <li class="last">
+                    <a href="https://you.163.com/item/list?categoryId=1005002&from=out_ynzy_xinrukou_10">
+                      <span>美食酒水</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="js_N_navSelect ntes-nav-select c-fl">
+              <a href="https://ecard.163.com/" class="ntes-nav-select-title
+        ntes-nav-select-title-money ntes-nav-entry-bgblack">
+                <em class="ntes-nav-entry-money">支付</em>
+                <em class="ntes-nav-select-arr"></em>
+              </a>
+              <div class="ntes-nav-select-pop ntes-nav-select-pop-temp">
+                <ul class="ntes-nav-select-list clearfix">
+                  <li>
+                    <a href="https://ecard.163.com/#f=topnav">
+                      <span>一卡通充值</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://ecard.163.com/script/index#f=topnav">
+                      <span>一卡通购买</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://epay.163.com/">
+                      <span>我的网易支付</span>
+                    </a>
+                  </li>
+                  <li class="last">
+                    <a href="https://globalpay.163.com/home">
+                      <span>网易跨境支付</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </li>
+          <li>
+            <div class="js_N_navSelect ntes-nav-select c-fl">
+              <a id="js_mail_url" rel="noreferrer"class="ntes-nav-select-title
+        ntes-nav-select-title-mail ntes-nav-entry-bgblack">
+                <em class="ntes-nav-entry-mail">邮箱</em>
+                <em class="ntes-nav-select-arr"></em>
+                <span class="ntes-nav-msg" id="js_N_navMailMsg">
+                  <em class="ntes-nav-msg-num" id="js_N_navMailMsgNum"></em>
+                </span>
+              </a>
+              <div class="ntes-nav-select-pop ntes-nav-select-pop-mail">
+                <ul class="ntes-nav-select-list clearfix">
+                  <li>
+                    <a href="https://email.163.com/#f=topnav">
+                      <span>免费邮箱</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://vipmail.163.com/#f=topnav">
+                      <span>VIP邮箱</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://qiye.163.com/?from=NetEase163top">
+                      <span>企业邮箱</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://mail.163.com/register/index.htm?from=ntes_nav&regPage=163">
+                      <span>免费注册</span>
+                    </a>
+                  </li>
+                  <li class="last">
+                    <a href="https://mail.163.com/dashi/dlpro.html?from=mail46">
+                      <span>客户端下载</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://static.ws.126.net/163/f2e/commonnav2019/js/commonnav_headjs-8e9e7c8602.js"></script>
+    <!-- content -->
+    <div class="wrapper clearfix" id="contain" data-wemediaid="W6381153666857612754" data-docid="LAK152S2051180F7" data-ptime="2026-11-01 00:30:27" data-hidead="false"  data-h-account="-"  data-ispay="false" data-adv="">
+        
+        <style>#qll-ad-slot {border-bottom: 1px solid #eee;}</style>
+        <div class="post_area post_columnad_top" data-adid="article_dy_column_1" style="margin-top: 30px; height:175px;">
+            <!-- 网易号文章通发页顶部通栏 -->
+<div style="position:relative;">
+<div class="at_item common_ad_item top_ad_column" adType="topColumnAd" normalw="1200" normalh="125" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=11&site=netease&affiliate=163&cat=dyarticle&type=column1200x125&location=1"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+<!-- 2016网易号文章页通栏文字链01 -->
+<div style="position:relative;">
+<div class="at_item right_ad_item ad_module" data-adid="topColumnTextAd" adtype="columnAd" normalw="1200" normalh="44" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=165&site=netease&affiliate=163&cat=dyarticle&type=floating&location=165"></div>
+  <a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+        </div>
+        
+        <div class="post_main">
+            
+            <!-- crumb -->
+            <div class="post_crumb">
+                <a href="https://www.163.com/">网易首页</a> &gt; <a href="https://dy.163.com/">网易号</a> &gt; 正文
+                <a class="to_reg" href="https://dy.163.com/wemedia/index.html">申请入驻</a>
+				<div id="netease_search"  style=" margin: -12px 20px 0 0; vertical-align: top; float:right;"></div>
+              	<script>window.UID_TARGET = ['0', '1', '2', '3', '4', '5', '6', '7']</script>
+				<script src="https://static.ws.126.net/163/f2e/modules/search2022/search2022.cdbc9331.js" async></script>
+            </div>
+            
+            
+            <h1 class="post_title">DeepSeek又开源了！公布Super agent架构</h1>
+            <!--keywordsList beigin-->
+            
+            <!--keywordsList end-->
+            <!-- 来源 -->
+            <div class="post_info">
+                
+                    
+                      2026-11-01 00:30:27　来源: <a href="https://www.163.com/dy/media/T1409815021259.html">智东西</a>
+                    <img src="https://static.ws.126.net/163/f2e/dy_media/dy_media/static/images/ipLocation.f6d00eb.svg" style="vertical-align: top;margin: -7px 0 0 6px;">北京
+                    
+                
+                &nbsp;<a href="https://www.163.com/special/0077jt/tipoff.html?title=DeepSeek%E5%8F%88%E5%BC%80%E6%BA%90%E4%BA%86%EF%BC%81%E5%85%AC%E5%B8%83Super%20agent%E6%9E%B6%E6%9E%84" target="_blank" class="post_jubao">举报</a>
+            </div>
+            <div class="post_content" id="content" data-cover="">
+                <div class="post_top">
+                    
+                    <div class="post_top_tie">
+                        <a class="post_top_tie_icon" target="_self" href="#post_comment_area" title="快速发贴"></a>
+                        <a class="post_top_tie_count js-tielink js-tiejoincount" href="#" title="点击查看跟贴">0</a>
+                    </div>
+                    
+                    <div class="post_top_share">
+                        <span class="post_top_share_title">分享至</span>
+                        <ul class="post_share">
+                            <li class="share_weixin js_weixin">
+                                <a href="javascript:;" target="_self"><i title="分享到微信"></i></a>
+                            </li>
+                            <li class="share_weibo js_share" data-type="weibo">
+                                <a href="javascript:;" target="_self"><i title="分享到新浪微博"></i></a>
+                            </li>
+                            <li class="share_qzone js_share" data-type="qzone">
+                                <a href="javascript:;" target="_self"><i title="分享到QQ空间"></i></a>
+                            </li>
+                        </ul>
+                        <div class="js_qrcode_wrap hidden" id="js_qrcode_top">
+                            <div class="js_qrcode_arr"></div>
+                            <a href="javascript:;" target="_self" class="js_qrcode_close" title="关闭"></a>
+                            <div class="js_qrcode_img js_share_qrcode"></div>
+                            <p>用微信扫码二维码</p>
+                            <p>分享至好友和朋友圈</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="post_body">
+                    <p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F65d390d3j00tns4oy00jbd000sg00c4g.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/><strong>智东西</strong><br/><strong>作者 李水青</strong><br/><strong>编辑 心缘</strong><br/></p><p id="4VJ9LJPQ">智东西11月1日报道，10月31日晚间，<strong>DeepSeek Harness</strong>团队公布了其关于自主Agent探索——<strong>Super-agent（超级智能体）的底层架构</strong>。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F27bc2fa4j00tns4oy009dd001jw00xog.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/>▲Super-agent开源项目地址<br/></p><p id="4VJ9LJPS">GitHub地址：</p><p id="4VJ9LJPT">https://github.com/deepseek-ai/dsh-superagent-prototype</p><p id="4VJ9LJPU">DeepSeek想做的“Super-agent”，可以通俗理解为一个<strong>一直在线、能同时干多件事、会主动找活干、出问题能自己恢复</strong>的Agent。该团队本次推出的成果并非一款新产品，而是更接近一种新思路——把计算机系统里的<strong>调度、缓存、存算分离、看门狗（Watchdog）</strong>等经典思想搬进Agent架构。</p><p id="4VJ9LJPV">随着模型执行单任务减少人工干预，瓶颈转向人的注意力。DeepSeek Harness试图通过五大模块——<strong>双层架构、事件驱动、异步多信道交互、存算分离与外部Watchdog</strong>在底层接管会话管理与上下文同步，使人上移到决策与验收，提升Agent应用体验。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F4d055353j00tns4oy0016d000sz00b9g.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/>▲Super-agent整体系统架构<br/></p><p id="4VJ9LJQ1">实验上，基于该思路的Super-agent任务有一半任务<strong>12.4分钟</strong>内完成，95%的任务<strong>15.7分钟</strong>内完成，显著优于带Subagent工具的单Session（会话）；去掉订阅直通后，Router决定数增加约30%，读缓存token从2323万增到3177万；Router批处理能把单个决定分摊的推理时间从6.4秒降到<strong>1.6秒</strong>。</p><p id="4VJ9LJQ2">这组数据意味着Super-agent在初步实验中<strong>证明了“系统层接管会话调度”的可行性。</strong></p><p id="4VJ9LJQ3">一方面，多任务完成<strong>更快更稳</strong>，Router靠直通省开销、靠批处理扛突发；但另一方面，它是<strong>拿更多token来换取时间和稳定性</strong>，而且实验基于合成负载与简化环境，只是初步参考，不是正式产品结论。</p><p><strong>一、Super-agent：不用切会话，一个Agent并行推进多任务</strong></p><p id="4VJ9LJQ4">过去一年，Coding Agent等单任务Agent已证明模型能用工具解决复杂问题，人越来越少介入底层执行，角色上移到决策与验收。个人助手等持续在线、事件驱动的新形态开始涌现。</p><p id="4VJ9LJQ5">但现有Agent以单一Session为单位，多任务上限受人的注意力限制，简单扩展仍受同步阻塞、上下文混乱、设备离线即停等制约。</p><p id="4VJ9LJQ6">因此，DeepSeek Harness团队提出Super-agent：跨会话保持上下文、并行推进多任务且互不干扰的连续实体，并且已有内部实例在IM与GitHub间连续推进任务。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2Fd613da59j00tns4oy002cd000s100l6g.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/>▲同一个任务在 IM 群聊与 GitHub Pull Request 评审之间连续推进<br/></p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F12b01bd6j00tns4oy001jd000s500b8g.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/></p><p id="4VJ9LJQ9">▲持续关注公共群聊，在无人@的情况下主动识别缺陷并提交修复Pull Request</p><p id="4VJ9LJQA">团队认为，Super-agent具备四个基础特征：</p><p id="4VJ9LJQB">– 连续：用户可以直接在IM聊天、GitHub评论等熟悉界面与它交互，感觉始终只存在一个Agent，不需要去想“Session X的上下文中是否有Y信息”。例如用户先在IM提出采用方案A，随后在GitHub PR评论里改为方案B，它能理解并调整执行方向。</p><p id="4VJ9LJQC">– 高效：交互响应迅速，同时能并行、高质量完成多个复杂任务。无需等上一个命令或任务完成，就能接受下一条指令。</p><p id="4VJ9LJQD">– 主动：无需等待用户逐条下达指令，能持续观察环境事件并主动推进值得处理的事项，不需要介入时保持安静。</p><p id="4VJ9LJQE">– 持久：始终在线、直接接入用户真实工作环境，并在长期运行中遇到异常时自动恢复。</p><p id="4VJ9LJQF">单个ReAct Loop无法同时支持上述四个特征，底层需要一套相应架构。文章认为，相似设计约束会导出相似架构选择。无论是个人助手，还是软件开发等商业场景的Agent，如果目标是构建持续在线、并发响应环境事件的系统，底层可能采用相近架构。这一过程中面临的许多问题与传统计算机系统长期探讨的问题高度相似，因此计算机系统中的经典设计思想同样适用。</p><p id="4VJ9LJQG">具体落地会有不同变体，但文章认为五个模块构成支撑上述四个特征的基本框架：通过双层架构兼顾连续交互与高效并发，通过事件驱动实现主动响应，通过面向人的交互在交互过程中同时做到连续与高效，并通过计算、状态与环境分离及Watchdog实现跨设备持久在线与异常自愈。</p><p><strong>二、双层架构：连续与吞吐不必二选一，一层分派、一层干活</strong></p><p id="4VJ9LJQH">跨信道连续交互与多任务高效并发存在根本权衡：全交给一个Session，上下文最连续，但单ReAct Loop串行、吞吐低、细节混杂；全开独立Session，吞吐最高，但缺全局上下文、结果割裂、交互混乱。</p><p id="4VJ9LJQI">DeepSeek Harness团队的解法是把“维护全局连续性”与“高并发执行”拆成两层：常驻Router层承接人类交互与全局协调，上下文隔离的Worker层并发执行具体任务。Session应成为系统实现细节，而非用户认知负担。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2Fb88afaf3j00tns4oy000pd000pz008fg.jpg&thumbnail=660x2147483647&quality=80&type=jpg" width="935" height="303" onload="this.removeAttribute('width'); this.removeAttribute('height'); this.removeAttribute('onload');" /><br/></p><p id="4VJ9LJQK">▲双层架构：Router层统一负责路由与对外交互，多个Worker Session隔离并发执行任务</p><p id="4VJ9LJQL"><strong>1、Router层：只分派不干活，靠批处理摊薄成本</strong></p><p id="4VJ9LJQM">Router层是常驻的全局路由层，负责承接所有入口的人类交互。所有跨任务的信息与决策都在Router层汇总，由它充当全局序点、协调点和记忆。为避免这一全局节点成为性能瓶颈，Router层在设计上不直接执行具体任务，只负责人类交互与任务分派，甚至可以不配备Bash工具。</p><p id="4VJ9LJQN">这种由一个中心节点分派多个执行节点的结构，表面上与常见Agent Team相似，但侧重点不同。常见Agent Team主要用于单个复杂任务内部的步骤拆解与角色协作，子步骤通常耦合较紧，Team Lead往往需要深入理解任务细节、规划子任务并高频协调成员，自身承担很重推理负载。而在Super-agent中，Router层只处理任务之间的高层关联与分派，无需介入单任务内部拆解。相反，如果通过提示词约束一个Agent Team的主会话不亲自执行具体任务，仅负责对外交互并将不同任务分派给各成员独立推进，也可以视为这种双层架构。团队实践显示，Router层任务常常没有想象中复杂，使用较轻量模型往往就能兼顾速度与效果。</p><p id="4VJ9LJQO">内部实现上，Router层同样不必局限于单个Session，甚至部分逻辑未必需要调用LLM。团队选择最直接的单个常驻LLM Session作为Router层核心实现，并发现它并没有表面看起来那么容易成为吞吐瓶颈，因为上一轮推理期间到达的环境事件会积压下来、在下一轮一并处理，形成批处理，而合并处理的额外开销很小：</p><p id="4VJ9LJQP">– 外部事件流平稳时，Trigger逐条进入Router Session，单次响应延迟较低；</p><p id="4VJ9LJQQ">– 事件密集涌入、Router Session出现排队拥堵时，上一轮推理期间积压的多条Trigger会自动合并，在下一次LLM调用中一并注入。Router Session只做轻量交互与分派，每步通常是长输入、短输出。把积压多条Trigger合并进一次LLM API调用，会在Prefill阶段并行计算，单次请求耗时增长远慢于批处理大小。因此在一定范围内，积压越多，单个决定分摊的推理时间越低；上限取决于上下文长度，以及模型在一轮中能准确处理多少条Trigger。</p><p id="4VJ9LJQR">文章在后文通过实验定量展示批处理机制效果。加上订阅与直通机制以及链式召回，单个常驻Router Session在保持上下文连续的同时，在目前团队规模下已经够用。</p><p id="4VJ9LJQS">当规模进一步扩大、单个会话确实不足以承载时，Router层内部也可设计为多层过滤结构，或水平切分为多个会话。此时Router层内部设计本质上是连续性与吞吐量的权衡。切分粒度越细，Router层并发吞吐量越高，但分片之间的记忆与上下文连续性越低。在全局记忆问题被解决前，这一权衡始终存在。</p><p id="4VJ9LJQT"><strong>2、Worker层：只干活不抢话，冲突靠订阅同一Thread自己发现</strong></p><p id="4VJ9LJQU">Worker层由负责具体执行的会话组成，各Worker彼此上下文隔离，挂载完整执行工具，在独立上下文中专注完成单一任务。由于Worker Session直接决定任务结果与代码质量，通常需要配置能力最强的模型。</p><p id="4VJ9LJQV">Worker不会直接与人类交互，其推理过程和工具调用不会直接输出到外部信道，而是向Router层汇报状态，由Router层统一向用户回复，从而在保障并发度与交付质量的同时避免多个会话各自回复带来混乱。</p><p id="4VJ9LJR0">多任务并发执行时，各Worker独立推进任务，同层Worker之间通常不需要直接通信。多个Worker在具体执行中的冲突往往出现在同一个Pull Request等共享工作环境中；只要它们都订阅了对应Thread，就会收到相同事件通知，从而有机会自行发现和解决冲突，少数跨任务协同则由Router层中转。</p><p id="4VJ9LJR1">与Router层类似，每个Worker Session内部也不必局限于单个会话：执行复杂单任务时，Worker内部可再创建Subagent，也可本身就是一个Agent Team，这些对上层的Router层保持透明。这一结构既适用于代码协作场景，同时推进多个独立问题复现、PR评审与特性开发而互不阻塞；也适用于个人助手场景：虽然个人助手界面上通常只提供一个单会话聊天页面，但当用户在同一对话框同时讨论多个不同话题时，前端单一聊天页负责维持交互连续性，底层可为每个话题分别分派Worker，并行推进任务、起草回复。</p><p><strong>三、事件驱动：不等指令，环境事件当输入，四步让Agent主动干活</strong></p><p id="4VJ9LJR2">要让Super-agent具备主动性，首先需要改变系统驱动方式。驱动Agent的主要输入不再是人类在Session中逐条键入的提示词，而是环境中的半结构化事件。在Super-agent中，群聊消息、邮件与日程提醒、代码审查评论、CI运行结果等环境事件被称为Trigger。通过监听并响应Trigger，Agent不必再像单Session模式下那样，等人类下达指令才被动执行一次。</p><p id="4VJ9LJR3">围绕一条环境事件从进入到处理的生命周期，文章依次讨论四个递进问题：如何通过程序与模型结合的两级策略过滤大量噪音；如何通过订阅与直通机制将事件路由给Worker；如何利用Inline &amp; Spill与链式召回向模型高密度注入与按需召回上下文；如何利用投机执行根据环境信号在后台提前行动。</p><p id="4VJ9LJR4"><strong>1、 事件过滤：程序先快筛，模型再慢判</strong></p><p id="4VJ9LJR5">接入真实群聊与代码平台后，环境事件流呈现显著“高噪音、低触发率”特征，绝大多数日常消息并不需要Agent介入。如果对每个事件都调用大模型从头判断，延迟和算力成本都难以承受。借鉴计算机系统中的Fast Path / Slow Path思想，大模型推理可看作灵活但高成本的Slow Path，而将已经明确且稳定的高频判断固化为确定性代码，则构成低延迟、低成本的Fast Path。</p><p id="4VJ9LJR6">因此，事件进入系统后的第一步是过滤，目标是在调用大模型之前先用确定性策略筛除噪音，只将需要语义理解的候选事件交给模型判断。团队采用程序策略与大模型相结合的两级过滤机制：</p><p id="4VJ9LJR7">– 程序层策略，作为Fast Path：针对事件来源、群组范围、用户或机器人白名单等确定性条件，直接通过代码进行快速准入检查，例如对不同来源分别设置“仅响应明确请求”“作为候选事件”或“直接忽略”，在调用模型前滤除大部分无关消息。</p><p id="4VJ9LJR8">– 语义层策略，作为Slow Path：通过程序层准入的候选事件交给LLM，由它根据用提示词编写的策略和上下文判断是否需要行动。语义层同时作为面向人类的自然语言扩展点，方便随时通过提示词开关或新增策略。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F77e2c9f8j00tns4oy0011d000t1008ng.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/>▲两级过滤：先由程序层策略筛除大部分无关消息，再交由语义层策略判断<br/></p><p id="4VJ9LJRA"><strong>2、事件路由：后续事件不再绕Router，订阅了就直接发Worker</strong></p><p id="4VJ9LJRB">第2节引入的全局Router层负责维持跨信道连续性，但如果已分配任务的每个后续事件仍需经由Router层转发，这一全局节点依然会承受大量负载，推高系统响应延迟。因此，Fast / Slow Path同样适用于过滤后的事件路由。全局Router层仅负责新任务冷启动与跨任务协调，已确定归属关系的后续事件由程序直接发往对应Worker会话，无需经由Router层转发。</p><p id="4VJ9LJRC">实际工作流中，同一个GitHub PR、同一个IM话题或同一封往来邮件串下的连续事件构成一条事件流，即Thread。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2Fa3ef436ej00tns4oy001cd000ph009qg.jpg&thumbnail=660x2147483647&quality=80&type=jpg" width="917" height="350" onload="this.removeAttribute('width'); this.removeAttribute('height'); this.removeAttribute('onload');" /><br/>▲Thread示例：同一个IM话题或同一个GitHub Pull Request下的连续Trigger构成一条Thread<br/></p><p id="4VJ9LJRE">Router层根据某个Thread的初始事件创建Worker Session后，该Worker会直接订阅对应Thread，从而将事件路由分为两条路径：</p><p id="4VJ9LJRF">– 已订阅，Fast Path：同一Thread下后续事件由程序直通已订阅Worker，无需Router层再次调用工具转发。若新事件超出当前任务范围，Worker也可取消订阅或交回Router层重新分派。</p><p id="4VJ9LJRG">– 未订阅，Slow Path：Router层仍可观测所有事件以掌握全局状态，但仅负责判断和分派尚未被订阅的新事件。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F36eb8120j00tns4oy000kd000q5005og.jpg&thumbnail=660x2147483647&quality=80&type=jpg" width="941" height="204" onload="this.removeAttribute('width'); this.removeAttribute('height'); this.removeAttribute('onload');" /><br/></p><p id="4VJ9LJRI">▲订阅与直通：初始事件经由 Router 层创建 Worker 并建立订阅，同一 Thread 的后续事件直接发往该 Worker</p><p id="4VJ9LJRJ">此外，Thread与Worker之间的订阅是多对多关系。一个Worker可同时订阅多个相关Thread，同一个Thread也可被多个Worker订阅。当多个Worker在同一个工作环境或讨论中发生交集时，该Thread下新事件会同时直通给所有订阅它的Worker，使它们无需点对点通信，也有机会获知彼此操作并自行解决冲突。在输出侧，Worker仍将关键结论汇报给Router层，由Router层统一向用户回复并同步全局记忆。</p><p id="4VJ9LJRK"><strong>3、上下文组织：常用直接放，长文先摘要，旧任务顺ID找</strong></p><p id="4VJ9LJRL">事件经过过滤与路由、进入目标Session后，下一个问题是应向模型上下文窗口注入多少信息。由于系统输入从有限人类提示词转向环境持续产生的半结构化事件，工具调用与事件注入的结构设计变得更加重要。注入过多会挤占窗口、稀释模型注意力，注入过少又会迫使模型反复调用工具读取，增加执行步数。文章直言：浪费上下文窗口，就是浪费模型的智能。</p><p id="4VJ9LJRM">为此，可将有限上下文窗口当作Cache管理。借用编译优化与计算机系统概念，上下文注入设计可归纳为两个基本操作。Inline是指将近期很可能用到的信息直接内联进当前上下文窗口，以省去额外工具调用往返。Spill则是指将超出窗口预算或低频使用的完整信息留在上下文窗口之外，仅在窗口内保留引用或摘要，供模型按需读取。</p><p id="4VJ9LJRN">结合计算机系统设计中经典的局部性思想，可用Inline &amp; Spill对事件注入和工具调用逐步优化：</p><p id="4VJ9LJRO">– 从最少信息开始：最初只提供当前对象ID和内容摘要。</p><p id="4VJ9LJRP">– 利用局部性逐步Inline关联信息：将近期很可能用到的信息Inline到上下文中，先附上紧密关联对象ID，再附带时空相邻内容，例如内容前50字、IM消息前后相邻消息与所回复消息，或代码评论所在评审讨论中的相邻评论。</p><p id="4VJ9LJRQ">– 超出上限则Spill：对无法全部Inline的长内容设定较小长度上限，将超出部分Spill到窗口之外。一种简单直接做法是截断超出部分并保留续读入口，模型需要完整内容时再调用工具读取。</p><p id="4VJ9LJRR">此外，在大量后续事件直通Worker、系统长期运行累积许多历史任务后，Router层既不能把所有任务全量历史都放入自己的上下文窗口，又需要在用户跨信道提起某个旧任务时找回上下文。将Inline &amp; Spill一致应用到系统中各类对象后，就得到一种按需展开的多跳检索机制，即链式召回。这种链式召回缓解了Router层在长程中丢失先前信息的问题。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F75a7d87ej00tns4oy000xd000t8007ag.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/></p><p id="4VJ9LJRT">▲链式召回：每次召回的对象均内联下一跳关联对象的ID，支持沿引用关系逐跳展开上下文</p><p id="4VJ9LJRU">具体来说，系统为Trigger、Thread和Worker Session等对象赋予唯一ID，并在注入时内联紧密关联对象ID，使这些对象在底层构成一张引用图。由于每一次调用工具召回的对象本身同样遵循Inline &amp; Spill，其返回结果中又会内联下一跳关联对象的摘要与ID，模型便可以从当前事件出发，顺着引用关系逐步按需召回上下文。例如从一条当前消息读取所在Thread，再从Thread内联ID追踪到相关Worker Session，进而找到该Worker关联的另一个代码评审Thread。</p><p id="4VJ9LJRV"><strong>4、提前行动：后台提前试，有价值才交付</strong></p><p id="4VJ9LJS0">借鉴计算机系统中的投机执行思想，Agent可以在还不确定结果是否会被采用时，根据环境信号在后台提前尝试，通过消耗额外后台算力减少人类等待与介入成本。结果有价值就交付，没有价值就丢弃。</p><p id="4VJ9LJS1">在个人助手场景下，收到一封会议邀约邮件或待办消息时，Agent可先在后台核对日程冲突、搜集相关背景资料并备好回复草稿，待用户过目后直接确认发出。在研发协作场景下同样如此。例如团队在DeepSeek Harness内部用户群中配置了一条“静默复现并修复”策略：当群里有人反馈问题或讨论改动方案时，Agent先在后台尝试复现并寻找修复方案，只有在确认问题并找到简单修复方案后，才把结果交付给用户，否则全程保持安静。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F418692c4j00tns4oy001gd000s500cqg.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/></p><p id="4VJ9LJS3">▲投机执行示例：群内还在讨论解决方案时，Super-agent已在后台提交了修复Pull Request</p><p><strong>四、 面向人的交互：全双工随时接新指令，多信道按人的习惯说话</strong></p><p id="4VJ9LJS4">双层架构保证了跨信道上下文连续，但实际交互体验还需解决两点：用异步ReAct Loop让后台耗时操作不阻塞前台，会话随时接受新指令；让输出方式匹配不同信道的带宽与人的使用习惯。</p><p id="4VJ9LJS5"><strong>1、全双工交互：后台干活，前台不卡，新指令随时进</strong></p><p id="4VJ9LJS6">经典ReAct Loop中，模型发起一次同步的run()工具调用后，循环会阻塞，直到工具执行完毕并返回最终结果，在此期间会话无法响应任何新的用户输入。要消除这一阻塞，需要将对话从一问一答的半双工模式转变为全双工模式。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2Fca801e91j00tns4oy0016d000t300cog.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/></p><p id="4VJ9LJS8">▲经典ReAct Loop与异步ReAct Loop对比</p><p id="4VJ9LJS9">为此，团队将耗时命令与子任务工具调用改为异步的start()和stop()，构成异步ReAct Loop。模型调用start()后立即收到“已启动”返回，循环不再等待该工具；后台工具执行完成后，系统再将最终结果作为一条新事件消息投递进会话；同时，模型也可根据上下文调用stop()主动终止执行时间过长的后台命令。</p><p id="4VJ9LJSA">由此，前台对话响应与后台任务执行得以解耦，Agent在后台运行耗时任务的同时也能响应人类输入。新输入在当前推理步结束后即被处理，不必等待后台工具完成。文章透露，这一异步任务机制已在DeepSeek Harness中实现，但尚未默认开启。</p><p id="4VJ9LJSB"><strong>2、多信道交互：群聊低打扰短回复，PR邮件高密度写完整</strong></p><p id="4VJ9LJSC">不同工作信道具有不同信息密度与交互习惯，系统输出需要与之匹配。如果将面向单人终端的交互方式直接搬入群聊，把冗长推理过程与密集工具调用原样输出，在多人协作中极易造成信息过载。</p><p id="4VJ9LJSD">在Super-agent中，双层架构已解决其中一部分问题：具体任务中冗长推理过程和密集工具调用都被隔离在Worker Session内部，不会直接输出到外部信道，而由Router层统一负责对外交互。在此基础上，系统还需接入用户日常使用的各类工作环境，并通过提示词针对不同信道定制交互规范：</p><p id="4VJ9LJSE">– IM等即时通讯信道：侧重低打扰的轻量沟通，像人类同事一样只在需要决策或验收时发送通知，只问直接问题、给简短结论。团队验证过一条简单有效的硬性规定：单次回复不超过100词。</p><p id="4VJ9LJSF">– GitHub、邮件与文档等异步信道：侧重结构化、高信息密度的异步交付，例如创建或更新Pull Request时按项目规范撰写完整问题背景、改动说明与验证结果，或在个人助手场景下直接起草结构化邮件与文档摘要。</p><p><strong>五、类Anthropic式“脑手分离”，计算、状态与环境解耦</strong></p><p id="4VJ9LJSG">现有本地Agent默认将推进Agent Loop的计算、需要持久保存的会话状态，以及代码仓库与本地工具链等执行环境绑定在同一台设备上。一旦设备休眠或离线，Agent就会停止运行，且无法访问其他设备上的环境。</p><p id="4VJ9LJSH">要让Super-agent做到持久在线并灵活接入各类真实工作环境，可借鉴计算机系统中存算分离思想，分两步解耦三者绑定：第一步先将推进Agent Loop的计算与持久化会话状态分离，使Agent摆脱单机生命周期限制、实现云端持久在线；第二步再将云端Agent Loop与重状态执行环境解耦，让真实工作环境留在原地并支持跨设备访问。</p><p id="4VJ9LJSI">文章指出，这一思路与Anthropic提出的“脑手分离”一致，同样让harness保持无状态，把会话日志存放在harness之外，并通过统一接口按需接入执行环境。</p><p id="4VJ9LJSJ">但两者区别在于场景：Anthropic那篇文章描述的是托管服务，主要讨论按需创建的沙箱和客户VPC内资源；这里首先要接入的是用户日常使用、可能间歇在线的个人机器，上面有未提交修改和本地凭据。因此，这种设计既支持BYOM，即把用户日常使用的开发机或个人电脑接入云端Agent，也支持接入云端托管机器或按需创建的计算环境。</p><p id="4VJ9LJSK">由此，一个Agent不再受限于单台机器，而是可以在不同执行设备之间切换，根据任务需要选择环境来执行命令并获取环境中上下文。它甚至能支持间歇在线设备，例如用户某台个人设备重新上线后，再由云端Agent自动触发并完成需要在该设备上执行的任务。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2Fad1ef1c5j00tns4oy000qd000pa008bg.jpg&thumbnail=660x2147483647&quality=80&type=jpg" width="910" height="299" onload="this.removeAttribute('width'); this.removeAttribute('height'); this.removeAttribute('onload');" /><br/></p><p id="4VJ9LJSM">▲存算分离与执行环境解耦</p><p><strong>六、持久在线靠外部Watchdog：既盯基础设施，也盯任务进展</strong></p><p id="4VJ9LJSN">要实现持久在线，除了第5节存算分离，还需要让系统在长期运行中能从异常中自动恢复。持久在线的分布式系统很难仅靠主系统内部逻辑保证长期可靠运行，需要在主系统之外引入独立外部控制回路，即Control Loop。</p><p id="4VJ9LJSO">同时，在Agent系统中，仅靠传统进程存活探测或监控脚本是不够的，因为许多异常并非进程崩溃，而是模型在执行中陷入无效循环或偏离目标。因此，长期运行Agent系统不仅需要监控基础设施存活，还需要监控任务本身进展。</p><p id="4VJ9LJSP">团队在主系统外部配置了一个独立Watchdog Session，用定时消息驱动它，构成外部Control Loop。Watchdog除了处理接口报错、状态恢复失败等基础设施故障，还会由模型判断各Worker是否有实质进展、方向是否偏离整体目标。发现异常时及时介入修复，遇到外部偶发故障则持续复查直至恢复正常。</p><p id="4VJ9LJSQ">由于Watchdog本身也是一个具备完整工具能力的Agent Session，维护者可以用自然语言向它询问故障原因，也可以让它在线修正主系统行为，例如增删提示词、调整触发规则。</p><p><strong>七、初步实验：双层架构更快更稳，直通省三成token，Router越堵单决定越便宜</strong></p><p id="4VJ9LJSR">为评估前文核心调度与路由设计，团队从两个层面进行初步实验：首先通过端到端实验对比双层架构、订阅直通与单Session方案；随后单独测试Router层批处理。由于实验基于合成负载与简化环境，部分设置还可更加严谨，以下结果仅作初步参考。</p><p id="4VJ9LJSS"><strong>1、消融实验：更快更稳，直通不提速但省Router约37% token</strong></p><p id="4VJ9LJST">实验用群聊和GitHub CI消息流驱动四种方案，单次约300条消息、其中约20条工作请求，编码工作用只耗时工具代替，每种跑5次。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2Fc33dd085j00tns4oy001zd000s100mug.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/>▲工作请求的累计到达曲线与四种方案的累计完成曲线<br/></p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F4f753680j00tns4oy0022d000u000dqg.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/></p><p id="4VJ9LJT0">▲每种方案重复运行 5 次，任务完成时间指从工作请求到结果消息的耗时</p><p id="4VJ9LJT1">Super-agent的p50与p95分别为12.4分钟和15.7分钟，显著优于带Subagent工具的单Session。后者受提示词影响大：中性提示下5次运行一次都没调用Subagent，全在主Session里干、不断被新消息打断，p95达29.5分钟；改为优先委派后5次有4次委派，仍慢于Super-agent，剩下1次模型判断工作“很小”自己执行，形成长尾。</p><p id="4VJ9LJT2">开销上，Super-agent维护多会话，读缓存token高于单Session，用更多token换更短更稳的完成时间。去掉直通后完成时间基本一致，但Router决定数增加约30%，读缓存token从2323万增至3177万，增幅约37%，直通不提升速度，但为Router省下可观的token与推理开销。</p><p id="4VJ9LJT3"><strong>2、Router层的批处理：积压合并后，单决定分摊时间从6.4秒降到1.6秒</strong></p><p id="4VJ9LJT4">团队单独压测了Router层：Router调真实模型、Worker用Mock模型，Trigger到达速率从每分钟约1条升至约40条。</p><p id="4VJ9LJT5">结果平均batch从1.0升至2.8，单次请求耗时仅从2.5秒增至3.9秒，增长慢于batch大小，单个决定分摊的推理时间从6.4秒降至1.6秒。</p><p id="4VJ9LJT6">这说明突发拥堵时Router能自动合并积压事件提高吞吐，也解释了去掉直通后峰值负载增加仍未触及瓶颈。因此目前团队规模下无需过早水平切分、牺牲全局上下文连续性。</p><p class="f_center"><img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1101%2F072061e1j00tns4oy002xd000u000aag.jpg&thumbnail=660x2147483647&quality=80&type=jpg"/><br/></p><p id="4VJ9LJT8">▲不同Trigger到达速率下Router Session的batch大小、单次请求耗时与单个决定的分摊推理时间</p><p><strong>八、四道坎仍待解：架构扩展、人机协作、A2A、安全隐私</strong></p><p id="4VJ9LJT9">第2至第6节介绍的五个模块构成支撑Super-agent运转的基本架构，第7节实验也验证了其中核心调度与路由机制在多任务并发下的效果。</p><p id="4VJ9LJTA">这套系统之所以能以较低复杂度运作，很大程度上是因为当前阶段做了一系列工程和场景简化。超出这些简化适用范围后，在双层架构扩展、脱离Session后的人机协作、上下文边界与A2A，以及安全与隐私上，仍有一些问题需要解决。</p><p id="4VJ9LJTB">文章列出四个开放问题：一是双层架构如何扩展，单Router承载超限后何时切分、粒度如何、Worker间何时直接通信均无定论，跨月长程记忆也是瓶颈；二是脱离Session后如何协作，聊天窗口未必是最终形态，交互可更多发生在GitHub等领域界面，还需支持用户中途介入、接管与实时协同。</p><p id="4VJ9LJTC">三是组织扩大后如何划分上下文边界，多个隔离实例间的A2A通信与协作待探索；四是安全与隐私，云端Agent接入端侧凭据存在被入侵和提示词注入风险，还需让Agent不接触凭据本身也能使用凭据。</p><p><strong>结语：五大模块，解放Agent时代人的注意力瓶颈</strong></p><p id="4VJ9LJTD">文章并非提出全新理论，而是把计算机系统经典工程思想用于Agent系统构建，具体实现会演进，但设计思路有长期参考价值。基于DeepSeek Harness的内部Super-agent实例已持续运行，参与问题复现修复、代码审查和Harness迭代。</p><p id="4VJ9LJTE">随着模型执行单任务减少人工干预，瓶颈转向人的注意力。双层架构、事件驱动、异步多信道交互、存算分离与外部Watchdog在底层接管会话管理与上下文同步，使人上移到决策与验收。</p><p id="4VJ9LJTF">Agent从被动对话窗口变为持续在线的自主协作者：面向个人是跨设备助手，面向团队融入研发工作流。团队相信更自主的工作方式有望成为常态。部分设计已在dsh-superagent-prototype实现，但该插件仅为验证技术路线的原型，并非DeepSeek正式产品。</p>
+                </div>
+                
+                
+                    
+                    
+                <div class="post_statement">
+                    <span class="bg"></span>
+                    
+                    <p>特别声明：以上内容(如有图片或视频亦包括在内)为自媒体平台“网易号”用户上传并发布，本平台仅提供信息存储服务。</p>
+                    <p>Notice: The content above (including the pictures and videos if any) is uploaded and posted by a user of NetEase Hao, which is a social media platform and only provides information storage services.</p>
+                    
+                </div>
+                <!-- tie -->
+                <link rel="stylesheet" href="https://static.ws.126.net/163/f2e/tie-sdk/tie-2020-11b4ffc1a813dfcc799e.css">
+<script>
+  var loadMessageError2 = function () {
+      // message加载失败降级到nginx,产品可以在load事件重新初始化
+      var cdnPath = 'https://dl.reg.163.com/webzj/ngx/message.js';
+      var script = document.createElement('script');
+      script.src = cdnPath;
+      document.body.appendChild(script);
+  }
+  var loadMessageError1 = function () {
+      // message加载失败降级备份cdn域名,产品可以在load事件重新初始化
+      var cdnPath = 'https://webzj.netstatic.net/webzj_cdn101/message4.js';
+      var script = document.createElement('script');
+      script.src = cdnPath;
+      script.onerror = loadMessageError2
+      document.body.appendChild(script);
+  }  
+</script>
+<script onerror="loadMessageError1()" src="https://urswebzj.nosdn.127.net/webzj_cdn101/message.js"></script>
+<script type="text/javascript" src="https://acstatic-dun.126.net/tool.min.js"></script>
+<script type="text/javascript">
+  //初始化反作弊
+  var wm = null;
+  // 只需初始化一次
+  initWatchman({
+    productNumber: 'YD00157343455660',
+    onload: function (instance) {
+      wm = instance
+    }
+  });
+</script>
+<script type="text/javascript" src="https://static.ws.126.net/163/f2e/tie-sdk/tie-2020-11b4ffc1a813dfcc799e.js"></script>
+
+                <div class="tie-areas post_comment" id="post_comment_area">
+                    <div id="tie"></div>
+                </div>
+                <script type="text/javascript" language="javascript">
+                    var isShowComments = true, tieChannel = "";
+                </script>
+                <script>
+                    (function () {
+                        if (window.isShowComments === undefined) {
+                            window.isShowComments = true;
+                        }
+                        var config = {
+                            "productKey": "a2869674571f77b5a0867c3d71db5856",
+                            "docId": "LAK152S2051180F7", //"data.article.postid", "FNMG85GQ0514HDQI"
+                            "target": document.getElementById("tie"),
+                            "operators": ["up", "down", "reply", "share"],
+                            "isShowComments": isShowComments,   //是否显示帖子列表
+                            "hotSize": 3,   //热门跟贴列表 展示3 条
+                            "newSize": 2,   //最新跟贴列表 展示 10 条
+                            "showPaging": false, //显示分页栏
+                            "submitType": "commentPage"   //新发帖子的展现形式：停留在当前页面(currentPage) | 跳转到跟贴详情页(commentPage)
+                        };
+                        Tie.init(config, function(data) {});
+                    })();
+                </script>
+                <!-- next -->
+                <div class="post_next hidden">
+                    <div class="post_next_name"><i>/</i><span>阅读下一篇</span><i>/</i></div>
+                    <h3><a id="js_next" href=""></a></h3>
+                    <div class="post_next_to">
+                        <a href="https://www.163.com/?f=post2020_dy">返回网易首页</a>
+                        <a href="https://www.163.com/newsapp/#f=post2020_dy">下载网易新闻客户端</a>
+                    </div>
+                </div>
+                
+            </div>
+            <!-- recommend -->
+            <div class="post_recommends js-tab-mod" data-event="click" >
+                <div class="post_recommends_titles">
+                    <div class="post_recommends_title js-tab">相关推荐</div>
+                    
+                    <div class="post_recommends_title js-tab">热点推荐</div>
+                    
+                </div>
+                <div class="post_recommends_ulist js-content">
+                    <ul class="post_recommends_list">
+                        
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LC8IH18R05199DKK.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little9767d2923ccj00toty7o0138d000v900jnp.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LC8IH18R05199DKK.html?f=post2020_dy_recommends">DeepSeek限额，底气来自聊天框外</a></h3>
+                                <p class="post_recommend_time">经济观察报 2026-11-21 10:15:17</p>
+                                
+                                <a href="https://www.163.com/dy/article/LC8IH18R05199DKK.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LC8LH6AF05118O92.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little902665c72b1j00tou00c0031d0014000mig.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LC8LH6AF05118O92.html?f=post2020_dy_recommends">姚顺雨现身Reddit答问两小时：混元后训练最难的问题，是过度思考</a></h3>
+                                <p class="post_recommend_time">钛媒体APP 2026-11-21 11:07:06</p>
+                                
+                                <a href="https://www.163.com/dy/article/LC8LH6AF05118O92.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                      	<div class="post_recommend artificial_collect_item"></div>
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCB3O5E205199DKK.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little383cd4403a9j00tovrxi00vqd000u000k0p.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCB3O5E205199DKK.html?f=post2020_dy_recommends">阿里20吉瓦目标松动，AI投入与回报赛跑</a></h3>
+                                <p class="post_recommend_time">经济观察报 2026-11-22 09:54:52</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCB3O5E205199DKK.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                      	<div class="post_recommend artificial_collect_item"></div>
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LC3SLD6805118O92.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1119/fdc025a1j00toqkwo0026d0013z00igg.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LC3SLD6805118O92.html?f=post2020_dy_recommends">Echo 创始人邹皓：硬件负责收集声音，AI负责创造价值</a></h3>
+                                <p class="post_recommend_time">钛媒体APP 2026-11-19 14:35:32</p>
+                                
+                                <a href="https://www.163.com/dy/article/LC3SLD6805118O92.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 1
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 1
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/L6ACIBNA0511AQHO.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/0908/6f109cfcj00tl165g01rxd000v900v9p.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/L6ACIBNA0511AQHO.html?f=post2020_dy_recommends">Agent长时工作如何不跑偏？WorkSwarm用「永续会话」给出解法</a></h3>
+                                <p class="post_recommend_time">机器之心Pro 2026-09-08 13:34:50</p>
+                                
+                                <a href="https://www.163.com/dy/article/L6ACIBNA0511AQHO.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                      	<div class="post_recommend artificial_collect_item"></div>
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/v/video/VABA3KC41.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://videoimg.ws.126.net/cover/20261121/2zwcGRxAk_cover.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/v/video/VABA3KC41.html?f=post2020_dy_recommends"><i class="post_recommend_video"></i>姑姑丁克骨折无人管！父亲逼侄女伺候遭拒绝，这届晚辈太清醒了!</a></h3>
+                                <p class="post_recommend_time">不多不少 2026-11-21 04:03:43</p>
+                                
+                                <a href="https://www.163.com/v/video/VABA3KC41.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 13
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 13
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                      	<div class="post_recommend artificial_collect_item"></div>
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/L7TJ510O0511AQHO.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/0928/46cf7069j00tm1zwl00m8d000v900d7p.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/L7TJ510O0511AQHO.html?f=post2020_dy_recommends">DeepSeek mHC多流残差坍塌失效了？</a></h3>
+                                <p class="post_recommend_time">机器之心Pro 2026-09-28 10:51:12</p>
+                                
+                                <a href="https://www.163.com/dy/article/L7TJ510O0511AQHO.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCBJ0IJ805561FZD.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little5482accd09aj00tow4a7000nd000m800etp.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCBJ0IJ805561FZD.html?f=post2020_dy_recommends">文件压完还是几MB？压缩该放在流水线最前面</a></h3>
+                                <p class="post_recommend_time">薛定谔的BUG 2026-11-22 14:20:48</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCBJ0IJ805561FZD.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                      	<div class="post_recommend artificial_collect_item"></div>
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCB1NC3605118O92.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little672fa8c0d95j00toux400047d00140013kg.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCB1NC3605118O92.html?f=post2020_dy_recommends">可灵为何开始发力“图片”？</a></h3>
+                                <p class="post_recommend_time">钛媒体APP 2026-11-22 09:18:40</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCB1NC3605118O92.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LC6ULEB9051180F7.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little7156a2fc155j00tosrmf006zd000vq00qag.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LC6ULEB9051180F7.html?f=post2020_dy_recommends">10万+Star开源团队又出手！一个插件让DeepSeek Harness学会做视频</a></h3>
+                                <p class="post_recommend_time">智东西 2026-11-20 19:08:14</p>
+                                
+                                <a href="https://www.163.com/dy/article/LC6ULEB9051180F7.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 3
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 3
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LBD9LQ1S0511AQHO.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1110/ed3b196fj00toac0800shd000v900dbp.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LBD9LQ1S0511AQHO.html?f=post2020_dy_recommends">NeurIPS 2026｜VLM架构新突破：DGP打通全部ViT与LLM层，让大模型每一层按需「看图」</a></h3>
+                                <p class="post_recommend_time">机器之心Pro 2026-11-10 20:00:27</p>
+                                
+                                <a href="https://www.163.com/dy/article/LBD9LQ1S0511AQHO.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/L71DCFTC05118O92.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little857dd429664j00tlhp9o005ld0014000mig.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/L71DCFTC05118O92.html?f=post2020_dy_recommends">超节点如何成为AI算力的新答案？丨ToB产业观察</a></h3>
+                                <p class="post_recommend_time">钛媒体APP 2026-09-17 12:11:33</p>
+                                
+                                <a href="https://www.163.com/dy/article/L71DCFTC05118O92.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCB5GF2R05566Y4F.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/three60626a193bdj00tovtda00n5d200u000gyg00u000gy.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCB5GF2R05566Y4F.html?f=post2020_dy_recommends">FSD V15发布，车机渲染也改成了端到端生成，效果炸裂！</a></h3>
+                                <p class="post_recommend_time">瓦砾村夫 2026-11-22 10:24:48</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCB5GF2R05566Y4F.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/L4JTLNBU051288FS.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little19056e2be8cj00tjxz800048d000ru00kmg.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/L4JTLNBU051288FS.html?f=post2020_dy_recommends">AI集群的Scale-out网络之路</a></h3>
+                                <p class="post_recommend_time">通信世界 2026-08-18 09:55:27</p>
+                                
+                                <a href="https://www.163.com/dy/article/L4JTLNBU051288FS.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/v/video/VOBB3EE6J.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://videoimg.ws.126.net/cover/20261121/W1zN7elOf_cover.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/v/video/VOBB3EE6J.html?f=post2020_dy_recommends"><i class="post_recommend_video"></i>男子被黑衣男子扇耳光，随后持匕首连捅对方多下！</a></h3>
+                                <p class="post_recommend_time">爆料视频 2026-11-21 13:19:43</p>
+                                
+                                <a href="https://www.163.com/v/video/VOBB3EE6J.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 2572
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 2572
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LC721A6G05561G0D.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little690e6e985b9j00tostnc000zd000hs00b7g.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LC721A6G05561G0D.html?f=post2020_dy_recommends">小伙修电脑年入800万 每月有近1千台笔记本从各地寄来</a></h3>
+                                <p class="post_recommend_time">大风新闻 2026-11-20 20:07:09</p>
+                                
+                                <a href="https://www.163.com/dy/article/LC721A6G05561G0D.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 7015
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 7015
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCB5F55U055674HA.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little4453bd60ceej00tovs9o001qd000ta00jjg.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCB5F55U055674HA.html?f=post2020_dy_recommends">HR逼我30分钟内离职，我当场格式化电脑，她嘲笑，我：明天你便知</a></h3>
+                                <p class="post_recommend_time">麦子情感故事 2026-11-22 10:24:06</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCB5F55U055674HA.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 10
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 10
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LC7QT2VC051288FS.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little11032619e9ej00totf4b000td000co00g0c.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LC7QT2VC051288FS.html?f=post2020_dy_recommends">黑湖科技肖哲：Agent让工业数据释放生产力</a></h3>
+                                <p class="post_recommend_time">通信世界 2026-11-21 03:21:51</p>
+                                
+                                <a href="https://www.163.com/dy/article/LC7QT2VC051288FS.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCA2VFGS051492LM.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1122/f43b9e4aj00tov1fk001zd000go00gog.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCA2VFGS051492LM.html?f=post2020_dy_recommends">大厨参与APEC国宴：凌晨处理200多条石斑鱼 菜同时上</a></h3>
+                                <p class="post_recommend_time">都市快报橙柿互动 2026-11-22 00:21:20</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCA2VFGS051492LM.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 547
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 547
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LC38E9I80515AR2E.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little66594a46e88j00toq4m40056d200u000h2g00u000h2.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LC38E9I80515AR2E.html?f=post2020_dy_recommends">CoWork 上新 10 个功能：短剧，PPT 复刻，活自己跑！</a></h3>
+                                <p class="post_recommend_time">CricBigDataNJ 2026-11-19 08:42:08</p>
+                                
+                                <a href="https://www.163.com/dy/article/LC38E9I80515AR2E.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 1
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 1
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/v/video/VYB95997G.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://videoimg.ws.126.net/cover/20261120/3DXYvTrcK_cover.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/v/video/VYB95997G.html?f=post2020_dy_recommends"><i class="post_recommend_video"></i>男人捡到一个模型，没想到梦想成真</a></h3>
+                                <p class="post_recommend_time">孖花聊电影 2026-11-20 19:13:22</p>
+                                
+                                <a href="https://www.163.com/v/video/VYB95997G.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 1
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 1
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/v/video/VOBAKU8H3.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://videoimg.ws.126.net/cover/20261121/FP8HITCLt_cover.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/v/video/VOBAKU8H3.html?f=post2020_dy_recommends"><i class="post_recommend_video"></i>女子下山途中纵身跳起抓树枝，没抓稳直接掉落</a></h3>
+                                <p class="post_recommend_time">爆料视频 2026-11-21 09:06:13</p>
+                                
+                                <a href="https://www.163.com/v/video/VOBAKU8H3.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 685
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 685
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/L9TUD38P05118O92.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little421f36bcc63j00tnc9io003gd0014000mig.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/L9TUD38P05118O92.html?f=post2020_dy_recommends">每天500万亿Token背后，KV Cache正把存储墙推到台前</a></h3>
+                                <p class="post_recommend_time">钛媒体APP 2026-10-23 10:39:07</p>
+                                
+                                <a href="https://www.163.com/dy/article/L9TUD38P05118O92.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCC16B3G0511AQHO.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1122/7c9f2a5dj00towfr600gxd000v900dap.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCC16B3G0511AQHO.html?f=post2020_dy_recommends">Claude Opus 5拿到45.7分，25个大模型视频记忆大考</a></h3>
+                                <p class="post_recommend_time">机器之心Pro 2026-11-22 18:28:43</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCC16B3G0511AQHO.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCB8RNS2055040N3.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/three491dc53762dj00tovvo1001dd000u000h7g.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCB8RNS2055040N3.html?f=post2020_dy_recommends">上海一家三口频繁咳嗽生病！卧室墙皮“酥得掉渣”、霉菌遍布……爸爸崩溃</a></h3>
+                                <p class="post_recommend_time">上观新闻 2026-11-22 11:23:24</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCB8RNS2055040N3.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 683
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 683
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/news/article/LC9TME5E0001899O.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://cms-bucket.ws.126.net/2026/1121/8417594fp00toux6v004pc0009c0070c.png&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/news/article/LC9TME5E0001899O.html?f=post2020_dy_recommends">俄方点名欧盟外长卡拉斯：派她来谈判 俄乌和谈就得黄</a></h3>
+                                <p class="post_recommend_time">澎湃新闻 2026-11-21 22:49:01</p>
+                                
+                                <a href="https://www.163.com/news/article/LC9TME5E0001899O.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 1532
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 1532
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/v/video/VHB8F6POB.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://videoimg.ws.126.net/cover/20261120/F7nYAL65x_cover.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/v/video/VHB8F6POB.html?f=post2020_dy_recommends"><i class="post_recommend_video"></i>殴打执法人员，胆大包天</a></h3>
+                                <p class="post_recommend_time">青果视频 2026-11-20 12:47:32</p>
+                                
+                                <a href="https://www.163.com/v/video/VHB8F6POB.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 422
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 422
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCC0TUTO0511AQHO.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1122/1f127e67j00towfjw0008d000gb00c8p.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCC0TUTO0511AQHO.html?f=post2020_dy_recommends">TML开源新模型，循环Transformer架构，笔记本就能跑</a></h3>
+                                <p class="post_recommend_time">机器之心Pro 2026-11-22 18:24:04</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCC0TUTO0511AQHO.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCBM42B40519II4K.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1122/8009fe7fj00tow6tu009ud000hs0081m.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCBM42B40519II4K.html?f=post2020_dy_recommends">中信证券在DeepSeek身上布下连环棋</a></h3>
+                                <p class="post_recommend_time">独角金融 2026-11-22 15:17:21</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCBM42B40519II4K.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 1
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 1
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/v/video/VVB585I55.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://videoimg.ws.126.net/cover/20261119/iq0nKkUug_cover.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/v/video/VVB585I55.html?f=post2020_dy_recommends"><i class="post_recommend_video"></i>它自己掉下去的，管我们什么事啊？我们又没有救人证，活该</a></h3>
+                                <p class="post_recommend_time">二哥东北搞笑配音 2026-11-19 06:46:48</p>
+                                
+                                <a href="https://www.163.com/v/video/VVB585I55.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 4
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 4
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCC2UC4T0511ABV6.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/three774641d3f7bj00towh6j008wd200dy00dyg00dy00dy.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCC2UC4T0511ABV6.html?f=post2020_dy_recommends">黎曼猜想为何偏偏被Levent Alpöge证明了？</a></h3>
+                                <p class="post_recommend_time">新智元 2026-11-22 18:59:13</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCC2UC4T0511ABV6.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCC175AA051482MP.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little735cd4d4624j00towfse002ad200u000cag00u000ca.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCC175AA051482MP.html?f=post2020_dy_recommends">新一届江西省委领导班子亮相</a></h3>
+                                <p class="post_recommend_time">政知新媒体 2026-11-22 18:29:04</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCC175AA051482MP.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 9
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 9
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/news/article/LCBVJNCG000189PS.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://cms-bucket.ws.126.net/2026/1122/8eecb29cp00towerd00k4c001dg00r9c.png&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/news/article/LCBVJNCG000189PS.html?f=post2020_dy_recommends">行贿犯罪嫌疑人刘贤志被遣返回国</a></h3>
+                                <p class="post_recommend_time">央视新闻客户端 2026-11-22 18:03:19</p>
+                                
+                                <a href="https://www.163.com/news/article/LCBVJNCG000189PS.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 29
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 29
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCAUKUN3055040N3.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1122/cd1ea5c7j00tovnpq000ud000u000gwg.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCAUKUN3055040N3.html?f=post2020_dy_recommends">杭州阿姨100元跟团旅游 花34万买房后"肠子都悔青了"</a></h3>
+                                <p class="post_recommend_time">上观新闻 2026-11-22 09:30:09</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCAUKUN3055040N3.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 153
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 153
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LCBR3EI90534P59R.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little572773e2395j00towasm003bd000z000v2g.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LCBR3EI90534P59R.html?f=post2020_dy_recommends">湖南永州一饭店免费为货车司机提供饭菜，老板：坚持半年，已接待八百多位司机</a></h3>
+                                <p class="post_recommend_time">潇湘晨报 2026-11-22 16:42:11</p>
+                                
+                                <a href="https://www.163.com/dy/article/LCBR3EI90534P59R.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 84
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 84
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/v/video/VVB921LTM.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://videoimg.ws.126.net/cover/20261120/rRy0t9Ena_cover_short.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/v/video/VVB921LTM.html?f=post2020_dy_recommends"><i class="post_recommend_video"></i>大群孩子在学校拿着刺刀模型训练 列队整齐目不斜视</a></h3>
+                                <p class="post_recommend_time">火炼树 2026-11-20 18:16:48</p>
+                                
+                                <a href="https://www.163.com/v/video/VVB921LTM.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LC9JGHKM0526CPHV.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1121/51ffaa2dj00touowt000pd000u0009zm.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LC9JGHKM0526CPHV.html?f=post2020_dy_recommends">魔兽无限：精准切位面行不通了！暴雪宣布技术封禁这类位面插件！</a></h3>
+                                <p class="post_recommend_time">魔兽世界研究所 2026-11-21 19:51:06</p>
+                                
+                                <a href="https://www.163.com/dy/article/LC9JGHKM0526CPHV.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 1
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 1
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/v/video/VFB901OOL.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://videoimg.ws.126.net/cover/20261120/m2r6Xgyc8_cover.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/v/video/VFB901OOL.html?f=post2020_dy_recommends"><i class="post_recommend_video"></i>系统级手机Agent！华为OSTA O1 Pro上手体验怎么样？</a></h3>
+                                <p class="post_recommend_time">锋潮评测 2026-11-20 17:41:53</p>
+                                
+                                <a href="https://www.163.com/v/video/VFB901OOL.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 6
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 6
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/v/video/VQB9OMAQ9.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://videoimg.ws.126.net/cover/20261121/7gsPnXLut_cover.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/v/video/VQB9OMAQ9.html?f=post2020_dy_recommends"><i class="post_recommend_video"></i>儿媳突然扛着半片羊肉拔腿就跑，婆婆当场就懵了，这下有好戏看了</a></h3>
+                                <p class="post_recommend_time">粘土手工 2026-11-21 00:52:33</p>
+                                
+                                <a href="https://www.163.com/v/video/VQB9OMAQ9.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 0
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 0
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                        
+                        
+                    	
+                        
+                        <li class="post_recommend">
+                            
+                            <a class="post_recommend_img" href="https://www.163.com/dy/article/LC42TTT005198R91.html?f=post2020_dy_recommends">
+                                <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1119/11747c8fj00toqpxj005pd000xi020ug.jpg&thumbnail=140y88&quality=80&type=jpg" width="140" height="88" loading="lazy" onerror="this.onerror=''; this.src='https://static.ws.126.net/dy/images/default180x120.jpg'">
+                            </a>
+                            
+                            <div class="post_recommend_info">
+                                <h3 class="post_recommend_title"><a href="https://www.163.com/dy/article/LC42TTT005198R91.html?f=post2020_dy_recommends">贾国龙不服输，又要做火锅生意：新店主打“冰煮鲜羊”，人均102元，西贝与天边砂锅焖面门店规模已大幅缩水</a></h3>
+                                <p class="post_recommend_time">蓝鲸新闻 2026-11-19 16:25:03</p>
+                                
+                                <a href="https://www.163.com/dy/article/LC42TTT005198R91.html?f=post2020_dy_recommends" class="post_recommend_tie">
+                                    <span class="post_recommend_tie_inner">
+                                        <span class="post_recommend_tie_icon">
+                                            <i></i> 1605
+                                        </span>
+                                        <span class="post_recommend_tie_text">
+                                            <em>跟贴</em> 1605
+                                        </span>
+                                    </span>
+                                </a>
+                                
+                            </div>
+                        </li>
+                        
+                    </ul>
+                </div>
+                
+                <div class="post_recommends_ulist js-content">
+                    <div class="post_recommend_news_hot">
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LCBSS2E10553VHB4.html?f=post1603_tab_news" title="陈皮才是祛痰界真高手！配一物同煮，痰化湿散，全身都滋润了" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little2707d747962j00towc9s0021d000hs00n8g.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="陈皮才是祛痰界真高手！配一物同煮，痰化湿散，全身都滋润了">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LCBSS2E10553VHB4.html?f=post1603_tab_news" title="陈皮才是祛痰界真高手！配一物同煮，痰化湿散，全身都滋润了">陈皮才是祛痰界真高手！配一物同煮，痰化湿散，全身都滋润了</a>
+    </h3>
+    <span class="post_recommend_source">新时代的两性情感</span>
+    <div class="post_recommend_time">2026-11-22 17:13:06</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LC9GQTA3051492T3.html?f=post1603_tab_news" title="500元以下羽绒服不建议买？记者实测20款短款女士羽绒服，九成充绒量150克封顶" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little966fa6d59afj00touma9012rd000z100kzg.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="500元以下羽绒服不建议买？记者实测20款短款女士羽绒服，九成充绒量150克封顶">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LC9GQTA3051492T3.html?f=post1603_tab_news" title="500元以下羽绒服不建议买？记者实测20款短款女士羽绒服，九成充绒量150克封顶">500元以下羽绒服不建议买？记者实测20款短款女士羽绒服，九成充绒量150克封顶</a>
+    </h3>
+    <span class="post_recommend_source">红星新闻</span>
+    <div class="post_recommend_time">2026-11-21 19:04:16</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LCAQ0QNE0549JPL8.html?f=post1603_tab_news" title="尊重+1，热火队的克莱·汤普森收获了前勇士队友格林的一番赞许" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/big868a927780bj00tovk2k001kd000xc00irm.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="尊重+1，热火队的克莱·汤普森收获了前勇士队友格林的一番赞许">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LCAQ0QNE0549JPL8.html?f=post1603_tab_news" title="尊重+1，热火队的克莱·汤普森收获了前勇士队友格林的一番赞许">尊重+1，热火队的克莱·汤普森收获了前勇士队友格林的一番赞许</a>
+    </h3>
+    <span class="post_recommend_source">好火子</span>
+    <div class="post_recommend_time">2026-11-22 07:04:02</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LCC55FLP051597HS.html?f=post1603_tab_news" title="投票在即，沈伯洋摊上事情，苏巧慧露馅，李四川有大动作？" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/big510a97bcd4ej00towih00018d000hs00g4g.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="投票在即，沈伯洋摊上事情，苏巧慧露馅，李四川有大动作？">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LCC55FLP051597HS.html?f=post1603_tab_news" title="投票在即，沈伯洋摊上事情，苏巧慧露馅，李四川有大动作？">投票在即，沈伯洋摊上事情，苏巧慧露馅，李四川有大动作？</a>
+    </h3>
+    <span class="post_recommend_source">DS北风</span>
+    <div class="post_recommend_time">2026-11-22 19:38:03</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LCBA7EO70553PY1V.html?f=post1603_tab_news" title="上海老破小正在被人成片扫走" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little313180dd371j00tovx6l001dd000hs007lg.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="上海老破小正在被人成片扫走">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LCBA7EO70553PY1V.html?f=post1603_tab_news" title="上海老破小正在被人成片扫走">上海老破小正在被人成片扫走</a>
+    </h3>
+    <span class="post_recommend_source">老覃讲历史</span>
+    <div class="post_recommend_time">2026-11-22 11:47:16</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LCC01C710549BAP0.html?f=post1603_tab_news" title="英媒：恩佐替补布阿迪首发令人意外，曼城3.27亿镑中场难题待解" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/big762715af825j00towe3k001sd000r400f8g.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="英媒：恩佐替补布阿迪首发令人意外，曼城3.27亿镑中场难题待解">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LCC01C710549BAP0.html?f=post1603_tab_news" title="英媒：恩佐替补布阿迪首发令人意外，曼城3.27亿镑中场难题待解">英媒：恩佐替补布阿迪首发令人意外，曼城3.27亿镑中场难题待解</a>
+    </h3>
+    <span class="post_recommend_source">懂球帝</span>
+    <div class="post_recommend_time">2026-11-22 18:08:26</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LCA5NQ1B0553TKJG.html?f=post1603_tab_news" title="他长得帅演技好，因名字太特别，出道29年戏红人不红" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/big362dfdb1940j00tov3nv000pd000hs00bjg.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="他长得帅演技好，因名字太特别，出道29年戏红人不红">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LCA5NQ1B0553TKJG.html?f=post1603_tab_news" title="他长得帅演技好，因名字太特别，出道29年戏红人不红">他长得帅演技好，因名字太特别，出道29年戏红人不红</a>
+    </h3>
+    <span class="post_recommend_source">东方不败然多多</span>
+    <div class="post_recommend_time">2026-11-22 01:09:35</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LC9TF5JQ0529CA1F.html?f=post1603_tab_news" title="1-2！U17世界杯爆大冷 日本补时被绝杀+队长染红 亚洲冠军遭开门黑" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1121/7ae48d0bj00touxgx001zd000qo00hrm.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="1-2！U17世界杯爆大冷 日本补时被绝杀+队长染红 亚洲冠军遭开门黑">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LC9TF5JQ0529CA1F.html?f=post1603_tab_news" title="1-2！U17世界杯爆大冷 日本补时被绝杀+队长染红 亚洲冠军遭开门黑">1-2！U17世界杯爆大冷 日本补时被绝杀+队长染红 亚洲冠军遭开门黑</a>
+    </h3>
+    <span class="post_recommend_source">我爱英超</span>
+    <div class="post_recommend_time">2026-11-21 22:57:03</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LC9QJ0NE05345ARG.html?f=post1603_tab_news" title="两名日本人在上海发生冲突，其中一人死亡，另一人被当地警方逮捕，日媒报道时故意阴险栽赃，故意使用“一日本人在上海死亡”的误导性措辞" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1121/843c53eaj00touupv000yd000j800efp.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="两名日本人在上海发生冲突，其中一人死亡，另一人被当地警方逮捕，日媒报道时故意阴险栽赃，故意使用“一日本人在上海死亡”的误导性措辞">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LC9QJ0NE05345ARG.html?f=post1603_tab_news" title="两名日本人在上海发生冲突，其中一人死亡，另一人被当地警方逮捕，日媒报道时故意阴险栽赃，故意使用“一日本人在上海死亡”的误导性措辞">两名日本人在上海发生冲突，其中一人死亡，另一人被当地警方逮捕，日媒报道时故意阴险栽赃，故意使用“一日本人在上海死亡”的误导性措辞</a>
+    </h3>
+    <span class="post_recommend_source">扬子晚报</span>
+    <div class="post_recommend_time">2026-11-21 21:56:35</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LCBMKEPJ05567JG8.html?f=post1603_tab_news" title="新型亩产万斤：修电脑年入八百万、保洁月入3万等等，我是来看评论区的" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1122/65a4892aj00tow7gr01rqd000v901pxp.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="新型亩产万斤：修电脑年入八百万、保洁月入3万等等，我是来看评论区的">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LCBMKEPJ05567JG8.html?f=post1603_tab_news" title="新型亩产万斤：修电脑年入八百万、保洁月入3万等等，我是来看评论区的">新型亩产万斤：修电脑年入八百万、保洁月入3万等等，我是来看评论区的</a>
+    </h3>
+    <span class="post_recommend_source">迷世书童</span>
+    <div class="post_recommend_time">2026-11-22 15:38:14</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LC9HCESS0512D5FQ.html?f=post1603_tab_news" title="四川一卤肉饭大叔闭店前给学生们写信：不要删叔叔，叔叔看你们顺利毕业，幸福过一生，我会偷偷点赞；发闭店通知后爆单，一夜没睡坚持做完" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1121/0eb466a6j00toun72000qd000nc009xg.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="四川一卤肉饭大叔闭店前给学生们写信：不要删叔叔，叔叔看你们顺利毕业，幸福过一生，我会偷偷点赞；发闭店通知后爆单，一夜没睡坚持做完">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LC9HCESS0512D5FQ.html?f=post1603_tab_news" title="四川一卤肉饭大叔闭店前给学生们写信：不要删叔叔，叔叔看你们顺利毕业，幸福过一生，我会偷偷点赞；发闭店通知后爆单，一夜没睡坚持做完">四川一卤肉饭大叔闭店前给学生们写信：不要删叔叔，叔叔看你们顺利毕业，幸福过一生，我会偷偷点赞；发闭店通知后爆单，一夜没睡坚持做完</a>
+    </h3>
+    <span class="post_recommend_source">农民日报</span>
+    <div class="post_recommend_time">2026-11-21 19:13:51</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LC5HQUOO0518BL7I.html?f=post1603_tab_news" title="黄仁勋妻子当年是系花，他17岁追她时不拼颜值不砸钱，只甩一句：你考试我全包，门门保优" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/big60899e7606dj00torrzz001fd200p000g8g00hr00bi.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="黄仁勋妻子当年是系花，他17岁追她时不拼颜值不砸钱，只甩一句：你考试我全包，门门保优">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LC5HQUOO0518BL7I.html?f=post1603_tab_news" title="黄仁勋妻子当年是系花，他17岁追她时不拼颜值不砸钱，只甩一句：你考试我全包，门门保优">黄仁勋妻子当年是系花，他17岁追她时不拼颜值不砸钱，只甩一句：你考试我全包，门门保优</a>
+    </h3>
+    <span class="post_recommend_source">In风尚</span>
+    <div class="post_recommend_time">2026-11-20 06:04:49</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LCAQU5T70556ENMI.html?f=post1603_tab_news" title="猪肉大局已定？没有意外的话，2027 年猪肉市场或将迎来 3 大变化" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/big54124cd83afj00tovksf01ckd000v900jjp.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="猪肉大局已定？没有意外的话，2027 年猪肉市场或将迎来 3 大变化">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LCAQU5T70556ENMI.html?f=post1603_tab_news" title="猪肉大局已定？没有意外的话，2027 年猪肉市场或将迎来 3 大变化">猪肉大局已定？没有意外的话，2027 年猪肉市场或将迎来 3 大变化</a>
+    </h3>
+    <span class="post_recommend_source">历史的烟火</span>
+    <div class="post_recommend_time">2026-11-22 07:20:12</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LC8N81P00553B6Y5.html?f=post1603_tab_news" title="因担心变同性恋，父亲逼儿子与后妈发生性关系" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1121/e0d7185bj00tou20x000nd000gj00a0m.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="因担心变同性恋，父亲逼儿子与后妈发生性关系">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LC8N81P00553B6Y5.html?f=post1603_tab_news" title="因担心变同性恋，父亲逼儿子与后妈发生性关系">因担心变同性恋，父亲逼儿子与后妈发生性关系</a>
+    </h3>
+    <span class="post_recommend_source">侠客栈</span>
+    <div class="post_recommend_time">2026-11-21 11:37:29</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LBG83V2905539SGV.html?f=post1603_tab_news" title="为什么不建议夜跑？" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/11/11/BQENu4mFAAEyPrRlZ4t7VjhopbGWChSH0n3r9e372.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="为什么不建议夜跑？">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LBG83V2905539SGV.html?f=post1603_tab_news" title="为什么不建议夜跑？">为什么不建议夜跑？</a>
+    </h3>
+    <span class="post_recommend_source">跑者排球视角</span>
+    <div class="post_recommend_time">2026-11-11 23:31:19</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LC8KL43F055616XV.html?f=post1603_tab_news" title="17年刑期临头，柯文哲庭上哽咽：当年不肯做副手，如今怕被关到死" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/big113582197b8j00totzy50011d000hs00bug.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="17年刑期临头，柯文哲庭上哽咽：当年不肯做副手，如今怕被关到死">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LC8KL43F055616XV.html?f=post1603_tab_news" title="17年刑期临头，柯文哲庭上哽咽：当年不肯做副手，如今怕被关到死">17年刑期临头，柯文哲庭上哽咽：当年不肯做副手，如今怕被关到死</a>
+    </h3>
+    <span class="post_recommend_source">娱乐圈的笔娱君</span>
+    <div class="post_recommend_time">2026-11-21 10:51:46</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LC7AFB8M0528CJPK.html?f=post1603_tab_news" title="“新型啃老”全国开始蔓延，孩子不上班、不要钱，只是把门关上，父母却更难受了" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/big567eb811e9dj00tot1tk00d7d200rs00iig00rs00ii.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="“新型啃老”全国开始蔓延，孩子不上班、不要钱，只是把门关上，父母却更难受了">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LC7AFB8M0528CJPK.html?f=post1603_tab_news" title="“新型啃老”全国开始蔓延，孩子不上班、不要钱，只是把门关上，父母却更难受了">“新型啃老”全国开始蔓延，孩子不上班、不要钱，只是把门关上，父母却更难受了</a>
+    </h3>
+    <span class="post_recommend_source">可读</span>
+    <div class="post_recommend_time">2026-11-20 22:34:37</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/L9P4SCGC0556AXTL.html?f=post1603_tab_news" title="美论坛：没经过韩国的允许，中国怎么还敢擅自发射那么多卫星？" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/big418ae376157j00tn8tte002qd000vq00umm.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="美论坛：没经过韩国的允许，中国怎么还敢擅自发射那么多卫星？">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/L9P4SCGC0556AXTL.html?f=post1603_tab_news" title="美论坛：没经过韩国的允许，中国怎么还敢擅自发射那么多卫星？">美论坛：没经过韩国的允许，中国怎么还敢擅自发射那么多卫星？</a>
+    </h3>
+    <span class="post_recommend_source">史说方休</span>
+    <div class="post_recommend_time">2026-10-21 13:56:08</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LBCBS62G0556Q75P.html?f=post1603_tab_news" title="为什么国家越来越强，我们的日子却越来越紧" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1110/43f14a9bj00to9nwb000sd000go008cm.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="为什么国家越来越强，我们的日子却越来越紧">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LBCBS62G0556Q75P.html?f=post1603_tab_news" title="为什么国家越来越强，我们的日子却越来越紧">为什么国家越来越强，我们的日子却越来越紧</a>
+    </h3>
+    <span class="post_recommend_source">小禾的半糖生活</span>
+    <div class="post_recommend_time">2026-11-18 13:20:03</div>
+  </div>
+        <div class="post_recommend_new">
+        <a href="https://www.163.com/dy/article/LCC175AA051482MP.html?f=post1603_tab_news" title="新一届江西省委领导班子亮相" class="post_recommend_img">
+      <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little735cd4d4624j00towfse002ad200u000cag00u000ca.jpg&thumbnail=140y88&quality=90&type=jpg" width="140" height="88" alt="新一届江西省委领导班子亮相">
+    </a>
+        <h3>
+      <a href="https://www.163.com/dy/article/LCC175AA051482MP.html?f=post1603_tab_news" title="新一届江西省委领导班子亮相">新一届江西省委领导班子亮相</a>
+    </h3>
+    <span class="post_recommend_source">政知新媒体</span>
+    <div class="post_recommend_time">2026-11-22 18:29:04</div>
+  </div>
+    <span style="display:none;">2026-11-22 20:28:49</span>
+</div>
+                </div>
+                
+            </div>
+        </div>
+        <div class="post_side">
+            
+              
+                
+                  <div class="post_wemedia">
+                      <div class="post_wemedia_avatar">
+                          <a href="https://www.163.com/dy/media/T1409815021259.html" style="position:relative;">
+                              <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2q0w40zfWUfJAKabeiiXLavcnbaEO0pcWNDuZfWbT5Tt31491816462032.jpg&thumbnail=160y160&quality=80&type=jpg"
+                                  alt="智东西">
+                              
+                              <img src="https://static.ws.126.net/m/newsapp/reading/vip/yellownew.png" alt="incentive-icons" style="width: 25px;height: 25px;position: absolute;left: 50%;bottom: 0px;margin-left: 20px;border: none;">
+                              
+                          </a>
+                      </div>
+                      <!-- channelInfo {"category":"科技|人工智能|互联网|探索","name":"科技","channel":"tech"} -->
+                      <!-- data.article.category  -->
+                      <!-- data.article.recCategory 互联网/资讯 -->
+                      <div class="post_wemedia_name"><a
+                              href="https://www.163.com/dy/media/T1409815021259.html">智东西</a></div>
+                      <div class="post_wemedia_title"><a
+                              href="https://www.163.com/dy/media/T1409815021259.html">智东西，AI产业新媒体，专注报道人工智能的前沿技术发展，和技术应用带来的千行百业产业变革。</a></div>
+                      <div class="post_wemedia_info">
+                          <span class="post_wemedia_info1"><a
+                                  href="https://www.163.com/dy/media/T1409815021259.html"><em>12994</em></a>文章数</span>
+                          <span class="post_wemedia_info2"><a
+                                  href="https://www.163.com/dy/media/T1409815021259.html"><em>117197</em></a>关注度</span>
+                      </div>
+                      <div class="post_wemedia_a_name">往期回顾 <a
+                              href="https://www.163.com/dy/media/T1409815021259.html">全部</a></div>
+                      <ul class="post_wemedia_a_list" id="post_wemedia_a_list">
+                      </ul>
+                  </div>
+                
+              
+              
+              
+              <div class="blank25"></div>
+              <div class="ad_module" data-adid="article_dy_right_1">
+                  <!-- 广告位：网易号--内页矩形M1 -->
+<div class="gg300">
+<div class="at_item right_ad_item" adType="rightAd" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=131&site=netease&affiliate=163&cat=dyarticle&type=logo300x250&location=1"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+              </div>
+              <div class="blank20"></div>
+              <div class="post_side_mod">
+    <h2 class="post_side_mod_title"><a href="https://tech.163.com/">科技要闻</a></h2>
+                                          <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/tech/article/LC5N3UNU00097U7T.html">
+            <img src="https://nimg.ws.126.net/?url=http://cms-bucket.ws.126.net/2026/1120/ef5f40bcp00torw9n006jc000s600e3c.png&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>Anthropic收涨17.1%，市值一度破2万亿美元</h3>
+        </a>
+    </div>
+                     <ul class="post_side_mod_list">
+                           <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/tech/article/LC5RIMD500097U7T.html">Anthropic刚募资千亿美元，为何还想再借钱？</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/tech/article/LC39AT8I00097U7T.html">提前三个月加薪！英伟达全员会稳军心</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC35D3LF0514R9P4.html">刘炽平回应AI烧钱：不指望几周内就看到回报</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/tech/article/LC39M84G00097U7T.html">谷歌发布Gemini 4 Neon：编程追平Claude</a></h3>
+        </li>
+         </ul>
+</div>
+
+              <div class="blank25"></div>
+              <div class="ad_module" data-adid="article_dy_right_2">
+                  <!-- 广告位：网易号--内页矩形M2 -->
+<div class="gg300">
+<div class="at_item right_ad_item" adType="rightAd" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=132&site=netease&affiliate=163&cat=dyarticle&type=logo300x250&location=2"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+              </div>
+              <div class="blank20"></div>
+              <div class="post_side_mod js-bjshow">
+    <h2 class="post_side_mod_title"><a href="https://news.163.com/?f=post2020_dy_news_bj">头条要闻</a></h2>
+                                          <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/dy/article/LCAPP08A055040N3.html">
+            <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1122/d93ac3d9j00tovjfj001xd000u0014rg.jpg&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>女子花2万存脐带血如今公司注销"断联"：我的血还在吗</h3>
+            <!-- 上观新闻 -->
+        </a>
+    </div>
+                                                                                                                                                       <ul class="post_side_mod_list">
+                           <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/news/article/LCB0HSM90001899O.html">牛弹琴：联合国秘书长的热门候选 可能被中方一票否决</a></h3>
+            <!-- 现代快报 -->
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC9U0QLC053469LG.html">两大天后隔空对唱 59岁那英被全场的"生日快乐"惹哭</a></h3>
+            <!-- 极目新闻 -->
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC9MNGDU055280CT.html">特朗普一句话 美国AI巨头集体慌了</a></h3>
+            <!-- 凤凰网财经 -->
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LCAOJFBB051494GR.html">问界M9车主开辅助驾驶后倒头就睡 当事人社媒已搜不到</a></h3>
+            <!-- 台州交通广播 -->
+        </li>
+                                                                                                                                           </ul>
+</div>
+<div class="post_side_mod js-cnshow">
+    <h2 class="post_side_mod_title"><a href="https://news.163.com/?f=post2020_dy_news">头条要闻</a></h2>
+                                          <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/dy/article/LCAPP08A055040N3.html">
+            <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1122/d93ac3d9j00tovjfj001xd000u0014rg.jpg&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>女子花2万存脐带血如今公司注销"断联"：我的血还在吗</h3>
+            <!-- 上观新闻 -->
+        </a>
+    </div>
+                                                                                                                                                       <ul class="post_side_mod_list">
+                           <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/news/article/LCB0HSM90001899O.html">牛弹琴：联合国秘书长的热门候选 可能被中方一票否决</a></h3>
+            <!-- 现代快报 -->
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC9U0QLC053469LG.html">两大天后隔空对唱 59岁那英被全场的"生日快乐"惹哭</a></h3>
+            <!-- 极目新闻 -->
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC9MNGDU055280CT.html">特朗普一句话 美国AI巨头集体慌了</a></h3>
+            <!-- 凤凰网财经 -->
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LCAOJFBB051494GR.html">问界M9车主开辅助驾驶后倒头就睡 当事人社媒已搜不到</a></h3>
+            <!-- 台州交通广播 -->
+        </li>
+                                                                                                                                           </ul>
+</div>
+
+              <!-- M2-1 -->
+              <div class="blank25"></div>
+              <div class="ad_module" data-adid="article_dy_right_2_1">
+                  <!-- 广告位：网易号文章通发页	M2-1 -->
+<div class="gg300">
+<div class="at_item right_ad_item" adType="rightAd" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=134&site=netease&affiliate=163&cat=dyarticle&type=logo300x250&location=11"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+              </div>
+              <div class="blank20"></div>
+              <div class="post_side_mod">
+    <h2 class="post_side_mod_title"><a href="https://sports.163.com/">体育要闻</a></h2>
+                                          <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/dy/article/LC92H2A80521ABE4.html">
+            <img src="https://nimg.ws.126.net/?url=http://cms-bucket.ws.126.net/2026/1121/faf28661j00toueai00d5c000s600e3c.jpg&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>约基奇vs申京：最强的策应巨人？</h3>
+        </a>
+    </div>
+                     <ul class="post_side_mod_list">
+                           <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC9S04MM0553AOVQ.html">曼城1-1富勒姆4轮不胜！哈兰德进球被吹 1.35亿标王世界波</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC9QLMHI0529RKNN.html">杯赛3连冠梦碎！上海爆冷惜败NBL江西 李添荣29分丢绝平三分</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC9QSCNG0529RKNN.html">CBA杯-广东爆冷惨负香港金牛出局 徐杰21+8+6全队仅1人上双</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LCAHKEDC0529BA9O.html">詹姆斯4记暴扣+末节13分！76人5连胜送雄鹿13连败 希罗空砍50分</a></h3>
+        </li>
+         </ul>
+</div>
+
+              <div class="blank25"></div>
+              <div class="ad_module" data-adid="article_dy_right_3">
+                  <!--网易号画中画03-->
+<div class="gg300">
+<div class="at_item right_ad_item" adType="rightAd" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=133&site=netease&affiliate=163&cat=dyarticle&type=logo300x250&location=3"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+              </div>
+              <div class="blank20"></div>
+              <div class="post_side_mod">
+    <h2 class="post_side_mod_title"><a href="https://ent.163.com/">娱乐要闻</a></h2>
+                                                     <div class="post_side_mod_imgnews">
+            <a href="https://www.163.com/dy/article/LC6OQQDI0553R3NO.html">
+                <img src="https://nimg.ws.126.net/?url=http://cms-bucket.ws.126.net/2026/1120/7214b3dfp00tospmv001wc000s600e3c.png&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+                <h3>官媒发文 官宣赵丽颖新身份，进步很大</h3>
+            </a>
+        </div>
+                 <ul class="post_side_mod_list">
+                             <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC6NSSC10553V42J.html">周海媚去世快3年，突然传来喜讯</a></h3>
+        </li>
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC4MUQT405566RIY.html">孙骁骁一家游迪士尼，女儿乖巧任重全程护身侧</a></h3>
+        </li>
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC6PMCKP0556DKY1.html">一路走好！知名音乐人张宇离世，年仅48岁</a></h3>
+        </li>
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC6L2N8R0548O1C1.html">陆毅鲍蕾官宣喜讯，18岁贝儿以歌手身份正式出道</a></h3>
+        </li>
+         </ul>
+</div>
+              <!-- M4 -->
+              <div class="blank25"></div>
+              <div class="ad_module" data-adid="article_dy_right_4">
+                  <!-- 广告位：网易号文章通发页M4 -->
+<div class="gg300">
+<div class="at_item right_ad_item" adType="rightAd" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=135&site=netease&affiliate=163&cat=dyarticle&type=logo300x250&location=4"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+              </div>
+              <div class="blank20"></div>
+              <div class="post_side_mod">
+    <h2 class="post_side_mod_title"><a href="https://money.163.com/">财经要闻</a></h2>
+                                        <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/dy/article/LC6DOV6A05199NPP.html">
+            <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1120/a7a5daebj00toses7001bd000rs00bug.jpg&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>最大回撤超37%，黄金崩盘了吗？</h3>
+        </a>
+    </div>
+    
+    <ul class="post_side_mod_list">
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC7HTHA60519A26B.html">跌超10%！上市第二天，美国AI巨无霸绷不住了</a></h3>
+        </li>
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC7HSG3N0519A26B.html">重庆市妇联携手兴业银行重庆分行促进妇女就业发展</a></h3>
+        </li>
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC7HCD4D0519JFL1.html">22家私募布局首批主动ETF！东方港湾、玄元投资等多家百亿私募在列</a></h3>
+        </li>
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC7HC95T0519JFL1.html">“黑色星期五”！刚刚，美股集体跳水！恐慌指数飙升</a></h3>
+        </li>
+        </ul>
+ </div>
+
+              <!-- M5 -->
+              <div class="blank25"></div>
+              <div class="ad_module" data-adid="article_dy_right_5">
+                  <!-- 广告位：网易号文章通发页M5 -->
+<div class="gg300">
+<div class="at_item right_ad_item" adType="rightAd" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=136&site=netease&affiliate=163&cat=dyarticle&type=logo300x250&location=5"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+              </div>
+              <div class="blank20"></div>
+              
+<div class="post_side_mod">
+    <h2 class="post_side_mod_title"><a href="https://auto.163.com/">汽车要闻</a></h2>
+                                   	          
+    <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/auto/article/LC6UEGLD0008856R.html">
+            <img src="https://nimg.ws.126.net/?url=http://cms-bucket.ws.126.net/2026/1120/b2963164p00toss380077c000s600e3c.png&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>35万级MPV的满配答案 享界V8正式上市售31.98万起</h3>
+        </a>
+    </div>
+                                    	                                	                                	                                                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                	                                                                	                                	                                                                	     <ul class="post_side_mod_list">
+           	                            	                                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/v/video/VKB8QED9P.html">交付破16万台背后 全新ES8凭什么成为「高端纯电第一车」？</a></h3>
+        </li>
+          	                                      <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/auto/article/LC6HF9940008856R.html">限时18.78万，带激光雷达方盒子，两驱传祺越7卖给谁？</a></h3>
+        </li>
+          	                                      <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/auto/article/LC4JK8RR0008856R.html">方程豹钛9限时27.39万起 方向盘可折叠 方盒子也能当家用旗舰</a></h3>
+        </li>
+          	                                      <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/auto/article/LC4JBF30000884ML.html">2.0Ti-HEV搭载星越L PLUS 智擎混动技术全谱系量产落地</a></h3>
+        </li>
+          	                        	                        	                        	                        	                        	                        	                        	                        	                        	                        	                          	                        	                        	                        	                        	                        	                          	                        	                          	                          	                          	                        	                        	                          	                        	                        	                          	                          	                        	                        	                          	                        	                          	                          	                          	                          	                          	                          	                        	                        	                        	                        	                          	                        	                           </ul>
+</div>
+
+              <!-- M6 -->
+              <div class="blank25"></div>
+              <div class="ad_module" data-adid="article_dy_right_6">
+                  <!-- 广告位：网易号文章通发页M6 -->
+<div class="gg300">
+<div class="at_item right_ad_item" adType="rightAd" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=137&site=netease&affiliate=163&cat=dyarticle&type=logo300x250&location=6"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+              </div>
+              <div class="blank20"></div>
+              
+              
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+            <div class="post_side_mod post_side_mod_noimg post_side_mod_noborder">
+                <h2 class="post_side_mod_title">态度原创</h2>
+                <ul class="post_side_mod_list" id="js-yuanchuang-content">
+
+                    <li class="post_side_mod_item">
+                        <h3><a href="'+arrTaiduYuanC[i].link+'"><em>+arrTaiduYuanC[i].tag+'</em> | '+arrTaiduYuanC[i].title+'</a></h3>\
+                    </li>
+                
+                </ul>
+            </div>
+<script>
+var taiduYuanC = [
+                                         {
+    "tag" : "轻松一刻",
+    "link" : "https://www.163.com/news/article/LC7CIVBT000181BR.html",
+    "time" : "2026-11-20 23:11:33",
+    "title" : "这几个字到底怎么念？",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/1120/0491c9d9p00tot3ix0081c000s600e3c.png",
+    "from" : "p_yc"
+}
+        
+                  , 
+{
+    "tag" : "界外编辑部",
+    "link" : "https://www.163.com/sports/article/LADEUJ1S00058782.html",
+    "time" : "2026-10-29 15:28:54",
+    "title" : "普通人徐嘉余的入口与出口",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/1029/f2fd3232j00tnnrg4001gc000s600e3c.jpg",
+    "from" : "p_yc"
+}
+        
+                  , 
+{
+    "tag" : "西北望看台",
+    "link" : "https://www.163.com/sports/article/LC11KTCR00059A7T.html",
+    "time" : "2026-11-18 12:07:06",
+    "title" : "“中超卡里乌斯”，成了大连的夺冠英雄",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/1118/2946d137j00toojfr01v6c000s600e3c.jpg",
+    "from" : "p_yc"
+}
+        
+                  , 
+{
+    "tag" : "后厂村体工队",
+    "link" : "https://www.163.com/sports/article/LBP20HMU0005877U.html",
+    "time" : "2026-11-15 09:41:13",
+    "title" : "NBA开赛最大惊喜，是他们？",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/1115/e26ead66j00toisol005yc000go008cc.jpg",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "药说漫画",
+    "link" : "https://www.163.com/jiankang/article/L5B8NMIK00389A9R.html",
+    "time" : "2026-08-27 11:31:18",
+    "title" : "胎停后，我在手术台上送走了它",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/0827/1d2cd446p00tkfb7a000xc0004g0028c.png",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "人间",
+    "link" : "https://www.163.com/renjian/article/JHUA9HBI000181RV.html",
+    "time" : "2024-11-26 15:27:51",
+    "title" : "35岁，能在国企躺平吗？",
+    "imgurl" : "http://cms-bucket.ws.126.net/2024/1126/c60ad147p00snjr99005uc000u000a0c.png",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "态℃",
+    "link" : "https://tech.163.com/special/netease_future_2026/",
+    "time" : "2026-09-21 10:00:26",
+    "title" : "2026网易未来大会",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/0922/5735a35fp00tlqt5w004zc0005k003hc.png",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "why星人",
+    "link" : "https://www.163.com/v/video/VCAUJ1K19.html",
+    "time" : "2026-11-16 16:45:31",
+    "title" : "物理比数学复杂   AI搞不定",
+    "imgurl" : "http://videoimg.ws.126.net/cover/20261116/cb2vIOxlC_cover.jpg",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "清流",
+    "link" : "https://www.163.com/money/article/KQ0GK3VI00258105.html",
+    "time" : "2026-04-08 14:24:51",
+    "title" : "广州通则康威IPO:产品海外市场空间或有隐忧，关联方信披语焉不详|清流IPO",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/0408/56284b13p00td5ymr00a2c0009c0070c.png",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "号外",
+    "link" : "https://www.163.com/money/article/LC49NHJM00258105.html",
+    "time" : "2026-11-19 18:23:54",
+    "title" : "泡泡玛特黄牛案宣判 黄牛外挂抢 LABUBU被判刑",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/1119/161d4afep00toqvjq0080c000s600e3c.png",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "锋雳",
+    "link" : "https://www.163.com/money/article/LC361IRI00258105.html",
+    "time" : "2026-11-19 08:00:14",
+    "title" : "北京环球影城带动区旅游消费年增长12% 仍难解22亿元亏损难题",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/1119/6ea98932p00toq2o8006mc000s600e3c.png",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "智库",
+    "link" : "https://www.163.com/money/article/LBFBGLPH00258J1R.html",
+    "time" : "2026-11-11 15:11:03",
+    "title" : "陈志武：AI带来的终极考验在于，人类能否建立新的社会秩序",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/1111/1f774cc3p00tobu1700euc0009c0070c.png",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "当下",
+    "link" : "https://www.163.com/gov/article/JD3ST3MJ002399RB.html",
+    "time" : "2024-09-27 16:10:50",
+    "title" : "75 周年特别策划|AI歌曲 MV《一笔一划瞰长城》今日上线",
+    "imgurl" : "http://cms-bucket.ws.126.net/2024/0927/329eb9cep00skgq87001ac0009c0070c.png",
+    "from" : "p_yc"
+}
+                          , 
+{
+    "tag" : "公开课",
+    "link" : "https://open.163.com/newview/movie/free?pid=OHFS8DQ6F&mid=IHGLDM4GH",
+    "time" : "2024-03-14 16:10:31",
+    "title" : "史上最完美的【八段锦】教学",
+    "imgurl" : "http://cms-bucket.ws.126.net/2024/0314/49ff4e5cj00sabw1g0003c0004v0032c.jpg",
+    "from" : "p_yc"
+}
+        
+                  , 
+{
+    "tag" : "城市印象",
+    "link" : "https://www.163.com/v/video/VIB86VSNH.html",
+    "time" : "2026-11-20 10:23:58",
+    "title" : "43年起落记忆倒计时，去厦门高崎领绝版登机牌！",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/1120/7e685fa5p00tos60z00j9c0009c0070c.png",
+    "from" : "p_yc"
+}
+        
+                  , 
+{
+    "tag" : "上流",
+    "link" : "https://www.163.com/dy/article/LAT5VQRO0521DCLG.html",
+    "time" : "2026-11-04 13:50:16",
+    "title" : "内娱有自己的恨海情天：她画地为牢，她米饭管饱",
+    "imgurl" : "http://dingyue.ws.126.net/2026/1104/a7b95945j00tnyqry001ad000k000hem.jpg",
+    "from" : "p_yc"
+}
+        
+                                  , 
+{
+    "tag" : "中国匠人",
+    "link" : "https://www.163.com/v/video/VI3BTMGNG.html",
+    "time" : "2026-08-14 11:03:35",
+    "title" : "黄景藏用半刀泥刻瓷都魂",
+    "imgurl" : "http://cms-bucket.ws.126.net/2026/0814/4c2106aej00tjqohp008sc000s600e3c.jpg",
+    "from" : "p_yc"
+}
+];
+function getRandomArrayElements(arr, count) {
+    var shuffled = arr.slice(0), i = arr.length, min = i - count, temp, index;
+    while (i-- > min) {
+        index = Math.floor((i + 1) * Math.random());
+        temp = shuffled[index];
+        shuffled[index] = shuffled[i];
+        shuffled[i] = temp;
+    }
+    return shuffled.slice(min);
+}
+var arrTaiduYuanC = getRandomArrayElements(taiduYuanC, 4), arrTaiduYuanC_html = "";
+for (var i = 0; i < arrTaiduYuanC.length; i++) {
+    arrTaiduYuanC_html += '\
+                    <li class="post_side_mod_item">\
+                        <h3><a href="'+arrTaiduYuanC[i].link+'"><em>'+arrTaiduYuanC[i].tag+'</em> | '+arrTaiduYuanC[i].title+'</a></h3>\
+                    </li>\
+    '
+}
+document.getElementById('js-yuanchuang-content').innerHTML = arrTaiduYuanC_html;
+</script>
+              
+              <!-- M7 -->
+              <div class="blank25"></div>
+              <div class="ad_module" data-adid="article_dy_right_7">
+                  <!-- 广告位：网易号文章通发页M7 -->
+<div class="gg300">
+<div class="at_item right_ad_item" adType="rightAd" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=138&site=netease&affiliate=163&cat=dyarticle&type=logo300x250&location=7"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+              </div>
+              <div class="blank25"></div>
+              
+              
+            
+            <div class="post_side_mod js-tab-mod" data-event="mouseover" data-during="5">
+                <div class="post_side_mod_tabs clearfix">
+                    
+                    
+                    <div class="post_side_mod_tab js-tab" style="width: 40px;margin-right: 16px">
+                        <!-- width: 53.33333333333333px -->
+                        <a href="https://art.163.com/">艺术</a>
+                    </div>
+                    
+                    
+                    <div class="post_side_mod_tab js-tab" style="width: 40px;margin-right: 16px">
+                        <!-- width: 53.33333333333333px -->
+                        <a href="https://edu.163.com/">教育</a>
+                    </div>
+                    
+                    
+                    <div class="post_side_mod_tab js-tab" style="width: 40px;margin-right: 16px">
+                        <!-- width: 53.33333333333333px -->
+                        <a href="https://fashion.163.com/">时尚</a>
+                    </div>
+                    
+                    
+                    <div class="post_side_mod_tab js-tab" style="width: 40px;margin-right: 16px">
+                        <!-- width: 53.33333333333333px -->
+                        <a href="https://house.163.com/">房产</a>
+                    </div>
+                    
+                    
+                    <div class="post_side_mod_tab js-tab" style="width: 80px;margin-right: 16px">
+                        <!-- width: 106.66666666666666px -->
+                        <a href="https://war.163.com/">军事航空</a>
+                    </div>
+                    
+                </div>
+                <div class="post_side_mod_panels">
+                    
+                    
+                    <div class="post_side_mod_panel js-content">
+                        <div class="post_side_mod">
+    <h2 class="post_side_mod_title"><a href="https://art.163.com/">艺术要闻</a></h2>
+  	                                          <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/dy/article/LCA224KV0514F1DO.html">
+            <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little5645982ef6fj00tov0od0016d200hs009xg00eu0089.jpg&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>世界十大著名宫殿盘点：中国独占两席</h3>
+        </a>
+    </div>
+                   <ul class="post_side_mod_list">
+                           <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LCA1V6OS0514F1DO.html">美到失语！德国摄影师迈克尔·马金镜头下的女人体，像一场低声细语</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LCA1V2ML0514F1DO.html">关于人生，你可能只活对了一半</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC9U77VA0514ETGI.html">沙特地标双塔方案公布，JSWD击败ZHA、Aedas等获胜！</a></h3>
+        </li>
+         </ul>
+</div>
+                    </div>
+                    
+                    
+                    <div class="post_side_mod_panel js-content">
+                        <div class="post_side_mod">
+    <h2 class="post_side_mod_title"><a href="https://edu.163.com/">教育要闻</a></h2>
+                                          <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/dy/article/LC7GAFI80516HGOR.html">
+            <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little93324ebf40bj00tot6jz00dud200ma00ckg00hx00a3.jpg&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>曾经“感动中国”的庞众望完成清华大学博士论文答辩，本人发声：将继续潜心钻研，在科研探索的道路上不断前行</h3>
+        </a>
+    </div>
+             <ul class="post_side_mod_list">
+                         <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC7GABSB0516HGOR.html">南京这所不掐尖、不内卷、不刷题的公办，凭啥六大率21％，四星率80％？</a></h3>
+        </li>
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC7G9TTC0516HGOR.html">“多所高校不向2027级研究生提供宿舍”冲上热搜！</a></h3>
+        </li>
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC7G9I9G0516HGOR.html">南京中考两大变化：面向全市招生的普高从9所增至13所，2027年中考报名时间定了！</a></h3>
+        </li>
+                        <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC7FU06F0516RHCQ.html">守育人之本，研课堂之变——中国教科院第十一届高质量课堂展示交流活动（小学组）</a></h3>
+        </li>
+         </ul>
+</div>
+                    </div>
+                    
+                    
+                    <div class="post_side_mod_panel js-content">
+                                                                  <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/dy/article/LBRNSNM905389724.html">
+            <img src="https://nimg.ws.126.net/?url=http://dingyue.ws.126.net/2026/1116/354afdb1j00tokpyw0055d000xc014pm.jpg&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>这些才是适合50岁女性的穿搭！衣服不花哨、不老气，得体又自然</h3>
+        </a>
+    </div>
+                   <ul class="post_side_mod_list">
+                           <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC79QRI6051283QK.html">我们总说爱动物，但我们真的懂得如何善待它们吗？</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC79KLNG0518DCRR.html">提升冬日幸福感的8件小事，太治愈了</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC79K0630518DCRR.html">今年冬天流行“大+小”穿法，时髦又显瘦！</a></h3>
+        </li>
+         </ul>
+
+                    </div>
+                    
+                    
+                    <div class="post_side_mod_panel js-content">
+                        <div class="post_side_mod">
+    <h2 class="post_side_mod_title"><a href="https://house.163.com/">房产要闻</a></h2>
+                                          <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/dy/article/LC6Q6FH10515963U.html">
+            <img src="https://nimg.ws.126.net/?url=http://bjnewsrec-cv.ws.126.net/little122e27a7f4dj00tosonk01gkd200u000gwg00u000gw.jpg&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>黄埔商业规划曝光！科学城能级跃升，核心入场券已锁定</h3>
+        </a>
+    </div>
+                   <ul class="post_side_mod_list">
+                           <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC6EO1S005158HDK.html">收益率30%！海南杀出国内最赚钱的“接盘侠”！</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC3I139G05158HDK.html">2.5亿！丁村侨中，新动作来了！</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC1PB83805158HDK.html">周大生出手！海棠湾又一大商业体来了</a></h3>
+        </li>
+         </ul>
+</div>
+
+                    </div>
+                    
+                    
+                    <div class="post_side_mod_panel js-content">
+                        <div class="post_side_mod">
+    <h2 class="post_side_mod_title"><a href="https://war.163.com/">军事要闻</a></h2>
+                                                                          <div class="post_side_mod_imgnews">
+        <a href="https://www.163.com/dy/article/LC87OS8C0514R9OJ.html">
+            <img src="https://nimg.ws.126.net/?url=http://cms-bucket.ws.126.net/2026/1121/f1429a7dj00totpur000vc000s600e3c.jpg&thumbnail=300x150&quality=90&type=jpg" class="post_side_mod_img">
+            <h3>俄乌炸桥冲突升级 相关谈判设想被放弃</h3>
+        </a>
+    </div>
+                   <ul class="post_side_mod_list">
+                           <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC86TQ0H0534A4SC.html">胡塞武装称打击沙特吉赞省舒盖格发电站等地</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC86L8H305346RC6.html">特朗普：伊朗“不想达成我能接受的协议”</a></h3>
+        </li>
+                          <li class="post_side_mod_item">
+            <h3><a href="https://www.163.com/dy/article/LC7HP84P053469LG.html">一艘油轮在霍尔木兹海峡遭袭起火</a></h3>
+        </li>
+         </ul>
+</div>
+
+                    </div>
+                    
+                </div>
+            </div>              
+              
+            
+        </div>
+        <!-- 返回顶部 -->
+        <a href="https://www.163.com/newsapp/#f=qr" class="newsapp-qrcode">
+            <img src="https://static.ws.126.net/f2e/www/index2014/images/sprite_dw2.png">
+        </a>
+        <a href="#" class="ns-side-totop" target="_self">
+            <i></i>
+        </a>
+        
+        <!-- 新增广告：底通 -->
+        <div class="post_area post_columnad_btm" data-adid="article_dy_column_3" style="clear: both;margin-bottom: 100px;">
+          <!-- 广告位：网易-内页底部通栏 -->
+<div style="position:relative;">
+<div class="at_item common_ad_item bottom_ad_column" adType="bottomColumnAd" normalw="1200" normalh="125" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=112&site=netease&affiliate=163&cat=dyarticle&type=column1200x125&location=2"></div>
+<a href="javascript:;" target="_self" class="ad_hover_href"></a>
+</div>
+
+        </div>
+        
+    </div>
+    
+    <!-- footer -->
+    <div class="N-nav-bottom">
+    <div class="N-nav-bottom-main" style="min-width: 1024px;">
+        <div class="ntes_foot_link" style="min-width: 1024px;">
+            <span class="N-nav-bottom-copyright"><span class="N-nav-bottom-copyright-icon">&copy;</span> 1997-2026 网易公司版权所有</span>
+            <a href="https://corp.163.com/">About NetEase</a> |
+            <a href="https://corp.163.com/gb/about/overview.html">公司简介</a> |
+            <a href="https://corp.163.com/gb/contactus.html">联系方法</a> |
+            <a href="https://corp.163.com/gb/job/job.html">招聘信息</a> |
+            <a href="https://help.163.com/">客户服务</a> |
+            <a href="https://corp.163.com/gb/legal.html">隐私政策</a> |
+           <!--  <a ne-role="feedBackLink" ne-click="handleFeedBackLinkClick()" href="http://www.163.com/special/0077450P/feedback_window.html" class="ne_foot_feedback_link">意见反馈</a> | -->
+            <a href="https://www.163.com/special/0077jt/tipoff.html">不良信息举报 Complaint Center</a> |
+            <a href="https://jubao.163.com/">廉正举报</a> |
+            <a href="https://corp.163.com/special/008397U0/reporting_infringements.html">侵权投诉</a>
+        </div>
+    </div>
+</div>
+<script>
+if (/closetie/.test(window.location.search)) {
+  function addNewStyle(newStyle) {
+    var styleElement = document.getElementById('styles_js');
+    if (!styleElement) {
+      styleElement = document.createElement('style');
+      styleElement.type = 'text/css';
+      styleElement.id = 'styles_js';
+      document.getElementsByTagName('head')[0].appendChild(styleElement);
+    }
+    styleElement.appendChild(document.createTextNode(newStyle));
+  }
+  addNewStyle('.tie-area, .comment-wrap, .ep-tie-top {display: none !important;} .post_comment {opacity: 0;padding: 0;margin: 0;min-height: 0px !important;} .post_tie_top {opacity: 0;} .js-tielink {display: none;}');
+}
+</script>
+    
+    <!--include virtual="/special/ntes_common_model/post_dy_js.html" -->
+    <script type="text/javascript">
+      window.experiment_rightAdCharList = [];
+      window.experiment_bodyAdCharList = [];
+    </script>
+   
+    <script type="text/javascript">
+    // m.house.163.com 下，网易号模块、来源链接改用当前域名
+    (function () {
+      var TARGET_HOST = 'm.house.163.com';
+      if (window.location.host !== TARGET_HOST) return;
+
+      var CONTAINERS = ['.post_wemedia', '.post_info'];
+
+      function fixBox(box) {
+        var links = box.querySelectorAll('a');
+        for (var i = 0; i < links.length; i++) {
+          var a = links[i];
+          if ((' ' + a.className + ' ').indexOf(' post_jubao ') > -1) continue;
+          var href = a.getAttribute('href');
+          if (!href) continue;
+          if (href.charAt(0) === '#') continue;
+          if (href.indexOf('javascript:') === 0) continue;
+          if (!/^(https?:)?\/\//i.test(href)) continue;
+          var next = href.replace(/^(https?:)?\/\/[^\/]+/i, 'https://' + TARGET_HOST);
+          if (next !== href) a.setAttribute('href', next);
+        }
+      }
+
+      function fix() {
+        for (var i = 0; i < CONTAINERS.length; i++) {
+          var box = document.querySelector(CONTAINERS[i]);
+          if (box) fixBox(box);
+        }
+      }
+
+      fix();
+      window.addEventListener('load', fix);
+      if (window.MutationObserver) {
+        var observer = new MutationObserver(function () {
+          fix();
+        });
+        for (var j = 0; j < CONTAINERS.length; j++) {
+          var root = document.querySelector(CONTAINERS[j]);
+          if (root) observer.observe(root, { childList: true, subtree: true });
+        }
+      }
+    })();
+    </script>
+    <!-- 单篇付费文章才需要此js+css -->
+    <input id="purchaseType" type="hidden" value="1"/>
+    
+    <script>$('.post_body video').each(function(i,item) {$(item).attr('poster', $(item).attr('data-img'));});var reg=/@@[\s\S]*?VIDEO="(http.*?\.(mp3|MP3))[\s\S]*?IMG=\"([^\"]*?)\"[\s\S]*?ALT=[\s\S]*?-->/;$(".post_body, .end-text").each(function(i,item){$(item).children().each(function(index,node){if(reg.test(node.innerHTML)){var match=reg.exec(node.innerHTML);$(node).addClass("f_center").html('\n          <img src="'.concat(match[3],'" width="490">\n          <audio src="').concat(match[1].replace("http://","https://"),'" controls="controls">\u60A8\u7684\u6D4F\u89C8\u5668\u4E0D\u652F\u6301\u97F3\u9891\u64AD\u653E\uFF0C\u8BF7\u5347\u7EA7\u6D4F\u89C8\u5668</audio>\n        ',),)}})});</script>
+    <style>
+    .gg300 {
+        position: relative;
+    }
+    .ad_hover_href {
+        width: 30px;
+        height: 17px;
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        z-index: 10;
+        background: url(https://yt-adp.ws.126.net/channel4/ad_3017_ajgf_20190221.png) no-repeat;
+    }
+    </style>
+    <!--无障碍功能-->
+<style type="text/css">
+.ntes-nav-wza,.ntes-nav-wzapage,.ntes-nav-wza-show{float: left;padding-left: 3px;margin-left: 2px;margin-right:10px;position: relative;}
+.ntes-nav-wza,.ntes-nav-wzapage{display: none;}
+.ntes-nav-wza-show{display: block;}
+/*.ntes-nav-wza:before{background: url(https://static.ws.126.net/163/f2e/www/index20170701/images/shilaohua_v2.png) -1px 0px;width: 14px;height: 12px;content: "";position: absolute;left: 2px;top: 16px;}*/
+</style>
+<a class="ntes-nav-wza" target="_self" href="javascript:void(0)" id="cniil_wza">无障碍浏览</a>
+<a class="ntes-nav-wzapage" target="_self" href="javascript:void(0)" id="js_gowza">进入关怀版</a>
+<script type="text/javascript">
+    (function(){
+        function wzaInit(){
+            var wza_link = document.getElementById("cniil_wza");
+            var gowza_link = document.getElementById("js_gowza");
+            var nav_left = document.getElementById("js_N_nav_left");
+            var ua = navigator.userAgent.toLowerCase();
+            var wzaUrl = document.getElementsByTagName("body")[0].getAttribute("aria-url");
+            if(!/ipad/i.test(ua) && wza_link && nav_left){
+                nav_left.appendChild(wza_link);
+                wza_link.className = "ntes-nav-wza-show";
+            }
+            if(!/ipad/i.test(ua) && gowza_link && nav_left && wzaUrl){
+                nav_left.appendChild(gowza_link);	
+                gowza_link.setAttribute("href",wzaUrl);
+                gowza_link.className = "ntes-nav-wza-show";
+            }
+            wza_link.onclick = function () {
+                if(!window.ntm || !window.ntm.projectId)return;
+                var param = {
+                    "val_act": "wzanavclick",
+                    "projectid": window.ntm.projectId
+                }
+                window.NTESAntAnalysis.sendData(param);  
+            }
+            gowza_link.onclick = function () {
+                if(!window.ntm || !window.ntm.projectId)return;
+                var param = {
+                    "val_act": "wzapageclick",
+                    "projectid": window.ntm.projectId
+                }
+                window.NTESAntAnalysis.sendData(param);  
+            }
+            if ( window.addEventListener ) {
+                window.addEventListener("load", function(){wzaReport();}, false);
+            } else if ( window.attachEvent ) {
+                window.attachEvent("onload", function(){wzaReport();});
+            }
+        }
+        
+        function wzaReport(){
+            setTimeout(function(){
+                if(!window.ntm || !window.ntm.projectId || document.getElementsByTagName('body')[0].className.indexOf("ariabodytopfiexed") < 0)return;
+                var param = {
+                    "val_act": "wza-default-open",
+                    "projectid": window.ntm.projectId
+                }
+                window.NTESAntAnalysis.sendData(param); 
+            },3000);
+        }
+        wzaInit();
+    })();
+</script>
+<script type="text/javascript" src="https://static.ws.126.net/163/f2e/common/wza230620/aria.js?appid=a6655141bab6921b58446b4b806b9fbf" charset="utf-8"></script>
+<!-- 易信x -->
+<style>
+.ne-shares-pop6x1 li:first-child{display: none}
+.ne-shares-pop6x1 li {padding: 5px 0}
+</style>
+    <script>
+    $('.N-nav-bottom-main').css('white-space', 'nowrap').find('a').last().text('侵权投诉 Reporting Infringements').attr('href', 'https://corp.163.com/special/008397U0/reporting_infringements_dy.html?35');$('.post_body [data-type="dy"]').show();
+    </script>
+    <!-- tongji -->
+    <script src="//static.ws.126.net/163/frontend/libs/antanalysis.min.js"></script>
+    <script src="//static.ws.126.net/163/frontend/antnest/NTM-LEST41Y4-58.js"></script>
+    <!-- 广告 -->
+    <script src="https://static.ws.126.net/163/f2e/modules/adtracker2022/adtracker2022.be06f843.js"></script>
+<script src="https://static.mediav.com/js/ssp_ad_sdk.js"></script>
+<script src="https://static-ssl.mediav.com/js/qihooSyhQllTrafficAds.iife.js"></script>
+    
+      <div id="float_ad" style="display: none;position: fixed; bottom: 0;">
+        <div class="at_item right_ad_item ad_module" data-adid="bottomfloating_ad" adtype="columnAd" normalw="670" normalh="90" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=dyarticle&l=164&site=netease&affiliate=163&cat=dyarticle&type=floating&location=164"></div>
+      </div>
+      <script src="https://static.ws.126.net/163/f2e/libs/adtracker-floater.1442f883.min.js"></script>
+    
+<script>
+function addAd() {
+  if (!/testAd/.test(window.location.search) || !document.body.getBoundingClientRect) {
+    return;
+  }
+  var adDom = $('.ad_module[data-adid=article_dy_right_1]').clone().css({'float': 'left', 'margin': '8px 20px 0 0'})
+  var tagPs = $('.post_body>p')
+  var scrollTop = 0
+  for (var i = 0; i < tagPs.length; i++) {
+    if (i == 0) {
+      continue;
+    }
+    if (getOffset(tagPs[i]).top >= window.innerHeight && isTextP(tagPs[i]) && isTextP(tagPs[i - 1])) {
+      $(tagPs[i - 1]).before(adDom)
+      break;
+    }
+  }
+  function getOffset(el) {
+    var rect = el.getBoundingClientRect()
+    return {
+      left: rect.left + window.pageXOffset,
+      top: rect.top + window.pageYOffset,
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+    }
+  }
+  function isTextP(el) {
+    if (!el || !el.childNodes || !el.childNodes.length || el.className == 'f_center') {
+      return false
+    }
+    return el.childNodes[0].nodeType === 3 || el.childNodes[0].nodeName == 'STRONG'
+  }
+}
+setTimeout(function() {
+  addAd();
+}, 1050)
+</script>
+              <style>
+             body .post_body .f_center {
+    margin-bottom: 34px;
+}
+                body .post_body pre {    white-space: break-spaces;}
+body .post_body a, body .post_body a:visited {
+    color: #008cd2;
+    text-decoration: none
+}
+
+body .post_body a:active, body .post_body a:hover {
+    color: #e10000;
+    text-decoration: underline
+}
+              </style>
+<!-- BjopMonitoring -->
+<script type="text/javascript" src="https://static.ws.126.net/163/f2e/product/post2020_dy/static/js/main.f11596e5.js" async></script></body>
+</html>

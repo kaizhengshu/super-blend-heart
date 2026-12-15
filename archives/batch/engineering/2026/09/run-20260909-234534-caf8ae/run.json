@@ -1,0 +1,32 @@
+{
+  "id": "run-20260909-234534-caf8ae",
+  "jobId": "job-base-notifications",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-09T15:45:34.071Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-09T15:46:08.687Z",
+  "timeoutMs": 600000,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_f79277043ffeO69bIY4dk9o5z1",
+  "diagnostics": {
+    "durationMs": 41084,
+    "messageCount": 11,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-09T15:46:16.930Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已使用消息池 Skill 完成底座通知拉取：执行 notification-pool.mjs pull-simulated，返回 created=0、deduped=24。消息池已存在全部 24 条模拟底座通知（来源 bh-pull-base-notifications，去重键 simulated:<type>），本次无新通知，故未写入任何新消息，符合任务约定。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-base-notifications/run-20260909-234534-caf8ae.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-234534-caf8ae/run.log",
+  "supervisorVerified": null
+}

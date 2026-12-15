@@ -1,0 +1,32 @@
+{
+  "id": "run-20260910-010034-5da8d2",
+  "jobId": "job-base-notifications",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-09T17:00:34.725Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-09T17:01:08.993Z",
+  "timeoutMs": 600000,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_f78e2c388ffelj2dLiZTZdGLdB",
+  "diagnostics": {
+    "durationMs": 36780,
+    "messageCount": 9,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-09T17:01:13.167Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已执行 pull-simulated 拉取底座通知：created=0、deduped=24，消息池已含全部模拟通知且按 dedupeKey 去重命中，无新通知，未写入任何消息。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-base-notifications/run-20260910-010034-5da8d2.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260910-010034-5da8d2/run.log",
+  "supervisorVerified": null
+}

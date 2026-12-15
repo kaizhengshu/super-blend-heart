@@ -98,7 +98,7 @@ ok(fm?.description && fm.description.length > 80, "description long enough");
 ok(fm.description.length <= 1024, "description <= 1024");
 ok(/\u7eed\u8dd1|resume|topic-progress|\u5e72\u5230\u54ea/i.test(fm.description), "description has trigger terms");
 ok(/Do not use|\u4e0d\u8981|Do not update/i.test(fm.description), "description has negative triggers");
-ok(!/\b(mattpocock|superpowers|bh-dev-assist)\b/i.test(fm.description), "description is pack-agnostic (no pack ids)");
+ok(!/\b(mattpocock|superpowers|chat)\b/i.test(fm.description), "description is pack-agnostic (no pack ids)");
 ok(/topic-progress\.md/.test(body), "body mentions ledger file");
 ok(/Pack/.test(body), "body mentions Pack boundary");
 ok(/write-topic-progress\.mjs/.test(body), "body points to write script");

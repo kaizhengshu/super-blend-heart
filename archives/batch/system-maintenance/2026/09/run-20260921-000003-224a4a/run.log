@@ -1,0 +1,114 @@
+[2026-09-21 00:00:03] [INFO ] [runner] 开始执行 run-20260921-000003-224a4a（任务 job-bh-base-archive-custom）
+[2026-09-21 00:00:03] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-21 00:00:04] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [
+    {
+      "id": "run-20260911-134427-b85328",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134427-b85328",
+      "archivedAt": "2026-09-20T16:00:04.088Z"
+    },
+    {
+      "id": "run-20260911-134427-5b4f3e",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134427-5b4f3e",
+      "archivedAt": "2026-09-20T16:00:04.091Z"
+    },
+    {
+      "id": "run-20260911-134427-6175eb",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134427-6175eb",
+      "archivedAt": "2026-09-20T16:00:04.093Z"
+    },
+    {
+      "id": "run-20260911-134335-34328b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134335-34328b",
+      "archivedAt": "2026-09-20T16:00:04.096Z"
+    },
+    {
+      "id": "run-20260911-134335-986624",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134335-986624",
+      "archivedAt": "2026-09-20T16:00:04.098Z"
+    },
+    {
+      "id": "run-20260911-134335-396b67",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134335-396b67",
+      "archivedAt": "2026-09-20T16:00:04.100Z"
+    },
+    {
+      "id": "run-20260911-134223-0ab111",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134223-0ab111",
+      "archivedAt": "2026-09-20T16:00:04.103Z"
+    },
+    {
+      "id": "run-20260911-134223-f798af",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134223-f798af",
+      "archivedAt": "2026-09-20T16:00:04.105Z"
+    },
+    {
+      "id": "run-20260911-134223-436a0c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134223-436a0c",
+      "archivedAt": "2026-09-20T16:00:04.106Z"
+    },
+    {
+      "id": "run-20260911-134124-56275b",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134124-56275b",
+      "archivedAt": "2026-09-20T16:00:04.109Z"
+    },
+    {
+      "id": "run-20260911-134124-cd110f",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-134124-cd110f",
+      "archivedAt": "2026-09-20T16:00:04.113Z"
+    }
+  ],
+  "archivedMessages": [
+    {
+      "id": "msg-mu9srdkz-5e6fbf",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mu9srdkz-5e6fbf",
+      "archivedAt": "2026-09-20T16:00:04.119Z"
+    },
+    {
+      "id": "msg-mu9rycxt-1a10d1",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mu9rycxt-1a10d1",
+      "archivedAt": "2026-09-20T16:00:04.119Z"
+    },
+    {
+      "id": "msg-mu9kxksm-3cf456",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mu9kxksm-3cf456",
+      "archivedAt": "2026-09-20T16:00:04.120Z"
+    },
+    {
+      "id": "msg-mu9kvmh7-a88875",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mu9kvmh7-a88875",
+      "archivedAt": "2026-09-20T16:00:04.120Z"
+    },
+    {
+      "id": "msg-mu9kvmfv-3b98d5",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mu9kvmfv-3b98d5",
+      "archivedAt": "2026-09-20T16:00:04.120Z"
+    },
+    {
+      "id": "msg-mu9gnpnf-88a011",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mu9gnpnf-88a011",
+      "archivedAt": "2026-09-20T16:00:04.121Z"
+    }
+  ],
+  "archivedEvents": 0,
+  "kept": 100,
+  "keptMessages": 487,
+  "keptEvents": 3371,
+  "keepPerCategory": 100,
+  "keepEventDays": 30,
+  "summary": "归档成功：执行历史 11 条、已读消息 6 条、观测事件 0 条。每类保留 100 条执行历史，观测事件保留 30 天。"
+}
+
+[2026-09-21 00:00:04] [INFO ] [notification] 成功通知已写入 msg-mua05mb9-d32cd8

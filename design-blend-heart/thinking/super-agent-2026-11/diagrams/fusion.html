@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BH × Super-agent 融合架构</title>
+<style>
+  :root{
+    --paper:#f7f8fc; --surface:#fff; --ink:#1c2434; --soft:#59657a; --faint:#8a93a6;
+    --line:rgba(28,36,52,.10); --line2:rgba(28,36,52,.18);
+    --lilac:#7c83f7; --lilac-soft:#eef0fe;
+    --cyan:#14b8c6; --cyan-soft:#e9fafb;
+    --amber:#c2740a; --amber-soft:#fff6e8;
+    --green:#19734a; --green-soft:#eaf6f0;
+    --font:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 400px at 10% -10%, rgba(20,184,198,.08), transparent 60%),var(--paper);color:var(--ink);font-family:var(--font);padding:28px 32px 48px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:14px}
+  h1{margin:0;font-size:22px;letter-spacing:.2px}
+  .sub{margin:6px 0 0;color:var(--soft);font-size:12.5px}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--soft);flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:12px;height:12px;border-radius:3px;border:1.5px solid}
+  .sw.new{background:var(--amber-soft);border-color:var(--amber)}
+  .sw.exist{background:var(--lilac-soft);border-color:var(--lilac)}
+  .sw.chg{background:var(--cyan-soft);border-color:var(--cyan)}
+  .board{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:8px 10px;overflow:auto}
+  svg{display:block;width:100%;height:auto;min-width:1080px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .card h3{margin:0 0 8px;font-size:12px;letter-spacing:.6px;color:var(--faint);font-weight:600}
+  .card ul{margin:0;padding-left:16px;font-size:12px;line-height:1.9;color:var(--soft)}
+  .card b{color:var(--ink);font-weight:600}
+  .note{margin-top:14px;font-size:11.5px;color:var(--faint);line-height:1.8}
+  code{font-family:var(--mono);font-size:11px;background:rgba(28,36,52,.05);padding:1px 5px;border-radius:5px}
+  .read{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:12px;color:var(--soft);line-height:1.9}
+  .read b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>BH × Super-agent：融合架构</h1>
+    <p class="sub">新增一层「准入 + 工作」，复用 BH 的执行与观测；题仍是唯一 join key，Mission 只是挂在题之上。</p>
+  </div>
+  <div class="legend">
+    <span><i class="sw exist"></i>BH 现有</span>
+    <span><i class="sw chg"></i>需改造</span>
+    <span><i class="sw new"></i>新增</span>
+  </div>
+</header>
+
+<div class="board">
+<svg viewBox="0 0 1320 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BH 与 Super-agent 融合架构图">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(28,36,52,.45)"/>
+    </marker>
+    <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(194,116,10,.75)"/>
+    </marker>
+  </defs>
+
+  <!-- lane labels -->
+  <g font-size="10.5" fill="#8a93a6" letter-spacing=".8">
+    <text x="36" y="96">L0 · 入口</text>
+    <text x="246" y="96">L1 · 准入（新增）</text>
+    <text x="476" y="96">L2 · 工作（新增）</text>
+    <text x="766" y="96">L3 · 执行（现有）</text>
+    <text x="1056" y="96">L4 · 观测（现有）</text>
+  </g>
+
+  <!-- trigger -->
+  <g>
+    <rect x="32" y="116" width="176" height="116" rx="12" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.4"/>
+    <text x="46" y="142" font-size="13" font-weight="600" fill="#1c2434">触发 Trigger</text>
+    <text x="46" y="166" font-size="10.5" fill="#59657a">cron / 控制台 / 通知池</text>
+    <text x="46" y="184" font-size="10.5" fill="#59657a">trigger-queue/*.json</text>
+    <text x="46" y="212" font-size="9.5" fill="#7c83f7">复用 · 加 idempotencyKey</text>
+  </g>
+
+  <!-- eval -->
+  <g>
+    <rect x="246" y="116" width="192" height="156" rx="12" fill="#fff6e8" stroke="#c2740a" stroke-width="1.6"/>
+    <text x="260" y="142" font-size="13" font-weight="600" fill="#1c2434">Eval 准入</text>
+    <rect x="260" y="154" width="164" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+    <text x="270" y="173" font-size="10.5" fill="#1c2434">Gate：谁能发起 / 强度</text>
+    <rect x="260" y="190" width="164" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+    <text x="270" y="209" font-size="10.5" fill="#1c2434">Assessment：值不值得做</text>
+    <text x="260" y="242" font-size="10" fill="#c2740a">默认 observe：只记录「本来会接」</text>
+    <text x="260" y="260" font-size="9.5" fill="#8a93a6">决定：accept / stop / ignore</text>
+  </g>
+
+  <!-- mission -->
+  <g>
+    <rect x="476" y="108" width="252" height="240" rx="14" fill="#fff6e8" stroke="#c2740a" stroke-width="1.8"/>
+    <text x="492" y="134" font-size="14" font-weight="600" fill="#1c2434">Mission 任务组</text>
+    <text x="492" y="152" font-size="9.5" fill="#c2740a">= 工单 Ticket（被授权的工作单元）</text>
+
+    <rect x="492" y="164" width="220" height="34" rx="8" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+    <text x="502" y="185" font-size="10.5" fill="#1c2434">Mandate 授权单：范围 / 强度 / 规则版本</text>
+
+    <rect x="492" y="206" width="220" height="34" rx="8" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+    <text x="502" y="227" font-size="10.5" fill="#1c2434">plan.yaml：DAG + 节点依赖</text>
+
+    <rect x="492" y="248" width="220" height="34" rx="8" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+    <text x="502" y="269" font-size="10.5" fill="#1c2434">Attention：待人工决定（结构化）</text>
+
+    <text x="492" y="304" font-size="10" fill="#59657a">状态：admitted → running ⇄ waiting_human</text>
+    <text x="492" y="322" font-size="10" fill="#59657a">→ succeeded / failed / cancelled</text>
+    <text x="492" y="340" font-size="9.5" fill="#8a93a6">写者：console-api（唯一）</text>
+  </g>
+
+  <!-- execution -->
+  <g>
+    <rect x="766" y="116" width="252" height="212" rx="14" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.4"/>
+    <text x="782" y="142" font-size="13" font-weight="600" fill="#1c2434">Assignment = Run</text>
+    <text x="782" y="160" font-size="10" fill="#59657a">一次派工，复用现有 run 记录</text>
+
+    <rect x="782" y="172" width="220" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+    <text x="792" y="191" font-size="10.5" fill="#1c2434">Executor = OpenCode Session</text>
+
+    <rect x="782" y="210" width="220" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+    <text x="792" y="229" font-size="10.5" fill="#1c2434">Pack · Skill · Agent（按节点装配）</text>
+
+    <rect x="782" y="248" width="220" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+    <text x="792" y="267" font-size="10.5" fill="#1c2434">kind：prompt / workflow / script</text>
+
+    <text x="782" y="302" font-size="10" fill="#59657a">子题目录 + 产物（Pack output）</text>
+    <text x="782" y="318" font-size="9.5" fill="#8a93a6">写者：scheduler 建 run，runner 推执行事实</text>
+  </g>
+
+  <!-- observe -->
+  <g>
+    <rect x="1056" y="116" width="220" height="196" rx="14" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.4"/>
+    <text x="1070" y="142" font-size="13" font-weight="600" fill="#1c2434">观测</text>
+    <text x="1070" y="168" font-size="10.5" fill="#59657a">run.log / runs-index</text>
+    <text x="1070" y="190" font-size="10.5" fill="#59657a">events.jsonl / token-meter</text>
+    <text x="1070" y="212" font-size="10.5" fill="#59657a">融融监看（Watchdog）</text>
+    <text x="1070" y="248" font-size="10" fill="#59657a">Mission 级监看：</text>
+    <text x="1070" y="266" font-size="10" fill="#59657a">节点有无实质进展 / 是否偏航</text>
+    <text x="1070" y="294" font-size="9.5" fill="#8a93a6">复用 · 只扩查看范围，不改机制</text>
+  </g>
+
+  <!-- report bus -->
+  <g>
+    <rect x="766" y="356" width="252" height="66" rx="12" fill="#e9fafb" stroke="#14b8c6" stroke-width="1.6"/>
+    <text x="782" y="378" font-size="12" font-weight="600" fill="#1c2434">Report 执行报告</text>
+    <text x="782" y="398" font-size="9.5" fill="#0e8a96">进展 / 等待 / 就绪 / 受阻 / 失败 / 无需处理</text>
+    <text x="782" y="414" font-size="9.5" fill="#8a93a6">改造 batch_completion：加 state + attention</text>
+  </g>
+
+  <!-- topic band -->
+  <g>
+    <rect x="476" y="440" width="542" height="44" rx="10" fill="#f4f6fb" stroke="rgba(28,36,52,.14)" stroke-dasharray="5 4"/>
+    <text x="492" y="467" font-size="11" fill="#59657a">题（topic）= 唯一 join key：父题 ← Mission ；每个节点 → 一个子题（产物 / 进度 / 会话都按它归因）</text>
+  </g>
+
+  <!-- write owner band -->
+  <g>
+    <rect x="32" y="514" width="1244" height="66" rx="12" fill="#fbfcff" stroke="rgba(28,36,52,.10)"/>
+    <text x="48" y="538" font-size="10.5" font-weight="600" fill="#1c2434">写职责（不可越界）</text>
+    <text x="48" y="560" font-size="10.5" fill="#59657a">console-api → jobs / missions / mandate / trigger-queue　·　scheduler → runs / runs-index　·　runner → 执行事实与产物　·　读路径不写</text>
+    <text x="48" y="572" font-size="10.5" fill="#8a93a6">Mission 状态只由 console-api 写；不新起编排进程（否则会破坏托管 OpenCode 的进程内状态）。</text>
+  </g>
+
+  <!-- arrows -->
+  <g stroke="rgba(28,36,52,.45)" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M208 174 L244 174"/>
+    <path d="M438 174 L474 174"/>
+    <path d="M728 200 L764 200"/>
+    <path d="M1018 200 L1054 200"/>
+    <path d="M892 328 L892 354"/>
+  </g>
+  <g stroke="rgba(194,116,10,.7)" stroke-width="1.5" fill="none" marker-end="url(#ad)" stroke-dasharray="5 4">
+    <path d="M766 390 L730 390 L730 300 L730 250"/>
+  </g>
+
+  <!-- arrow labels -->
+  <g font-size="9.5" fill="#8a93a6">
+    <text x="212" y="166">触发</text>
+    <text x="444" y="166">接单</text>
+    <text x="734" y="192">派工</text>
+    <text x="1024" y="192">观测</text>
+    <text x="900" y="346">回写</text>
+    <text x="736" y="384">回写</text>
+  </g>
+
+  <!-- reject branch -->
+  <g stroke="rgba(28,36,52,.28)" stroke-width="1.2" fill="none" stroke-dasharray="4 4" marker-end="url(#a)">
+    <path d="M342 272 L342 330 L300 330"/>
+  </g>
+  <text x="238" y="348" font-size="9.5" fill="#8a93a6">ignore / stop（只记录）</text>
+</svg>
+</div>
+
+<div class="cards">
+  <div class="card">
+    <h3>新增的 4 类东西</h3>
+    <ul>
+      <li><b>Eval</b>：门卫。Gate 判「谁能发起」，Assessment 判「值不值得做」。</li>
+      <li><b>Mission</b>：工单。目标 + DAG + 父题，状态独立于会话。</li>
+      <li><b>Mandate</b>：授权单。范围、强度、依据的规则版本；恢复前重校验。</li>
+      <li><b>Report / Attention</b>：进度条 + 举手。六态报告，等人必须结构化。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>复用的 BH 资产</h3>
+    <ul>
+      <li><b>Job / Run / Trigger</b>：派工与执行记录。</li>
+      <li><b>Session + Pack + Skill</b>：每节点一份装配。</li>
+      <li><b>题（task-topic）</b>：父题 + 子题，仍是 join key。</li>
+      <li><b>prompt / workflow / script</b>：异构 Worker，按情况分工。</li>
+      <li><b>融融监看 + token-meter</b>：现成的 Watchdog 与成本观测。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>四条硬约束</h3>
+    <ul>
+      <li><b>单写者</b>：Mission 只由 console-api 写，scheduler 只管 runs。</li>
+      <li><b>单 Pack</b>：一个 Mission 统一 Pack；跨 Pack 节点串行。</li>
+      <li><b>题是 join key</b>：Mission 只引用题，不替代题。</li>
+      <li><b>软完成</b>：Report 是「自报 + 监看」，审批与权限仍 fail-closed。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="read">
+  <b>一分钟读法：</b>
+  ① 触发进来先过 <b>Eval</b>（默认只观察）；
+  ② 接单后建 <b>Mission + Mandate</b>，拆成子题；
+  ③ 每个节点派一次 <b>Run</b>，用哪个 Pack / 哪种 kind 由节点决定；
+  ④ 跑完交 <b>Report</b>：就绪解锁下游，受阻生成 <b>Attention</b>；
+  ⑤ 全程由 console-api 写状态，scheduler 跑、融融看。
+</div>
+
+<p class="note">说明：图中「新增」只加在 L1/L2；L3 执行与 L4 观测保持 BH 现有机制。Mission 是挂在「题」之上的一层，不是新的身份系统。</p>
+</body>
+</html>

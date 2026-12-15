@@ -135,7 +135,7 @@ const noTopicJob = {
   name: "cron no topic",
   kind: "workflow",
   exec: "agent",
-  packId: "bh-dev-assist",
+  packId: "mattpocock",
   schedule: "* * * * *",
   prompt: "x",
   enabled: true,

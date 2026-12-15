@@ -1,0 +1,25 @@
+{
+  "id": "msg-mu9srdkz-5e6fbf",
+  "schemaVersion": 1,
+  "title": "真实联动验收 · Windows账号通知",
+  "content": "通过控制中心新增，手动立即执行底座通知任务后，应在顶部通知中心看到此条消息。接收账号为当前 Windows 用户。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "info",
+  "priority": 1,
+  "source": {
+    "kind": "service-center",
+    "id": "noticeMessage"
+  },
+  "dedupeKey": "[\"service-center\",\"noticeMessage\",\"12\"]",
+  "createdAt": "2026-09-20T12:33:02.340Z",
+  "readAt": "2026-09-20T12:36:29.907Z",
+  "deletedAt": "2026-09-20T13:04:13.993Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "platformMessageId": 12,
+    "platformCreatedAt": "2026-09-20 20:32:42",
+    "um": "11798"
+  }
+}

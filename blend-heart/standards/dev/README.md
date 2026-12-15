@@ -18,5 +18,5 @@
 | [biz-agents-template.md](./biz-agents-template.md) | 新建业务仓时抄的 `AGENTS.md` 模板 |
 | [exploration-guide-template.md](./exploration-guide-template.md) | 探索指南模板（非标，仓里有再挂） |
 
-阶段怎么跑不在这里，在 [`../../packs/`](../../packs/)（如 `bh-dev-assist`）。  
+阶段怎么跑不在这里，在 [`../../packs/`](../../packs/)（如 `superpowers`）。
 开题挂载真源：[`../../registry/packs.yaml`](../../registry/packs.yaml)。

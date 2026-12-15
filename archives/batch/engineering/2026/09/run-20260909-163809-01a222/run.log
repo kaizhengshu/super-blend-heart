@@ -1,0 +1,12 @@
+[2026-09-09 16:38:09] [INFO ] [runner] 开始执行 run-20260909-163809-01a222（任务 job-jgt5fx）
+[2026-09-09 16:38:09] [INFO ] [runner] [2026-09-09 16:38:09] 装载：无 Pack（提示词任务）；入口 build（提示词任务）
+[2026-09-09 16:38:09] [INFO ] [runner] [2026-09-09 16:38:09] 技能：bh-skill-global-ping、rebuild-restart-bh-console、test-skill
+[2026-09-09 16:38:09] [INFO ] [runner] [2026-09-09 16:38:09] 技能目录：
+[2026-09-09 16:38:09] [INFO ] [runner]   - skills/global
+[2026-09-09 16:38:09] [INFO ] [runner]   - skills/local
+[2026-09-09 16:38:09] [INFO ] [runner] [2026-09-09 16:38:09] 装载错误：无
+[2026-09-09 16:38:09] [INFO ] [skills] 技能配置重载：ok
+[2026-09-09 16:38:09] [INFO ] [runner] [stub] kind=prompt agent=build
+[stub] skills=3
+请执行一次对应类型检查并返回结果。
+[stub] completed at 2026-09-09 16:38:09

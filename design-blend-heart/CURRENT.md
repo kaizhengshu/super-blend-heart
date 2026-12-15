@@ -1,6 +1,6 @@
 # CURRENT — blend-heart 已落地架构快照
 
-> 更新日期：2026-09-09（对齐现仓：跑批 P8 重设计落地 · 题进度账本 · bh-web / bh-agent · token 观测）
+> 现状核对：2026-09-23（用户配置路径、Pack manifest、会话技能隔离与控制台入口）。后文按日期列出的落地记录属于历史，不代表每项旧实现仍保持不变。
 > 2026-08-21 工作区整合：移除嵌套 `super-blend-heart/` 层，仓库根上移一层；`blend-heart/` 现与 `design-docs/`、`design-blend-heart/`、`test-blend-heart/` 同级（pack output `../design-docs/<pack>` 映射不变）。  
 > 用途：对齐「现在到底长什么样」。路径冲突以本文与现仓为准；更早 specs 作历史。  
 > **结构图：** [`show_docs/diagrams/01-base-architecture.html`](./show_docs/diagrams/01-base-architecture.html) · 控制台帮助/架构图
@@ -23,10 +23,10 @@
 
 ## 3. 分层 → 目录（现仓）
 
-> 底座模板位于 `blend-heart/config/project_map.example.md`；用户配置位于 `%USERPROFILE%\.config\blend-heart\project_map.md`。
+> 底座模板位于 `blend-heart/config/project_map.example.md`；用户配置位于 `~\.config\blend-heart\project_map.md`。
 
 ```text
-config/                本机必填（project_map；勿提交）
+config/                可提交模板（project_map / local-env），真值在用户目录
 control/               L1 Pack 装载 · continuation · compaction-preserve · batch/
 registry/              L2 登记册（packs · skill-mounts · doc-index · system-capabilities · system-nudge · welcome-boot）
 packs/ · skills/       L2 工作方式正文 · 技能四槽（global/pack/hourly/local）
@@ -43,21 +43,25 @@ vendor/                上游只读镜像
 
 | 文件 | 层 | 角色 |
 |------|-----|------|
-| `control/pack-load.yaml` | L1 | `active_pack` · `disabled_packs` |
+| `control/pack-load.yaml` | L1 | `disabled_packs`；当前控制台不保存全局 `active_pack` |
 | `control/continuation/` · `control/compaction-preserve/` | L1 | 弱催办 / 压缩保全本机策略 |
-| `control/batch/` | L1 | 跑批 SSOT：jobs · templates · runs · deliveries |
+| `control/batch/` | L1 | 跑批 SSOT：**系统运维类** jobs · templates · runs · deliveries |
 | `control/token-meter/` | L1 | 公司额度适配与提醒配置；blend-heart 本地实验账本独立统计 |
 | `packs/*/system-capabilities.yaml` | L2 | 共用能力挂不挂（proximity · compaction · weak_continuation） |
 | `registry/packs.yaml` | L2 | **登记层**：Pack 开题/挂载索引 |
 | `registry/system-capabilities.yaml` | L2 | 系统基础能力清单 |
 | `registry/token-meter.yaml` | L2 | token 观测适配器、计算器、策略与隐私登记 |
 | `registry/doc-index.yaml` · `system-nudge.md` · `welcome-boot.md` | L2 | 发现 INDEX · 系统提示 · 开题 boot |
-| `registry/skill-mounts.yaml` + `%USERPROFILE%\\.config\\blend-heart\\skill-mounts.yaml` | L2/本机 | Skill 默认挂载 + 用户追加；页面只写用户文件 |
-| `%USERPROFILE%\.config\blend-heart\project_map.md` | 本机 | 系统 ID ↔ 路径（不入 Git；首次保存自动创建） |
+| `registry/skill-mounts.yaml` + `~\.config\blend-heart\skill-mounts.yaml` | L2/本机 | Skill 默认挂载 + 用户追加；页面只写用户文件 |
+| `~\.config\blend-heart\project_map.md` | 本机 | 系统 ID ↔ 路径（不入 Git；首次保存自动创建） |
+| `~\.config\blend-heart\local-env.yaml` | 本机 | 工具链与身份配置；仓库仅提供模板 |
+| `~\.config\blend-heart\control\batch\jobs.yaml` | 本机 | **用户任务**真源（不入 Git；模板 `config/user-jobs.yaml.example`）；系统运维类任务真源仍是 `control/batch/jobs.yaml` |
 | 题目录 `topic-progress.md` | L5 桥接 | summary / next / native_hint（宿主写钩子 + skill） |
 
 **装载唯一出口：** `resolveLoadResult()` → `.opencode/lib/bh-load-result-lib.js`  
 **底座根探测：** 存在 `registry/packs.yaml`。
+
+用户配置默认根来自 `os.homedir()`，`BH_CONFIG_HOME` 可覆盖。`project_map` / `local-env` 读取兼容旧文件迁移和模板回退；详情见 [`config/README.md`](../blend-heart/config/README.md)。文档的 `~` 不代表 Skill 路径解析器支持展开。
 
 **已取消（勿恢复）：** `systems/` · `control/runtime/` · 宽口径万能 `config/` · 旧 P8 `batch-jobs.yaml` / `bh-batch*` v1 路径（现仓用 `control/batch/` 重设计）
 
@@ -67,27 +71,30 @@ vendor/                上游只读镜像
 
 官方 Pack：`chat` · `superpowers` · `mattpocock`。
 开题 `@bh-welcome` → 绑定 session 的 Pack → 按会话解析技能；**同一 session 不换 Pack**。
-产物只写当前 Pack 的 `output`（默认 `../design-docs/<pack>/`）。
+新交付文档写当前 Pack 有效 `output` 下的本题目录；业务代码与已有文档原位维护。`registry/packs.yaml` 指向各 `pack.yaml`，入口/output/skills 来自 manifest；合并时登记同名字段可覆盖 manifest。
 
 2026-08-22 新增官方 Pack：`mattpocock`（mattpocock/skills 全量 25 技能投影，route `4`）。
 
 ## 6. AGENTS.md
 
-根 `AGENTS.md` = 控制面透镜（分层 · 边界 · 纪律）。  
+工作区根 `AGENTS.md` 提供目录边界与维护入口；`blend-heart/AGENTS.md` 保留业务地图、跨仓读序、产物与执行环境规则。
 开题交互由 `@bh-welcome` + 插件负责。
 
 ## 7. Skill 四槽
 
 | 目录 | 加载 |
 |------|------|
-| `skills/global/` | 每会话 common（`registry/skill-mounts.yaml` → `common_skills`） |
-| `skills/pack/<pack>/` | Pack 投影（superpowers） |
+| `skills/global/` | guide 默认 common；Pack 受 `include_common` 控制 |
+| `skills/pack/<pack>/` | 对应 manifest 的 `skills`（superpowers / mattpocock） |
 | `skills/hourly/<name>/` | 按需；`pack_common_skills` 可常挂（如 topic-progress） |
-| `skills/local/user/` | 本机草稿（pack-load `local_skills`） |
+| `skills/local/` | 默认挂载；运行时兼容 `local_skills: false`，控制台保存不保留该旧字段 |
 | `vendor/` | 只读上游；经 pack/hourly 投影 |
 
-2026-09-21：`skill` 目录与执行改由 `bh-session-skills-lib` 按会话 Pack 解析，子会话继承父会话；跑批追加路径绑定到 session。`config` 仅保留 guide 基线，不再依赖全局 `skills.paths` / 交接文件隔离会话。见 [`会话 Skill 隔离修复`](specs/2026-09-21-session-skill-isolation.md)。
+2026-09-21：`skill` 目录与执行改由 `bh-session-skills-lib` 按会话 Pack 解析，子会话继承父会话；跑批追加路径绑定到 session。终端 `tui-plugins/bh-session-skills.js` 使 Skills 搜索复用同一会话目录，新增后需重开终端。`config` 仅保留 guide 基线，不再依赖全局 `skills.paths` / 交接文件隔离会话。见 [`会话 Skill 隔离修复`](specs/2026-09-21-session-skill-isolation.md)。
 技能路径支持相对 `blend-heart/` 或绝对路径（定时任务 `skillPaths`、`registry/skill-mounts.yaml` 与 Pack skills 同口径）；用户追加项写入用户目录并在控制台 Skills 页编辑。
+托管宿主与 `tools/bh-opencode.mjs` 使用独立配置扫描根，保留模型配置与登录数据，剔除原生用户技能目录的隐式发现。用户 `skill-mounts.yaml` 可用 `packs.<id>` 单独追加目录；见 [`宿主发现与 SDK 验证`](specs/2026-09-21-managed-skill-discovery.md)。
+
+2026-09-21：退役 Assist 的工具注册、阶段管理器、开工 CLI、专属主 Agent 与模拟脚本已移除。共用运行时保留催办、压缩、邻近 AGENTS 和工人防递归；验证与当前 Pack 对齐。见 [`退役残留清理`](specs/2026-09-21-retired-assist-tools.md)。
 
 ## 8. 维护 CLI / 观测
 
@@ -99,7 +106,7 @@ vendor/                上游只读镜像
 | `node tools/bh-scheduler/index.mjs` | 跑批调度 |
 | `bh-web/` | 控制台前端 |
 | `bh-agent/` | 融融助手 |
-| `POST /api/v1/agent/chat/stream` · `/agent/chat/cancel` | 融融实时 SSE（OpenCode `/event`）与按 requestId 取消；见 [流式与取消修复](specs/2026-09-14-融融真实流式与取消-修复.md) |
+| `POST /api/v1/agent/chat/stream` · `/api/v1/agent/chat/cancel` | 融融实时 SSE（OpenCode `/event`）与按 requestId 取消；见 [流式与取消修复](specs/2026-09-14-融融真实流式与取消-修复.md) |
 | `GET /api/v1/token-meter/overview` | 公司额度快照与 blend-heart 本地消耗、健康卡、实验预测 |
 | `GET /api/v1/token-meter/breakdown` | 底座/Pack/任务/未知归因与模块分布；支持 taskId/packId/modelId 过滤 |
 | `GET /api/v1/token-meter/timeseries` | 北京时间小时趋势，拆分底座/Pack/任务/未知 |
@@ -107,7 +114,7 @@ vendor/                上游只读镜像
 | `GET /api/v1/token-meter/alerts` | 公司额度/本地实验指标的 notify-only 提醒与去重键 |
 | `GET/PUT /api/v1/token-meter/budget` | 公司额度适配与本地实验提醒配置 |
 
-2026-09-20：隐藏 BH 控制中心 `/bh-control-center`（品牌三击），公司接口推送分页与通知池管理；本机独立 HTTP 模拟服务 `../test-blend-heart/bh-control-mock/`（8791），页面与通知拉取/日报任务共享 `bh-web/public/bh-control-config.json`。消息删除与归档后保留 72 小时接收凭据。见 [控制中心设计](specs/2026-09-20-bh-control-center.md)。
+隐藏 BH 控制中心 `/bh-control-center`（品牌三击）提供公司接口推送分页与通知池管理；页面与通知拉取/日报任务共享 `bh-web/public/bh-control-config.json`，实际服务地址以该配置为准。`../test-blend-heart/bh-control-mock/` 是独立 HTTP 验收服务（默认 8791），不是当前生产服务地址。消息删除与归档后保留 72 小时接收凭据。见 [控制中心设计](specs/2026-09-20-bh-control-center.md)。
 
 ## 9. 改造检查清单
 
@@ -177,3 +184,6 @@ vendor/                上游只读镜像
 | 2026-09-11 | 删除 `active_pack`，技能/上下文/能力按题解析（`specs/2026-09-11-删除active-pack按题解析-设计.md`）：`control/pack-load.yaml` 不再有 `active_pack`（只留 `disabled_packs`）；新增 `writeSessionLoadHandoff`/`readSessionLoadHandoff`/`resolveSessionPack`，开题/续跑把该题 Pack 落到 `.opencode/bh-session-load.json`，`resolveEffectiveLoadResult`（runtime-load → 交接 → guide）供 config 钩子挂 skills；`resolveLoadResult` auto→guide；删 `checkTopic` 的 `expectActive`/T06；`weak_continuation` default 修正 false；`create-runtime` 全按会话（`bh_runtime_*` 常驻 + `tool.execute.before` 按会话放行；proximity/compaction/弱催办按会话判定）；旧 `readActivePack`/`resolveMount`/`writeUserActivePack` 保留为交接语义 shim | 已落地 |
 | 2026-09-11 | 系统运维类任务/模板随离线升级包分发并强制覆盖（`specs/2026-09-09-模板与任务管理范围-设计.md` §8）：`make-release` 按 `type=system-maintenance` 收集 `maintenance_jobs`；`apply-update` 对系统运维类任务按任务整体强制覆盖（仅保留本机 `disableAudit`）、对系统运维类模板按模板 ID 强制覆盖，其余维护任务/模板仍三方合并，管理范围沿用任务自带；`platform-templates.yaml` 同步调度 | 已落地 |
 | 2026-09-11 | 自动归档纳入观测事件（直接改码）：`bh-batch-archive-lib` 新增 `archiveEvents`，把 `control/observability/events.jsonl` 中超 `KEEP_EVENT_DAYS`（默认 30 天）的事件按月归档到 `../archives/observability/YYYY/MM/events.jsonl`，活动文件只留近期事件；`dailySummary` 同步回读当月归档，历史日报查询不受影响；归档任务 `archive-runs.mjs` 汇报 `archivedEvents/keptEvents` | 已落地 |
+| 2026-09-24 | 跑批任务真源拆分：系统运维类 / 用户任务（`specs/2026-09-24-jobs-store-split-设计.md`）：`control/batch/jobs.yaml` 只留**系统运维类**任务（工作类型属于「系统运维」类型树 ∪ `visibility=maintenance` ∪ 显式底座范围），仍随离线升级包按任务 ID 强制覆盖、只保留 `disableAudit`；**用户任务**真源移到用户目录 `~\.config\blend-heart\control\batch\jobs.yaml`（project_map 模式，不入 Git，模板 `config/user-jobs.yaml.example`）。`bh-batch-jobs-lib` 并集读、按归属路由写（同 id 搬家保证唯一）、`writeJobsDoc` 按归属分流；`migrateJobStores()` 幂等存量迁移，由 `bh-console-api` 启动与 `apply-update` 收尾**显式调用**（读路径无副作用，实现期曾因自动迁移丢过一条任务，见 spec §5.1）；归属判定唯一真源 `isSystemOpsJob()`（前端改读 API 的 `store`/`systemOps` 字段，不再复刻）；`make-release`/`apply-update` 去硬编码改走共享库、按新谓词强制覆盖；新增纯类型树库 `bh-work-type-tree-lib.js` 解开循环依赖 | 已落地 |
+| 2026-12-15 | 需求中心复刻（固定假数据，`specs/2026-12-15-需求中心复刻-固定假数据-设计.md`）：新增侧栏「研发 → 需求中心」、列表页 `/requirements`（版本分组、我的/团队、刷新/同步演示控件）与详情页 `/requirements/:team/:id`（需求级流程 + 多 R 任务）；新增固定假数据模块 `tools/bh-console-api/requirements-mock-data.mjs` 与 API `GET /api/v1/requirements`、`GET /api/v1/requirements/:team/:requirementId`；P674780 固定挂 10 个 R 任务，不接内网、不写真实数据 | 已落地 |
+| 2026-12-15 | 控制台菜单排布还原（`specs/2026-12-15-控制台菜单排布-复刻.md`）：研发组置入需求中心、流程编排（编排模板/编排实例）、研发任务（开题向导/任务列表）、执行调度（原定时任务）；总览新增打开 OC；设置新增日志（运行日志）；任务列表复用 `/pack/topics`，流程编排/开题向导/日志仅还原菜单并落占位页 | 已落地 |

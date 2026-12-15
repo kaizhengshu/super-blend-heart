@@ -21,6 +21,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const PAGES = [
   { route: "/", name: "home-redirect", expect: "研发任务" },
   { route: "/pack/topics", name: "topics", expect: "研发任务" },
+  { route: "/requirements", name: "requirements", expect: "需求管理" },
+  { route: "/requirements/CTT449/P674780", name: "requirement-detail", expect: "商品下架通知" },
   { route: "/batch/templates", name: "templates", expect: "任务模板" },
   { route: "/batch/jobs", name: "jobs", expect: "我的任务" },
   { route: "/batch/runs", name: "runs", expect: "执行历史" },

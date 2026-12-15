@@ -9,7 +9,7 @@ const provider = createObservation({
   eventId: "evt-provider-1",
   eventType: "model.completed",
   occurredAt: "2026-09-08T04:00:00.000Z", // 12:00 Asia/Shanghai
-  scope: { packId: "bh-dev-assist", sessionId: "sess-1" },
+  scope: { packId: "superpowers", sessionId: "sess-1" },
   model: { provider: "test", modelId: "model-a", requestId: "req-1" },
   usage: { tokens: { input: 100, output: 20, reasoning: 5, cache: { read: 10, write: 2 } } },
   result: { status: "success" },

@@ -1,0 +1,36 @@
+[2026-09-11 12:12:38] [INFO ] [runner] 开始执行 run-20260911-121238-073108（任务 job-bh-base-archive-custom）
+[2026-09-11 12:12:38] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-11 12:12:39] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [
+    {
+      "id": "run-20260911-114638-66dea8",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-114638-66dea8",
+      "archivedAt": "2026-09-11T04:12:38.986Z"
+    },
+    {
+      "id": "run-20260911-114638-d585f5",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-114638-d585f5",
+      "archivedAt": "2026-09-11T04:12:38.988Z"
+    },
+    {
+      "id": "run-20260911-114638-00358f",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-114638-00358f",
+      "archivedAt": "2026-09-11T04:12:38.990Z"
+    },
+    {
+      "id": "run-20260911-114638-f426b9",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-114638-f426b9",
+      "archivedAt": "2026-09-11T04:12:38.992Z"
+    }
+  ],
+  "archivedMessages": [],
+  "kept": 100,
+  "keptMessages": 211,
+  "keepPerCategory": 100
+}
+

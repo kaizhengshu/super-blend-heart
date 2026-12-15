@@ -1,0 +1,27 @@
+{
+  "id": "msg-mtvydbup-6e04d9",
+  "schemaVersion": 1,
+  "title": "版本更新：1.0.77 → 1.0.78",
+  "content": "检测到底座版本变化。上一次：1.0.77，当前：1.0.78。请确认升级内容与兼容性。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "platform-sim",
+    "id": "base-version-checker"
+  },
+  "dedupeKey": "platform-version:1.0.78",
+  "createdAt": "2026-09-10T20:01:18.146Z",
+  "readAt": "2026-09-20T06:46:57.215Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "provider": "8099",
+    "scenario": "version-change",
+    "previous": "1.0.77",
+    "current": "1.0.78",
+    "changedAt": "2026-09-10T20:00:28.398Z"
+  }
+}

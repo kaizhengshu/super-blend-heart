@@ -1,0 +1,22 @@
+{
+  "id": "run-20260909-020000-135a3a",
+  "jobId": "job-code-wiki",
+  "jobName": "知识研究：生成代码 Wiki",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T18:00:00.725Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T18:00:00.729Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "finishedAt": "2026-09-08T18:00:00.751Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=4\n请使用 code-wiki 技能扫描当前底座代码，生成或更新完整 Wiki 文档、架构图、模块说明和入门文档。只写入允许的 Wiki 输出目录，完成后汇报生成文件和摘要。\n[stub] completed at 2026-09-09 02:00:00",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-code-wiki/run-20260909-020000-135a3a.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-020000-135a3a/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

@@ -1,0 +1,11 @@
+# 弱催办 · Pack 覆盖（可选）
+# 路径：packs/<id>/continuation.yaml
+# 只允许覆盖白名单字段；其它键忽略或告警。
+# 主策略仍在 control/continuation/continuation.yaml。
+
+continuation_version: 1          # 配置格式版本
+
+nudge:                           # 本流程专用催办（覆盖主配置 nudge）
+  message: |                     # 本 Pack / 本方法论下的续跑提示词
+    [bh-weak-continuation] 请按当前流程继续未完成待办，不要换方法论。
+  # agent: null                  # 可选；一般不写，沿用主配置或当前主 Agent

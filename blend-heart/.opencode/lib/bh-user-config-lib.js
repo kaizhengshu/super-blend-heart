@@ -1,8 +1,8 @@
 /**
  * 用户级本机配置位置与旧版配置迁移。
  *
- * 用户配置统一落在 %USERPROFILE%\.config\blend-heart（由 os.homedir() 解析）。
- * 旧版仓库内配置只在迁移窗口读取一次：复制并校验成功后删除旧文件。
+ * 用户配置默认落在 ~\.config\blend-heart（os.homedir()；BH_CONFIG_HOME 可覆盖）。
+ * 用户文件缺失时尝试迁移旧文件；复制校验成功后删除旧文件，失败则保留回退。
  */
 import fs from "node:fs";
 import os from "node:os";

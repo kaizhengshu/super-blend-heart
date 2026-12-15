@@ -1,0 +1,34 @@
+token_meter_version: 2
+observation:
+  schema_version: 1
+  enabled_by: token_observation
+  storage: .bh-base/token-meter
+  failure_mode: fail_open
+  sidecar:
+    queue: .opencode/lib/bh-token-observation-queue.js
+    default_max_items: 1000
+    default_max_bytes: 5242880
+    flush_interval_ms: 250
+adapters:
+  - id: opencode
+    entry: tools/bh-token-meter/opencode-adapter.mjs
+    host_types: [opencode]
+    usage_source: host
+calculators:
+  - id: additive-components-v1
+    entry: .opencode/lib/bh-token-usage-lib.js
+    default: true
+attribution:
+  owners: [base, pack, task, unknown]
+  modes: [owner, scope-only, fallback]
+  prompt_ledger: reference_only
+  store_prompt_text: false
+  fallback: unknown
+policies:
+  - id: team-daytime-budget
+    entry: .opencode/lib/bh-token-observation-lib.js
+    config: control/token-meter/budget.yaml
+privacy:
+  store_prompt_response: false
+  store_content_hash: true
+  store_credentials: false

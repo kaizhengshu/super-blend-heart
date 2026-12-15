@@ -1,0 +1,32 @@
+{
+  "id": "run-20260911-023233-91a567",
+  "jobId": "job-bh-base-version-custom",
+  "jobName": "版本更新检查 · 每1分钟",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-10T18:32:33.157Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-10T18:33:08.081Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-version",
+  "sourceMessageId": null,
+  "sessionId": "ses_f73683429ffe6y7Yj8sXiRxDFU",
+  "diagnostics": {
+    "durationMs": 41419,
+    "messageCount": 13,
+    "inFlightTool": "",
+    "lastTool": "bash:completed, grep:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-10T18:33:16.413Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已执行底座版本更新检查脚本 tools/bh-platform-sim/scripts/check-platform-version.mjs，成功连到本机平台模拟服务（localhost:8099），返回版本 1.0.69；与上次基线一致，changed=false，未产生新通知（created=0/deduped=0/unread=0）。本机可执行步骤已全部完成。\",\n    \"artifacts\": [\n      \"blend-heart/control/batch/platform-sim-version.json\",\n      \"blend-heart/control/batch/deliveries/job-bh-base-version-custom/latest.txt\"\n    ],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-bh-base-version-custom/run-20260911-023233-91a567.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260911-023233-91a567/run.log",
+  "supervisorVerified": null
+}

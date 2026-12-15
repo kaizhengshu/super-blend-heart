@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>8099 模拟服务</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--line:#dde3ea;--text:#1f2933;--muted:#6b7683;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 20px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;padding:8px 16px;border:1px solid var(--line);background:#fff;color:var(--text);border-radius:8px;cursor:pointer}
+button:hover{border-color:#c3ccd8;background:#f7f9fc}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#1d4ed8;border-color:#1d4ed8}
+button.link{padding:2px 8px;font-weight:500;font-size:12px;border-radius:6px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px #0000000d;padding:16px 18px}
+.metrics .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.metrics .value{font-size:26px;font-weight:700;margin:6px 0 2px}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:grid;gap:16px;align-content:start}
+.card h2{font-size:15px;margin:0 0 4px}
+.card .count{color:var(--muted);font-size:12px;font-weight:400}
+.card .body{margin-top:12px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.form .full{grid-column:1 / -1}
+.form label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+.form input,.form select,.form textarea{width:100%;font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text)}
+.form textarea{min-height:70px;resize:vertical}
+.form .row-actions{grid-column:1 / -1;display:flex;gap:10px}
+.msg{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:#fafbfd}
+.msg .title{font-weight:600}
+.msg .tag{font-size:12px;color:var(--muted)}
+.msg .content{margin:4px 0;white-space:pre-wrap}
+.msg .foot{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.meta{color:var(--muted);font-size:12px}
+.rpt{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fafbfd}
+.rpt .title{font-weight:600}
+.rpt .row{margin-top:6px}
+.empty{color:var(--muted);border:1px dashed #c8d0da;border-radius:8px;padding:20px;text-align:center;background:#fafbfd}
+.foot-note{color:var(--muted);font-size:12px;margin-top:18px}
+.error{color:#c0392b;white-space:pre-wrap}
+.json{white-space:pre-wrap;word-break:break-word;margin:0;padding:12px;border-radius:8px;background:#0f172a;color:#e2e8f0;font:12px/1.55 Consolas,"Courier New",monospace;max-height:460px;overflow:auto}
+.card h2 .link{margin-left:8px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:1fr}.form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>8099 模拟服务</h1><p class="sub">产生通知供底座拉取，并接收底座推送的日报。</p></div>
+<div class="actions">
+<button class="primary" id="refresh">刷新</button>
+<button id="generate">生成 2 条通知</button>
+<button id="generation">关闭生成</button>
+<button id="ack">确认全部通知</button>
+<button id="push">推送示例日报</button>
+</div>
+</header>
+
+<div class="metrics">
+<div class="card"><div class="label">服务状态</div><div class="value" id="service">检查中</div><div class="meta" id="serviceHint">等待接口返回</div></div>
+<div class="card"><div class="label">待拉取通知</div><div class="value" id="pending">—</div><div class="meta" id="tick">—</div></div>
+<div class="card"><div class="label">底座真实日报</div><div class="value" id="reports">—</div><div class="meta">来源 blend-heart-console</div></div>
+</div>
+
+<div class="layout">
+<div class="col">
+<section class="card">
+<h2 id="formTitle">新增通知</h2>
+<div class="form">
+<div><label>标题</label><input id="fTitle" placeholder="通知标题" /></div>
+<div><label>类型</label><select id="fKind"><option value="notification">普通通知</option><option value="executable-prompt">可执行提示词</option></select></div>
+<div><label>工作类型</label><input id="fType" value="system-maintenance" /></div>
+<div><label>级别</label><select id="fLevel"><option value="info">info</option><option value="warning">warning</option><option value="error">error</option></select></div>
+<div class="full"><label>内容</label><textarea id="fContent" placeholder="通知内容，可自由编辑"></textarea></div>
+<div class="row-actions"><button class="primary" id="fSave">加入通知池</button><button id="fCancel" style="display:none">取消编辑</button></div>
+</div>
+</section>
+
+<section class="card">
+<h2>通知池（供底座拉取） <span class="count" id="msgCount">—</span> <button class="link" id="msgJson">查看 JSON</button></h2>
+<div class="body" id="messages"><div class="empty">加载中…</div></div>
+</section>
+</div>
+
+<div class="col">
+<section class="card">
+<h2>底座真实推送（blend-heart） <button class="link" id="bhJson">查看 JSON</button></h2>
+<div class="body" id="bhReport"><div class="empty">暂无底座真实推送。</div></div>
+</section>
+<section class="card">
+<h2>最近收到的日报（全部来源） <button class="link" id="rptJson">查看 JSON</button></h2>
+<div class="body" id="report"><div class="empty">暂无日报，点击“推送示例日报”测试。</div></div>
+</section>
+</div>
+</div>
+
+<div class="foot-note">自动每 10 秒刷新 · API: /health · /api/messages · /api/push · /api/report/latest</div>
+<div id="error" class="foot-note error"></div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>v?new Date(v).toLocaleString('zh-CN',{hour12:false}):'—';
+let lastMessages=[], lastMessagesData=null, editingId=null, msgJsonView=false, rptJsonView=false, latestReport=null, bhJsonView=false, bhReport=null, generationEnabled=true;
+async function get(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error(path+' '+r.status);return r.json()}
+async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{})});const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||path+' '+r.status);return data}
+function renderMessages(data){lastMessages=data.messages;lastMessagesData=data;$('msgCount').textContent=`${data.total} 条`;$('msgJson').textContent=msgJsonView?'查看列表':'查看 JSON';$('messages').innerHTML=msgJsonView?`<pre class="json">${esc(JSON.stringify(data,null,2))}</pre>`:(data.messages.length?data.messages.map(m=>`<article class="msg"><div class="title">${esc(m.title)} <span class="tag">[${m.messageKind==='executable-prompt'?'可执行提示词':'普通通知'}]</span></div><div class="content">${esc(m.content)}</div><div class="foot"><div class="meta">${esc(m.type)} · ${esc(m.level)} · ${fmt(m.createdAt)} · ID ${esc(m.id)}</div><button class="link" data-edit="${esc(m.id)}">编辑</button></div></article>`).join(''):'<div class="empty">当前没有待拉取通知</div>')}
+function reportInto(targetId,btnId,jsonView,latest,emptyText){$(btnId).textContent=jsonView?'查看摘要':'查看 JSON';if(!latest){$(targetId).innerHTML=`<div class="empty">${emptyText}</div>`;return}if(jsonView){$(targetId).innerHTML=`<pre class="json">${esc(JSON.stringify(latest,null,2))}</pre>`;return}const a=latest.analysis||{};$(targetId).innerHTML=`<div class="rpt"><div class="title">${esc(latest.day)} <span class="meta">${fmt(latest.receivedAt)}</span></div><div class="meta">${esc(latest.id)} · 来源 ${esc(latest.source?.app||'—')} · 用户编号 ${esc(latest.userId||latest.payload?.userId||'—')}</div><div class="row">事件/产出：${a.total||0} / ${a.outputs||0}</div><div class="row">成功/失败：${a.success||0} / ${a.failed||0}</div></div>`}
+function renderReport(latest){latestReport=latest||null;reportInto('report','rptJson',rptJsonView,latest,'暂无日报，点击“推送示例日报”测试。')}
+function renderBhReport(latest){bhReport=latest||null;reportInto('bhReport','bhJson',bhJsonView,latest,'暂无底座真实推送（blend-heart）。')}
+function resetForm(){$('fTitle').value='';$('fContent').value='';$('fKind').value='notification';$('fType').value='system-maintenance';$('fLevel').value='info';editingId=null;$('formTitle').textContent='新增通知';$('fSave').textContent='加入通知池';$('fCancel').style.display='none'}
+function startEdit(id){const m=lastMessages.find(x=>x.id===id);if(!m)return;editingId=id;$('fTitle').value=m.title||'';$('fContent').value=m.content||'';$('fKind').value=m.messageKind||'notification';$('fType').value=m.type||'system-maintenance';$('fLevel').value=m.level||'info';$('formTitle').textContent='编辑通知';$('fSave').textContent='保存修改';$('fCancel').style.display='';$('fTitle').focus()}
+async function saveForm(){const payload={title:$('fTitle').value,content:$('fContent').value,messageKind:$('fKind').value,type:$('fType').value,level:$('fLevel').value};if(editingId){await post('/api/messages/update',{id:editingId,...payload})}else{await post('/api/messages',payload)}resetForm()}
+async function load(){try{$('error').textContent='';const [h,s,m,real,any]=await Promise.all([get('/health'),get('/api/state'),get('/api/messages?status=pending&limit=20'),get('/api/report/latest?app=blend-heart-console'),get('/api/report/latest')]);generationEnabled=h.generationEnabled!==false;$('generation').textContent=generationEnabled?'关闭生成':'开启生成';$('service').textContent=h.ok?'在线':'异常';$('serviceHint').textContent=`每 ${Math.round(h.tickMs/60000)} 分钟生成 · ${generationEnabled?'生成中':'已关闭'} · 最近 ${fmt(h.lastTickAt)}`;$('pending').textContent=h.pendingMessages;$('tick').textContent=`最近生成: ${fmt(s.lastTickAt)}`;$('reports').textContent=real.filtered||0;renderMessages(m);renderBhReport(real.latest);renderReport(any.latest)}catch(e){$('service').textContent='异常';$('error').textContent='加载失败：'+e.message}}
+async function act(fn){try{await fn();await load()}catch(e){$('error').textContent='操作失败：'+e.message}}
+$('refresh').onclick=()=>act(load);
+$('generate').onclick=()=>act(()=>post('/api/test/generate'));
+$('generation').onclick=()=>act(()=>post('/api/generation',{enabled:!generationEnabled}));
+$('push').onclick=()=>act(()=>post('/api/test/push-report'));
+$('ack').onclick=()=>act(async()=>{const m=await get('/api/messages?status=pending&limit=200');await post('/api/messages/ack',{ids:m.messages.map(x=>x.id)})});
+$('fSave').onclick=()=>act(saveForm);
+$('fCancel').onclick=resetForm;
+$('msgJson').onclick=()=>{msgJsonView=!msgJsonView;renderMessages(lastMessagesData||{total:lastMessages.length,messages:lastMessages})};
+$('rptJson').onclick=()=>{rptJsonView=!rptJsonView;renderReport(latestReport)};
+$('bhJson').onclick=()=>{bhJsonView=!bhJsonView;renderBhReport(bhReport)};
+$('messages').onclick=e=>{const id=e.target?.dataset?.edit;if(id)startEdit(id)};
+load();setInterval(load,10000);
+</script>
+</body>
+</html>

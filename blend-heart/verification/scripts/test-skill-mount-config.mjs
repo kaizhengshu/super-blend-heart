@@ -44,4 +44,35 @@ const rejected = mounts.saveUserSkillMountConfig(root, { common_skills: [path.jo
 assert.equal(rejected.ok, false);
 assert.equal(rejected.errors[0].error, "missing");
 
+fs.writeFileSync(path.join(root, 'registry/packs.yaml'), 'packs:\n  superpowers:\n    skills: []\n  mattpocock:\n    skills: []\n');
+const scoped = mounts.saveUserSkillMountConfig(root, { packs: { superpowers: [external] } });
+assert.equal(scoped.ok, true);
+assert.deepEqual(scoped.view.packs.superpowers, [external]);
+assert.deepEqual(scoped.view.user.common_skills, [external], 'partial patch preserves common paths');
+assert.deepEqual(scoped.view.user.pack_common_skills, ['skills/hourly']);
+const packMount = await import('../../.opencode/lib/bh-pack-mount-lib.js');
+assert.deepEqual(packMount.loadPackConfig(root).packs.superpowers.skills, [external]);
+assert.deepEqual(packMount.loadPackConfig(root).packs.mattpocock.skills, []);
+const changed = mounts.saveUserSkillMountConfig(root, { common_skills: [] });
+assert.equal(changed.ok, true);
+assert.deepEqual(changed.view.packs.superpowers, [external], 'UI common-only patch preserves pack paths');
+assert.equal(mounts.saveUserSkillMountConfig(root, { packs: { unknown: [external] } }).ok, false);
+const configFile = path.join(userHome, 'skill-mounts.yaml');
+const before = fs.readFileSync(configFile, 'utf8');
+for (const invalid of [{ packs: [] }, { packs: { superpowers: external } }, { common_skills: [42] }, { common_skills: null }]) {
+  assert.equal(mounts.saveUserSkillMountConfig(root, invalid).ok, false);
+  assert.equal(fs.readFileSync(configFile, 'utf8'), before);
+}
+assert.equal(mounts.saveUserSkillMountConfig(root, { packs: { superpowers: [] } }).ok, true);
+assert.deepEqual(packMount.loadPackConfig(root).packs.superpowers.skills, [], 'removal invalidates cached mounts');
+fs.writeFileSync(path.join(root, 'registry/packs.yaml'), 'packs:\n  superpowers:\n    manifest: registry/test-pack.yaml\n');
+fs.writeFileSync(path.join(root, 'registry/test-pack.yaml'), 'skills: [skills/global]\n');
+assert.deepEqual(packMount.loadPackConfig(root).packs.superpowers.skills, ['skills/global']);
+fs.writeFileSync(path.join(root, 'registry/test-pack.yaml'), 'skills: [skills/hourly, skills/global]\n');
+assert.deepEqual(packMount.loadPackConfig(root).packs.superpowers.skills, ['skills/hourly', 'skills/global'], 'manifest edit invalidates cache');
+fs.writeFileSync(configFile, 'packs: [invalid');
+assert.ok(mounts.loadSkillMountConfig(root).error);
+assert.equal(mounts.saveUserSkillMountConfig(root, {}).ok, false, 'must not overwrite malformed user YAML');
+assert.equal(fs.readFileSync(configFile, 'utf8'), 'packs: [invalid');
+
 console.log("PASS skill mount config defaults, user append, absolute paths, validation");

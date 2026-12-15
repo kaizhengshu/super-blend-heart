@@ -1,0 +1,101 @@
+[2026-09-23 09:00:26] [INFO ] [runner] 开始执行 run-20260923-090026-52002e（任务 job-bh-base-archive-custom）
+[2026-09-23 09:00:26] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-23 09:00:27] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [
+    {
+      "id": "run-20260921-060529-13e1be",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-060529-13e1be",
+      "archivedAt": "2026-09-23T01:00:27.052Z"
+    },
+    {
+      "id": "run-20260921-060228-213c76",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-060228-213c76",
+      "archivedAt": "2026-09-23T01:00:27.056Z"
+    },
+    {
+      "id": "run-20260921-060228-c6a2df",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-060228-c6a2df",
+      "archivedAt": "2026-09-23T01:00:27.058Z"
+    },
+    {
+      "id": "run-20260921-060029-2fb6a1",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-060029-2fb6a1",
+      "archivedAt": "2026-09-23T01:00:27.060Z"
+    },
+    {
+      "id": "run-20260921-060029-ed3eda",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-060029-ed3eda",
+      "archivedAt": "2026-09-23T01:00:27.062Z"
+    },
+    {
+      "id": "run-20260921-060029-0f6761",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-060029-0f6761",
+      "archivedAt": "2026-09-23T01:00:27.064Z"
+    },
+    {
+      "id": "run-20260921-040928-fddbb7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-040928-fddbb7",
+      "archivedAt": "2026-09-23T01:00:27.066Z"
+    },
+    {
+      "id": "run-20260921-040528-d5a767",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-040528-d5a767",
+      "archivedAt": "2026-09-23T01:00:27.068Z"
+    },
+    {
+      "id": "run-20260921-040228-06c300",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-040228-06c300",
+      "archivedAt": "2026-09-23T01:00:27.071Z"
+    },
+    {
+      "id": "run-20260921-040028-188e97",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-040028-188e97",
+      "archivedAt": "2026-09-23T01:00:27.072Z"
+    },
+    {
+      "id": "run-20260921-030927-493af4",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-030927-493af4",
+      "archivedAt": "2026-09-23T01:00:27.075Z"
+    },
+    {
+      "id": "run-20260921-030527-536490",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-030527-536490",
+      "archivedAt": "2026-09-23T01:00:27.077Z"
+    },
+    {
+      "id": "run-20260921-030227-b8f8eb",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-030227-b8f8eb",
+      "archivedAt": "2026-09-23T01:00:27.079Z"
+    },
+    {
+      "id": "run-20260921-030027-f5d249",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260921-030027-f5d249",
+      "archivedAt": "2026-09-23T01:00:27.081Z"
+    }
+  ],
+  "archivedMessages": [],
+  "archivedEvents": 0,
+  "kept": 100,
+  "keptMessages": 497,
+  "keptEvents": 3501,
+  "keepPerCategory": 100,
+  "keepEventDays": 30,
+  "summary": "归档成功：执行历史 14 条、已读消息 0 条、观测事件 0 条。每类保留 100 条执行历史，观测事件保留 30 天。"
+}
+
+[2026-09-23 09:00:27] [INFO ] [notification] 成功通知已写入 msg-mudec9d1-4d7a0f

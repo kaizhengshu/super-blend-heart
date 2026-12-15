@@ -1,0 +1,15 @@
+[2026-09-11 13:16:22] [INFO ] [runner] 开始执行 run-20260911-131622-900051（任务 job-bh-base-version-custom）
+[2026-09-11 13:16:22] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\check-platform-version.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-11 13:16:22] [INFO ] [runner] {
+  "ok": true,
+  "previous": "1.0.115",
+  "current": "1.0.115",
+  "changed": false,
+  "written": {
+    "created": 0,
+    "deduped": 0
+  },
+  "unread": 229,
+  "checkedAt": "2026-09-11T05:15:24.736Z"
+}
+

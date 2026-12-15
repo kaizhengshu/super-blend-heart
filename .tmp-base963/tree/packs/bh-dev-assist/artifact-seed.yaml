@@ -1,0 +1,31 @@
+# Pack 产物 seed（可选协议；底座 runPackArtifactSeed 执行）
+# 与底座「建题+task-topic.md」分离：本文件只描述本题目录里要铺哪些流程空壳
+artifact_seed_version: 1
+templates_dir: _template
+
+once:
+  - from: clarify.md
+    to: clarify.md
+  - from: plan.md
+    to: plan.md
+  - from: spec.md
+    to: spec.md
+  - from: agent_status.json
+    to: agent_status.json
+    merge_status: true
+
+per_system:
+  - from: plans-system.md
+    to: "plans/{{system_id}}.md"
+  - from: specs-system.md
+    to: "specs/{{system_id}}.md"
+
+inject_blocks:
+  - file: plan.md
+    start: "<!-- bh-artifact-seed:systems -->"
+    end: "<!-- /bh-artifact-seed:systems -->"
+    row: "| {{system_id}} |  | [specs/{{system_id}}.md](./specs/{{system_id}}.md) | [plans/{{system_id}}.md](./plans/{{system_id}}.md) |"
+  - file: spec.md
+    start: "<!-- bh-artifact-seed:systems -->"
+    end: "<!-- /bh-artifact-seed:systems -->"
+    row: "| {{system_id}} | [specs/{{system_id}}.md](./specs/{{system_id}}.md) |"

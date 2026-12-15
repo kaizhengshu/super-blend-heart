@@ -1,0 +1,26 @@
+{
+  "id": "msg-mu9fy7w3-096dee",
+  "schemaVersion": 1,
+  "title": "执行历史归档完成",
+  "content": "归档执行历史 1 条（run-20260911-133523-d5b729，system-maintenance），已读消息 0 条，观测事件 0 条；保留每类 100 条、事件 30 天。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "success",
+  "priority": 1,
+  "source": {
+    "kind": "batch",
+    "id": "job-bh-base-archive-custom"
+  },
+  "dedupeKey": "job-bh-base-archive-custom:20260920-1830:success",
+  "createdAt": "2026-09-20T06:34:26.547Z",
+  "readAt": "2026-09-20T06:36:58.391Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "jobId": "job-bh-base-archive-custom",
+    "archivedRuns": 1,
+    "archivedMessages": 0,
+    "archivedEvents": 0
+  }
+}

@@ -304,7 +304,7 @@ export function parsePackYaml(text) {
       ) {
         // YAML flow collection can be indented on the following line:
         //   disabled_packs:
-        //     [bh-dev-assist]
+        //     [superpowers]
         parent.value[key] = parseScalar(nextTrim);
         i = j - 1;
       } else {
@@ -385,13 +385,14 @@ function buildPackConfig(blendHeartRoot) {
   const packsDoc = loadYaml(packsPath) || {};
   const sessionPath = resolvePackLoadYamlPath(blendHeartRoot).abs;
   const user = loadYaml(sessionPath) || {};
+  const skillMounts = loadSkillMountConfig(blendHeartRoot);
   const packs = {};
   for (const [id, raw] of Object.entries(packsDoc.packs && typeof packsDoc.packs === "object" ? packsDoc.packs : {})) {
     const entry = raw && typeof raw === "object" ? raw : {};
     const manifest = entry.manifest ? (loadYaml(path.join(blendHeartRoot, String(entry.manifest))) || {}) : {};
-    packs[id] = { ...manifest, ...entry, id };
+    const merged = { ...manifest, ...entry, id };
+    packs[id] = { ...merged, skills: [...new Set([...(Array.isArray(merged.skills) ? merged.skills : []), ...(skillMounts.packs[id] || [])])] };
   }
-  const skillMounts = loadSkillMountConfig(blendHeartRoot);
   const commonPaths = skillMounts.effective.common_skills.map(String);
   const packCommonPaths = skillMounts.effective.pack_common_skills.map(String);
   return { user, packsDoc, packs, commonPaths, packCommonPaths };
@@ -406,7 +407,9 @@ function buildPackConfig(blendHeartRoot) {
 export function loadPackConfig(blendHeartRoot) {
   const packsPath = path.join(blendHeartRoot, "registry/packs.yaml");
   const sessionPath = resolvePackLoadYamlPath(blendHeartRoot).abs;
-  const sig = `${fileSignature(packsPath)}|${fileSignature(sessionPath)}|${getSkillMountConfigSignature(blendHeartRoot)}`;
+  const manifests = Object.values(loadYaml(packsPath)?.packs || {}).map(pack => pack?.manifest)
+    .filter(Boolean).map(rel => fileSignature(path.resolve(blendHeartRoot, String(rel)))).join('|');
+  const sig = `${fileSignature(packsPath)}|${fileSignature(sessionPath)}|${manifests}|${getSkillMountConfigSignature(blendHeartRoot)}`;
   const hit = packConfigCache.get(blendHeartRoot);
   if (hit && hit.sig === sig) return hit.value;
   const value = buildPackConfig(blendHeartRoot);
@@ -929,7 +932,6 @@ export function writeUserActivePack(blendHeartRoot, packId) {
 export function normalizePackId(raw) {
   const s = String(raw || "").trim().toLowerCase();
   if (s === "free" || s === "??" || s === "??") return "chat";
-  if (s === "default" || s === "devorch" || s === "bh-dev-assist" || s === "日常开发" || s === "开发助手") return "bh-dev-assist";
   if (s === "superpowers-try" || s === "sp") return "superpowers";
   return String(raw || "").trim();
 }

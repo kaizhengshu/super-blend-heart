@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 setlocal
 cd /d "%~dp0"
 
@@ -56,7 +56,7 @@ if errorlevel 1 (
   echo.
   echo [WARN] opencode not found. The console is running at http://127.0.0.1:8787,
   echo        but the OpenCode TUI was not started.
-  echo        Install OpenCode and add it to PATH, then run `opencode` in this directory.
+  echo        Install OpenCode and add it to PATH, then run `node tools\bh-opencode.mjs` in this directory.
   echo.
   echo [DONE] Backend started in background. Close this window when done.
   pause
@@ -65,7 +65,7 @@ if errorlevel 1 (
 
 echo.
 echo [5/5] Starting OpenCode TUI ...
-opencode
+"%NODE%" tools\bh-opencode.mjs
 
 echo.
 echo [INFO] OpenCode TUI exited. The console API is still running in the "blend-heart console" window.

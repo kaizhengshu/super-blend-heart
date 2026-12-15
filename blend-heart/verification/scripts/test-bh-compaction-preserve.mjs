@@ -20,7 +20,7 @@ function assert(name, cond) {
 }
 
 const fakeSessionInfo = {
-  agent: "bh-build",
+  agent: "bh-superpowers",
   model: { providerID: "provider-x", modelID: "model-y" },
 };
 const prompted = [];
@@ -72,7 +72,7 @@ const recoveryPrompts = prompted.filter((p) =>
 assert(
   "prompt keeps current agent",
   recoveryPrompts.length > 0 &&
-    recoveryPrompts.every((p) => p.body?.agent === "bh-build"),
+    recoveryPrompts.every((p) => p.body?.agent === "bh-superpowers"),
 );
 assert(
   "restore is noReply (non-blocking)",
@@ -119,7 +119,7 @@ assert(
 assert(
   "restore sends noReply only",
   hangingPrompts.every((b) => b.noReply === true) &&
-    hangingPrompts.some((b) => b.agent === "bh-build"),
+    hangingPrompts.some((b) => b.agent === "bh-superpowers"),
 );
 cpHang.dispose();
 
@@ -195,7 +195,7 @@ assert(
     (p) =>
       p.path?.id === "sess-toast" &&
       p.body?.noReply === true &&
-      p.body?.agent === "bh-build" &&
+      p.body?.agent === "bh-superpowers" &&
       String(p.body?.parts?.[0]?.text || "").includes("压缩已恢复"),
   ),
 );

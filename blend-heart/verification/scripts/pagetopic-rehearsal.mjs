@@ -37,7 +37,7 @@ async function api(url, opts = {}) {
 
 // 1. 开题
 const inited = initTopic(ROOT, {
-  pack_id: "bh-dev-assist",
+  pack_id: "mattpocock",
   topic: TOPIC,
   system_ids: ["mallgoods"],
   summary: "开题+页面续跑演练",
@@ -60,7 +60,7 @@ const jobPost = await api("/api/v1/batch/jobs", {
   body: JSON.stringify({
     name: `页面续跑-${TS}`,
     kind: "workflow",
-    packId: "bh-dev-assist",
+    packId: "mattpocock",
     topicId: taskId,
     continue: true,
     schedule: "0 0 31 2 *",

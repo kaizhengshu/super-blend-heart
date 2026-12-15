@@ -1,0 +1,19 @@
+# 弱催办 · 本机主策略模板（对照）
+# 挂不挂：registry default ⊕ packs/<id>/system-capabilities.yaml → weak_continuation
+# Pack 可另写 packs/<id>/continuation.yaml，仅覆盖 nudge.message / nudge.agent。
+
+continuation_version: 1
+
+max_nudges_per_session: 10
+cooldown_ms: 45000
+idle_debounce_ms: 500
+
+incomplete:
+  kind: open_todos
+
+nudge:
+  message: |
+    [bh-weak-continuation] 还有未完成待办，请继续推进。
+  agent: null
+
+clear_on_user_message: true

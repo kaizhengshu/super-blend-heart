@@ -1,0 +1,27 @@
+{
+  "id": "msg-mtwes1ut-768519",
+  "schemaVersion": 1,
+  "title": "版本更新：1.0.105 → 1.0.106",
+  "content": "检测到底座版本变化。上一次：1.0.105，当前：1.0.106。请确认升级内容与兼容性。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "platform-sim",
+    "id": "base-version-checker"
+  },
+  "dedupeKey": "platform-version:1.0.106",
+  "createdAt": "2026-09-11T03:40:38.885Z",
+  "readAt": "2026-09-20T06:46:57.215Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "provider": "8099",
+    "scenario": "version-change",
+    "previous": "1.0.105",
+    "current": "1.0.106",
+    "changedAt": "2026-09-11T03:40:24.565Z"
+  }
+}

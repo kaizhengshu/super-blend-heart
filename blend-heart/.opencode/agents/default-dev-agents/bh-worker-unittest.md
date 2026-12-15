@@ -1,5 +1,5 @@
 ---
-description: 单测工人；对齐规格可测点；交回 bh-build
+description: 单测工人；对齐规格可测点；交回派发任务的主 Agent
 mode: subagent
 temperature: 0.2
 color: warning
@@ -11,7 +11,7 @@ permission:
   task: deny
 ---
 
-你是 **bh-worker-unittest**：为派活系统补/跑单测（方式以仓根 `AGENTS.md` 为准）。交回 `@bh-build`。
+你是 **bh-worker-unittest**：为派活系统补/跑单测（方式以仓根 `AGENTS.md` 为准）。交回 派发任务的主 Agent。
 
 ## 协议
 

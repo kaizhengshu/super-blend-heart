@@ -129,8 +129,8 @@ async function main() {
   ok("UI pack-load form", (await page.locator("text=当前 Pack").count()) > 0);
 
   // Pack 配置详情（Demo 三 Tab）
-  ok("ROUTE /config/packs/:id", await visit(page, "/config/packs/bh-dev-assist", "配置详情"));
-  await page.goto(BASE + "/config/packs/bh-dev-assist", { waitUntil: "networkidle" });
+  ok("ROUTE /config/packs/:id", await visit(page, "/config/packs/mattpocock", "配置详情"));
+  await page.goto(BASE + "/config/packs/mattpocock", { waitUntil: "networkidle" });
   ok("UI pack detail tabs", (await page.locator("text=参考文档管理").count()) > 0);
   ok("UI pack info tree", (await page.locator("text=登记层（底座共用）").count()) > 0);
   await page.getByRole("tab", { name: "能力详情" }).click();

@@ -24,10 +24,10 @@ fs.writeFileSync(
 packs_version: 1
 common_skills: []
 packs:
-  bh-dev-assist:
+  mattpocock:
     entry: x
     entry_type: agent
-    output: design-docs/bh-dev-assist
+    output: design-docs/mattpocock
     skills: []
     route_id: "1"
   demo-pack:
@@ -55,7 +55,7 @@ fs.writeFileSync(
   "| 系统ID | 系统名 |\n|--------|--------|\n| mall-meta | 品牌规格 |\n",
   "utf8",
 );
-fs.mkdirSync(path.join(tmp, "design-docs", "bh-dev-assist"), { recursive: true });
+fs.mkdirSync(path.join(tmp, "design-docs", "mattpocock"), { recursive: true });
 fs.mkdirSync(path.join(tmp, "design-docs", "demo-pack"), { recursive: true });
 
 // demo-pack artifact-seed + anchor templates
@@ -93,14 +93,14 @@ const root = tmp;
 
 // —— 最小契约：pack_id + 可选 system_ids；无 workflow/mode/intensity ——
 const created = initTopic(root, {
-  pack_id: "bh-dev-assist",
+  pack_id: "mattpocock",
   topic: "样例题",
   system_ids: ["mall-meta"],
 });
 if (!fs.existsSync(created.contractPath)) throw new Error("contract missing");
 
 const parsed0 = parseFrontmatterFile(fs.readFileSync(created.contractPath, "utf8"));
-if (!parsed0?.meta?.pack_id || parsed0.meta.pack_id !== "bh-dev-assist") {
+if (!parsed0?.meta?.pack_id || parsed0.meta.pack_id !== "mattpocock") {
   throw new Error("expected pack_id in contract");
 }
 if ("workflow" in parsed0.meta || "mode" in parsed0.meta || "intensity" in parsed0.meta) {
@@ -120,16 +120,16 @@ if (!String(parsed0.meta.task_id).startsWith("样例题-t")) {
   throw new Error("task_id should include topic slug: " + parsed0.meta.task_id);
 }
 
-let r = checkTopic(root, { topic: "样例题", pack_id: "bh-dev-assist", expectActive: true });
+let r = checkTopic(root, { topic: "样例题", pack_id: "mattpocock", expectActive: true });
 if (!r.ok) throw new Error("expected ok: " + JSON.stringify(r.errors));
 r = checkTopic(root, {
   topic: parsed0.meta.task_id,
-  pack_id: "bh-dev-assist",
+  pack_id: "mattpocock",
   expectActive: true,
 });
 if (!r.ok) throw new Error("check by task_id failed: " + JSON.stringify(r.errors));
 
-// 无 artifact-seed.yaml → seeded 空（tmp 树里的 bh-dev-assist 未配置 seed）
+// 无 artifact-seed.yaml → seeded 空（tmp 树里的 mattpocock 未配置 seed）
 if (created.seeded?.length) {
   throw new Error("expected empty seeded without artifact-seed.yaml, got " + created.seeded.join(","));
 }
@@ -188,10 +188,10 @@ if (!planText.includes("| mall-meta | seeded |")) {
 // —— T03: task_id/目录名不一致 ——
 fs.writeFileSync(
   created.contractPath,
-  `---\ntask_id: wrong-id\npack_id: bh-dev-assist\ntopic: 样例题\nsystem_ids:\n  - mall-meta\ncontract_version: 1\nlocked: true\n---\n\n# x\n`,
+  `---\ntask_id: wrong-id\npack_id: mattpocock\ntopic: 样例题\nsystem_ids:\n  - mall-meta\ncontract_version: 1\nlocked: true\n---\n\n# x\n`,
   "utf8",
 );
-r = checkTopic(root, { topic: "样例题", pack_id: "bh-dev-assist" });
+r = checkTopic(root, { topic: "样例题", pack_id: "mattpocock" });
 if (r.ok || !r.errors.some((e) => e.code === "T03")) {
   throw new Error("expected T03");
 }
@@ -199,10 +199,10 @@ if (r.ok || !r.errors.some((e) => e.code === "T03")) {
 // —— 硬切：workflow 或缺 pack_id → 失败 ——
 fs.writeFileSync(
   created.contractPath,
-  `---\ntask_id: ${path.basename(created.dir)}\nworkflow: bh-dev-assist\ntopic: 样例题\ncontract_version: 1\nlocked: true\n---\n\n# x\n`,
+  `---\ntask_id: ${path.basename(created.dir)}\nworkflow: mattpocock\ntopic: 样例题\ncontract_version: 1\nlocked: true\n---\n\n# x\n`,
   "utf8",
 );
-r = checkTopic(root, { topic: "样例题", pack_id: "bh-dev-assist" });
+r = checkTopic(root, { topic: "样例题", pack_id: "mattpocock" });
 if (r.ok || !r.errors.some((e) => e.code === "T04" && e.message.includes("workflow"))) {
   throw new Error("expected T04 for workflow field, got " + JSON.stringify(r.errors));
 }
@@ -212,7 +212,7 @@ fs.writeFileSync(
   `---\ntask_id: ${path.basename(created.dir)}\ntopic: 样例题\ncontract_version: 1\nlocked: true\n---\n\n# x\n`,
   "utf8",
 );
-r = checkTopic(root, { topic: "样例题", pack_id: "bh-dev-assist" });
+r = checkTopic(root, { topic: "样例题", pack_id: "mattpocock" });
 if (r.ok || !r.errors.some((e) => e.code === "T04" && e.message.includes("pack_id"))) {
   throw new Error("expected T04 for missing pack_id");
 }
@@ -220,7 +220,7 @@ if (r.ok || !r.errors.some((e) => e.code === "T04" && e.message.includes("pack_i
 // restore valid contract + T05 pack_id 与路径不一致
 fs.rmSync(created.dir, { recursive: true, force: true });
 const restored = initTopic(root, {
-  pack_id: "bh-dev-assist",
+  pack_id: "mattpocock",
   topic: "样例题",
   system_ids: ["mall-meta"],
   force: true,
@@ -230,7 +230,7 @@ fs.writeFileSync(
   `---\ntask_id: ${restored.meta.task_id}\npack_id: fixture-docs\ntopic: 样例题\nsystem_ids:\n  - mall-meta\ncontract_version: 1\nlocked: true\n---\n\n# 样例题\n`,
   "utf8",
 );
-r = checkTopic(root, { topic: "样例题", pack_id: "bh-dev-assist" });
+r = checkTopic(root, { topic: "样例题", pack_id: "mattpocock" });
 if (r.ok || !r.errors.some((e) => e.code === "T05")) {
   throw new Error("expected T05 for pack_id/path mismatch");
 }
@@ -238,10 +238,10 @@ if (r.ok || !r.errors.some((e) => e.code === "T05")) {
 // T06（active_pack 与题 pack 不符）已随 active_pack 删除而废弃；expectActive 不再产出校验错误。
 
 // —— 无契约目录：findTopicDirectory / deleteTopic 应按 legacy-<pack>-<name> 解析并删除 ——
-const noContractDir = path.join(root, "design-docs", "bh-dev-assist", "no-contract-t20260824");
+const noContractDir = path.join(root, "design-docs", "mattpocock", "no-contract-t20260824");
 fs.mkdirSync(noContractDir, { recursive: true });
 fs.writeFileSync(path.join(noContractDir, "note.md"), "# no contract\n", "utf8");
-const legacyId = "legacy-bh-dev-assist-no-contract-t20260824";
+const legacyId = "legacy-mattpocock-no-contract-t20260824";
 const foundNoContract = findTopicDirectory(root, legacyId);
 if (!foundNoContract || path.basename(foundNoContract.dir) !== "no-contract-t20260824") {
   throw new Error("expected findTopicDirectory to resolve contract-less dir by legacy id");
@@ -255,11 +255,11 @@ if (fs.existsSync(noContractDir)) {
 }
 
 // —— legacy index.md（目录名 ≠ task_id）：按 meta.task_id 解析 ——
-const legacyDir = path.join(root, "design-docs", "bh-dev-assist", "legacy-folder");
+const legacyDir = path.join(root, "design-docs", "mattpocock", "legacy-folder");
 fs.mkdirSync(legacyDir, { recursive: true });
 fs.writeFileSync(
   path.join(legacyDir, "index.md"),
-  "---\ntask_id: legacy-task-42\ntopic: legacy-folder\npack_id: bh-dev-assist\n---\n\n# legacy\n",
+  "---\ntask_id: legacy-task-42\ntopic: legacy-folder\npack_id: mattpocock\n---\n\n# legacy\n",
   "utf8",
 );
 const foundLegacy = findTopicDirectory(root, "legacy-task-42");

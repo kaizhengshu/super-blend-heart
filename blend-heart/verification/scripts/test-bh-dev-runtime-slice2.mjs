@@ -35,10 +35,10 @@ cm.clear(sid);
 assert("cleared", cm.isStopped(sid) === false && cm.isReady(sid) === false);
 cm.dispose();
 
-const plat = resolvePlatformEffective(BH, "bh-dev-assist");
+const plat = resolvePlatformEffective(BH, "superpowers");
 assert("weak_continuation off", plat.effective.weak_continuation === false);
 
-const policy = loadContinuationPolicy(BH, "bh-dev-assist");
+const policy = loadContinuationPolicy(BH, "superpowers");
 assert("policy control present", policy.controlMissing === false);
 
 const runtimeOff = createRuntime({ root: BH, client: null });
@@ -56,10 +56,10 @@ assert(
 );
 
 if (runtimeOff.runtimeEnabled) {
-  assert("has start_work", Boolean(runtimeOff.tools.bh_runtime_start_work));
+  assert("retired start_work absent", !runtimeOff.tools.bh_runtime_start_work);
   assert(
-    "bh_runtime_stop 常驻注册（按会话门禁）",
-    Boolean(runtimeOff.tools.bh_runtime_stop),
+    "retired stop alias absent",
+    !runtimeOff.tools.bh_runtime_stop,
   );
 }
 

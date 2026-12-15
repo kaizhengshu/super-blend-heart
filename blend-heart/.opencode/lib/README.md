@@ -3,8 +3,7 @@
 宿主侧共享实现（插件只接线）。  
 调用方：`.opencode/plugins/` · `tools/` · `verification/scripts/`。
 
-> 审核日：2026-07-30。证据：import 图 + 冒烟（见文末）。  
-> **批跑（P8）已整段退役**，待重新设计；勿再引入 `batch-jobs` / `bh-batch*`。
+> 当前实现包含 Pack 装载、题路由、共用运行时与批跑控制面。
 
 ## 大功能图
 
@@ -47,16 +46,12 @@ flowchart TB
     COMP --> NOTIFY
   end
 
-  subgraph D["④ Assist 独有<br/>仅 active_pack=bh-dev-assist"]
-    STAGE["topic-stage<br/>题 / stage / 工人门禁"]
-  end
 
   ASM["create-runtime<br/>装配器"]
 
   PSK --> A
   PRT --> ASM
   ASM --> C
-  ASM --> D
   TOOLS --> A
   TOOLS --> B
   ROUTE --> ASM
@@ -69,10 +64,9 @@ flowchart TB
 | **① 装载** | 决定挂哪个 Pack、文档索引、能力开关、威胁扫描；出口是 `LoadResult` |
 | **② 路由** | 开题 / 续跑 / 切 Agent；题契约是 `task-topic.md` |
 | **③ 共用能力** | 任意 Pack 都可能开；挂在 runtime 上，靠 capabilities + control |
-| **④ Assist 独有** | 只有 `bh-dev-assist`：题舞台 / 工人门禁 |
-| **装配器** | 插件入口：把 ③（+ 有条件的 ④）接到 hooks / tools |
+| **装配器** | 插件入口：把共用能力接到 hooks / tools |
 
-**插件 `bh-dev-runtime` 始终加载**；非 assist Pack 仍可走 ③，**不走** ④。
+**插件 `bh-dev-runtime` 始终加载**；共用能力按会话 Pack 配置启用，工人防递归对共用工人 Agent 生效。
 
 ## 顶层 · 通用控制面
 
@@ -86,7 +80,7 @@ flowchart TB
 | `bh-platform-lib.js` | system-capabilities → `effective` | **活** | create-runtime · load-result · platform-effective |
 | `bh-context-threat-lib.js` | contextPack threat scan | **活** | load-result · test-context-threat |
 | `bh-route-lib.js` | 开题路由 · 续跑 · reload · 切 Agent · HOST_PLUGINS | **活** | session-welcome · create-runtime · tools |
-| `bh-topic-contract-lib.js` | `task-topic.md` init/check/列表 | **活** | topic CLI · route · topic-stage |
+| `bh-topic-contract-lib.js` | `task-topic.md` init/check/列表 | **活** | topic CLI · route |
 | `bh-compaction-preserve-lib.js` | 压缩保全**配置**解析 | **活** | compaction-preserve-runtime · tests |
 | `bh-continuation-lib.js` | 弱催办**策略**解析 | **活** | create-runtime · continuation tests |
 
@@ -104,7 +98,7 @@ flowchart TB
 | 文件 | 作用 | 状态 |
 |------|------|------|
 | `create-runtime.js` | 装配共用引擎 +（assist）topic tools / hooks | **活** · 插件入口 |
-| `topic-stage-manager.js` | 题 / stage / ensureStartWork / 工人名单 | **活** · 仅 `active_pack=bh-dev-assist` |
+| `../bh-worker-agent-lib.js` | 共用工人名单与身份判断 | **活** · 防止工人递归派活 |
 
 ## 已删除
 
@@ -121,7 +115,7 @@ flowchart TB
 |------|------|------|
 | `tool.execute.after` | proximity 开 | agents-proximity + notify |
 | `experimental.session.compacting` / `autocontinue` | compaction 开 | compaction-preserve-runtime |
-| `tool.execute.before` / `bh_runtime_*` | assist Pack | topic-stage |
+| `tool.execute.before` | 共用工人 | 工人禁止递归派活 |
 | `chat.params` → `input.system` | Pack 模式 | pack-skills ← pack-system |
 | `event` / `chat.message` | 共用清理 / 弱催办 | create-runtime |
 

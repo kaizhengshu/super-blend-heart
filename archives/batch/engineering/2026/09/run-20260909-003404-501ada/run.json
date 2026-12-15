@@ -1,0 +1,22 @@
+{
+  "id": "run-20260909-003404-501ada",
+  "jobId": "job-z33bme",
+  "jobName": "消息任务：模拟底座通知：ai-insight",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T16:34:04.722Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:34:04.727Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "finishedAt": "2026-09-08T16:34:04.739Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=3\n这是用于联调的模拟消息，后续替换 Provider 后仍沿用相同消息结构。\n[stub] completed at 2026-09-09 00:34:04",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-z33bme/run-20260909-003404-501ada.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-003404-501ada/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

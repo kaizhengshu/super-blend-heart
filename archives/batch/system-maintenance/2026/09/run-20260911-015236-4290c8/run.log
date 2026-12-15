@@ -1,0 +1,37 @@
+[2026-09-11 01:52:36] [INFO ] [runner] 开始执行 run-20260911-015236-4290c8（任务 job-bh-base-archive-custom）
+[2026-09-11 01:52:36] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-11 01:52:36] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [],
+  "archivedMessages": [
+    {
+      "id": "msg-mtvmk4bz-84a904",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mtvmk4bz-84a904",
+      "archivedAt": "2026-09-10T17:52:36.234Z"
+    },
+    {
+      "id": "msg-mtvmeyyh-935473",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mtvmeyyh-935473",
+      "archivedAt": "2026-09-10T17:52:36.234Z"
+    },
+    {
+      "id": "msg-mtvmdoxc-42bf26",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mtvmdoxc-42bf26",
+      "archivedAt": "2026-09-10T17:52:36.234Z"
+    },
+    {
+      "id": "msg-mtvm75ot-92feab",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mtvm75ot-92feab",
+      "archivedAt": "2026-09-10T17:52:36.235Z"
+    },
+    {
+      "id": "msg-mtvm20k0-cd6089",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mtvm20k0-cd6089",
+      "archivedAt": "2026-09-10T17:52:36.235Z"
+    }
+  ],
+  "kept": 100,
+  "keptMessages": 12,
+  "keepPerCategory": 100
+}
+

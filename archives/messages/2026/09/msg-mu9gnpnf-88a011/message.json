@@ -1,0 +1,24 @@
+{
+  "id": "msg-mu9gnpnf-88a011",
+  "schemaVersion": 1,
+  "title": "执行历史归档完成",
+  "content": "执行历史归档已成功完成，可前往执行历史查看本次结果。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "success",
+  "priority": 1,
+  "source": {
+    "kind": "batch",
+    "id": "job-bh-base-archive-custom"
+  },
+  "dedupeKey": "batch:job-bh-base-archive-custom:run-20260920-145415-46cc1e:success",
+  "createdAt": "2026-09-20T06:54:15.963Z",
+  "readAt": "2026-09-20T13:04:14.484Z",
+  "deletedAt": "2026-09-20T13:04:16.821Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "jobId": "job-bh-base-archive-custom",
+    "runId": "run-20260920-145415-46cc1e"
+  }
+}

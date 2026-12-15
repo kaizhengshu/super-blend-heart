@@ -1,0 +1,28 @@
+[2026-09-20 14:53:28] [INFO ] [runner] 开始执行 run-20260920-145328-288440（任务 job-bh-base-archive-custom）
+[2026-09-20 14:53:28] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-20 14:53:28] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [
+    {
+      "id": "run-20260911-133622-2c3048",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-133622-2c3048",
+      "archivedAt": "2026-09-20T06:53:28.939Z"
+    }
+  ],
+  "archivedMessages": [
+    {
+      "id": "msg-mu9gehmo-b67625",
+      "path": "..\\archives\\messages\\2026\\09\\msg-mu9gehmo-b67625",
+      "archivedAt": "2026-09-20T06:53:28.944Z"
+    }
+  ],
+  "archivedEvents": 0,
+  "kept": 100,
+  "keptMessages": 482,
+  "keptEvents": 3347,
+  "keepPerCategory": 100,
+  "keepEventDays": 30,
+  "summary": "归档成功：执行历史 1 条、已读消息 1 条、观测事件 0 条。每类保留 100 条执行历史，观测事件保留 30 天。"
+}
+

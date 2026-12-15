@@ -50,7 +50,7 @@ try {
         topic: "测试任务AAAA",
         task_id: "测试任务AAAA-t20260811-64a0",
         contract: "design-docs/superpowers/x/task-topic.md",
-        previous_pack: "bh-dev-assist",
+        previous_pack: "mattpocock",
         check_ok: true,
       }, ROOT),
     ),

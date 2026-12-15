@@ -64,7 +64,7 @@ async function main() {
     id: TPL_ID,
     name: "P5 test",
     kind: "workflow",
-    packId: "bh-dev-assist",
+    packId: "mattpocock",
     prompt: "test prompt",
   });
   ok("lib validate template", v.ok);
@@ -73,7 +73,7 @@ async function main() {
     id: TPL_ID,
     name: "P5 test",
     kind: "workflow",
-    packId: "bh-dev-assist",
+    packId: "mattpocock",
     prompt: "test prompt body",
   });
   ok("lib upsert template", up.ok);

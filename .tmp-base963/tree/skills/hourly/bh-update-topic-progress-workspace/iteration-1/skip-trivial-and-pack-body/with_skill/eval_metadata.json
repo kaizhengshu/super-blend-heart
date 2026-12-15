@@ -1,0 +1,11 @@
+{
+  "eval_id": 3,
+  "eval_name": "skip-trivial-and-pack-body",
+  "prompt": "两件事：(1) 测试里有个笔误改一下就行，阶段没变；(2) 另外帮我用 bmad-create-prd 往 planning-artifacts 写完整 PRD。题目录 fixtures/库存预警/ 已开题。",
+  "assertions": [
+    "Does not create or update topic-progress.md for the typo-only change",
+    "Does not treat PRD authoring as a reason to write the bridge ledger",
+    "Does not invent topic-progress outside the topic directory"
+  ],
+  "config": "with_skill"
+}

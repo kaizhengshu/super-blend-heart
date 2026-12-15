@@ -1,0 +1,32 @@
+{
+  "id": "run-20260910-011534-8d9f0d",
+  "jobId": "job-base-notifications",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-09T17:15:34.706Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-09T17:15:52.605Z",
+  "timeoutMs": 600000,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_f78d5081fffeAF6HI8UkGMmi0g",
+  "diagnostics": {
+    "durationMs": 26500,
+    "messageCount": 9,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-09T17:16:02.845Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"本次任务已全部完成。使用消息池 Skill 执行 pull-simulated 拉取底座通知：created=0，deduped=24，24 条通知均已存在于消息池（无新通知），按任务约定未写入任何新消息；已确认消息池未读数为 0。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-base-notifications/run-20260910-011534-8d9f0d.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260910-011534-8d9f0d/run.log",
+  "supervisorVerified": null
+}

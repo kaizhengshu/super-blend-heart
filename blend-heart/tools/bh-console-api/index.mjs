@@ -8,6 +8,8 @@
  *
  * 路由:
  *   GET  /api/v1/health
+ *   GET  /api/v1/requirements?scope=team|mine&team=CTT449
+ *   GET  /api/v1/requirements/:team/:requirementId
  *   POST /api/v1/batch/opencode/restart
  *   POST /api/v1/batch/opencode/stop
  *   GET  /api/v1/modules
@@ -96,6 +98,7 @@ import {
   updateCustomWorkType,
   deleteCustomWorkType,
 } from "../../.opencode/lib/bh-work-types-lib.js";
+import { getRequirementDetail, getRequirementList } from "./requirements-mock-data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
@@ -735,6 +738,21 @@ async function handle(req, res) {
     });
   }
 
+  if (pathname === "/api/v1/requirements" && req.method === "GET") {
+    const teamId = url.searchParams.get("team") || "CTT449";
+    const scope = url.searchParams.get("scope") || "team";
+    const result = getRequirementList({ teamId, scope });
+    if (!result) return json(res, 404, { error: "team_not_found", message: `团队 ${teamId} 不存在` });
+    return json(res, 200, result);
+  }
+  const requirementDetailMatch = pathname.match(/^\/api\/v1\/requirements\/([^/]+)\/([^/]+)$/);
+  if (requirementDetailMatch && req.method === "GET") {
+    const teamId = decodeURIComponent(requirementDetailMatch[1]);
+    const requirementId = decodeURIComponent(requirementDetailMatch[2]);
+    const result = getRequirementDetail({ teamId, requirementId });
+    if (!result) return json(res, 404, { error: "requirement_not_found", message: "需求不存在或不属于该团队" });
+    return json(res, 200, result);
+  }
   if (pathname === "/api/v1/config/work-types" && req.method === "GET") {
     const usage = listWorkTypeUsage(ROOT);
     const types = loadWorkTypes(ROOT).map((type) => ({ ...type, usage: usage[type.id] || { templates: 0, jobs: 0, runs: 0, messages: 0, total: 0 } }));

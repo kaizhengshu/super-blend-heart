@@ -30,7 +30,7 @@ const measured = normalizeOpenCodeAssistantMessage({
   providerID: "openai",
   modelID: "gpt-test",
   tokens: { input: 120, output: 80, reasoning: 10, cache: { read: 30, write: 5 } },
-}, { packId: "bh-dev-assist", topicId: "P6-e2e", runId: "run-e2e", taskId: "job-e2e", occurredAt: "2026-09-08T04:00:00.000Z", attribution: { input: { base: 60, pack: 40, task: 20 }, output: { task: 90, pack: 0, base: 0 } } });
+}, { packId: "mattpocock", topicId: "P6-e2e", runId: "run-e2e", taskId: "job-e2e", occurredAt: "2026-09-08T04:00:00.000Z", attribution: { input: { base: 60, pack: 40, task: 20 }, output: { task: 90, pack: 0, base: 0 } } });
 assert.equal(measured.usage.source, "host");
 assert.equal(measured.usage.totalTokens, 245);
 assert.equal(appendObservation(root, measured).ok, true);
@@ -60,7 +60,7 @@ const workflowTask = createObservation({
   occurredAt: "2026-09-08T04:03:00.000Z",
   usage: { inputTokens: 90, outputTokens: 30 },
   usageSource: "estimate",
-  scope: { taskId: "job-pack", packId: "bh-dev-assist", topicId: "topic-pack", runId: "run-pack" },
+  scope: { taskId: "job-pack", packId: "mattpocock", topicId: "topic-pack", runId: "run-pack" },
   attribution: { input: { base: 20, pack: 35, task: 35 }, output: { task: 30 }, modules: { "base.platform": 20, "pack.system": 35, "task.prompt": 35, "task.output": 30 } },
   result: { status: "success" },
 });
@@ -87,7 +87,7 @@ const overview = tokenMeterOverview(root, night);
 assert.equal(overview.stats.events, 5);
 assert.equal(overview.stats.retryTokens, 60);
 assert.equal(overview.stats.wasteTokens, 60);
-assert.equal(overview.stats.byPack["bh-dev-assist"], 365);
+assert.equal(overview.stats.byPack["mattpocock"], 365);
 assert.equal(overview.stats.byPack.superpowers, 90);
 // OpenCode host-total is intentionally not split into base/Pack. Only the
 // explicit prompt ledgers contribute to owner attribution.

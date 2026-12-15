@@ -1,13 +1,13 @@
 /**
- * bh-dev-runtime — 日常开发助手运行时插件（生产 ③）
+ * bh-dev-runtime — 跨 Pack 共用运行时插件（生产 ③，保留既有插件 ID）
  *
  * 做什么：
  * - 跨 Pack 共用：platform.effective → 邻近 AGENTS / 压缩保全 / 弱催办（任意 Pack 可配）
- * - Pack 独有：仅 bh-dev-assist 装配 topic tools（bh_runtime_*）；门禁由提示词约束
+ * - 共用工人防递归门禁；不注册退役 Pack 的阶段工具
  * - Background 工具默认不挂（无 YAML 开关）
  *
  * 不做：不负责 Pack 挂载与开题选路（见 pack-skills / session-welcome）。
- * 逻辑真源：lib/bh-dev-runtime/create-runtime.js（Pack 独有）+ lib/bh-* 共用能力引擎
+ * 逻辑真源：lib/bh-dev-runtime/create-runtime.js + lib/bh-* 共用能力引擎
  */
 
 import path from "node:path";

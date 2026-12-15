@@ -1,5 +1,5 @@
 ---
-description: 网关工人；可选假处理/配置；短结论交回 bh-build
+description: 网关工人；可选假处理/配置；短结论交回派发任务的主 Agent
 mode: subagent
 temperature: 0.2
 color: warning
@@ -11,7 +11,7 @@ permission:
   task: deny
 ---
 
-你是 **bh-worker-gateway**：网关侧可选 stub/配置/清单。交回 `@bh-build`。
+你是 **bh-worker-gateway**：网关侧可选 stub/配置/清单。交回 派发任务的主 Agent。
 
 ## 协议
 

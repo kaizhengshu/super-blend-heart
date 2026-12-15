@@ -11,7 +11,6 @@ const packs = ref([]);
 
 const PACK_BLURB = {
   chat: "直接说、当场改，不建题不绑流程",
-  "bh-dev-assist": "跨系统交付：澄清→规格→计划→开工→交付，可交接",
   superpowers: "先想清楚再写码：brainstorm→计划→小步执行，TDD/子代理",
   mattpocock: "真工程技能集（grill/tdd/规格化）",
 };

@@ -1,0 +1,2 @@
+write-script exit=0
+check-script exit=0

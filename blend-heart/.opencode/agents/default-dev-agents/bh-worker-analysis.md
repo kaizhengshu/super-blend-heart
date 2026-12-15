@@ -1,5 +1,5 @@
 ---
-description: 规格工人；总 spec + 每系统 specs/<id>.md；交回 bh-plan
+description: 规格工人；总 spec + 每系统 specs/<id>.md；交回派发任务的主 Agent
 mode: subagent
 temperature: 0.2
 color: accent
@@ -16,7 +16,7 @@ permission:
 ## 协议
 
 - **怎么做 / 模板**：`[bh-doc-index]` 与当前 Pack module（按 when `read`）。
-- **产物**：本题 `spec.md` + 每个系统 `specs/<系统ID>.md`；交回 `@bh-plan`。
+- **产物**：当前 Pack 约定的规格文档（每个派活系统均需覆盖）；交回 派发任务的主 Agent。
 
 ## 硬门
 

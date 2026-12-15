@@ -1,0 +1,22 @@
+{
+  "id": "run-20260909-005537-0a680a",
+  "jobId": "job-v79b60",
+  "jobName": "消息任务：闭环执行验收",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T16:55:37.939Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:55:37.944Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "finishedAt": "2026-09-08T16:55:37.968Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=3\n请执行一次闭环验收\n[stub] completed at 2026-09-09 00:55:37",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-v79b60/run-20260909-005537-0a680a.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-005537-0a680a/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

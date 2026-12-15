@@ -1,0 +1,32 @@
+{
+  "id": "run-20260910-175033-7db842",
+  "jobId": "job-kgu5yx",
+  "jobName": "获取底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "manual",
+  "startedAt": "2026-09-10T09:50:33.752Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-10T09:51:06.925Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_f7546192dffeup1igswbQfYFH3",
+  "diagnostics": {
+    "durationMs": 31521,
+    "messageCount": 11,
+    "inFlightTool": "",
+    "lastTool": "skill:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-10T09:51:06.978Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"使用 bh-notification-pool Skill 拉取底座通知（pull-simulated）：created=0，deduped=24，均为已存在的模拟底座通知，无新的底座维护/升级/健康检查/公告，按约定未写入消息。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-kgu5yx/run-20260910-175033-7db842.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260910-175033-7db842/run.log",
+  "supervisorVerified": null
+}

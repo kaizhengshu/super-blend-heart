@@ -1,0 +1,22 @@
+{
+  "id": "msg-mtsz6es4-1304cc",
+  "schemaVersion": 1,
+  "title": "模拟底座通知：ai-action",
+  "content": "这是用于联调的模拟消息，后续替换 Provider 后仍沿用相同消息结构。",
+  "contentFormat": "markdown",
+  "messageKind": "notification",
+  "type": "ai-action",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "base-template",
+    "id": "bh-pull-base-notifications"
+  },
+  "dedupeKey": "simulated:ai-action",
+  "createdAt": "2026-09-08T18:00:36.436Z",
+  "readAt": "2026-09-09T02:37:48.574Z",
+  "deletedAt": "2026-09-09T02:37:49.378Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {}
+}

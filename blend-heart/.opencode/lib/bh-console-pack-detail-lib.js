@@ -42,12 +42,6 @@ export function buildPackInfoTree(blendHeartRoot, packId, def) {
       label: "登记层（底座共用） · registry/",
       children: [
         {
-          key: `packs/${packId}/pack.yaml`,
-          label: "pack.yaml",
-          required: true,
-          remark: "Pack 独有 manifest：名称、版本、入口、Agent、产物目录等登记信息",
-        },
-        {
           key: "registry/packs.yaml",
           label: "packs.yaml",
           required: true,
@@ -75,8 +69,14 @@ export function buildPackInfoTree(blendHeartRoot, packId, def) {
     },
     {
       id: "pack-protocol",
-      label: `Pack 配置（本 Pack 独有 · 均可选覆盖） · packs/${packId}/`,
+      label: `Pack 配置（本 Pack 独有） · packs/${packId}/`,
       children: [
+        {
+          key: `packs/${packId}/pack.yaml`,
+          label: "pack.yaml",
+          required: true,
+          remark: "Pack 独有 manifest：名称、版本、入口、Agent、产物目录等登记信息",
+        },
         {
           key: `packs/${packId}/${wa}`,
           label: wa,

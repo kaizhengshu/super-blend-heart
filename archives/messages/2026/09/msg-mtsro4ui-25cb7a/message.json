@@ -1,0 +1,22 @@
+{
+  "id": "msg-mtsro4ui-25cb7a",
+  "schemaVersion": 1,
+  "title": "模拟底座通知：system-security",
+  "content": "这是用于联调的模拟消息，后续替换 Provider 后仍沿用相同消息结构。",
+  "contentFormat": "markdown",
+  "messageKind": "insight",
+  "type": "system-security",
+  "level": "error",
+  "priority": 3,
+  "source": {
+    "kind": "base-template",
+    "id": "bh-pull-base-notifications"
+  },
+  "dedupeKey": "simulated:system-security",
+  "createdAt": "2026-09-08T14:30:26.442Z",
+  "readAt": "2026-09-08T17:55:59.894Z",
+  "deletedAt": "2026-09-08T17:56:01.014Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {}
+}

@@ -1,0 +1,22 @@
+{
+  "id": "run-20260911-023333-a465fe",
+  "jobId": "job-bh-base-version-custom",
+  "jobName": "版本更新检查 · 每1分钟",
+  "topicId": null,
+  "status": "cancelled",
+  "trigger": "cron",
+  "startedAt": "2026-09-10T18:33:33.018Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-10T18:34:07.324Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-version",
+  "sourceMessageId": null,
+  "sessionId": "ses_f73674a79ffeQZmdimYiCdWltm",
+  "cancelRequested": false,
+  "cancelRequestedAt": "2026-09-10T18:36:21.660Z",
+  "finishedAt": "2026-09-10T18:36:21.663Z",
+  "message": "cancelled (runner not active)"
+}

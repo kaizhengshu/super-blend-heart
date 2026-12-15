@@ -5,8 +5,6 @@
  * 二级共用（任意 Pack，配置驱动）：
  *   registry/system-capabilities + packs/<id>/system-capabilities.yaml
  *     → proximity / compaction / weak_continuation
- * Pack 独有（仅 active_pack=bh-dev-assist）：
- *   topic tools；门禁/开工纪律由提示词约束（无 YAML 硬开关）
  * 共用能力引擎在 lib/ 顶层：bh-agents-proximity · bh-compaction-preserve-runtime ·
  *   bh-continuation-manager · bh-user-notify
  */
@@ -14,7 +12,6 @@
 import { tool } from "@opencode-ai/plugin";
 import { resolvePlatformEffective } from "../bh-platform-lib.js";
 import { resolveSessionPack } from "../bh-pack-mount-lib.js";
-import { switchPrimaryAgent } from "../bh-route-lib.js";
 import {
   loadContinuationPolicy,
   isAutoNudgeText,
@@ -22,7 +19,7 @@ import {
   partsText,
   NUDGE_MARKER,
 } from "../bh-continuation-lib.js";
-import { createTopicStageManager } from "./topic-stage-manager.js";
+import { isWorkerAgent } from "../bh-worker-agent-lib.js";
 import { createContinuationManager } from "../bh-continuation-manager.js";
 import {
   createAgentsProximityInjector,
@@ -97,7 +94,6 @@ export function createRuntime(input) {
     cooldownMs: baseContinuationPolicy.cooldown_ms,
     maxNudges: baseContinuationPolicy.max_nudges_per_session,
   });
-  const topicStage = createTopicStageManager(root);
   const agentsProximity = createAgentsProximityInjector({
     blendHeartRoot: root,
     enabled: true,
@@ -107,14 +103,10 @@ export function createRuntime(input) {
     client,
   });
   const managers = {
-    topicStage,
     continuation,
     agentsProximity,
     compactionPreserve,
   };
-
-  /** Pack 独有门禁：bh_runtime_* 仅 bh-dev-assist 会话可用（按会话判定） */
-  const isAssistSession = (sessionID) => sessionPack(sessionID) === "bh-dev-assist";
 
   /** @type {Record<string, any>} */
   const tools = {};
@@ -154,8 +146,6 @@ export function createRuntime(input) {
         };
       },
     });
-    // 兼容旧名（assist 文档仍可能写 bh_runtime_stop）
-    tools.bh_runtime_stop = tools.bh_continuation_stop;
   }
 
   /**
@@ -351,120 +341,6 @@ export function createRuntime(input) {
     hooks["chat.message"] = handleChatMessage;
   }
 
-  // ========== Tools：角色 / 开工 / 停手 ==========
-
-  /**
-   * 按 agent_status.stage 把主 Agent 切到 bh-plan 或 bh-build。
-   * 开题后、人改 stage 后、压缩恢复后都可调用。
-   */
-  tools.bh_runtime_ensure_role = tool({
-    description:
-      "按当前 topic 的 agent_status.stage 切换到 bh-plan（规划）或 bh-build（执行）。开题后、阶段变化后调用。",
-    args: {
-      topic: tool.schema
-        .string()
-        .optional()
-        .describe("题名；默认最新 bh-dev-assist topic"),
-    },
-    async execute(args, ctx) {
-      const resolved = managers.topicStage.resolveTopic(args.topic);
-      if (!resolved) {
-        return {
-          title: "bh_runtime_ensure_role",
-          output: "无 active topic。请先 node tools/topic/bh-topic-init.mjs …",
-        };
-      }
-      const status = managers.topicStage.readStatus(resolved.dir);
-      const stage = status?.stage || "align";
-      const agent = managers.topicStage.roleForStage(stage);
-      // 同步 next_agent 到盘，压缩保全等可读
-      managers.topicStage.writeStatus(resolved.dir, { next_agent: agent });
-
-      let switchResult = { ok: false, method: null };
-      if (client) {
-        switchResult = await switchPrimaryAgent(client, agent, {
-          sessionID: ctx.sessionID,
-          serverUrl,
-          blendHeartRoot: root,
-        });
-      }
-
-      return {
-        title: `role:${agent}`,
-        output: [
-          `topic=\`${resolved.topic}\` stage=\`${stage}\` → agent=\`${agent}\``,
-          switchResult.ok
-            ? `已切换（method=${switchResult.method}）`
-            : "未能自动切换；请手动 Tab 到对应 Agent，或再调 bh_switch_agent。",
-        ].join("\n"),
-        metadata: {
-          topic: resolved.topic,
-          stage,
-          agent,
-          switched: switchResult.ok,
-        },
-      };
-    },
-  });
-
-  /**
-   * 人批准计划后开工：校验产物完整性 + plan.md 待办 → stage=execute → 切 bh-build。
-   * 与命令 `/bh-dev-assist-start-work` 同语义；成功时清掉该会话的 stop 旗标。
-   */
-  tools.bh_runtime_start_work = tool({
-    description:
-      "日常开发 Pack：计划已批准后开工；校验澄清确认、spec/plan（含每系统 specs/plans）、plan 待办，写 stage=execute、切 bh-build（对照 /bh-dev-assist-start-work）。",
-    args: {
-      topic: tool.schema.string().optional().describe("题名；默认最新 topic"),
-      force: tool.schema
-        .boolean()
-        .optional()
-        .describe("仅跳过 approved 阶段检查；产物完整性仍校验（慎用）"),
-    },
-    async execute(args, ctx) {
-      const result = managers.topicStage.ensureStartWork({
-        topic: args.topic,
-        force: Boolean(args.force),
-      });
-      if (!result.ok) {
-        return {
-          title: "bh_runtime_start_work",
-          output: `拒绝：${result.error}`,
-          metadata: result,
-        };
-      }
-
-      // 开工即允许弱续跑再次生效
-      if (ctx.sessionID) continuation.clear(ctx.sessionID);
-
-      let switchResult = { ok: false, method: null };
-      if (client) {
-        switchResult = await switchPrimaryAgent(client, "bh-build", {
-          sessionID: ctx.sessionID,
-          serverUrl,
-          blendHeartRoot: root,
-        });
-      }
-
-      return {
-        title: "start-work:bh-build",
-        output: [
-          `已开工：topic=\`${result.topic}\` stage=execute → \`bh-build\``,
-          switchResult.ok
-            ? `已切换（method=${switchResult.method}）`
-            : "请手动切到 bh-build 或调用 bh_switch_agent。",
-          "按 plan.md 待办一工一系统推进。",
-        ].join("\n"),
-        metadata: { ...result, switched: switchResult.ok },
-      };
-    },
-  });
-
-  /**
-   * 立刻钉死本会话弱催办（不改 stage）。
-   * 注册见 mountSharedPlatformHooks → bh_continuation_stop（及兼容别名）。
-   */
-
   // ========== Hooks：tool.execute.before（门禁）==========
 
   /**
@@ -476,27 +352,13 @@ export function createRuntime(input) {
     const agent = String(
       input?.agent || input?.message?.agent || output?.agent || "",
     );
-    const sessionID = input?.sessionID;
-
-    // Pack 门禁：bh_runtime_* 只在 bh-dev-assist 会话可用
-    if (
-      (toolName === "bh_runtime_ensure_role" ||
-        toolName === "bh_runtime_start_work" ||
-        toolName === "bh_runtime_stop") &&
-      !isAssistSession(sessionID)
-    ) {
-      throw new Error(
-        `[bh-dev-runtime] ${toolName} 仅 bh-dev-assist 会话可用（当前 Pack 非 bh-dev-assist）。`,
-      );
-    }
-
     // 工人只回短结论给编排，不得再 spawn task
     if (
       (toolName === "task" || toolName.endsWith(":task")) &&
-      managers.topicStage.isWorkerAgent(agent)
+      isWorkerAgent(agent)
     ) {
       throw new Error(
-        `[bh-dev-runtime] 工人 \`${agent}\` 禁止再开 task。回短结论给 bh-build。`,
+        `[bh-dev-runtime] 工人 \`${agent}\` 禁止再开 task。回短结论给 派发任务的主 Agent。`,
       );
     }
   };
@@ -511,7 +373,7 @@ export function createRuntime(input) {
     tools,
     hooks,
     dispose: disposeAll,
-    // 工具始终注册；bh_runtime_* 按会话门禁（tool.execute.before）
+    // 仅保留跨 Pack 共用能力；不再暴露退役 Pack 的阶段工具
     runtimeEnabled: true,
     continuationEnabled: baselinePlatform.effective.weak_continuation === true,
     weakContinuationCap: baselinePlatform.effective.weak_continuation === true,

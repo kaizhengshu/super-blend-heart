@@ -1,0 +1,30 @@
+{
+  "id": "msg-mtviusdw-22b591",
+  "schemaVersion": 1,
+  "title": "自定义可执行提示",
+  "content": "汇报当前时间",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "info",
+  "priority": 2,
+  "source": {
+    "kind": "platform-sim",
+    "id": "msg-mtvitghi-4bbcc364"
+  },
+  "dedupeKey": "custom-1789044356790-4d0756",
+  "createdAt": "2026-09-10T12:46:58.868Z",
+  "readAt": "2026-09-10T12:48:41.829Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "provider": "8099",
+    "scenario": "custom",
+    "prompt": "汇报当前时间",
+    "execution": {
+      "state": "queued",
+      "jobId": "job-isq9ll",
+      "queuedAt": "2026-09-10T12:48:41.829Z"
+    }
+  }
+}

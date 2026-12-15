@@ -1,0 +1,10 @@
+# control/work-types.yaml · 控制台维护的自定义工作类型
+version: 1
+
+types:
+  - id: custom-mttwxn1q-ua7g
+    label: 质量兜底
+    parentId: null
+    selectable: true
+    enabled: true
+    sortOrder: 40

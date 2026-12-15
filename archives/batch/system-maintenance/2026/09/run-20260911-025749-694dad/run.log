@@ -1,0 +1,50 @@
+[2026-09-11 02:57:49] [INFO ] [runner] 开始执行 run-20260911-025749-694dad（任务 job-bh-daily-push-custom）
+[2026-09-11 02:57:49] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\daily-push.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-11 02:57:49] [INFO ] [runner] {
+  "ok": true,
+  "day": "2026-09-10",
+  "userId": "001",
+  "status": 200,
+  "outputs": 1423,
+  "events": 1423,
+  "byStatus": {
+    "success": 1379,
+    "failed": 1,
+    "error": 43
+  },
+  "analysisFromService": {
+    "ok": true,
+    "day": "2026-09-10",
+    "analysis": {
+      "day": "2026-09-10",
+      "riskScore": 0,
+      "total": 1424,
+      "success": 1380,
+      "failed": 1,
+      "outputs": 1424,
+      "avgOutput": 1,
+      "topTypes": [
+        {
+          "name": "run",
+          "count": 1424
+        }
+      ],
+      "topPacks": [
+        {
+          "name": "unknown",
+          "count": 1418
+        },
+        {
+          "name": "superpowers",
+          "count": 3
+        },
+        {
+          "name": "bh-dev-assist",
+          "count": 2
+        }
+      ]
+    },
+    "reportId": "rpt-mtvw3pa8-0e748b71"
+  }
+}
+

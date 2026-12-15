@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-08-04T15:40:00Z",
+  "skill_name": "bh-skill-topic-progress",
+  "current_best": "v1",
+  "iterations": [
+    {
+      "version": "v0",
+      "parent": null,
+      "expectation_pass_rate": 1.0,
+      "grading_result": "baseline",
+      "is_current_best": false,
+      "notes": "pre-refactor snapshot (铁律/红旗风格)"
+    },
+    {
+      "version": "v1",
+      "parent": "v0",
+      "expectation_pass_rate": 1.0,
+      "grading_result": "won",
+      "is_current_best": true,
+      "notes": "skill-creator 瘦身：何时表+脚本+边界；description 双触发"
+    }
+  ]
+}

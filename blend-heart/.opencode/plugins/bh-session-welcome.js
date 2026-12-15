@@ -104,7 +104,7 @@ const BRIDGE_MAX_RETRIES = 2;
 const GUIDE_AGENT = "bh-welcome";
 /** 融融陪伴会话：禁止开题劫持 */
 const COMPANION_AGENT = "bh-rongrong";
-/** 自由战斗目标：OpenCode 内置 Build（非 bh-build） */
+/** 自由战斗目标：OpenCode 内置 Build */
 const FREE_COMBAT_AGENT = "build";
 /** 正式开题斜杠命令（无前导 / 亦可匹配） */
 const START_TOPIC_CMD = "bh-start-topic";
@@ -2618,6 +2618,7 @@ async function postText(client, sessionID, text, opts = {}) {
     for (const body of httpBodies) {
       runners.push(async () => {
         const paths = [
+          noReply ? `/session/${sessionID}/message` : `/session/${sessionID}/prompt_async`,
           `/api/session/${sessionID}/prompt`,
           `/session/${sessionID}/prompt`,
         ];
@@ -2638,7 +2639,7 @@ async function postText(client, sessionID, text, opts = {}) {
               lastErr = `${p} ${res.status}`;
               continue;
             }
-            if (looksLikeHtmlBody(raw)) {
+            if (looksLikeHtmlBody(raw) || /"(?:code|type)"\s*:\s*"route_absent"/.test(raw)) {
               lastErr = `${p} html`;
               continue;
             }
@@ -4488,6 +4489,8 @@ export const BhSessionWelcome = async ({
   directory,
   serverUrl,
 }) => {
+  // Managed serve has a dynamic port; the plugin SDK can still report its default 4096.
+  serverUrl = process.env.BH_OPENCODE_SERVER_URL || serverUrl;
   try {
     fs.appendFileSync(
       path.join(path.dirname(fileURLToPath(import.meta.url)), "../bh-plugin-eval.log"),
@@ -4672,7 +4675,7 @@ export const BhSessionWelcome = async ({
           agent: tool.schema
             .string()
             .describe(
-              "主 Agent 名称。选 Pack 后用工具返回的 agent；常用 bh-dev-assist / bh-plan / bh-build / bh-chat / bh-superpowers。",
+              "主 Agent 名称。选 Pack 后使用路由返回的 agent；当前 Pack 入口为 bh-chat / bh-superpowers / bh-mattpocock。",
             ),
         },
         async execute(args, ctx) {
@@ -5556,7 +5559,7 @@ export const BhSessionWelcome = async ({
         return;
       }
 
-      // 已路由会话：钉死入口 Agent（bh-superpowers / bh-dev-assist / …）。
+      // 已路由会话：钉死当前 Pack 的入口 Agent。
       // reload 后 restore switch 可能失败，OpenCode 会话 agent 会回落默认 build；
       // 这里对每条消息（含工具结果消息）强制钉回 pinnedAgent，避免开发中途掉回 build。
       const pinnedAgentNow = pinnedAgent.get(sessionID);

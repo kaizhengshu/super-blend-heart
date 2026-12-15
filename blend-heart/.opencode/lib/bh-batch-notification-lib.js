@@ -5,6 +5,7 @@ export function validateSuccessNotification(config) {
   if (typeof config !== "object" || Array.isArray(config) || typeof config.enabled !== "boolean") {
     return "通知设置须包含布尔值 enabled";
   }
+  if (!config.enabled) return null;
   for (const [key, limit] of [["title", 20], ["content", 100]]) {
     if (config[key] != null && (typeof config[key] !== "string" || config[key].length > limit)) {
       return `${key === "title" ? "通知标题" : "通知内容"}须为文本且不超过 ${limit} 字符`;

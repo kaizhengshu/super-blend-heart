@@ -97,25 +97,25 @@ onMounted(load);
       <div class="mount-card-head">
         <div>
           <h3>加载范围与用户追加</h3>
-          <p class="mount-note">仓库默认值只读；下面两栏只保存用户追加项，写入 <code>{{ mounts?.userFile || "%USERPROFILE%/.config/blend-heart/skill-mounts.yaml" }}</code>。</p>
+          <p class="mount-note">仓库默认值只读；下面两栏只保存用户追加项，写入 <code>{{ mounts?.userFile || "~/.config/blend-heart/skill-mounts.yaml" }}</code>。</p>
         </div>
         <el-button type="primary" :loading="saving" @click="saveMounts">保存用户追加</el-button>
       </div>
       <div class="scope-grid">
         <div class="scope-item">
           <div class="scope-title"><el-tag size="small">common_skills</el-tag> 未选 Pack 也加载</div>
-          <p>开题引导和所有已选 Pack 都会使用；适合跨流程通用 Skill。</p>
+          <p>开题引导会使用；Pack 默认包含，也可由 Pack 配置排除。适合跨流程通用 Skill。</p>
           <p class="scope-default">默认：{{ mounts?.defaults?.common_skills?.join("、") || "无" }}</p>
           <el-input v-model="commonText" type="textarea" :rows="3" placeholder="每行一个追加目录；支持相对路径或绝对路径" />
         </div>
         <div class="scope-item">
           <div class="scope-title"><el-tag size="small" type="warning">pack_common_skills</el-tag> 选定 Pack 后加载</div>
-          <p>只在已选 Pack 的会话中加载；未选 Pack 的开题引导不会加载。</p>
+          <p>选定 Pack 后默认加载，Pack 可配置排除；未选 Pack 的开题引导不会加载。</p>
           <p class="scope-default">默认：{{ mounts?.defaults?.pack_common_skills?.join("、") || "无" }}</p>
           <el-input v-model="packCommonText" type="textarea" :rows="3" placeholder="每行一个追加目录；支持相对路径或绝对路径" />
         </div>
       </div>
-      <p class="path-note">路径规则：相对路径相对 blend-heart 根目录；绝对路径支持 <code>D:/skills</code>、<code>D:\\skills</code>、UNC 和 POSIX 路径。保存时会检查目录存在且包含至少一个 SKILL.md。</p>
+      <p class="path-note">相对路径以 blend-heart 根目录为基准；绝对路径按当前操作系统解析。输入目录时请使用完整路径，不展开 <code>~</code>。每行一个目录，支持整行 # 注释；保存时检查目录及其子目录包含 SKILL.md。</p>
       <el-alert v-if="mountError" type="error" :title="mountError" :closable="false" show-icon />
       <el-alert v-else-if="savedAt" type="success" :title="`已保存（${savedAt}）`" :closable="false" show-icon />
       <div v-if="mounts?.entries?.length" class="mount-status">

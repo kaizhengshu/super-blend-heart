@@ -363,7 +363,7 @@ export function resolveBlendHeartRoot(directory) {
   return directory;
 }
 
-/** Production host plugins (mount + welcome + bh-dev-assist runtime). */
+/** Production host plugins (mount + welcome + shared session runtime). */
 export const HOST_PLUGINS = [
   "./plugins/bh-pack-skills.js",
   "./plugins/bh-session-welcome.js",
@@ -969,10 +969,11 @@ export async function reloadOpencodeInstance(client, opts = {}) {
   }
   const persistedBase = readPersistedServerBase(directory);
   const base =
-    persistedBase ||
+    process.env.BH_OPENCODE_SERVER_URL ||
     clientBase ||
     explicitBase ||
     process.env.OPENCODE_SERVER_URL ||
+    persistedBase ||
     "";
 
   const tryFetch = async (pathname) => {
@@ -1004,9 +1005,10 @@ export async function reloadOpencodeInstance(client, opts = {}) {
 
   try {
     if (typeof client?.instance?.dispose === "function") {
-      await client.instance.dispose(
+      const result = await client.instance.dispose(
         directory ? { query: { directory } } : undefined,
       );
+      if (result?.error || result?.response?.ok === false) throw new Error('instance dispose failed');
       return { ok: true, method: "client.instance.dispose", error: null };
     }
   } catch {
@@ -1506,7 +1508,7 @@ export async function switchPrimaryAgent(client, agentName, opts = {}) {
   }
   const persistedBase = readPersistedServerBase(opts.blendHeartRoot);
   const base =
-    persistedBase || clientBase || explicitBase || process.env.OPENCODE_SERVER_URL || "";
+    process.env.BH_OPENCODE_SERVER_URL || clientBase || explicitBase || process.env.OPENCODE_SERVER_URL || persistedBase || "";
 
   try {
     if (opts.blendHeartRoot) {

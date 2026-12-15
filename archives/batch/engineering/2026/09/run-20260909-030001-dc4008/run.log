@@ -1,0 +1,12 @@
+[2026-09-09 03:00:01] [INFO ] [runner] 开始执行 run-20260909-030001-dc4008（任务 job-apgxx4）
+[2026-09-09 03:00:01] [INFO ] [runner] [2026-09-09 03:00:01] 装载：无 Pack（提示词任务）；入口 build（提示词任务）
+[2026-09-09 03:00:01] [INFO ] [runner] [2026-09-09 03:00:01] 技能：bh-skill-global-ping、rebuild-restart-bh-console、test-skill
+[2026-09-09 03:00:01] [INFO ] [runner] [2026-09-09 03:00:01] 技能目录：
+[2026-09-09 03:00:01] [INFO ] [runner]   - skills/global
+[2026-09-09 03:00:01] [INFO ] [runner]   - skills/local
+[2026-09-09 03:00:01] [INFO ] [runner] [2026-09-09 03:00:01] 装载错误：无
+[2026-09-09 03:00:01] [INFO ] [skills] 技能配置重载：ok
+[2026-09-09 03:00:01] [INFO ] [runner] [stub] kind=prompt agent=build
+[stub] skills=3
+模拟一个只读分析任务：检查 token 观测接口，不修改文件，不执行危险命令，输出检查摘要。
+[stub] completed at 2026-09-09 03:00:01

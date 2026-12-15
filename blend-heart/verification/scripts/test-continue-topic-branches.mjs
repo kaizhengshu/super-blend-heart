@@ -65,7 +65,7 @@ function write(file, content) {
 }
 
 function setupFixtures() {
-  const packs = ["chat", "bh-dev-assist", "superpowers"];
+  const packs = ["chat", "mattpocock", "superpowers"];
   const created = [];
   for (const [i, pack] of packs.entries()) {
     const topic = `${FIX}-${pack}-t${i + 1}`;
@@ -91,11 +91,11 @@ function setupFixtures() {
     created.push({ pack, topic, ...init.meta, dir: init.dir, contractPath: init.contractPath });
   }
 
-  // broken-contract topic under bh-dev-assist (⚠ branch)
+  // broken-contract topic under mattpocock (⚠ branch)
   const brokenTopic = `${FIX}-broken`;
-  applyPackRoute(ROOT, "bh-dev-assist");
+  applyPackRoute(ROOT, "mattpocock");
   const br = initTopic(ROOT, {
-    pack_id: "bh-dev-assist",
+    pack_id: "mattpocock",
     topic: brokenTopic,
     system_ids: ["mall-admin"],
     force: true,
@@ -104,10 +104,10 @@ function setupFixtures() {
   // corrupt topic field → T03
   write(
     br.contractPath,
-    `---\ntask_id: ${br.meta.task_id}\nworkflow: bh-dev-assist\ntopic: wrong-name\nsystem_ids:\n  - mall-admin\nmode: new\nintensity: full\nsensitivity: normal\ncontract_version: 1\nlocked: true\n---\n\n# broken\n`,
+    `---\ntask_id: ${br.meta.task_id}\nworkflow: mattpocock\ntopic: wrong-name\nsystem_ids:\n  - mall-admin\nmode: new\nintensity: full\nsensitivity: normal\ncontract_version: 1\nlocked: true\n---\n\n# broken\n`,
   );
   created.push({
-    pack: "bh-dev-assist",
+    pack: "mattpocock",
     topic: brokenTopic,
     task_id: br.meta.task_id,
     dir: br.dir,
@@ -115,10 +115,10 @@ function setupFixtures() {
   });
 
   // bare dir without contract (legacy list branch)
-  const bareDir = path.join(ROOT, "../design-docs/bh-dev-assist", `${FIX}-bare`);
+  const bareDir = path.join(ROOT, "../design-docs/mattpocock", `${FIX}-bare`);
   fs.mkdirSync(bareDir, { recursive: true });
   write(path.join(bareDir, "readme.md"), "bare topic\n");
-  created.push({ pack: "bh-dev-assist", topic: `${FIX}-bare`, task_id: "", dir: bareDir, bare: true });
+  created.push({ pack: "mattpocock", topic: `${FIX}-bare`, task_id: "", dir: bareDir, bare: true });
 
   return created;
 }
@@ -135,7 +135,7 @@ function cleanupFixtures() {
     }
   }
   // bare may not be in list with contract filter — remove explicitly
-  const bare = path.join(ROOT, "../design-docs/bh-dev-assist", `${FIX}-bare`);
+  const bare = path.join(ROOT, "../design-docs/mattpocock", `${FIX}-bare`);
   if (fs.existsSync(bare)) fs.rmSync(bare, { recursive: true, force: true });
 }
 
@@ -166,7 +166,7 @@ function runBranchMatrix(loop, fixtures) {
   const prefix = `L${loop}:`;
 
   // 打乱 mtime：每轮把不同 Pack 顶到 c1
-  const orderPacks = ["superpowers", "bh-dev-assist", "chat"];
+  const orderPacks = ["superpowers", "mattpocock", "chat"];
   const focus = orderPacks[(loop - 1) % orderPacks.length];
   const focusFx = fixtures.find((f) => f.pack === focus && !f.broken && !f.bare);
   if (focusFx) touch(focusFx.dir);
@@ -309,14 +309,14 @@ function runBranchMatrix(loop, fixtures) {
 
   // --- G. welcome 优先级：数字 Pack vs cN ---
   assertWelcomePriority("c1");
-  assertWelcomePriority("1"); // 应走 pack（bh-dev-assist），不是 continue
+  assertWelcomePriority("4"); // 应走 pack（mattpocock），不是 continue
   assertWelcomePriority("0");
-  assertWelcomePriority("bh-dev-assist");
-  const prio1 = parseContinueChoice(ROOT, "1");
-  const route1 = parseRouteChoice("1", ROOT);
+  assertWelcomePriority("mattpocock");
+  const prio1 = parseContinueChoice(ROOT, "4");
+  const route1 = parseRouteChoice("4", ROOT);
   assert(
-    `${prefix} "1" is pack not continue`,
-    prio1 === null && route1?.packId === "bh-dev-assist",
+    `${prefix} "4" is pack not continue`,
+    prio1 === null && route1?.packId === "mattpocock",
     `cont=${prio1} route=${route1?.packId}`,
   );
 
@@ -398,7 +398,8 @@ function runBranchMatrix(loop, fixtures) {
 
 function main() {
   fs.mkdirSync(RUN_DIR, { recursive: true });
-  const prevPack = readActivePack(ROOT);
+  const handoffPath = path.join(ROOT, ".opencode/bh-session-load.json");
+  const handoffBefore = fs.existsSync(handoffPath) ? fs.readFileSync(handoffPath) : null;
   let fixtures;
   try {
     fixtures = setupFixtures();
@@ -407,7 +408,8 @@ function main() {
     }
   } finally {
     try {
-      writeUserActivePack(ROOT, prevPack || "bh-dev-assist");
+      if (handoffBefore) fs.writeFileSync(handoffPath, handoffBefore);
+      else if (fs.existsSync(handoffPath)) fs.unlinkSync(handoffPath);
     } catch {
       /* ignore */
     }

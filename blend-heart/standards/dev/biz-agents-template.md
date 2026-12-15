@@ -5,7 +5,7 @@
 
 > harness：~60–120 行**导向图**；缺内容时由 Agent **探查后起草、确认再落盘**（见 `biz-repo-agents.md`）。
 
-```markdown
+````markdown
 # <系统名> — Agent 导向图
 
 > 一行职责。**系统ID**：`<id>`
@@ -31,7 +31,7 @@ web / views  →  service / api-client  →  domain · repository
 
 ## 约定
 
-- 先读本文件再改代码；路径由 blend-heart 用户配置 `%USERPROFILE%\.config\blend-heart\project_map.md` 解析。
+- 先读本文件再改代码；路径由 blend-heart 用户配置 `~\.config\blend-heart\project_map.md` 解析。
 - 跨系统先读对方仓根 `AGENTS.md`。  
 - （其它仓内约定，一两句）
 
@@ -52,3 +52,5 @@ web / views  →  service / api-client  →  domain · repository
 ## 非标补充（可选）
 
 若本仓非常规：另见根目录 `探索指南.md`（没有则忽略）。
+
+````

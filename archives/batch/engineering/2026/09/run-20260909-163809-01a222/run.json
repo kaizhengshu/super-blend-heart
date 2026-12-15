@@ -1,0 +1,22 @@
+{
+  "id": "run-20260909-163809-01a222",
+  "jobId": "job-jgt5fx",
+  "jobName": "消息任务：模拟底座通知",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-09T08:38:09.300Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-09T08:38:09.312Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "finishedAt": "2026-09-09T08:38:09.327Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=3\n请执行一次对应类型检查并返回结果。\n[stub] completed at 2026-09-09 16:38:09",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-jgt5fx/run-20260909-163809-01a222.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-163809-01a222/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

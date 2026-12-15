@@ -1,0 +1,4 @@
+# Pack 装载选择（由控制台维护 disabled_packs）
+
+disabled_packs:
+  [bh-dev-assist]

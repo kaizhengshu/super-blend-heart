@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BH · 超级智能体协同编排 DEMO</title>
+<style>
+  :root{
+    --paper:#f7f8fc; --surface:#fff; --raised:#fbfcff;
+    --ink:#1c2434; --ink-soft:#59657a; --ink-faint:#8a93a6;
+    --line:rgba(28,36,52,.09); --line-strong:rgba(28,36,52,.16);
+    --cyan:#14b8c6; --cyan-deep:#0e8a96; --cyan-soft:rgba(20,184,198,.10);
+    --lilac:#7c83f7; --lilac-soft:rgba(124,131,247,.10);
+    --success:#19734a; --success-soft:rgba(25,115,74,.10);
+    --warning:#9a6200; --warning-soft:rgba(154,98,0,.10);
+    --danger:#b42318; --danger-soft:rgba(180,35,24,.09);
+    --shadow:0 12px 40px rgba(28,36,52,.08);
+    --shadow-soft:0 4px 18px rgba(28,36,52,.06);
+    --radius:16px; --radius-sm:10px;
+    --font:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"Cascadia Mono","IBM Plex Mono",Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:
+      radial-gradient(1200px 600px at 8% -10%, rgba(20,184,198,.10), transparent 60%),
+      radial-gradient(1000px 600px at 100% 0%, rgba(124,131,247,.12), transparent 55%),
+      var(--paper);
+    color:var(--ink);font-family:var(--font);font-size:13px;-webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .app{height:100vh;display:flex;flex-direction:column;min-width:1080px}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.72);backdrop-filter:blur(10px);position:relative;z-index:5}
+  .brand{display:flex;align-items:center;gap:10px;min-width:180px}
+  .brand-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#22d3ee,#818cf8 58%,#c4b5fd);
+    display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;letter-spacing:.5px;
+    box-shadow:0 6px 18px rgba(124,131,247,.35)}
+  .brand-text b{display:block;font-size:14px;letter-spacing:.2px}
+  .brand-text span{display:block;font-size:11px;color:var(--ink-faint);margin-top:1px}
+  .mission-block{flex:1;min-width:0}
+  .mission-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:650;letter-spacing:.1px}
+  .mission-title .id{font-family:var(--mono);font-size:11px;color:var(--ink-faint);font-weight:400;
+    padding:2px 7px;border:1px solid var(--line);border-radius:20px;background:#fff}
+  .mission-sub{display:flex;gap:14px;color:var(--ink-soft);font-size:12px;margin-top:4px;align-items:center;flex-wrap:wrap}
+  .mission-sub .dot{width:3px;height:3px;border-radius:50%;background:var(--line-strong)}
+  .kpis{display:flex;gap:10px;align-items:center}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 12px;min-width:86px;box-shadow:var(--shadow-soft)}
+  .kpi label{display:block;font-size:10px;color:var(--ink-faint);letter-spacing:.4px}
+  .kpi b{font-size:14px;font-family:var(--mono);font-weight:600}
+  .kpi b small{font-size:10px;color:var(--ink-faint);font-family:var(--font);font-weight:500}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 13px;border-radius:10px;border:1px solid var(--line-strong);background:#fff;font-size:12px;
+    display:inline-flex;align-items:center;gap:6px;transition:.15s;box-shadow:var(--shadow-soft)}
+  .btn:hover{border-color:var(--cyan);color:var(--cyan-deep);transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(135deg,#22d3ee,#818cf8);color:#fff;border-color:transparent;
+    box-shadow:0 8px 20px rgba(124,131,247,.28)}
+  .btn.primary:hover{color:#fff;filter:brightness(1.04)}
+  .btn.ghost{border-color:transparent;background:rgba(28,36,52,.04);box-shadow:none}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .seg{display:flex;background:rgba(28,36,52,.05);border-radius:10px;padding:3px}
+  .seg button{padding:5px 10px;border-radius:8px;font-size:11.5px;color:var(--ink-soft)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow-soft);font-weight:600}
+
+  /* ---------- status pill ---------- */
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+  .pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:block}
+  .pill.running{color:var(--cyan-deep);background:var(--cyan-soft)}
+  .pill.awaiting{color:var(--warning);background:var(--warning-soft)}
+  .pill.done{color:var(--success);background:var(--success-soft)}
+  .pill.failed{color:var(--danger);background:var(--danger-soft)}
+  .pill.idle{color:var(--ink-soft);background:rgba(28,36,52,.06)}
+  .pulse{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ---------- layout ---------- */
+  .main{flex:1;display:grid;grid-template-columns:1fr 392px;min-height:0}
+  .canvas-wrap{position:relative;min-width:0;overflow:auto;padding:18px 20px 0}
+  .canvas-wrap::-webkit-scrollbar{height:9px;width:9px}
+  .canvas-wrap::-webkit-scrollbar-thumb{background:rgba(28,36,52,.16);border-radius:10px}
+  .canvas{position:relative;width:1880px;height:540px}
+  .grid-bg{position:absolute;inset:0;border-radius:20px;pointer-events:none;
+    background-image:radial-gradient(rgba(28,36,52,.09) 1px, transparent 1px);
+    background-size:22px 22px;mask-image:linear-gradient(to bottom, rgba(0,0,0,.7), transparent 92%)}
+
+  svg.edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .edge{fill:none;stroke:rgba(28,36,52,.18);stroke-width:1.6}
+  .edge.active{stroke:var(--cyan);stroke-width:1.8}
+  .edge.done{stroke:rgba(25,115,74,.38)}
+  .edge.dashed{stroke-dasharray:5 5}
+  .edge.flow{stroke-dasharray:6 8;animation:dash 1.2s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-28}}
+
+  /* ---------- node ---------- */
+  .node{position:absolute;width:172px;background:var(--surface);border:1px solid var(--line);
+    border-radius:14px;padding:11px 12px 10px;box-shadow:var(--shadow-soft);cursor:pointer;
+    transition:transform .18s, box-shadow .18s, border-color .18s;user-select:none}
+  .node:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+  .node.sel{border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-soft), var(--shadow)}
+  .node .accent{position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--line-strong)}
+  .node[data-kind="gate"]{background:linear-gradient(180deg,#fffdf6,#fff);border-style:dashed;border-color:rgba(154,98,0,.35)}
+  .node[data-kind="gate"] .accent{background:var(--warning)}
+  .node[data-kind="agent"] .accent{background:var(--lilac)}
+  .node[data-kind="script"] .accent{background:var(--cyan)}
+  .node-top{display:flex;align-items:center;gap:7px;margin-left:5px}
+  .node-icon{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;
+    background:var(--lilac-soft);color:var(--lilac);flex:none}
+  .node[data-kind="gate"] .node-icon{background:var(--warning-soft);color:var(--warning)}
+  .node[data-kind="script"] .node-icon{background:var(--cyan-soft);color:var(--cyan-deep)}
+  .node-name{font-size:12.5px;font-weight:650;line-height:1.25;flex:1;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .node-meta{display:flex;gap:5px;margin:8px 0 0 5px;flex-wrap:wrap}
+  .chip{font-size:9.5px;padding:2px 6px;border-radius:6px;background:rgba(28,36,52,.05);color:var(--ink-soft);
+    font-family:var(--mono);letter-spacing:.1px;white-space:nowrap}
+  .chip.pack{background:var(--lilac-soft);color:#5b62d6}
+  .chip.agent{background:var(--cyan-soft);color:var(--cyan-deep)}
+  .chip.gate{background:var(--warning-soft);color:var(--warning)}
+  .node-foot{display:flex;align-items:center;justify-content:space-between;margin:9px 0 0 5px;
+    font-size:10px;color:var(--ink-faint);font-family:var(--mono)}
+  .node-foot .st{display:flex;align-items:center;gap:4px;font-family:var(--font);font-weight:600}
+  .node-foot .st i{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .st.pending{color:var(--ink-faint)}
+  .st.ready{color:var(--ink-soft)}
+  .st.running{color:var(--cyan-deep)}
+  .st.awaiting{color:var(--warning)}
+  .st.done{color:var(--success)}
+  .st.failed{color:var(--danger)}
+  .bar{position:absolute;left:12px;right:12px;bottom:0;height:2.5px;border-radius:3px;background:rgba(28,36,52,.06);overflow:hidden}
+  .bar > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#818cf8);transition:width .2s linear}
+  .node.running{box-shadow:0 0 0 3px var(--cyan-soft), var(--shadow);border-color:rgba(20,184,198,.45)}
+  .node.awaiting{box-shadow:0 0 0 3px var(--warning-soft), var(--shadow);border-color:rgba(154,98,0,.5);
+    animation:gateGlow 2s ease-in-out infinite}
+  @keyframes gateGlow{0%,100%{box-shadow:0 0 0 3px var(--warning-soft),var(--shadow)}50%{box-shadow:0 0 0 6px rgba(154,98,0,.10),var(--shadow)}}
+  .node.done{opacity:.88}
+  .node.done .node-name{color:var(--ink-soft)}
+  .node.done::after{content:"✓";position:absolute;right:10px;top:9px;color:var(--success);font-size:12px;font-weight:700}
+
+  /* ---------- drawer ---------- */
+  .drawer{background:rgba(255,255,255,.82);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;
+    backdrop-filter:blur(8px)}
+  .drawer-head{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+  .drawer-head .eyebrow{font-size:10px;letter-spacing:1.2px;color:var(--ink-faint);text-transform:uppercase}
+  .drawer-head h2{margin:5px 0 8px;font-size:16px;line-height:1.3}
+  .drawer-body{flex:1;overflow:auto;padding:14px 18px 22px}
+  .drawer-body::-webkit-scrollbar{width:6px}
+  .drawer-body::-webkit-scrollbar-thumb{background:rgba(28,36,52,.14);border-radius:8px}
+  .sec{margin-bottom:16px}
+  .sec h3{margin:0 0 7px;font-size:10.5px;letter-spacing:.9px;color:var(--ink-faint);font-weight:600;text-transform:uppercase}
+  .field{display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed rgba(28,36,52,.07);font-size:12px}
+  .field:last-child{border-bottom:none}
+  .field label{width:76px;flex:none;color:var(--ink-faint);font-size:11.5px;padding-top:1px}
+  .field div{flex:1;color:var(--ink);line-height:1.55;word-break:break-word}
+  .field .mono{font-family:var(--mono);font-size:11px}
+  .note{background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:11.5px;
+    color:var(--ink-soft);line-height:1.65}
+  .artifact{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;
+    margin-bottom:6px;background:#fff;font-size:11.5px;transition:.15s;cursor:default}
+  .artifact:hover{border-color:var(--cyan);background:var(--cyan-soft)}
+  .artifact .ic{color:var(--cyan-deep)}
+  .artifact code{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-left:auto}
+  pre.yaml{background:#151a26;color:#d7e2f5;border-radius:12px;padding:12px 13px;font-family:var(--mono);
+    font-size:10.5px;line-height:1.65;overflow:auto;margin:0;max-height:340px}
+  pre.yaml .k{color:#7dd3fc}.yaml .s{color:#c4b5fd}.yaml .c{color:#64748b}.yaml .b{color:#fbbf24}
+  .approve-box{background:linear-gradient(180deg,#fffdf6,#fff);border:1px dashed rgba(154,98,0,.4);border-radius:12px;padding:12px}
+  .approve-box textarea{width:100%;min-height:54px;border:1px solid var(--line);border-radius:8px;padding:8px;
+    font-family:inherit;font-size:11.5px;resize:vertical;background:#fff;color:var(--ink);outline:none}
+  .approve-box textarea:focus{border-color:var(--warning)}
+  .approve-actions{display:flex;gap:8px;margin-top:9px}
+  .btn.ok{background:var(--success);color:#fff;border-color:transparent}
+  .btn.no{background:#fff;color:var(--danger);border-color:rgba(180,35,24,.3)}
+  .empty{color:var(--ink-faint);font-size:12px;line-height:1.7;padding:8px 0}
+
+  /* ---------- bottom ---------- */
+  .bottom{border-top:1px solid var(--line);background:rgba(255,255,255,.7);display:flex;height:132px;min-height:132px}
+  .feed{flex:1;min-width:0;padding:10px 18px;overflow:auto;font-size:11.5px;font-family:var(--mono)}
+  .feed .row{display:flex;gap:9px;padding:2px 0;color:var(--ink-soft);animation:fadein .3s}
+  @keyframes fadein{from{opacity:0;transform:translateY(3px)}to{opacity:1}}
+  .feed .t{color:var(--ink-faint);flex:none;width:58px}
+  .feed .tag{flex:none;width:52px;text-align:center;border-radius:5px;font-size:9.5px;padding:1px 0;height:16px}
+  .tag.sys{background:rgba(124,131,247,.12);color:#5b62d6}
+  .tag.run{background:var(--cyan-soft);color:var(--cyan-deep)}
+  .tag.ok{background:var(--success-soft);color:var(--success)}
+  .tag.wait{background:var(--warning-soft);color:var(--warning)}
+  .tag.err{background:var(--danger-soft);color:var(--danger)}
+  .feed .msg{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .timeline{width:430px;flex:none;border-left:1px solid var(--line);padding:10px 16px;overflow:hidden}
+  .timeline h4{margin:0 0 8px;font-size:10px;letter-spacing:1px;color:var(--ink-faint);font-weight:600}
+  .tl-track{position:relative;height:26px;border-radius:8px;background:rgba(28,36,52,.045);overflow:hidden}
+  .tl-seg{position:absolute;top:5px;height:16px;border-radius:5px;background:linear-gradient(135deg,#22d3ee,#818cf8);
+    opacity:.75;transition:.3s}
+  .tl-axis{display:flex;justify-content:space-between;font-size:9.5px;color:var(--ink-faint);font-family:var(--mono);margin-top:4px}
+  .legend{display:flex;gap:12px;font-size:10.5px;color:var(--ink-faint);margin-top:9px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend i{width:8px;height:8px;border-radius:3px;display:block}
+
+  /* ---------- single-task comparison ---------- */
+  .single-view{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:3}
+  .canvas.single .single-view{display:flex}
+  .canvas.single .node,.canvas.single svg.edges{opacity:.13;filter:grayscale(1);pointer-events:none}
+  .single-card{width:560px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 30px;
+    box-shadow:var(--shadow);text-align:left}
+  .single-card .eyebrow{font-size:10px;letter-spacing:1.4px;color:var(--ink-faint)}
+  .single-card h3{margin:7px 0 8px;font-size:18px}
+  .single-card p{margin:0 0 18px;color:var(--ink-soft);font-size:12px;line-height:1.75}
+  .single-steps{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .single-steps span{background:rgba(28,36,52,.05);border-radius:9px;padding:8px 11px;font-size:11.5px;color:var(--ink-soft)}
+  .single-steps i{color:var(--ink-faint);font-style:normal}
+  .single-note{margin-top:16px;padding:10px 12px;border-left:3px solid var(--warning);background:var(--warning-soft);
+    border-radius:0 9px 9px 0;font-size:11.5px;color:#7a4e00;line-height:1.65}
+
+  /* ---------- toast / modal ---------- */
+  .toast{position:fixed;left:50%;bottom:150px;transform:translate(-50%,16px);background:#1c2434;color:#fff;
+    padding:10px 16px;border-radius:11px;font-size:12px;opacity:0;pointer-events:none;transition:.25s;z-index:60;
+    box-shadow:0 14px 34px rgba(28,36,52,.3);display:flex;align-items:center;gap:9px}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .k{color:#67e8f9}
+  .overlay{position:fixed;inset:0;background:rgba(20,26,37,.42);backdrop-filter:blur(3px);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:30px}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:20px;max-width:1000px;width:100%;max-height:86vh;overflow:auto;
+    box-shadow:0 30px 80px rgba(20,26,37,.3);padding:26px 30px}
+  .modal h2{margin:0 0 4px;font-size:19px}
+  .modal .lead{color:var(--ink-soft);font-size:12.5px;margin:0 0 20px;line-height:1.7}
+  .layers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+  .layer{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--raised);position:relative;overflow:hidden}
+  .layer .n{font-family:var(--mono);font-size:10px;color:var(--cyan-deep);letter-spacing:1px}
+  .layer h3{margin:6px 0 6px;font-size:13.5px}
+  .layer p{margin:0;font-size:11.5px;color:var(--ink-soft);line-height:1.65}
+  .layer .tagx{position:absolute;right:10px;top:10px;font-size:9px;padding:2px 6px;border-radius:5px;
+    background:var(--cyan-soft);color:var(--cyan-deep);font-weight:600}
+  .layer.l1{border-top:3px solid var(--lilac)}
+  .layer.l2{border-top:3px solid var(--cyan)}
+  .layer.l3{border-top:3px solid var(--success)}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .compare .col{border:1px solid var(--line);border-radius:14px;padding:14px}
+  .compare h4{margin:0 0 10px;font-size:12.5px}
+  .compare ul{margin:0;padding-left:16px;font-size:11.5px;color:var(--ink-soft);line-height:1.9}
+  .compare .old{background:#fafbfd}
+  .compare .new{background:linear-gradient(180deg,#f7fdff,#fff);border-color:rgba(20,184,198,.3)}
+  .close{float:right;font-size:20px;line-height:1;color:var(--ink-faint);padding:2px 6px}
+  .modal .foot{margin-top:18px;display:flex;justify-content:flex-end;gap:8px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ TOP ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">BH</div>
+      <div class="brand-text"><b>任务编排</b><span>super agent orchestration</span></div>
+    </div>
+
+    <div class="mission-block">
+      <div class="mission-title">
+        <span id="mTitle">支付网关 v1 → v2 迁移</span>
+        <span class="id" id="mId">mis-20261122-01</span>
+        <span class="pill idle" id="mStatus"><i></i><span>待启动</span></span>
+      </div>
+      <div class="mission-sub">
+        <span>统筹 <b style="color:#5b62d6">bh-planner</b></span>
+        <span class="dot"></span>
+        <span>Pack <b>superpowers</b></span>
+        <span class="dot"></span>
+        <span>并行上限 <b id="mPar">2</b></span>
+        <span class="dot"></span>
+        <span>预算 <b id="mBudget">1.2M</b> tokens</span>
+        <span class="dot"></span>
+        <span id="mHint">点击「开始」观看任务流转</span>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><label>进度</label><b id="kProg">0<small>%</small></b></div>
+      <div class="kpi"><label>已用 Tokens</label><b id="kTok">0<small>k</small></b></div>
+      <div class="kpi"><label>耗时</label><b id="kTime">0<small>s</small></b></div>
+    </div>
+
+    <div class="controls">
+      <div class="seg">
+        <button id="modeCollab" class="on">协同模式</button>
+        <button id="modeSingle">单任务对照</button>
+      </div>
+      <button class="btn ghost" id="btnArch">架构说明</button>
+      <button class="btn primary" id="btnPlay">▶ 开始</button>
+      <button class="btn" id="btnReset">↻</button>
+    </div>
+  </header>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="canvas" id="canvas">
+        <div class="grid-bg"></div>
+        <svg class="edges" id="edges">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(28,36,52,.28)"></path>
+            </marker>
+            <marker id="arrowActive" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#14b8c6"></path>
+            </marker>
+          </defs>
+        </svg>
+        <!-- nodes injected -->
+        <div class="single-view" id="singleView">
+          <div class="single-card">
+            <div class="eyebrow">CURRENT · SINGLE TASK</div>
+            <h3>支付网关 v1 → v2 迁移</h3>
+            <p>现在的一个任务 = 一次 session 跑到底。没有子任务、没有依赖、没有可恢复的审批闸门；
+              中途需要人确认时只能结束，之后靠人重新发起。</p>
+            <div class="single-steps">
+              <span>读目标</span><i>→</i><span>一个 session 执行</span><i>→</i><span>产出 / 失败</span>
+            </div>
+            <div class="single-note">上下文窗口是唯一的工作记忆：越到后面越挤，中断即丢，无法并行，也无法只重跑失败的那一段。</div>
+          </div>
+        </div>
+        <div class="legend" style="position:absolute;left:6px;bottom:6px">
+          <span><i style="background:#7c83f7"></i>Agent 子任务</span>
+          <span><i style="background:#14b8c6"></i>脚本/工具</span>
+          <span><i style="background:#9a6200"></i>人工闸门</span>
+          <span><i style="background:#19734a"></i>已完成</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="drawer">
+      <div class="drawer-head">
+        <div class="eyebrow" id="dEyebrow">MISSION OVERVIEW</div>
+        <h2 id="dTitle">支付网关 v1 → v2 迁移</h2>
+        <div id="dPills"></div>
+      </div>
+      <div class="drawer-body" id="dBody"></div>
+    </aside>
+  </div>
+
+  <!-- ============ BOTTOM ============ -->
+  <div class="bottom">
+    <div class="feed" id="feed"></div>
+    <div class="timeline">
+      <h4>执行时间线</h4>
+      <div class="tl-track" id="tlTrack"></div>
+      <div class="tl-axis"><span>0s</span><span id="tlEnd">—</span></div>
+      <div class="legend">
+        <span><i style="background:linear-gradient(135deg,#22d3ee,#818cf8)"></i>子任务执行</span>
+        <span><i style="background:rgba(154,98,0,.35)"></i>等待人工</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="k">●</span><span id="toastText"></span></div>
+
+<!-- ============ MODAL ============ -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal">
+    <button class="close" id="btnClose">×</button>
+    <h2>把「一个任务」升级为「一个任务组」</h2>
+    <p class="lead">单任务 = 一次 session 跑完。协同模式 = 一个 Mission 由确定性调度器驱动一张 DAG，
+      每个节点仍是一次现有的 run/session，因此复用已有的产物、通知、Token 与执行历史。</p>
+
+    <div class="layers">
+      <div class="layer l1">
+        <span class="tagx">LLM · 一次</span>
+        <div class="n">L1 · PLANNER</div>
+        <h3>统筹智能体</h3>
+        <p>读目标 + 能力目录，输出可校验的 plan.yaml：拆几个节点、谁依赖谁、每个节点派哪个 Pack / Agent / Skill、哪里设人工闸门。计划落盘、可人工改。</p>
+      </div>
+      <div class="layer l2">
+        <span class="tagx">确定性 · 常驻</span>
+        <div class="n">L2 · ORCHESTRATOR</div>
+        <h3>调度器（不是 LLM）</h3>
+        <p>读 DAG 算 ready 集合、派发 run、重试、超时、取消、预算与死锁检测。LLM 只在异常时被叫来做「重规划」，不参与每个 tick。</p>
+      </div>
+      <div class="layer l3">
+        <span class="tagx">现有能力</span>
+        <div class="n">L3 · WORKER</div>
+        <h3>子任务执行</h3>
+        <p>每个节点 = 一次 run = 一个 OpenCode session（sessionMode: new），产物走题目录，结果按 result.md 契约回传，供下游与闸门消费。</p>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div class="col old">
+        <h4>现在：单任务</h4>
+        <ul>
+          <li>一个 Job 到点 → 一个 session → 跑完</li>
+          <li>任务之间无关联，靠人脑记住前后顺序</li>
+          <li>“停下来等人”只有 needs_user 终态，不能续跑</li>
+          <li>进度只能看 run 列表</li>
+        </ul>
+      </div>
+      <div class="col new">
+        <h4>协同：Mission</h4>
+        <ul>
+          <li>Mission → 规划 → 人工确认 → DAG 自动流转</li>
+          <li>并行 / 串行 / 依赖 / 汇聚，失败可重试或重规划</li>
+          <li>审批是可恢复的闸门，决定写回 plan 与事件流</li>
+          <li>画布 + 时间线 + 事件流，一眼看到卡在哪</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="foot">
+      <button class="btn" id="btnClose2">知道了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. 数据：一张 plan.yaml 的可视化投影
+   ========================================================= */
+const NODES = [
+  {
+    id:"n-plan", col:0, row:200, kind:"agent", icon:"✦", title:"统筹规划",
+    agent:"bh-planner", pack:"superpowers", skills:["mission-planning"], model:"planner",
+    simMs:4200, tokens:[18,34], deps:[],
+    brief:"读目标、约束与能力目录，产出 plan.yaml（节点 / 依赖 / 装配 / 闸门 / 验收）。",
+    output:"plan.yaml · 11 个节点 · 2 个闸门 · 并行度 2",
+    artifacts:["plan.yaml","mission.md"]
+  },
+  {
+    id:"n-plan-review", col:1, row:200, kind:"gate", icon:"⚑", title:"人工确认计划",
+    agent:"—", pack:"—", skills:[], model:"—",
+    simMs:900, tokens:[0,0], deps:["n-plan"], gate:"before",
+    brief:"人确认拆分粒度、装配与预算。驳回会带着意见回到 planner 生成 v2。",
+    output:"approved · 意见：设计阶段走 superpowers，实现按 API/UI 并行",
+    artifacts:["approval.json"]
+  },
+  {
+    id:"n-research-api", col:2, row:80, kind:"agent", icon:"◎", title:"接口与协议调研",
+    agent:"explore", pack:"chat", skills:["research"], model:"fast",
+    simMs:6000, tokens:[22,40], deps:["n-plan-review"],
+    brief:"只读调研。产出 v1 接口清单、鉴权差异、下游系统依赖，落到 brief 指定的文件。",
+    output:"12 个接口差异 · 3 个破坏性变更 · 2 个待确认",
+    artifacts:["research/api-diff.md","research/findings.json"]
+  },
+  {
+    id:"n-research-data", col:2, row:320, kind:"agent", icon:"◎", title:"数据与迁移调研",
+    agent:"explore", pack:"chat", skills:["research"], model:"fast",
+    simMs:7000, tokens:[24,46], deps:["n-plan-review"],
+    brief:"只读调研。产出表结构差异、历史数据量、回滚窗口与双写可行性。",
+    output:"4 张表变更 · 估算迁移 26 分钟 · 回滚窗口足够",
+    artifacts:["research/data-migration.md"]
+  },
+  {
+    id:"n-design", col:3, row:200, kind:"agent", icon:"◆", title:"迁移方案设计",
+    agent:"bh-superpowers", pack:"superpowers", skills:["brainstorming","writing-plans"], model:"strong",
+    simMs:6200, tokens:[30,60], deps:["n-research-api","n-research-data"],
+    brief:"基于两份调研产出设计稿：灰度策略、双写/回滚、接口兼容层、验收口径。",
+    output:"design.md · 灰度 5%→50%→100% · 兼容层 1 个 · 回滚 3 步",
+    artifacts:["design.md","plan.md"]
+  },
+  {
+    id:"n-design-review", col:4, row:200, kind:"gate", icon:"⚑", title:"设计评审",
+    agent:"—", pack:"—", skills:[], model:"—",
+    simMs:900, tokens:[0,0], deps:["n-design"], gate:"after",
+    brief:"高风险节点后置闸门：设计不通过则打回重做，不进入实现，避免错误向下游传播。",
+    output:"approved · 条件：兼容层必须保留 v1 读路径",
+    artifacts:["approval.json"]
+  },
+  {
+    id:"n-impl-api", col:5, row:80, kind:"agent", icon:"▣", title:"兼容层 + API 实现",
+    agent:"bh-superpowers", pack:"superpowers", skills:["tdd","incremental-implementation"], model:"strong",
+    simMs:8000, tokens:[48,90], deps:["n-design-review"], writeScope:["src/api/**","src/compat/**"],
+    brief:"按设计实现兼容层与 v2 API，TDD，先跑通单测再交付。写范围已声明，避免与他人冲突。",
+    output:"14 files changed · 单测 96 通过 · 覆盖率 87%",
+    artifacts:["src/api/**","test/api/**"]
+  },
+  {
+    id:"n-impl-ui", col:5, row:320, kind:"agent", icon:"▣", title:"前端适配",
+    agent:"bh-superpowers", pack:"superpowers", skills:["tdd"], model:"standard",
+    simMs:7400, tokens:[40,72], deps:["n-design-review"], writeScope:["src/web/**"],
+    brief:"按设计适配前端调用与错误码，只改声明范围内文件。",
+    output:"9 files changed · 组件测试 22 通过",
+    artifacts:["src/web/**"]
+  },
+  {
+    id:"n-test", col:6, row:200, kind:"agent", icon:"⚙", title:"联调与回归",
+    agent:"bh-superpowers", pack:"superpowers", skills:["verification-before-completion"], model:"standard",
+    simMs:6400, tokens:[30,55], deps:["n-impl-api","n-impl-ui"],
+    brief:"汇总两侧产物跑联调与回归。失败时按归属回退到对应节点，不整体重跑。",
+    output:"回归 312 用例通过 · 性能 P95 118ms（基线 105ms）",
+    artifacts:["reports/regression.md"]
+  },
+  {
+    id:"n-accept", col:7, row:200, kind:"agent", icon:"✓", title:"验收与汇总",
+    agent:"bh-reviewer", pack:"superpowers", skills:["requesting-code-review"], model:"strong",
+    simMs:4200, tokens:[16,30], deps:["n-test"],
+    brief:"对照 mission 验收口径逐条核验，输出可交付结论与遗留项，不重新实现。",
+    output:"验收清单 8/8 通过 · 遗留 2 项（监控项）",
+    artifacts:["acceptance.md"]
+  },
+  {
+    id:"n-release", col:8, row:200, kind:"script", icon:"⇪", title:"归档与交付",
+    agent:"—", pack:"—", skills:[], model:"—",
+    simMs:2600, tokens:[0,0], deps:["n-accept"],
+    brief:"确定性脚本：归档产物、写交付记录、发通知，不消耗模型。",
+    output:"已归档 · 交付通知已发送",
+    artifacts:["delivery.json"]
+  }
+];
+
+const EDGES = [];
+NODES.forEach(n => n.deps.forEach(d => EDGES.push({from:d, to:n.id})));
+
+const NODE_W = 172, NODE_H = 84;
+const pos = id => { const n = NODES.find(x=>x.id===id); return {x: 34 + n.col*208, y: n.row}; };
+
+/* =========================================================
+   2. 状态机
+   ========================================================= */
+const S = {
+  running:false, speed:1, autoApprove:false, simMs:0,
+  nodes:{}, events:[], selected:"mission", approved:{}, t0:null, elapsed:0,
+  ticker:null, tokenUsed:0
+};
+
+function reset(){
+  clearInterval(S.ticker); S.ticker = null;
+  S.running=false; S.simMs=0; S.events=[]; S.selected="mission";
+  S.approved={}; S.elapsed=0; S.tokenUsed=0; S.t0=null;
+  S.nodes={};
+  NODES.forEach(n=> S.nodes[n.id] = {status:"pending", progress:0, runId:null, tokens:0, retry:0});
+  renderNodes(); renderEdges(); renderDrawer(); renderFeed(); renderKPI(); renderTimeline();
+  setMissionStatus("idle","待启动");
+  btnPlay.innerHTML = "▶ 开始";
+  document.getElementById("mHint").textContent = "点击「开始」观看任务流转";
+  log("sys","MISSION","Mission 已创建，等待调度器读取 plan.yaml");
+}
+
+function setMissionStatus(cls,text){
+  const el = document.getElementById("mStatus");
+  el.className = "pill " + cls;
+  el.innerHTML = '<i class="'+(cls==="running"?"pulse":"")+'"></i><span>'+text+'</span>';
+}
+
+function log(tag,label,msg){
+  const t = (S.elapsed).toFixed(1);
+  S.events.push({t, tag, label, msg});
+  renderFeed();
+}
+
+/* =========================================================
+   3. 渲染：节点 / 边
+   ========================================================= */
+function renderNodes(){
+  const canvas = document.getElementById("canvas");
+  canvas.querySelectorAll(".node").forEach(e=>e.remove());
+  NODES.forEach(n=>{
+    const st = S.nodes[n.id];
+    const p = pos(n.id);
+    const el = document.createElement("div");
+    el.className = "node " + st.status + (S.selected===n.id?" sel":"");
+    el.dataset.id = n.id;
+    el.dataset.kind = n.kind;
+    el.style.left = p.x+"px"; el.style.top = p.y+"px";
+    const kindChip = n.kind==="gate" ? '<span class="chip gate">HITL</span>' :
+                     n.kind==="script" ? '<span class="chip">script</span>' :
+                     '<span class="chip agent">'+n.agent+'</span>';
+    const packChip = n.pack && n.pack!=="—" ? '<span class="chip pack">'+n.pack+'</span>' : '';
+    el.innerHTML =
+      '<span class="accent"></span>'+
+      '<div class="node-top"><span class="node-icon">'+n.icon+'</span><span class="node-name">'+n.title+'</span></div>'+
+      '<div class="node-meta">'+kindChip+packChip+'</div>'+
+      '<div class="node-foot"><span class="st '+st.status+'"><i></i>'+label(st.status)+'</span>'+
+        '<span>'+(st.runId? st.runId.slice(-6) : (n.kind==="gate"?"gate":"—"))+'</span></div>'+
+      '<div class="bar"><i style="width:'+Math.round(st.progress*100)+'%"></i></div>';
+    el.addEventListener("click", ()=>{ S.selected=n.id; renderNodes(); renderDrawer(); });
+    canvas.appendChild(el);
+  });
+}
+
+function label(s){
+  return {pending:"未开始",ready:"就绪",running:"执行中",awaiting:"待审批",done:"已完成",failed:"失败"}[s]||s;
+}
+
+function renderEdges(){
+  const svg = document.getElementById("edges");
+  svg.querySelectorAll("path.edge").forEach(e=>e.remove());
+  EDGES.forEach((e,i)=>{
+    const a = pos(e.from), b = pos(e.to);
+    const x1 = a.x + NODE_W, y1 = a.y + 40;
+    const x2 = b.x, y2 = b.y + 40;
+    const dx = Math.max(40,(x2-x1)*0.55);
+    const d = "M "+x1+" "+y1+" C "+(x1+dx)+" "+y1+", "+(x2-dx)+" "+y2+", "+x2+" "+y2;
+    const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+    const from = S.nodes[e.from].status, to = S.nodes[e.to].status;
+    let cls = "edge";
+    if (from==="done" && (to==="done"||to==="running"||to==="awaiting")) cls += " done";
+    if (to==="running") cls += " active flow";
+    if (to==="ready") cls += " dashed";
+    path.setAttribute("class",cls);
+    path.setAttribute("d",d);
+    path.setAttribute("marker-end", cls.includes("active")? "url(#arrowActive)" : "url(#arrow)");
+    svg.appendChild(path);
+  });
+}
+
+/* =========================================================
+   4. 调度（DEMO 内的确定性编排器）
+   ========================================================= */
+function depsDone(n){ return n.deps.every(d=> S.nodes[d].status==="done"); }
+
+function readyNodes(){
+  return NODES.filter(n=>{
+    const st = S.nodes[n.id];
+    return st.status==="pending" && depsDone(n);
+  });
+}
+
+function step(){
+  if (!S.running) return;
+  const dt = 120 * S.speed;
+  S.simMs += dt;
+  const prevElapsed = S.elapsed;
+  S.elapsed = S.simMs/1000;
+
+  // 1) 启动就绪节点（受并行上限约束）
+  let active = NODES.filter(n=> S.nodes[n.id].status==="running").length;
+  const maxPar = 2;
+  for(const n of readyNodes()){
+    if (n.kind==="gate"){ // 闸门：等待审批，不占并行额度
+      if (n.gate==="before" || S.autoApprove){
+        if (S.autoApprove){
+          S.nodes[n.id].status="running"; S.nodes[n.id].progress=0;
+          log("wait","GATE","闸门「"+n.title+"」自动通过（演示模式）");
+          S.nodes[n.id].status="done"; S.nodes[n.id].progress=1;
+          log("ok","GATE","闸门「"+n.title+"」已通过");
+          renderNodes(); renderEdges();
+        } else {
+          S.nodes[n.id].status="awaiting"; S.nodes[n.id].progress=0;
+          log("wait","GATE","到闸门「"+n.title+"」：等待人工决定（approve / reject）");
+          renderNodes(); renderEdges(); renderDrawer(); toast("⏸ 需要你审批：" + n.title);
+          document.getElementById("mHint").textContent = "⏳ 有 1 项待你审批 · 在右侧抽屉处理";
+          S.running=false; btnPlay.innerHTML="▶ 继续";
+          return;
+        }
+      }
+      continue;
+    }
+    if (active >= maxPar) break;
+    if (S.nodes[n.id].status!=="pending") continue;
+    S.nodes[n.id].status="running";
+    S.nodes[n.id].progress=0;
+    S.nodes[n.id].runId = "run-"+Math.random().toString(36).slice(2,8);
+    active++;
+    log("run","DISPATCH","派发「"+n.title+"」→ "+n.agent+" · "+n.pack+" · "+S.nodes[n.id].runId);
+  }
+
+  // 2) 推进运行中的节点
+  for(const n of NODES){
+    const st = S.nodes[n.id];
+    if (st.status!=="running") continue;
+    st.progress += dt / n.simMs;
+    if (st.progress >= 1){
+      st.progress = 1; st.status="done";
+      const tk = n.tokens[0] + Math.random()*(n.tokens[1]-n.tokens[0]);
+      st.tokens = Math.round(tk);
+      S.tokenUsed += st.tokens;
+      log("ok","DONE","「"+n.title+"」完成 · "+st.tokens+"k tokens · 产物已写入");
+      if (n.kind==="gate" || n.gate){
+        S.nodes[n.id].status="done";
+      }
+    }
+  }
+
+  // 3) 后置闸门：前置完成即等待
+  for(const n of NODES){
+    if (n.kind!=="gate") continue;
+    const st = S.nodes[n.id];
+    if (st.status==="pending" && depsDone(n) && n.gate==="after" && !S.autoApprove){
+      st.status="awaiting";
+      log("wait","GATE","到闸门「"+n.title+"」：等待人工决定");
+      renderNodes(); renderEdges(); renderDrawer(); toast("⏸ 需要你审批：" + n.title);
+      document.getElementById("mHint").textContent = "⏳ 有 1 项待你审批 · 在右侧抽屉处理";
+      S.running=false; btnPlay.innerHTML="▶ 继续";
+      return;
+    }
+  }
+
+  // 4) 结束判定
+  const allDone = NODES.every(n=> S.nodes[n.id].status==="done");
+  if (allDone){
+    S.running=false; clearInterval(S.ticker); S.ticker=null;
+    setMissionStatus("done","已完成");
+    btnPlay.innerHTML="▶ 重播"; btnPlay.disabled=false;
+    log("sys","MISSION","全部节点完成，Mission 收口：产物归档 + 交付通知");
+    toast("✓ Mission 完成");
+    document.getElementById("mHint").textContent = "全部节点完成 · 可点节点回看产物";
+  }
+
+  renderNodes(); renderEdges(); renderKPI(); renderTimeline();
+  if (S.selected!=="mission" && S.nodes[S.selected]?.status!=="awaiting") renderDrawer();
+}
+
+/* =========================================================
+   5. 渲染：KPI / feed / timeline
+   ========================================================= */
+function renderKPI(){
+  const done = NODES.filter(n=>S.nodes[n.id].status==="done").length;
+  const pct = Math.round(done/NODES.length*100);
+  document.getElementById("kProg").innerHTML = pct+"<small>%</small>";
+  document.getElementById("kTok").innerHTML = Math.round(S.tokenUsed)+"<small>k</small>";
+  document.getElementById("kTime").innerHTML = Math.round(S.elapsed)+"<small>s</small>";
+}
+
+function renderFeed(){
+  const feed = document.getElementById("feed");
+  feed.innerHTML = S.events.slice(-40).map(e=>
+    '<div class="row"><span class="t">'+e.t+'s</span>'+
+    '<span class="tag '+e.tag+'">'+e.label+'</span>'+
+    '<span class="msg">'+e.msg+'</span></div>'
+  ).join("");
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function renderTimeline(){
+  const track = document.getElementById("tlTrack");
+  const total = Math.max(30, Math.ceil(S.elapsed/10)*10);
+  document.getElementById("tlEnd").textContent = total+"s";
+  track.innerHTML = S.events.filter(e=>e.tag==="run").map(e=>{
+    const left = (parseFloat(e.t)/total)*100;
+    const w = Math.min(26, 100-left-1);
+    return '<div class="tl-seg" style="left:'+left+'%;width:'+w+'%"></div>';
+  }).join("");
+}
+
+/* =========================================================
+   6. 抽屉
+   ========================================================= */
+function pillFor(status){
+  const map = {pending:"idle",ready:"idle",running:"running",awaiting:"awaiting",done:"done",failed:"failed"};
+  return '<span class="pill '+map[status]+'"><i></i><span>'+label(status)+'</span></span>';
+}
+
+function renderDrawer(){
+  const eyebrow = document.getElementById("dEyebrow");
+  const title = document.getElementById("dTitle");
+  const pills = document.getElementById("dPills");
+  const body = document.getElementById("dBody");
+
+  const done = NODES.filter(n=>S.nodes[n.id].status==="done").length;
+  if (S.selected==="mission"){
+    eyebrow.textContent = "MISSION OVERVIEW";
+    title.textContent = "支付网关 v1 → v2 迁移";
+    pills.innerHTML = '<span class="pill '+(done===NODES.length?"done":S.running?"running":"idle")+'"><i></i><span>'+
+      (done===NODES.length?"已完成":S.running?"执行中":"待启动")+'</span></span>';
+    body.innerHTML = `
+      <div class="sec"><h3>目标</h3>
+        <div class="note">把支付网关从 v1 迁移到 v2：接口兼容、数据可回滚、灰度可控。由统筹智能体拆成 11 个子任务，
+        其中 2 个是人工闸门，实现阶段按 API / 前端并行。</div></div>
+      <div class="sec"><h3>计划元数据</h3>
+        ${field("Mission ID","mis-20261122-01","mono")}
+        ${field("计划来源","AI 生成 · 基于模板 mt-pay-migration v2.1（改了 2 处）")}
+        ${field("规划者","bh-planner（LLM，一次）")}
+        ${field("调度器","bh-orchestrator（确定性，常驻）")}
+        ${field("并行上限","2（受 scheduler.globalMaxRunning 约束）")}
+        ${field("预算","1.2M tokens · 已用 " + Math.round(S.tokenUsed) + "k")}
+        ${field("节点","11 个 · 2 个人工闸门 · 1 个脚本节点")}
+        ${field("事件流","events.jsonl（append-only，可回放）")}
+      </div>
+      <div class="sec"><h3>产物根</h3>
+        <div class="artifact"><span class="ic">▤</span>plan.yaml<code>v1 · approved</code></div>
+        <div class="artifact"><span class="ic">▤</span>mission.md<code>目标 / 约束 / 验收</code></div>
+        <div class="artifact"><span class="ic">▤</span>events.jsonl<code>` + S.events.length + ` 条</code></div>
+        <div class="artifact"><span class="ic">▤</span>nodes/*/result.md<code>` + done + ` 份</code></div>
+      </div>
+      <div class="sec"><h3>为什么不是「一个大 session」</h3>
+        <div class="note">跨 session 的 DAG 才能持久：进程重启、审批等待数天、失败单点重跑都不丢状态。
+        节点内部的并行调研可以由 OpenCode 原生 subagent 完成，但那是「会话内」能力，不作为主编排层。</div></div>
+      <div class="sec"><h3>落地约束（v1）</h3>
+        <div class="note" style="border-color:rgba(154,98,0,.35);background:#fffdf6">
+          画面按「每节点可指派不同 Pack」的终态绘制；但当前运行时同一 OpenCode 同时只允许一个 Pack 在跑，
+          所以 v1 建议 <b>一个 Mission 统一 Pack</b>，跨 Pack 节点串行或拆 Mission。
+          另：全局并发上限为 2，写节点实际会排队。
+          节点上的 Agent 为示例装配（含拟新增的 bh-planner / bh-reviewer）。</div></div>
+    `;
+    return;
+  }
+
+  const n = NODES.find(x=>x.id===S.selected);
+  const st = S.nodes[n.id];
+  eyebrow.textContent = (n.kind==="gate" ? "HUMAN GATE" : n.kind==="script" ? "SCRIPT NODE" : "TASK NODE") + " · " + n.id;
+  title.textContent = n.title;
+  pills.innerHTML = pillFor(st.status) +
+    (n.kind==="gate" ? ' <span class="chip gate" style="margin-left:6px">HITL</span>' : '') +
+    ' <span class="chip" style="margin-left:6px">'+(n.gate? (n.gate==="before"?"前置闸门":"后置闸门") : "自动")+'</span>';
+
+  let html = "";
+  html += `<div class="sec"><h3>职责</h3><div class="note">${n.brief}</div></div>`;
+
+  html += `<div class="sec"><h3>装配 · 由 planner 指派</h3>
+    ${field("Agent", n.agent)}
+    ${field("Pack", n.pack)}
+    ${field("Skills", n.skills.length? n.skills.join(" · ") : "—")}
+    ${field("Model", n.model)}
+    ${n.writeScope? field("写范围", n.writeScope.join(" , ")) : ""}
+  </div>`;
+
+  html += `<div class="sec"><h3>依赖</h3>
+    ${n.deps.length? n.deps.map(d=>{
+      const dn = NODES.find(x=>x.id===d);
+      return `<div class="artifact"><span class="ic">↳</span>${dn.title}<code>${S.nodes[d].status}</code></div>`;
+    }).join("") : '<div class="empty">无上游，直接从 Mission 目标开始。</div>'}
+  </div>`;
+
+  if (st.runId || st.tokens){
+    html += `<div class="sec"><h3>本次执行</h3>
+      ${field("Run", st.runId || "—","mono")}
+      ${field("Session","sess-" + (st.runId? st.runId.slice(-6):"—"),"mono")}
+      ${field("Tokens", st.tokens? st.tokens+"k" : "—")}
+      ${field("重试", st.retry + " 次")}
+    </div>`;
+  }
+
+  if (n.kind!=="gate"){
+    html += `<div class="sec"><h3>输出契约</h3>
+      <div class="note">${st.status==="done"? n.output : "未完成。完成后写 result.md（frontmatter: status / summary / artifacts / open_questions），调度器据此解锁下游。"}</div>
+    </div>`;
+  }
+
+  html += `<div class="sec"><h3>产物</h3>` +
+    n.artifacts.map(a=>`<div class="artifact"><span class="ic">▤</span>${a}<code>${st.status==="done"?"已生成":"待生成"}</code></div>`).join("") +
+    `</div>`;
+
+  if (n.kind!=="gate" && (st.status==="done" || st.status==="failed")){
+    html += `<div class="sec"><h3>操作</h3>
+      <div class="approve-actions">
+        <button class="btn" id="btnRerun">↻ 重跑此节点</button>
+        <span style="font-size:11px;color:var(--ink-faint);align-self:center">只重跑它和下游，不整体重来</span>
+      </div></div>`;
+  }
+
+  if (st.status==="awaiting"){
+    html += `<div class="sec"><h3>人工决定</h3>
+      <div class="approve-box">
+        <div style="font-size:11.5px;color:var(--ink-soft);line-height:1.6;margin-bottom:8px">
+          ${n.gate==="before"?"计划已就绪，确认后开始派发子任务。":"上游已完成，确认质量后解锁下游。"}
+        </div>
+        <textarea id="approveNote" placeholder="审批意见（会写入事件流与 plan 决策记录）"></textarea>
+        <div class="approve-actions">
+          <button class="btn ok" id="btnApprove">✓ 通过</button>
+          <button class="btn no" id="btnReject">✕ 驳回</button>
+        </div>
+      </div></div>`;
+  }
+
+  body.innerHTML = html;
+
+  if (st.status==="awaiting"){
+    document.getElementById("btnApprove").onclick = ()=>{
+      const note = document.getElementById("approveNote").value.trim();
+      approveNode(n, true, note);
+    };
+    document.getElementById("btnReject").onclick = ()=>{
+      const note = document.getElementById("approveNote").value.trim();
+      approveNode(n, false, note || "设计未通过，请补充回滚方案");
+    };
+  }
+  if (document.getElementById("btnRerun")){
+    document.getElementById("btnRerun").onclick = ()=> rerunNode(n);
+  }
+}
+
+/* 只重跑该节点及其下游，保留已完成的上游 */
+function rerunNode(n){
+  const kill = new Set([n.id]);
+  const stack = [n.id];
+  while (stack.length){
+    const cur = stack.pop();
+    NODES.forEach(x=>{
+      if (x.deps.includes(cur) && !kill.has(x.id)){ kill.add(x.id); stack.push(x.id); }
+    });
+  }
+  kill.forEach(id=>{
+    S.nodes[id] = {status:"pending", progress:0, runId:null, tokens:0, retry:0};
+  });
+  log("sys","RERUN","重跑「"+n.title+"」· 一并重置下游 "+(kill.size-1)+" 个节点");
+  toast("↻ 已重置「"+n.title+"」及其下游");
+  S.running = true; btnPlay.innerHTML = "⏸ 暂停";
+  setMissionStatus("running","执行中");
+  if (!S.ticker) S.ticker = setInterval(step, 120);
+  renderNodes(); renderEdges(); renderDrawer();
+}
+
+function field(labelText, value, cls=""){
+  return '<div class="field"><label>'+labelText+'</label><div class="'+(cls||"")+'">'+value+'</div></div>';
+}
+
+function approveNode(n, ok, note){
+  const st = S.nodes[n.id];
+  if (ok){
+    st.status="done"; st.progress=1;
+    log("ok","APPROVE","「"+n.title+"」通过"+(note? " · 意见："+note : ""));
+    toast("✓ 已通过：" + n.title);
+    document.getElementById("mHint").textContent = "✓ 审批已通过 · 调度器继续派发";
+    S.running=true; btnPlay.innerHTML="⏸ 暂停";
+    if (!S.ticker) S.ticker = setInterval(step, 120);
+  } else {
+    st.status="failed"; st.progress=0;
+    log("err","REJECT","「"+n.title+"」驳回 · " + note);
+    log("sys","REPLAN","驳回意见进入 planner，将生成 plan v2（DEMO 中点 ↻ 重来）");
+    toast("✕ 已驳回 → 进入重规划");
+    setMissionStatus("awaiting","等待重规划");
+    S.running=false; btnPlay.innerHTML="▶ 重播";
+  }
+  renderNodes(); renderEdges(); renderDrawer();
+}
+
+/* =========================================================
+   7. 交互
+   ========================================================= */
+const btnPlay = document.getElementById("btnPlay");
+function play(){
+  if (S.running){ S.running=false; btnPlay.innerHTML="▶ 继续"; return; }
+  const allDone = NODES.every(n=> S.nodes[n.id].status==="done");
+  if (allDone) { reset(); }
+  S.running=true; btnPlay.innerHTML="⏸ 暂停";
+  setMissionStatus("running","执行中");
+  document.getElementById("mHint").textContent = "确定性调度器每 tick 计算 ready 集合，按并行上限派发";
+  log("sys","MISSION","调度器开始 tick");
+  if (!S.ticker) S.ticker = setInterval(step, 120);
+  renderDrawer();
+}
+btnPlay.onclick = play;
+document.getElementById("btnReset").onclick = ()=>{ reset(); };
+
+function setMode(mode){
+  const single = mode === "single";
+  document.getElementById("canvas").classList.toggle("single", single);
+  document.getElementById("modeSingle").classList.toggle("on", single);
+  document.getElementById("modeCollab").classList.toggle("on", !single);
+  toast(single ? "对照：现在一个任务就是一个 session，跑完即止" : "协同：Mission → DAG → 子任务 run");
+  S.selected = "mission";
+  renderDrawer();
+}
+document.getElementById("modeSingle").onclick = ()=> setMode("single");
+document.getElementById("modeCollab").onclick = ()=> setMode("collab");
+
+document.getElementById("btnArch").onclick = ()=> document.getElementById("overlay").classList.add("show");
+document.getElementById("btnClose").onclick = ()=> document.getElementById("overlay").classList.remove("show");
+document.getElementById("btnClose2").onclick = ()=> document.getElementById("overlay").classList.remove("show");
+document.getElementById("overlay").addEventListener("click", e=>{
+  if (e.target.id==="overlay") e.target.classList.remove("show");
+});
+
+let toastTimer=null;
+function toast(msg){
+  const el = document.getElementById("toast");
+  document.getElementById("toastText").textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove("show"), 3200);
+}
+
+document.addEventListener("keydown", e=>{
+  if (e.code==="Space" && e.target.tagName!=="TEXTAREA"){ e.preventDefault(); play(); }
+});
+
+/* =========================================================
+   8. boot
+   ========================================================= */
+reset();
+</script>
+</body>
+</html>

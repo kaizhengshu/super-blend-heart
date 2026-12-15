@@ -502,7 +502,7 @@ const server = http.createServer(async (req, res) => {
           day: nowDay(), events: 6, outputs: 18,
           byStatus: { success: 5, failed: 1 },
           byType: { "engineering-task": 3, "system-maintenance": 2, "prompt": 1 },
-          byPack: { "bh-dev-assist": 4, chat: 2 },
+          byPack: { "superpowers": 4, chat: 2 },
         },
       };
       const report = acceptReport(state, raw);

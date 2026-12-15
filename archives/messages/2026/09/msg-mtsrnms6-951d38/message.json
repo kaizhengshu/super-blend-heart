@@ -1,0 +1,21 @@
+{
+  "id": "msg-mtsrnms6-951d38",
+  "schemaVersion": 1,
+  "title": "xundefined",
+  "content": "x",
+  "contentFormat": "markdown",
+  "messageKind": "notification",
+  "type": "other",
+  "level": "info",
+  "priority": 1,
+  "source": {
+    "kind": "unknown"
+  },
+  "dedupeKey": "tmp:undefined",
+  "createdAt": "2026-09-08T14:30:03.030Z",
+  "readAt": "2026-09-08T16:24:42.076Z",
+  "deletedAt": "2026-09-08T16:42:28.644Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {}
+}

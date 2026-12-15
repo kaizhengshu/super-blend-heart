@@ -1,0 +1,7 @@
+doc_index_version: 1
+
+entries:
+  bmad-workflow-map:
+    summary: BMAD 接入壳与产物/技能路径（本 Pack）
+    path: packs/bmad/README.md
+    when: 使用 BMAD、不清楚入口 skill 或产物根时

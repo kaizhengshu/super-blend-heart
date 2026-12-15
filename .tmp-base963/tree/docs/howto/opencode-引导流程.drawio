@@ -1,0 +1,89 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="OpenCode 引导流程" id="bh-opencode-boot-guide">
+    <mxGraphModel dx="1200" dy="1400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="1280" background="#F5F5DC">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="2" value="OpenCode 启动：普通 Build；仅 /bh-start-topic 才开引导" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;fontColor=#333333" vertex="1" parent="1">
+          <mxGeometry x="80" y="20" width="940" height="30" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="3" value="启动 OpenCode&#10;default_agent = build" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4CCCC;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="400" y="70" width="280" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="4" value="普通会话&#10;不贴口播、不切 bh-welcome" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B6D7A8;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="400" y="160" width="280" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="5" value="用户做什么？" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFEB99;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="410" y="250" width="260" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="6" value="直接聊天&#10;继续当普通 OpenCode" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B6D7A8;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="80" y="360" width="240" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="7" value="/bh-start-topic" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B3D9E6;strokeColor=#333333;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="720" y="360" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="8" value="切 bh-welcome&#10;贴「融核 · 基座待命」" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6FA;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="720" y="460" width="280" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="9" value="INTENT 弹窗&#10;续跑 vs Pack" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFEB99;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="730" y="560" width="260" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="10" value="chat：不建题" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B6D7A8;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="400" y="700" width="180" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="11" value="续跑：选任务&#10;按契约 pack_id 写 active_pack" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B3D9E6;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="620" y="690" width="220" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="12" value="新开：系统 + 任务名&#10;initTopic" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B3D9E6;strokeColor=#333333;fontSize=11" vertex="1" parent="1">
+          <mxGeometry x="870" y="690" width="180" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="13" value="宿主贴确认 → session.idle&#10;finalize：切 Pack Agent + reload 挂技能" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B6D7A8;strokeColor=#333333;fontSize=11;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="560" y="800" width="420" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="3" target="4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5a" value="聊天" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="5" target="6">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5b" value="开题" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="5" target="7">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="7" target="8">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="8" target="9">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9a" value="chat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="9" target="10">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9b" value="续跑" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="9" target="11">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9c" value="新开" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="9" target="12">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="10" target="13">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="11" target="13">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=2;endArrow=classic" edge="1" parent="1" source="12" target="13">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="14" value="真源：bh-session-welcome.js · handleStartTopicCommand · registry/welcome-boot.md" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#666666" vertex="1" parent="1">
+          <mxGeometry x="40" y="900" width="1000" height="24" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

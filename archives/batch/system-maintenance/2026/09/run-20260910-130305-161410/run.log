@@ -1,0 +1,102 @@
+[2026-09-10 13:03:05] [INFO ] [runner] 开始执行 run-20260910-130305-161410（任务 job-bh-base-archive-custom）
+[2026-09-10 13:03:05] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\archive-runs.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-10 13:03:05] [INFO ] [runner] {
+  "ok": true,
+  "archivedRuns": [
+    {
+      "id": "run-20260910-130201-5a6a58",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130201-5a6a58",
+      "archivedAt": "2026-09-10T05:03:05.746Z"
+    },
+    {
+      "id": "run-20260910-130201-7f8240",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130201-7f8240",
+      "archivedAt": "2026-09-10T05:03:05.748Z"
+    },
+    {
+      "id": "run-20260910-130201-253444",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130201-253444",
+      "archivedAt": "2026-09-10T05:03:05.749Z"
+    },
+    {
+      "id": "run-20260910-130201-9d3f10",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130201-9d3f10",
+      "archivedAt": "2026-09-10T05:03:05.750Z"
+    },
+    {
+      "id": "run-20260910-130201-dd5b20",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130201-dd5b20",
+      "archivedAt": "2026-09-10T05:03:05.752Z"
+    },
+    {
+      "id": "run-20260910-130127-106ec2",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130127-106ec2",
+      "archivedAt": "2026-09-10T05:03:05.753Z"
+    },
+    {
+      "id": "run-20260910-130101-d0b30d",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130101-d0b30d",
+      "archivedAt": "2026-09-10T05:03:05.755Z"
+    },
+    {
+      "id": "run-20260910-130101-2dbd12",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130101-2dbd12",
+      "archivedAt": "2026-09-10T05:03:05.756Z"
+    },
+    {
+      "id": "run-20260910-130001-948109",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130001-948109",
+      "archivedAt": "2026-09-10T05:03:05.757Z"
+    },
+    {
+      "id": "run-20260910-130001-2167f6",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-130001-2167f6",
+      "archivedAt": "2026-09-10T05:03:05.758Z"
+    },
+    {
+      "id": "run-20260910-125901-76568c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-125901-76568c",
+      "archivedAt": "2026-09-10T05:03:05.761Z"
+    },
+    {
+      "id": "run-20260910-125901-7b10b4",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-125901-7b10b4",
+      "archivedAt": "2026-09-10T05:03:05.763Z"
+    },
+    {
+      "id": "run-20260910-125801-5b54c9",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-125801-5b54c9",
+      "archivedAt": "2026-09-10T05:03:05.764Z"
+    },
+    {
+      "id": "run-20260910-125801-b0750c",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-125801-b0750c",
+      "archivedAt": "2026-09-10T05:03:05.767Z"
+    },
+    {
+      "id": "run-20260910-125701-d75cf2",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260910-125701-d75cf2",
+      "archivedAt": "2026-09-10T05:03:05.768Z"
+    }
+  ],
+  "archivedMessages": [],
+  "kept": 5,
+  "keptMessages": 201,
+  "keepPerCategory": 5
+}
+

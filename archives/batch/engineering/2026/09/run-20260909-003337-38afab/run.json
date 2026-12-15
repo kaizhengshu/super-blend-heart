@@ -1,0 +1,22 @@
+{
+  "id": "run-20260909-003337-38afab",
+  "jobId": "job-gmafno",
+  "jobName": "消息任务：模拟底座通知：product-requirement",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-08T16:33:37.755Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:33:37.764Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "finishedAt": "2026-09-08T16:33:37.784Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=3\n这是用于联调的模拟消息，后续替换 Provider 后仍沿用相同消息结构。\n[stub] completed at 2026-09-09 00:33:37",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-gmafno/run-20260909-003337-38afab.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-003337-38afab/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

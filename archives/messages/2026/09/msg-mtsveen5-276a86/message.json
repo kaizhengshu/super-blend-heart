@@ -1,0 +1,21 @@
+{
+  "id": "msg-mtsveen5-276a86",
+  "schemaVersion": 1,
+  "title": "API联调消息",
+  "content": "正文",
+  "contentFormat": "markdown",
+  "messageKind": "notification",
+  "type": "ai-insight",
+  "level": "info",
+  "priority": 1,
+  "source": {
+    "kind": "console"
+  },
+  "dedupeKey": "api-test-1788884091009",
+  "createdAt": "2026-09-08T16:14:51.043Z",
+  "readAt": "2026-09-08T16:14:51.053Z",
+  "deletedAt": "2026-09-08T16:14:51.078Z",
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {}
+}

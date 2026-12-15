@@ -16,6 +16,16 @@
 - 启动配置也必须允许宿主暴露 `skill` 工具；仅在插件 config 钩子改成 allow 不足以保证 Agent 权限缓存同步。技能正文仍由当前会话目录精确校验，Agent 自身显式 deny 保持生效。
 - 不修改 vendor，不借此调整旧端口路由。
 
+## 终端 Skills 搜索补充修复
+
+用户实机截图暴露出此前验收遗漏：原生 `/skills` 弹窗调用实例级 `app.skills()`，不携带会话 ID；服务器 `skill` 工具隔离通过并不代表该弹窗正确。终端旧进程也不会因为控制台重启而更新插件。
+
+新增 `.opencode/tui-plugins/bh-session-skills.js`，在 `.opencode/tui.json` 注册。通过终端 keymap 的 `prompt.skills` 命令覆盖原生 Skills 与 `/skills` 入口；每次打开读取当前 route 的 sessionID，复用服务器的会话目录解析，包含子会话和批跑追加技能。选中后仅在草稿追加按名称调用 `skill` 的指令，不提交、不走实例级技能 slash-command。异步解析或选中期间切换会话则丢弃旧结果。
+
+实测 OpenCode 1.18.19 的两个真实终端同时打开用户的 Superpowers 和 Matt 题目：Superpowers 搜索 `super` 显示 `using-superpowers`，搜索 `ask-matt` 无结果；Matt 可找到 `ask-matt`、找不到 `using-superpowers`。再回到 Superpowers 重开搜索仍正确，选中技能成功填入草稿。`test-tui-session-skills.mjs` 覆盖入口注册、Pack 切换、子会话、批跑选择技能及过期弹窗保护。
+
+部署需要退出重开使用该目录的 OpenCode 终端；保留题目和历史会话。新增终端插件不靠托管服务重启加载。
+
 ## 验收
 
 先确认旧插件缺少会话执行门禁的回归失败；验证两个 Pack 互斥、公共技能、未知会话、父子继承、并发、交接覆盖、同名文件与跑批额外挂载。再用托管 OpenCode 的两个真实会话验证目录与实际工具调用，刷新后复验既有会话。完成相关回归、体检及无 PowerShell 的构建与重启。

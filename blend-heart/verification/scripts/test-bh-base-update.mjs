@@ -70,9 +70,10 @@ function makeFakeBase(root, version, files = {}) {
   // apply-update 顶层依赖 .opencode/lib 的两个模块（平台模板合并用）：真实底座根必有，假底座需同构
   const ocLib = path.join(root, ".opencode/lib");
   fs.mkdirSync(ocLib, { recursive: true });
-  for (const mod of ["bh-pack-mount-lib.js", "bh-batch-templates-lib.js"]) {
+  for (const mod of ["bh-pack-mount-lib.js", "bh-batch-templates-lib.js", "bh-user-config-lib.js", "bh-skill-mount-config-lib.js"]) {
     fs.copyFileSync(path.join(__dirname, "../../.opencode/lib", mod), path.join(ocLib, mod));
   }
+  fs.cpSync(path.join(__dirname, '../../.opencode/node_modules/yaml'), path.join(root, '.opencode/node_modules/yaml'), {recursive:true});
   for (const [rel, content] of Object.entries(files)) write(root, rel, content);
 }
 
@@ -224,6 +225,9 @@ const V2 = {
   assert(matchExcludes("node_modules/vite/x.js", pats), "排除 node_modules");
   assert(matchExcludes("vendor/a.zip", pats), "排除 zip");
   assert(matchExcludes("a.zip", pats), "排除根目录 zip");
+  assert(matchExcludes("control/batch/nested/debug.log", ["**/*.log"]), "globstar 排除多层日志");
+  assert(matchExcludes("debug.log", ["**/*.log"]), "globstar 匹配零层目录");
+  assert(!matchExcludes("control/batch/nested/config.json", ["**/*.log"]), "globstar 不扩大文件类型");
   assert(matchExcludes(".env", pats), "排除 .env");
   assert(!matchExcludes(".env.example", pats), "保留 .env.example");
   assert(!matchExcludes("registry/packs.yaml", pats), "正常文件不排除");
@@ -289,7 +293,7 @@ const V2 = {
   const again = makeRelease(root, out, ["--force"]);
   assertExit(again, 0, "--force 可重复打包");
 
-  // 纯净工作区包（--workspace：blend-heart + project_map + 空 mallgoods 骨架）
+  // 纯净工作区包不携带用户 project_map；用户配置已迁至用户目录。
   const wsOut = path.join(tmpRoot(), "wsout");
   const wsR = spawnSync(NODE, [MAKE_RELEASE, "--out", wsOut, "--workspace"], {
     encoding: "utf8",
@@ -299,16 +303,13 @@ const V2 = {
   const wsZipBuf = fs.readFileSync(path.join(wsOut, "super-blend-heart-1.2.3-clean.zip"));
   const wsNames = readZip(wsZipBuf).map((e) => e.name);
   assert(wsNames.includes("super-blend-heart/blend-heart/AGENTS.md"), "ws 含底座");
-  assert(wsNames.includes("super-blend-heart/blend-heart/config/project_map.md"), "ws 含 project_map");
+  assert(!wsNames.includes("super-blend-heart/blend-heart/config/project_map.md"), "ws 剔除本机 project_map");
   assert(wsNames.includes("super-blend-heart/test-blend-heart/mallgoods/pom.xml"), "ws 含 mallgoods 骨架");
   assert(
     wsNames.includes("super-blend-heart/test-blend-heart/mallgoods/src/main/java/com/mallgoods/controller/.gitkeep"),
     "ws 含骨架目录"
   );
   assert(!wsNames.includes("super-blend-heart/blend-heart/config/local-env.yaml"), "ws 不含本机私有");
-  const wsPmEntry = readZip(wsZipBuf).find((e) => e.name === "super-blend-heart/blend-heart/config/project_map.md");
-  const wsPm = extractEntry(wsZipBuf, wsPmEntry).toString("utf8");
-  assert(wsPm.includes("mallgoods"), "ws project_map 含 mallgoods");
 
   // 4b. --auto-bump：当前版本已有包时自动 patch+1
   {

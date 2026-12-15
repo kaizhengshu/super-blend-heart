@@ -1,0 +1,19 @@
+[2026-09-20 20:09:47] [INFO ] [runner] 开始执行 run-20260920-200947-b7f57c（任务 job-bh-daily-push-custom）
+[2026-09-20 20:09:47] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\daily-push.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-20 20:09:47] [INFO ] [runner] {
+  "ok": true,
+  "pushed": true,
+  "day": "2026-09-19",
+  "um": "demo.alpha",
+  "summary": {
+    "day": "2026-09-19",
+    "events": 0,
+    "byType": {},
+    "byPack": {},
+    "byTemplate": {},
+    "byStatus": {},
+    "outputs": 0,
+    "durationMs": 0
+  }
+}
+

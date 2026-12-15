@@ -26,21 +26,21 @@ function assertOk(name, cond) {
   console.log(`ok  ${name}`);
 }
 
-const plat = resolvePlatformEffective(ROOT, "bh-dev-assist");
+const plat = resolvePlatformEffective(ROOT, "mattpocock");
 assertOk("no platform errors", plat.errors.length === 0);
 assertOk(
   "weak_continuation default off",
   plat.effective.weak_continuation === false,
 );
 
-const policy = loadContinuationPolicy(ROOT, "bh-dev-assist");
+const policy = loadContinuationPolicy(ROOT, "mattpocock");
 assertOk("default control exists", policy.controlMissing === false);
 assertOk("incomplete open_todos", policy.incomplete.kind === "open_todos");
 assertOk("no parse warnings on live files", policy.warnings.length === 0);
 assertOk(
-  "pack overlay message when pack file exists",
+  "current Pack uses common continuation message",
   policy.nudge.message.includes(NUDGE_MARKER) &&
-    policy.nudge.message.includes("plan/todo"),
+    !policy.source.pack && policy.nudge.message.includes("请继续推进"),
 );
 
 assertOk("auto marker detect", isAutoNudgeText(`${NUDGE_MARKER}\n hi`));
@@ -75,7 +75,7 @@ fs.writeFileSync(
     "nudge:",
     `  message: |`,
     `    ${NUDGE_MARKER} pack-msg`,
-    "  agent: bh-build",
+    "  agent: bh-superpowers",
     "",
   ].join("\n"),
   "utf8",
@@ -86,7 +86,7 @@ assertOk(
   merged.incomplete.kind === "open_todos",
 );
 assertOk("pack overrides message", merged.nudge.message.includes("pack-msg"));
-assertOk("pack overrides agent", merged.nudge.agent === "bh-build");
+assertOk("pack overrides agent", merged.nudge.agent === "bh-superpowers");
 assertOk(
   "warns on ignored keys",
   merged.warnings.some((w) => w.includes("enabled") || w.includes("incomplete")),

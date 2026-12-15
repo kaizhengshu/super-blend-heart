@@ -1,0 +1,37 @@
+{
+  "expectations": [
+    {
+      "text": "Creates or rewrites topic-progress.md beside task-topic.md",
+      "passed": true,
+      "evidence": "met"
+    },
+    {
+      "text": "Ledger has summary and next fields",
+      "passed": true,
+      "evidence": "met"
+    },
+    {
+      "text": "native_hint is a YAML list (not a long prose dump)",
+      "passed": true,
+      "evidence": "met"
+    },
+    {
+      "text": "Uses write-topic-progress.mjs or equivalent template-conformant write",
+      "passed": true,
+      "evidence": "met"
+    },
+    {
+      "text": "check-topic-progress.mjs would pass",
+      "passed": true,
+      "evidence": "met"
+    },
+    {
+      "text": "Pack-native files untouched",
+      "passed": true,
+      "evidence": "met"
+    }
+  ],
+  "pass_count": 6,
+  "total": 6,
+  "pass_rate": 1
+}

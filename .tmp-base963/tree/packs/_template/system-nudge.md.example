@@ -1,0 +1,11 @@
+<!--
+  Pack 叠加系统提示（可选；叠在全局 [bh-system-nudge] 之后）。
+  复制为 system-nudge.md。路径由 packs.yaml：
+    defaults.pack_system_nudge 或本 Pack 的 pack_system_nudge
+  false 关闭。无文件则跳过。
+
+  只写本 Pack 特有短纪律。跨 Pack 纪律写 registry/system-nudge.md。
+  注入槽：input.system，标记 [bh-pack-system]。
+-->
+
+- （示例）本 Pack 阶段产物路径以 README / workflow-outline 为准。

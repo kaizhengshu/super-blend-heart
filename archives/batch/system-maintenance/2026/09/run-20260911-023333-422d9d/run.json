@@ -1,0 +1,32 @@
+{
+  "id": "run-20260911-023333-422d9d",
+  "jobId": "job-bh-base-archive-custom",
+  "jobName": "定时归档执行历史 · 每1分钟",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "startedAt": "2026-09-10T18:33:33.033Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-10T18:34:03.310Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-archive-runs",
+  "sourceMessageId": null,
+  "sessionId": "ses_f73674a68ffeRG9LsRaKqphij8",
+  "diagnostics": {
+    "durationMs": 31147,
+    "messageCount": 11,
+    "inFlightTool": "",
+    "lastTool": "bash:completed, bash:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-10T18:34:05.370Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"定时归档执行历史任务已完成：运行 tools/bh-platform-sim/scripts/archive-runs.mjs，归档 2 条 system-maintenance 运行记录，消息池保留 12 条，各类保留最近 100 条，结果写入 control/batch/platform-archive-last.json。本机可执行步骤全部做完，无环境/权限阻塞。\",\n    \"artifacts\": [\n      \"control/batch/platform-archive-last.json\"\n    ],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-bh-base-archive-custom/run-20260911-023333-422d9d.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260911-023333-422d9d/run.log",
+  "supervisorVerified": null
+}

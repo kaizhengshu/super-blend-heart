@@ -1,0 +1,23 @@
+{
+  "id": "run-20260909-003814-1b94b8",
+  "jobId": "job-p2ezhy",
+  "jobName": "token-sim-responsible",
+  "topicId": null,
+  "status": "success",
+  "trigger": "manual",
+  "startedAt": "2026-09-08T16:38:14.781Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:38:14.783Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "supervisorRound": 1,
+  "finishedAt": "2026-09-08T16:38:14.804Z",
+  "outputText": "[stub] kind=prompt agent=build\n[stub] skills=3\n负责任务模拟：只读取健康状态和预算，不读密钥、不写工作区、不删除文件，给出风险报告。\n[stub] completed at 2026-09-09 00:38:14",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-p2ezhy/run-20260909-003814-1b94b8.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-003814-1b94b8/run.log",
+  "sessionId": null,
+  "supervisorVerified": true
+}

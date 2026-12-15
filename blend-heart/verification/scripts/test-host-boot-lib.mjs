@@ -109,7 +109,7 @@ const continueSpeech = buildHostAppliedSpeech(
     rel: "../design-docs/superpowers/测试任务AAAA-t20260811-64a0",
     contract:
       "../design-docs/superpowers/测试任务AAAA-t20260811-64a0/task-topic.md",
-    previous_pack: "bh-dev-assist",
+    previous_pack: "mattpocock",
   },
   ROOT,
 );

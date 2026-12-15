@@ -1,0 +1,13 @@
+[2026-09-08 23:30:36] [INFO ] [runner] 开始执行 run-20260908-233036-2c6f13（任务 job-base-notifications）
+[2026-09-08 23:30:36] [INFO ] [runner] [2026-09-08 23:30:36] 装载：无 Pack（提示词任务）；入口 build（提示词任务）
+[2026-09-08 23:30:36] [INFO ] [runner] [2026-09-08 23:30:36] 技能：bh-notification-pool、bh-skill-global-ping、rebuild-restart-bh-console、test-skill
+[2026-09-08 23:30:36] [INFO ] [runner] [2026-09-08 23:30:36] 技能目录：
+[2026-09-08 23:30:36] [INFO ] [runner]   - skills/global
+[2026-09-08 23:30:36] [INFO ] [runner]   - skills/local
+[2026-09-08 23:30:36] [INFO ] [runner]   - skills/hourly/bh-notification-pool
+[2026-09-08 23:30:36] [INFO ] [runner] [2026-09-08 23:30:36] 装载错误：无
+[2026-09-08 23:30:36] [INFO ] [skills] 技能配置重载：ok
+[2026-09-08 23:30:36] [INFO ] [runner] [stub] kind=prompt agent=build
+[stub] skills=4
+使用消息池 Skill 获取底座通知并写入消息池；没有新通知时不写入。
+[stub] completed at 2026-09-08 23:30:36

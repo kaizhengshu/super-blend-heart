@@ -1,0 +1,23 @@
+{
+  "id": "run-20260909-003814-6a9d54",
+  "jobId": "job-tmahyx",
+  "jobName": "测试superpower流程 · 续跑",
+  "topicId": "测试superpower流程-t20260824-7a7a",
+  "status": "success",
+  "trigger": "manual",
+  "startedAt": "2026-09-08T16:38:14.717Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-08T16:38:14.720Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": "superpowers",
+  "supervisorRound": 1,
+  "finishedAt": "2026-09-08T16:38:14.744Z",
+  "outputText": "[stub] kind=workflow agent=bh-superpowers\n[stub] skills=18\n[stub] topicId=测试superpower流程-t20260824-7a7a\n[stub] topicDir=D:/super-blend-heart/design-docs/superpowers/测试superpower流程-t20260824-7a7a\n续跑本题：读 topic-progress.md，按 next 推进并更新进度。\n\n【跑批题目上下文】\ntopicId: 测试superpower流程-t20260824-7a7a\ntaskTopicPath: D:/super-blend-heart/design-docs/superpowers/测试superpower流程-t20260824-7a7a/task-topic.md\ntopicProgressPath: D:/super-blend-heart/design-docs/superpowers/测试superpower流程-t20260824-7a7a/topic-progress.md\npackId: superpowers\nsystemIds: mallgoods\n\n只操作上述题目的 task-topic.md 与 topic-progress.md；不要搜索或修改其它题目的同名文件。\n[stub] completed at 2026-09-09 00:38:14",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-tmahyx/run-20260909-003814-6a9d54.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260909-003814-6a9d54/run.log",
+  "sessionId": null,
+  "supervisorVerified": true
+}

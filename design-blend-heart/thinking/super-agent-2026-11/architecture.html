@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BH Mission 架构说明 · 从单任务到任务组</title>
+<style>
+  :root{
+    --paper:#f6f7fb; --surface:#ffffff; --ink:#1c2434; --soft:#59657a; --faint:#8a93a6;
+    --line:rgba(28,36,52,.10); --line2:rgba(28,36,52,.18);
+    --cyan:#14b8c6; --cyan-deep:#0e8a96; --cyan-soft:#e9fafb;
+    --lilac:#7c83f7; --lilac-soft:#eef0fe;
+    --amber:#c2740a; --amber-soft:#fff6e8;
+    --green:#19734a; --green-soft:#eaf6f0;
+    --red:#b42318; --red-soft:#fdecea;
+    --font:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);
+    font-size:14.5px;line-height:1.75;-webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--cyan-deep);text-decoration:none;border-bottom:1px solid rgba(14,138,150,.25)}
+  a:hover{border-bottom-color:var(--cyan-deep)}
+  .layout{display:grid;grid-template-columns:236px minmax(0,1fr);max-width:1320px;margin:0 auto}
+  /* ---------- nav ---------- */
+  .nav{position:sticky;top:0;align-self:start;height:100vh;padding:40px 22px;border-right:1px solid var(--line);font-size:12px}
+  .nav .brand{display:flex;align-items:center;gap:9px;margin-bottom:26px}
+  .nav .mark{width:30px;height:30px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:11px;letter-spacing:.5px}
+  .nav .brand b{display:block;font-size:12.5px;line-height:1.3}
+  .nav .brand span{display:block;font-size:10px;color:var(--faint);margin-top:2px}
+  .nav a{display:flex;gap:9px;align-items:baseline;padding:6px 8px;border-radius:7px;color:var(--soft);border:none;margin-bottom:1px;transition:.15s}
+  .nav a i{font-family:var(--mono);font-size:9.5px;color:var(--faint);font-style:normal;width:16px;flex:none}
+  .nav a:hover{background:rgba(28,36,52,.04);color:var(--ink)}
+  .nav a.on{background:var(--lilac-soft);color:var(--ink);font-weight:600}
+  .nav a.on i{color:var(--lilac)}
+  .nav .foot{margin-top:28px;font-size:10px;color:var(--faint);line-height:1.8}
+
+  /* ---------- main ---------- */
+  main{min-width:0;padding:0 56px 80px}
+  .hero{padding:66px 0 42px;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+  .hero::before{
+    content:"";position:absolute;inset:-40px -80px auto auto;width:520px;height:320px;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(124,131,247,.10),transparent 70%);
+  }
+  .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:2.2px;color:var(--faint);text-transform:uppercase}
+  h1{font-size:40px;line-height:1.18;letter-spacing:-.4px;margin:16px 0 14px;font-weight:700}
+  h1 em{font-style:normal;color:var(--lilac)}
+  .lead{font-size:16px;color:var(--soft);max-width:720px;line-height:1.8}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+  .meta span{font-size:11px;color:var(--soft);background:var(--surface);border:1px solid var(--line);padding:4px 9px;border-radius:20px}
+  .meta span b{color:var(--ink);font-weight:600}
+
+  section{padding:52px 0;border-bottom:1px solid var(--line);scroll-margin-top:22px}
+  section:last-of-type{border-bottom:none}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+  .sec-no{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:1px}
+  h2{font-size:24px;margin:0;letter-spacing:-.2px;font-weight:650}
+  h3{font-size:15px;margin:26px 0 10px;font-weight:650}
+  p{color:var(--soft);margin:10px 0}
+  p b,li b{color:var(--ink);font-weight:600}
+  .kicker{font-size:12.5px;color:var(--faint);margin:0 0 22px;max-width:760px}
+
+  /* cards */
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 17px}
+  .card h4{margin:0 0 6px;font-size:13.5px;display:flex;align-items:center;gap:7px}
+  .card h4 .tag{font-size:9px;letter-spacing:.6px;font-weight:600;padding:2px 6px;border-radius:5px;background:rgba(28,36,52,.05);color:var(--faint)}
+  .card p{margin:0;font-size:12.5px;line-height:1.7}
+  .card .q{font-size:11px;color:var(--faint);margin-bottom:7px}
+  .card.accent-l{border-left:3px solid var(--lilac)}
+  .card.accent-c{border-left:3px solid var(--cyan)}
+  .card.accent-a{border-left:3px solid var(--amber)}
+  .card.accent-g{border-left:3px solid var(--green)}
+
+  /* compare */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+  .compare .col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:17px 18px}
+  .compare .old{background:#fbfcfe}
+  .compare .new{background:#fbfeff;border-color:rgba(20,184,198,.32)}
+  .compare h4{margin:0 0 10px;font-size:13px;display:flex;align-items:center;gap:7px}
+  .compare ul{margin:0;padding-left:17px;font-size:12.5px;color:var(--soft);line-height:1.95}
+  .compare li b{color:var(--ink)}
+
+  /* diagram */
+  .diagram{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;margin-top:20px;overflow:auto}
+  svg{display:block;width:100%;height:auto;min-width:900px}
+  .cap{font-size:11px;color:var(--faint);margin-top:8px;text-align:center}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:10.5px;letter-spacing:.6px;color:var(--faint);font-weight:600;background:#fbfcff}
+  tr:last-child td{border-bottom:none}
+  td b{color:var(--ink);font-weight:600}
+  td .mono,.mono{font-family:var(--mono);font-size:11px}
+  pre.code{background:#fbfcff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--soft);overflow:auto;margin:10px 0;white-space:pre-wrap;word-break:break-word}
+
+  /* timeline */
+  .steps{list-style:none;margin:22px 0 0;padding:0;counter-reset:s}
+  .steps li{position:relative;padding:0 0 20px 46px;border-left:1px solid var(--line);margin-left:13px}
+  .steps li:last-child{border-left-color:transparent;padding-bottom:0}
+  .steps li::before{
+    counter-increment:s;content:counter(s,decimal-leading-zero);position:absolute;left:-14px;top:-2px;
+    width:27px;height:27px;border-radius:50%;background:var(--surface);border:1px solid var(--line2);
+    display:grid;place-items:center;font-family:var(--mono);font-size:10px;color:var(--soft)
+  }
+  .steps li b{display:block;font-size:13.5px;margin-bottom:2px}
+  .steps li span{font-size:12.5px;color:var(--soft)}
+  .steps li .chip{display:inline-block;margin-top:4px;font-family:var(--mono);font-size:10px;color:var(--cyan-deep);background:var(--cyan-soft);padding:1px 6px;border-radius:5px}
+
+  /* states */
+  .statebar{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .state{font-family:var(--mono);font-size:11.5px;padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:var(--surface)}
+  .state.ready{color:var(--green);border-color:rgba(25,115,74,.3);background:var(--green-soft)}
+  .state.blocked{color:var(--amber);border-color:rgba(194,116,10,.3);background:var(--amber-soft)}
+  .state.failed{color:var(--red);border-color:rgba(180,35,24,.3);background:var(--red-soft)}
+  .state.flow{color:var(--cyan-deep);border-color:rgba(20,184,198,.3);background:var(--cyan-soft)}
+
+  /* chips */
+  .invariants{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+  .inv{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .inv .n{font-family:var(--mono);font-size:10px;color:var(--lilac);letter-spacing:1px}
+  .inv b{display:block;font-size:12.5px;margin:5px 0 4px}
+  .inv span{font-size:11.5px;color:var(--soft);line-height:1.65}
+
+  /* roadmap */
+  .road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+  .phase{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .phase .p{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:1px}
+  .phase b{display:block;font-size:13px;margin:5px 0 8px}
+  .phase ul{margin:0;padding-left:15px;font-size:11.5px;color:var(--soft);line-height:1.8}
+  .phase .acc{margin-top:9px;font-size:10.5px;color:var(--cyan-deep);border-top:1px dashed var(--line);padding-top:7px}
+
+  /* callout */
+  .callout{background:var(--surface);border:1px solid rgba(194,116,10,.3);border-left:3px solid var(--amber);border-radius:0 12px 12px 0;padding:14px 17px;margin:18px 0;font-size:13px}
+  .callout b{color:var(--ink)}
+  .quote{font-size:15px;line-height:1.8;color:var(--ink);border-left:3px solid var(--lilac);padding:2px 0 2px 16px;margin:20px 0}
+
+  /* refs */
+  .refs{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;font-size:12px}
+  .refs a{border-bottom:none;display:flex;gap:8px;align-items:baseline;color:var(--soft)}
+  .refs a:hover{color:var(--cyan-deep)}
+  .refs a i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--faint)}
+
+  footer{padding:30px 0 10px;font-size:11px;color:var(--faint);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+  @media (max-width:960px){
+    .layout{grid-template-columns:1fr}
+    .nav{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);padding:18px 20px}
+    .nav .links{display:flex;flex-wrap:wrap;gap:4px}
+    .nav .foot{display:none}
+    main{padding:0 22px 60px}
+    h1{font-size:31px}
+    .g3,.invariants,.road,.refs{grid-template-columns:1fr}
+    .g2,.compare{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="nav">
+    <div class="brand">
+      <div class="mark">BH</div>
+      <div><b>Mission 架构说明</b><span>从单任务到任务组</span></div>
+    </div>
+    <div class="links">
+      <a href="#why"><i>00</i>为什么加一层</a>
+      <a href="#problem"><i>01</i>单任务的天花板</a>
+      <a href="#arch"><i>02</i>四层架构</a>
+      <a href="#objects"><i>03</i>六个对象</a>
+      <a href="#flow"><i>04</i>一次任务怎么走</a>
+      <a href="#design"><i>05</i>三个硬设计</a>
+      <a href="#map"><i>06</i>和 BH 的映射</a>
+      <a href="#states"><i>07</i>状态机</a>
+      <a href="#invariants"><i>08</i>不能动的六条</a>
+      <a href="#verify"><i>09</i>怎么验证</a>
+      <a href="#roadmap"><i>10</i>落地路线</a>
+      <a href="#risk"><i>11</i>不做什么</a>
+      <a href="#bh"><i>12</i>和 BH 的真实结合</a>
+      <a href="#control"><i>12c</i>调度控制权</a>
+      <a href="#refs"><i>13</i>参考</a>
+    </div>
+    <div class="foot">
+      单文件说明 · 2026-11-22<br>
+      配套 DEMO：mission-studio/
+    </div>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Architecture note · BH × Super-agent</div>
+      <h1>把「一个任务」<br>升级为<em>「一个任务组」</em></h1>
+      <p class="lead">
+        BH 现在很擅长把一件事做对：装 Pack、开会话、跑完、留记录。<br>
+        这份说明讲的是：当一件事需要拆成多步、有人审批、失败只重跑一段时，<b>该加哪一层、不加哪一层</b>。
+      </p>
+      <div class="meta">
+        <span>定位 <b>授权式工单编排</b></span>
+        <span>形态 <b>控制面 / 执行面分离</b></span>
+        <span>约束 <b>6 条不变量</b></span>
+        <span>验证 <b>40 条任务矩阵</b></span>
+      </div>
+    </header>
+
+    <!-- 00 -->
+    <section id="why">
+      <div class="sec-head"><span class="sec-no">00</span><h2>为什么是「加一层」，而不是「换一套」</h2></div>
+      <p class="kicker">Super-agent 管的是「任务之间」，BH 管的是「任务之内」。两者不在一个轴上，所以能叠。</p>
+      <div class="grid g3">
+        <div class="card accent-c">
+          <div class="q">BH 已经解决</div>
+          <h4>能力怎么装、状态谁写、写到哪</h4>
+          <p>窄腰装载、题作为 join key、每份真源一个写者、软完成/硬拒绝。这些是执行面的资产，不该动。</p>
+        </div>
+        <div class="card accent-a">
+          <div class="q">BH 还缺</div>
+          <h4>活凭什么开始、干到哪、找谁</h4>
+          <p>没有授权对象、没有结构化的「在等什么」、没有可恢复的闸门，也没有「这件事该不该开一组」的判断。</p>
+        </div>
+        <div class="card accent-l">
+          <div class="q">结合方式</div>
+          <h4>在题之上加 Mission，在执行之上加 Report</h4>
+          <p>只新增四类东西：Eval、Mission + Mandate、Report、Attention。其余全部复用现有 Job / Run / Session / Pack。</p>
+        </div>
+      </div>
+      <p class="quote">设计原则只有一句：<b>LLM 负责规划和异常，确定性代码负责调度、闸门和重试。</b>把后者交给模型，会同时失去可审计、可恢复和成本控制。</p>
+    </section>
+
+    <!-- 01 -->
+    <section id="problem">
+      <div class="sec-head"><span class="sec-no">01</span><h2>单任务的天花板</h2></div>
+      <p class="kicker">不是模型不够强，是「一件复杂的事」本来就不该塞进一个会话、一次 run。</p>
+      <div class="compare">
+        <div class="col old">
+          <h4>现在：一个 Job → 一次 Run</h4>
+          <ul>
+            <li>到点触发，建一个 session，跑到结束</li>
+            <li>「跑到一半等人」只有 <b>needs_user 终态</b>，停下就回不去</li>
+            <li>失败只能整体重跑，没有「只重跑这一段」</li>
+            <li>没有依赖：A 做完做 B，靠人记着</li>
+            <li>多个任务之间没有关系，也没有统一进度</li>
+          </ul>
+        </div>
+        <div class="col new">
+          <h4>之后：Mission → 子任务 DAG</h4>
+          <ul>
+            <li>先判断该不该接，再接单、建授权单</li>
+            <li>拆成节点：并行、串行、汇聚，各有自己的题</li>
+            <li>每个节点是一次 run，失败只重跑它和下游</li>
+            <li>闸门是可恢复的：等人三天也能接着走</li>
+            <li>一张画布看全貌：卡在哪、在等谁、花了多少</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="arch">
+      <div class="sec-head"><span class="sec-no">02</span><h2>四层架构</h2></div>
+      <p class="kicker">只在 L1 / L2 新增；L0 触发、L3 执行、L4 观测保持 BH 现有机制。</p>
+      <div class="diagram">
+        <svg viewBox="0 0 1080 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="四层架构图">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(28,36,52,.45)"/>
+            </marker>
+          </defs>
+          <g font-family="'Segoe UI','Microsoft YaHei',sans-serif">
+            <!-- layer labels -->
+            <g font-size="10" fill="#8a93a6" letter-spacing="1">
+              <text x="30" y="40">L0 · 入口</text>
+              <text x="210" y="40">L1 · 准入（新增）</text>
+              <text x="420" y="40">L2 · 工作（新增）</text>
+              <text x="720" y="40">L3 · 执行（现有）</text>
+              <text x="920" y="40">L4 · 观测</text>
+            </g>
+
+            <!-- L0 -->
+            <rect x="30" y="70" width="150" height="110" rx="12" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.3"/>
+            <text x="45" y="96" font-size="12.5" font-weight="600" fill="#1c2434">触发</text>
+            <text x="45" y="120" font-size="10.5" fill="#59657a">cron / 控制台 / 通知</text>
+            <text x="45" y="140" font-size="10.5" fill="#59657a">trigger-queue</text>
+            <text x="45" y="162" font-size="9.5" fill="#7c83f7">复用 · 加幂等键</text>
+
+            <!-- L1 Eval -->
+            <rect x="210" y="62" width="170" height="126" rx="12" fill="#fff6e8" stroke="#c2740a" stroke-width="1.6"/>
+            <text x="224" y="88" font-size="12.5" font-weight="600" fill="#1c2434">Eval 准入</text>
+            <rect x="224" y="98" width="142" height="28" rx="6" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+            <text x="232" y="116" font-size="10" fill="#1c2434">Gate：谁可以发起</text>
+            <rect x="224" y="132" width="142" height="28" rx="6" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+            <text x="232" y="150" font-size="10" fill="#1c2434">Assessment：值不值得</text>
+            <text x="224" y="178" font-size="9.5" fill="#c2740a">默认 observe，只记录</text>
+
+            <!-- L2 Mission -->
+            <rect x="420" y="56" width="260" height="180" rx="14" fill="#fff6e8" stroke="#c2740a" stroke-width="1.8"/>
+            <text x="436" y="82" font-size="13" font-weight="600" fill="#1c2434">Mission 任务组</text>
+            <rect x="436" y="94" width="228" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+            <text x="446" y="113" font-size="10" fill="#1c2434">Mandate：范围 / 强度 / 策略版本</text>
+            <rect x="436" y="130" width="228" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+            <text x="446" y="149" font-size="10" fill="#1c2434">plan.yaml：DAG + 节点依赖</text>
+            <rect x="436" y="166" width="228" height="30" rx="7" fill="#fff" stroke="rgba(28,36,52,.12)"/>
+            <text x="446" y="185" font-size="10" fill="#1c2434">Attention：结构化地等人</text>
+            <text x="436" y="216" font-size="9.5" fill="#8a93a6">父题 + 子题 · 状态独立于会话</text>
+
+            <!-- L3 -->
+            <rect x="720" y="64" width="170" height="100" rx="12" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.3"/>
+            <text x="734" y="90" font-size="12.5" font-weight="600" fill="#1c2434">Assignment</text>
+            <text x="734" y="110" font-size="10" fill="#59657a">= 一次 Run</text>
+            <text x="734" y="130" font-size="10" fill="#59657a">scheduler 建 run</text>
+            <text x="734" y="150" font-size="9.5" fill="#8a93a6">现有</text>
+
+            <rect x="720" y="180" width="170" height="100" rx="12" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.3"/>
+            <text x="734" y="206" font-size="12.5" font-weight="600" fill="#1c2434">Executor</text>
+            <text x="734" y="226" font-size="10" fill="#59657a">Session + 题目录</text>
+            <text x="734" y="246" font-size="10" fill="#59657a">Pack · Skill · kind</text>
+            <text x="734" y="266" font-size="9.5" fill="#8a93a6">prompt / workflow / script</text>
+
+            <!-- L4 -->
+            <rect x="920" y="64" width="130" height="216" rx="12" fill="#eef0fe" stroke="#7c83f7" stroke-width="1.3"/>
+            <text x="934" y="90" font-size="12.5" font-weight="600" fill="#1c2434">观测</text>
+            <text x="934" y="114" font-size="10" fill="#59657a">run.log</text>
+            <text x="934" y="134" font-size="10" fill="#59657a">events</text>
+            <text x="934" y="154" font-size="10" fill="#59657a">token</text>
+            <text x="934" y="174" font-size="10" fill="#59657a">融融监看</text>
+            <text x="934" y="204" font-size="9.5" fill="#8a93a6">复用 · 扩到</text>
+            <text x="934" y="220" font-size="9.5" fill="#8a93a6">Mission 级</text>
+
+            <!-- Report -->
+            <rect x="420" y="300" width="260" height="92" rx="12" fill="#e9fafb" stroke="#14b8c6" stroke-width="1.6"/>
+            <text x="436" y="326" font-size="12.5" font-weight="600" fill="#1c2434">Report 执行报告</text>
+            <text x="436" y="348" font-size="9.5" fill="#0e8a96">进展 / 等待 / 就绪 / 受阻 / 失败 / 无需处理</text>
+            <text x="436" y="372" font-size="9.5" fill="#8a93a6">改造 batch_completion：加 state + attention</text>
+
+            <!-- topic band -->
+            <rect x="420" y="430" width="630" height="46" rx="10" fill="#f4f6fb" stroke="rgba(28,36,52,.16)" stroke-dasharray="5 4"/>
+            <text x="436" y="458" font-size="10.5" fill="#59657a">题（topic）= 唯一 join key：父题 ← Mission；每个节点 → 一个子题（产物 / 进度 / 会话都按它归因）</text>
+
+            <!-- arrows -->
+            <g stroke="rgba(28,36,52,.45)" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+              <path d="M180 128 L208 128"/>
+              <path d="M380 128 L418 128"/>
+              <path d="M680 128 L718 128"/>
+              <path d="M805 164 L805 178"/>
+            </g>
+            <g stroke="rgba(20,184,198,.75)" stroke-width="1.4" fill="none" marker-end="url(#ar)" stroke-dasharray="5 4">
+              <path d="M805 280 L805 300 L682 346"/>
+              <path d="M682 300 L682 240"/>
+            </g>
+            <g stroke="rgba(28,36,52,.25)" stroke-width="1.2" fill="none" stroke-dasharray="4 4">
+              <path d="M890 210 L918 170"/>
+              <path d="M680 346 L720 330"/>
+            </g>
+
+            <text x="192" y="122" font-size="9" fill="#8a93a6">触发</text>
+            <text x="388" y="122" font-size="9" fill="#8a93a6">接单</text>
+            <text x="690" y="122" font-size="9" fill="#8a93a6">派工</text>
+            <text x="694" y="292" font-size="9" fill="#8a93a6">回写</text>
+            <text x="686" y="286" font-size="9" fill="#0e8a96">报告</text>
+          </g>
+        </svg>
+      </div>
+      <p class="cap">图：新工作从入口进来，先过 Eval；接单后变成 Mission，节点派工成 Run，Report 回写并推进状态。</p>
+    </section>
+
+    <!-- 03 -->
+    <section id="objects">
+      <div class="sec-head"><span class="sec-no">03</span><h2>六个对象，各回答一个问题</h2></div>
+      <p class="kicker">少一个都不行，多一个就重。判断标准：它是否回答了一个别人回答不了的问题。</p>
+      <div class="grid g3">
+        <div class="card accent-a">
+          <div class="q">这事该不该接？</div>
+          <h4>Eval <span class="tag">准入</span></h4>
+          <p>Gate 用确定性规则判断「谁能发起、强度是明确还是推断」；Assessment 再用模型判断「值不值得做」。默认只观察。</p>
+        </div>
+        <div class="card accent-a">
+          <div class="q">这是一件什么事？</div>
+          <h4>Mission <span class="tag">工单</span></h4>
+          <p>被授权的目标：DAG、父题、子题、状态机。状态独立于会话，所以换执行器、重启、等人都不丢。</p>
+        </div>
+        <div class="card accent-a">
+          <div class="q">凭什么能做、做多大？</div>
+          <h4>Mandate <span class="tag">授权单</span></h4>
+          <p>范围（系统 / 写路径）、强度、依据的规则版本、命中的规则。恢复前重新校验；规则变更只通知不撤销。</p>
+        </div>
+        <div class="card accent-c">
+          <div class="q">这次派给谁跑？</div>
+          <h4>Assignment <span class="tag">派工</span></h4>
+          <p>一次派工 = 一条 run。复用 BH 现有调度与执行记录，只多挂 missionId / nodeId。</p>
+        </div>
+        <div class="card accent-c">
+          <div class="q">干到哪了？</div>
+          <h4>Report <span class="tag">报告</span></h4>
+          <p>六态：进展、等待、就绪、受阻、失败、无需处理。是事实；run 状态只是它的投影。</p>
+        </div>
+        <div class="card accent-a">
+          <div class="q">要我决定什么？</div>
+          <h4>Attention <span class="tag">待人工决定</span></h4>
+          <p>结构化问题 + 选项 + 影响，不是自由文本。可恢复、可超时、可被驳回；驳回触发重规划。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="flow">
+      <div class="sec-head"><span class="sec-no">04</span><h2>一次复杂任务怎么走</h2></div>
+      <p class="kicker">用「支付网关 v2 迁移」举例：12 个节点、5 个阶段、2 个闸门、1 次故意失败。</p>
+      <ol class="steps">
+        <li><b>触发进来</b><span>定时 / 控制台 / 通知池产生一个 Trigger，带来源、发起人、是否明确请求。</span><br><span class="chip">trigger-queue</span></li>
+        <li><b>Eval 判断</b><span>Gate 过白名单与强度；Assessment 命中「版本迁移」规则。默认 observe 时只记录「本来会接」。</span></li>
+        <li><b>建 Mission + Mandate</b><span>记录范围（pay-gateway / src/pay）、强度（explicit）、策略版本与命中规则。</span></li>
+        <li><b>拆成子题</b><span>每个节点落到一个子题；产物、进度、会话都按子题归因。父题持有全局状态。</span><br><span class="chip">任务 = join key</span></li>
+        <li><b>派工成 Run</b><span>并行度受 Mission 与全局上限约束；写范围重叠的节点自动串行。</span></li>
+        <li><b>执行</b><span>每个节点按需选 Pack 与 kind：research 做调研、superpowers 做设计、script 做归档。</span></li>
+        <li><b>Report 回写</b><span>就绪解锁下游；受阻生成 Attention；失败标记且只影响下游；无需处理则安静结束。</span></li>
+        <li><b>收口与复盘</b><span>全部完成 → 归档 + 通知；Retro 产出可复用模板候选，人审后入库。</span></li>
+      </ol>
+    </section>
+
+    <!-- 05 -->
+    <section id="design">
+      <div class="sec-head"><span class="sec-no">05</span><h2>三个硬设计，决定它能不能被信任</h2></div>
+      <div class="grid g3">
+        <div class="card accent-l">
+          <div class="q">01</div>
+          <h4>确定性编排器，不是「超级 Agent 会话」</h4>
+          <p>LLM 只做两件事：规划、异常重规划。tick 里的派发、重试、解锁、预算全是代码。否则进程重启、审批等待、单点重跑都会丢。</p>
+        </div>
+        <div class="card accent-a">
+          <div class="q">02</div>
+          <h4>闸门由策略决定，plan 只能加不能减</h4>
+          <p>如果闸门写在 plan 里，Agent 就会为了跑得快而少写审批。最终闸门 = 模板要求 ∪ 策略推导 ∪ plan 自带。</p>
+        </div>
+        <div class="card accent-c">
+          <div class="q">03</div>
+          <h4>Mission over Topics，不造第二个身份系统</h4>
+          <p>Mission 只引用题，不替代题。节点 = 子题，既保住「题是 join key」，又让并行节点各自有产物与进度。</p>
+        </div>
+      </div>
+      <div class="callout">
+        <b>一个反直觉的取舍：</b>v1 不做任意 DAG 和拖拽编辑器。计划仍是 DAG，但只允许三种骨架——串行、并行扇出+汇聚、审批插入。任意图形会把「编排」变成「画流程图」，而画流程图的人最后都不画了。
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section id="map">
+      <div class="sec-head"><span class="sec-no">06</span><h2>和 BH 的映射：哪些复用、哪些新增</h2></div>
+      <p class="kicker">结论：执行面几乎全复用；新增集中在「准入 + 授权 + 报告 + 注意力」。</p>
+      <table>
+        <thead><tr><th>Super-agent 概念</th><th>BH 里的落点</th><th>怎么处理</th></tr></thead>
+        <tbody>
+          <tr><td><b>Source / Trigger</b></td><td>cron / 控制台 / 通知池</td><td>复用；Trigger 加幂等键与发起人</td></tr>
+          <tr><td><b>Thread</b></td><td>题目录（task-topic.md）</td><td>直接复用，题就是「同一件事的连续上下文」</td></tr>
+          <tr><td><b>Eval</b></td><td>无</td><td>新增：Gate（确定性）+ Assessment（模型，默认 observe）</td></tr>
+          <tr><td><b>Ticket</b></td><td>无</td><td>新增 Mission：父题 + 子题 + DAG</td></tr>
+          <tr><td><b>Mandate</b></td><td>无</td><td>新增授权单：范围 / 强度 / 策略版本</td></tr>
+          <tr><td><b>Assignment</b></td><td>Run</td><td>复用；加 missionId / nodeId</td></tr>
+          <tr><td><b>Executor</b></td><td>OpenCode Session + 题目录</td><td>复用；sessionMode:new 已是隔离执行</td></tr>
+          <tr><td><b>Report</b></td><td>batch_completion</td><td>扩展：六态 + attention 字段</td></tr>
+          <tr><td><b>Attention</b></td><td>闸门 / needs_user</td><td>改造：从终态变成可恢复的结构化提问</td></tr>
+          <tr><td><b>Channel</b></td><td>delivery + 通知</td><td>复用 file / webhook / both / none</td></tr>
+          <tr><td><b>Subscription</b></td><td>无</td><td>v1 不做；Mission 只引用题，不做扇出</td></tr>
+          <tr><td><b>Policy</b></td><td>执行规范 + pack-load + 权限</td><td>版本化：policyVersion = 规范与审批策略的哈希</td></tr>
+        </tbody>
+      </table>
+      <p class="quote"><b>BH 在 L3 比原型强，在 L1/L2 几乎空白。</b>异构 Worker（prompt / workflow / script）和 Pack 方法注入，是 BH 真正稀缺的资产。</p>
+    </section>
+
+    <!-- 07 -->
+    <section id="states">
+      <div class="sec-head"><span class="sec-no">07</span><h2>状态机：Report 是事实，run 状态是投影</h2></div>
+      <h3>Report 六态</h3>
+      <div class="statebar">
+        <span class="state flow">progress 进展</span>
+        <span class="state">waiting 等待</span>
+        <span class="state ready">ready 就绪</span>
+        <span class="state blocked">blocked 受阻</span>
+        <span class="state failed">failed 失败</span>
+        <span class="state">dropped 无需处理</span>
+      </div>
+      <table>
+        <thead><tr><th>Report</th><th>run.status</th><th>语义</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">progress</td><td class="mono">running</td><td>有实质进展，继续</td></tr>
+          <tr><td class="mono">waiting</td><td class="mono">running + waiting</td><td>等触发 / 等下一轮，不占人</td></tr>
+          <tr><td class="mono">ready</td><td class="mono">success</td><td>可交付，解锁下游或等 review</td></tr>
+          <tr><td class="mono">blocked</td><td class="mono">needs_user（可恢复）</td><td>需要人决定，生成 Attention</td></tr>
+          <tr><td class="mono">failed</td><td class="mono">error / timeout</td><td>失败，可重试或重规划</td></tr>
+          <tr><td class="mono">dropped</td><td class="mono">skipped / no_match</td><td>无需处理，不打扰人</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Mission 生命周期</h3>
+      <div class="statebar">
+        <span class="state">draft</span><span class="state flow">admitted</span><span class="state">planning</span>
+        <span class="state blocked">plan_review</span><span class="state flow">running</span>
+        <span class="state blocked">waiting_human</span><span class="state ready">succeeded</span>
+        <span class="state failed">failed</span><span class="state">cancelled</span>
+      </div>
+      <p class="kicker" style="margin-top:12px">闸门不是一个 run：它存在 approvals + 事件流里，UI 画成伪节点。这样审批等一周也不占 session。</p>
+    </section>
+
+    <!-- 08 -->
+    <section id="invariants">
+      <div class="sec-head"><span class="sec-no">08</span><h2>BH 不能动的六条</h2></div>
+      <p class="kicker">这六条是 BH 的「地基」。加 Mission 时必须逐条对齐，否则会退化成两套真相。</p>
+      <div class="invariants">
+        <div class="inv"><div class="n">I1</div><b>单一装载出口</b><span>Mission 派 Pack 也必须走 resolveLoadResult，不能新开一条装载路径。</span></div>
+        <div class="inv"><div class="n">I2</div><b>依赖只向下</b><span>Mission 属控制面，只能依赖下层；产物与执行现场仍在底座外。</span></div>
+        <div class="inv"><div class="n">I3</div><b>一会话一 Pack</b><span>一个 Mission 统一 Pack；跨 Pack 节点串行，不能偷偷并发。</span></div>
+        <div class="inv"><div class="n">I4</div><b>题是唯一 join key</b><span>Mission 只引用题，不替代；节点必须有子题，两级 id。</span></div>
+        <div class="inv"><div class="n">I5</div><b>每份真源一个写者</b><span>Mission 只由 console-api 写；scheduler 只管 run；不新起编排进程。</span></div>
+        <div class="inv"><div class="n">I6</div><b>软完成 / 硬拒绝</b><span>Report 是自报 + 监看；审批、权限、契约校验必须 fail-closed。</span></div>
+      </div>
+      <div class="callout"><b>最容易踩的是 I5：</b>加一个「Mission 编排器」进程最顺手，但它会同时踩中单调度进程与托管 OpenCode 的进程内状态，直接复现 prompt_not_in_session。</div>
+    </section>
+
+    <!-- 09 -->
+    <section id="verify">
+      <div class="sec-head"><span class="sec-no">09</span><h2>怎么验证：DEMO + 40 条矩阵</h2></div>
+      <p class="kicker">配套 DEMO（mission-studio/）把上面这套跑成可操作的东西；矩阵把 BH 现有语义锁成可回归的用例。</p>
+      <div class="grid g3">
+        <div class="card accent-c">
+          <div class="q">可操作画布</div>
+          <h4>阶段泳道 + 连线 + 配置</h4>
+          <p>拖节点、从右侧圆点连线、改 Pack / 写范围 / Brief；阶段列按调研→设计→实现→验证→发布排布。</p>
+        </div>
+        <div class="card accent-a">
+          <div class="q">模拟运行</div>
+          <h4>并行、闸门、失败重试</h4>
+          <p>跑到闸门停下等人；通过才解锁；联调节点第一次故意失败，只重跑它和下游；写冲突自动串行。</p>
+        </div>
+        <div class="card accent-g">
+          <div class="q">可回归</div>
+          <h4>40 个用例 / 18 终态 / 27 错误码</h4>
+          <p>prompt / workflow / script × manual / cron / retry；含未开题、契约失败、锁定、续跑、预算超限、驳回重规划。</p>
+        </div>
+      </div>
+      <p class="cap">测试：engine 10 项 · BH 矩阵 40/40 · UI 冒烟全过。</p>
+    </section>
+
+    <!-- 10 -->
+    <section id="roadmap">
+      <div class="sec-head"><span class="sec-no">10</span><h2>落地路线：先补状态，再补授权，最后补入口</h2></div>
+      <div class="road">
+        <div class="phase">
+          <div class="p">P0 · 2 周</div>
+          <b>Report + Attention</b>
+          <ul><li>batch_completion 加六态</li><li>needs_user 改可恢复</li><li>结构化提问</li></ul>
+          <div class="acc">验收：停 3 天能接着跑</div>
+        </div>
+        <div class="phase">
+          <div class="p">P1 · 2–3 周</div>
+          <b>Mission + Mandate</b>
+          <ul><li>父题 + 子题 + DAG</li><li>授权单与校验</li><li>console-api 唯一写者</li></ul>
+          <div class="acc">验收：改规则不伤在途任务</div>
+        </div>
+        <div class="phase">
+          <div class="p">P2 · 3–4 周</div>
+          <b>Eval / observe</b>
+          <ul><li>Gate 确定性判断</li><li>Assessment 模型研判</li><li>默认只记录</li></ul>
+          <div class="acc">验收：能解释「本来会接什么」</div>
+        </div>
+        <div class="phase">
+          <div class="p">P3 · 按需</div>
+          <b>Source / 订阅</b>
+          <ul><li>IM / PR 入口</li><li>Thread 订阅</li><li>扇出不给权限</li></ul>
+          <div class="acc">验收：跨入口上下文接得上</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section id="risk">
+      <div class="sec-head"><span class="sec-no">11</span><h2>不做什么，以及为什么</h2></div>
+      <div class="grid g2">
+        <div class="card">
+          <h4>不做</h4>
+          <p><b>不做任意 DAG 编辑器</b>：先三种骨架。<br>
+             <b>不做「一个超级 Agent 会话」</b>：状态会跟着会话丢。<br>
+             <b>不做全渠道接入</b>：IM/PR 是另一个量级。<br>
+             <b>不把完成判定做硬</b>：模型自报 + 监看，是当前现实。</p>
+        </div>
+        <div class="card">
+          <h4>主要风险</h4>
+          <p><b>成本</b>：多 Agent ≈ 15× token，必须有 Mission 预算。<br>
+             <b>死锁</b>：节点跑完不回写，下游永久阻塞；要每 tick 对账。<br>
+             <b>写冲突</b>：并行改同一片代码；声明写范围并串行。<br>
+             <b>概念膨胀</b>：只新增四个对象，其余延后。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12 -->
+    <section id="bh">
+      <div class="sec-head"><span class="sec-no">12</span><h2>和 BH 的真实结合：开题、进度、定时、模板、卡壳</h2></div>
+      <p class="kicker">这一节全部按 BH 现有机制写：题契约、进度账本、jobs.yaml、templates.yaml，以及卡壳时的五种处理。</p>
+
+      <h3>① 开题：一条命令、两个文件</h3>
+      <pre class="code">node tools/topic/bh-topic-init.mjs --pack superpowers \
+  --topic "支付网关 v2 迁移-设计" --system-ids pay-gateway</pre>
+      <p>它会在 Pack 产物根下建题目录，生成 <b>task-topic.md</b>（题契约）和 <b>topic-progress.md</b>（进度账本）：</p>
+      <div class="grid g2">
+        <div class="card">
+          <h4>task-topic.md</h4>
+          <pre class="code">task_id: pay-v2-design-t20261122-ab12
+pack_id: superpowers
+topic: "支付网关 v2 迁移-设计"
+system_ids:
+  - pay-gateway
+contract_version: 1
+locked: true</pre>
+        </div>
+        <div class="card">
+          <h4>topic-progress.md</h4>
+          <pre class="code">- updated: 2026-11-22 14:20
+- summary: 正在执行
+- next: 等待本轮执行结束
+- native_hint:
+  - design-docs/superpowers/...</pre>
+        </div>
+      </div>
+
+      <h3>② 定时任务：一条 jobs.yaml 记录</h3>
+      <pre class="code">- id: job-pay-v2-design-t20261122-ab12
+  name: "迁移方案设计"
+  enabled: true
+  kind: workflow
+  exec: agent
+  packId: superpowers
+  topicId: pay-v2-design-t20261122-ab12
+  schedule: "0 9 * * 1"
+  sessionMode: new
+  maxRetries: 3</pre>
+
+      <h3>③ 任务模板：把流程变成可复用资产</h3>
+      <pre class="code">- id: tpl-pay-v2-design
+  name: "迁移方案设计"
+  kind: workflow
+  packId: superpowers
+  prompt: |
+    基于两份调研出方案：灰度、回滚、兼容层、验收口径。
+  schedule: "0 9 * * 1"
+  scope: user
+  distribution: local
+  visibility: normal</pre>
+
+      <h3>④ 人怎么加多任务调度</h3>
+      <ol class="steps">
+        <li><b>选模板</b><span>从 Mission 模板或已有场景开始；模板决定阶段骨架、默认 Pack、闸门位置。</span></li>
+        <li><b>填参数</b><span>目标、系统 ID、并行度、预算、审批人；节点级可写自己的写范围与 cron。</span></li>
+        <li><b>存为任务</b><span>保存后得到 jobs.yaml 片段（见上）与 templates.yaml 片段；控制台或手工写入即可。</span></li>
+        <li><b>看住它</b><span>Mission 列表看整体，节点详情看题、进度账本与报告；卡住时走下面的五种处理。</span></li>
+      </ol>
+
+      <h3>⑤ 题外再套一层：Mission 不改题契约</h3>
+      <div class="diagram" style="padding:16px">
+        <pre class="code" style="border:none;margin:0;background:transparent">Mission（父题 + Mandate + DAG）
+├─ 节点 A → 子题 A（task-topic.md + topic-progress.md）
+├─ 节点 B → 子题 B（task-topic.md + topic-progress.md）
+└─ 节点 C → 子题 C（script 节点，不需要题）
+      ▲
+      └── 题内：会话、产物、进度账本；题外：DAG、授权、报告、注意力</pre>
+      </div>
+      <p>这样既保住「题是唯一 join key」，又让并行节点各自有产物与进度；Mission 只存 <b>topicId</b>，不复制产物路径。</p>
+
+      <h3>⑥ 研发任务卡壳：强推还是等人批</h3>
+      <table>
+        <thead><tr><th>选择</th><th>适合</th><th>后果</th></tr></thead>
+        <tbody>
+          <tr><td><b>继续等</b></td><td>只是慢，可能会自己恢复</td><td>不推进，占着并发；需要人盯着</td></tr>
+          <tr><td><b>催办一下</b></td><td>外部依赖、等人回复</td><td>给一次推动；可能仍然卡</td></tr>
+          <tr><td><b>强制完成</b></td><td>业务上可接受瑕疵，先过</td><td>留下 <b>forced 报告 + blocked_reason</b>，风险显式化</td></tr>
+          <tr><td><b>转人工重做</b></td><td>方向错了、上下文脏了</td><td>只重置该节点及下游，上游结果保留</td></tr>
+          <tr><td><b>重规划</b></td><td>方案本身不成立</td><td>重置整段，重新排 DAG，代价最大</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><b>默认策略是「先问人」。</b>强推不是禁止，而是必须留下「谁批的、为什么、风险是什么」；这正是 Report 里 <span class="mono">forced</span> 与 <span class="mono">blocked_reason</span> 的用途。</div>
+
+      <h3>⑦ 这些在 DEMO 里都能点</h3>
+      <p>节点详情有「开题与进度（真实文件）」「定时与模板（高级）」；卡壳场景有五种处理选项；融融会在旁边用大白话提示当前状态。测试覆盖 15 项引擎用例、40 条任务矩阵、6 项 BH 契约兼容、UI 冒烟。</p>
+    </section>
+
+    <!-- 12c -->
+    <section id="control">
+      <div class="sec-head"><span class="sec-no">12c</span><h2>调度控制权：模型想，代码算，人拍板</h2></div>
+      <p class="kicker">不是「代码调度还是模型调度」的二选一：模型负责形状，代码负责边界，人负责否决。</p>
+
+      <div class="grid g3">
+        <div class="card">
+          <div class="q">纯代码</div>
+          <h4>稳，但只能跑写死的流程</h4>
+          <p>可审计、可恢复、成本可控；遇到开放任务、异常重规划就僵住。</p>
+        </div>
+        <div class="card">
+          <div class="q">纯模型</div>
+          <h4>灵活，但把承诺也变成了可协商</h4>
+          <p>能创造性拆解；但同一输入不同路径、成本不可控、提示词注入能改计划。</p>
+        </div>
+        <div class="card accent-c">
+          <div class="q">结合</div>
+          <h4>提案 → 校验 → 提交</h4>
+          <p>模型输出结构化提案，代码校验并落库；人保留审批与停止。推荐。</p>
+        </div>
+      </div>
+
+      <h3>提案 → 校验 → 提交</h3>
+      <pre class="code">模型（认知面）
+  拆解 DAG · 选 Pack/Agent · 写 brief/验收 · 失败重规划 · 判断歧义
+        │ 只输出提案（Plan / Assignment / Replan / Gate / Completion）
+        ▼
+代码（控制面）
+  schema · 环检测 · 能力存在性 · 写冲突 · 预算/并发/时限 · 闸门合并（只加不减）· 单写者 · 事件落盘
+        │ 提交 / 拒绝（带原因）
+        ▼
+人（授权面）
+  计划确认 · 风险审批 · 卡壳选择 · 强制完成 · 停止</pre>
+      <p><b>模型永远不直接改状态。</b>它提交提案，代码决定是否落库——判断力保留，可审计与可恢复也保留。</p>
+
+      <h3>控制权矩阵</h3>
+      <table>
+        <thead><tr><th>决策</th><th>模型</th><th>代码</th><th>人</th></tr></thead>
+        <tbody>
+          <tr><td>这件事要不要接</td><td>提建议</td><td>准入策略</td><td>可覆盖</td></tr>
+          <tr><td>拆几个节点、什么依赖</td><td><b>主</b></td><td>校验 DAG / 上限</td><td>计划确认</td></tr>
+          <tr><td>节点用哪个 Pack / Agent</td><td><b>主</b>（从目录选）</td><td>校验存在性</td><td>可改</td></tr>
+          <tr><td>并发、先派谁</td><td>提建议</td><td><b>主</b></td><td>可调策略</td></tr>
+          <tr><td>失败重试几次</td><td>提建议</td><td><b>主</b></td><td>可强制</td></tr>
+          <tr><td>要不要重规划</td><td><b>主</b>（提案）</td><td>校验边界与次数</td><td>高风险时批</td></tr>
+          <tr><td>预算怎么花</td><td>提分配建议</td><td><b>主</b>（硬上限）</td><td>可加预算</td></tr>
+          <tr><td>哪里设闸门</td><td>可加</td><td><b>主</b>（策略必需）</td><td><b>主</b>（批/驳）</td></tr>
+          <tr><td>完成没完成</td><td>自报 + 证据</td><td>结构化校验 + 监看</td><td>可终审</td></tr>
+          <tr><td>卡住怎么办</td><td>可建议</td><td>执行选择</td><td><b>主</b></td></tr>
+        </tbody>
+      </table>
+      <p class="quote">模型拥有「形状」，代码拥有「边界」，人拥有「否决权」。</p>
+
+      <h3>把模型能力用满：这八件事交给它</h3>
+      <div class="grid g2">
+        <div class="card"><h4>1. 动态拆解</h4><p>先调研再决定并行宽度，而不是预先写死节点数。</p></div>
+        <div class="card"><h4>2. 能力感知装配</h4><p>按 Pack 目录的适合度、成本、时延为每个节点挑组合。</p></div>
+        <div class="card"><h4>3. 按需升档</h4><p>难节点用强模型，机械节点用快模型；代码按预算放行。</p></div>
+        <div class="card"><h4>4. 自写验收</h4><p>为每个节点写 acceptance，再由独立评审节点检查。</p></div>
+        <div class="card"><h4>5. 异常重规划</h4><p>只重写未执行子图，并解释「为什么改、影响谁」。</p></div>
+        <div class="card"><h4>6. 主动澄清</h4><p>不确定时提前举手（Attention），不猜着往下跑。</p></div>
+        <div class="card"><h4>7. 节点内自主</h4><p>节点内部可开 subagent、换工具、拆小步——不碰控制面。</p></div>
+        <div class="card"><h4>8. 复盘沉淀</h4><p>跑完提议把流程存成模板，人审后发布。</p></div>
+      </div>
+
+      <h3>护栏：模型越强，越要写死</h3>
+      <ul style="font-size:13px;color:var(--soft);line-height:2;padding-left:20px">
+        <li><b>不能删闸门</b>：plan 只能加，策略要求的必须保留。</li>
+        <li><b>不能超预算</b>：硬上限在代码里，模型只能申请。</li>
+        <li><b>不能改已完成节点</b>：重规划只动未执行子图。</li>
+        <li><b>不能自造能力</b>：只能从注册目录选，缺能力输出 capability_gap。</li>
+        <li><b>不能自批</b>：完成是自报，审批必须是人。</li>
+        <li><b>所有提案落盘</b>：拒绝也要记录原因，便于复盘与回归。</li>
+      </ul>
+
+      <div class="callout"><b>能力上限怎么定义：</b>代码只设四个上限——节点数量、预算、时间、权限。包线之内，模型自由决定拆解、装配、重规划和求助。用 A0/A1/A2/A3 四档逐步放开，用评测数据决定是否继续放。</div>
+    </section>
+
+    <!-- 13 -->
+    <section id="refs">
+      <div class="sec-head"><span class="sec-no">13</span><h2>参考与延伸</h2></div>
+      <div class="refs">
+        <a href="https://github.com/deepseek-ai/dsh-superagent-prototype"><i>01</i>DeepSeek Super-agent 原型（docs 000–003）</a>
+        <a href="../G-DeepSeek-Super-agent对照.md"><i>02</i>G · Super-agent 对照</a>
+        <a href="../I-Super-agent概念深挖.md"><i>03</i>I · 概念深挖</a>
+        <a href="../J-BH设计原则.md"><i>04</i>J · BH 设计原则</a>
+        <a href="../K-BH与Super-agent映射.md"><i>05</i>K · BH × Super-agent 映射</a>
+        <a href="../F-模板与自主流程.md"><i>06</i>F · 模板与自主流程</a>
+        <a href="https://www.anthropic.com/engineering/multi-agent-research-system"><i>07</i>Anthropic · multi-agent research</a>
+        <a href="https://cognition.com/blog/dont-build-multi-agents"><i>08</i>Cognition · Don't build multi-agents</a>
+        <a href="./superagent-explained.html"><i>11</i>Super-agent 图文教学版</a>
+        <a href="https://docs.temporal.io/workflow-execution"><i>09</i>Temporal · durable execution</a>
+        <a href="https://arxiv.org/abs/2503.13657"><i>10</i>MAST · 多 Agent 失败分类</a>
+      </div>
+    </section>
+
+    <footer>
+      <span>BH Mission 架构说明 · 单文件版 · 2026-11-22</span>
+      <span>配套 DEMO：mission-studio/index.html · 40 条覆盖矩阵</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+  (function () {
+    var params = new URLSearchParams(window.location.search);
+    var target = params.get('scroll') || (window.location.hash ? window.location.hash.slice(1) : '');
+    if (target) {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      setTimeout(function () {
+        var el = document.getElementById(target);
+        if (el) {
+          document.documentElement.style.scrollBehavior = 'auto';
+          window.scrollTo(0, el.offsetTop - 10);
+        }
+      }, 30);
+    }
+    var links = Array.prototype.slice.call(document.querySelectorAll('.nav a'));
+    var sections = links.map(function (a) {
+      return document.querySelector(a.getAttribute('href'));
+    });
+    function onScroll() {
+      var pos = window.scrollY + 120;
+      var idx = 0;
+      sections.forEach(function (s, i) {
+        if (s && s.offsetTop <= pos) idx = i;
+      });
+      links.forEach(function (a, i) {
+        a.classList.toggle('on', i === idx);
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  })();
+</script>
+</body>
+</html>

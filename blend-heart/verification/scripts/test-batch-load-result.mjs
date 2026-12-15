@@ -35,9 +35,9 @@ ok("guide prompt keeps agentId", guidePrompt.coreSlot?.agent === "build");
 ok("guide prompt label 提示词任务", guidePrompt.coreSlot?.label === "提示词任务");
 ok("guide prompt no packId", guidePrompt.selection.packId == null);
 
-const pack = resolveBatchLoadResult(root, { packId: "bh-dev-assist", mode: "pack" });
+const pack = resolveBatchLoadResult(root, { packId: "mattpocock", mode: "pack" });
 ok("workflow pack ok", batchLoadResultOk(pack));
-ok("pack id", pack.selection.packId === "bh-dev-assist");
+ok("pack id", pack.selection.packId === "mattpocock");
 ok("has skills", (pack.skills?.names?.length || 0) > 0);
 
 const withSkills = resolveBatchLoadResult(root, {

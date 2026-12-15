@@ -1,0 +1,8 @@
+# chat · 加载哪些系统基础能力
+
+system_capabilities_version: 1
+
+capabilities:
+  proximity_agents: false
+  compaction_preserve: false
+  weak_continuation: false

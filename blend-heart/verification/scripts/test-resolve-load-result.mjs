@@ -8,7 +8,6 @@ import {
   toLoadResultPublic,
   applyLoadResultToConfig,
 } from "../../.opencode/lib/bh-load-result-lib.js";
-import { writeUserActivePack } from "../../.opencode/lib/bh-pack-mount-lib.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -43,9 +42,8 @@ if (!guide.contextPack.stable?.length) {
 }
 
 // pack modes
-for (const packId of ["bh-dev-assist", "superpowers", "mattpocock"]) {
-  writeUserActivePack(root, packId);
-  const lr = resolveLoadResult(root, { mode: "pack" });
+for (const packId of ["chat", "superpowers", "mattpocock"]) {
+  const lr = resolveLoadResult(root, { mode: "pack", packIdOverride: packId });
   assertFields(lr, packId);
   if (lr.selection.packId !== packId) {
     throw new Error(`${packId}: selection.packId`);
@@ -80,5 +78,4 @@ for (const packId of ["bh-dev-assist", "superpowers", "mattpocock"]) {
   );
 }
 
-writeUserActivePack(root, "bh-dev-assist");
 console.log("test-resolve-load-result: OK");

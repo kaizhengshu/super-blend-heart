@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "build",
+  "permission": {
+    "*": "allow",
+    "skill": {
+      "*": "deny"
+    }
+  },
+  "plugin": [
+    "./plugins/bh-pack-skills.js",
+    "./plugins/bh-session-welcome.js",
+    "./plugins/bh-dev-runtime.js"
+  ]
+}

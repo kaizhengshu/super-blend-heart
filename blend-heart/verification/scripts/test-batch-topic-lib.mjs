@@ -85,19 +85,19 @@ ok(
     continuePrompt.includes(CONTINUE_TOPIC),
 );
 
-const wrongPack = resolveTopicContext(root, { topicId: TOPIC, packId: "bh-dev-assist" });
+const wrongPack = resolveTopicContext(root, { topicId: TOPIC, packId: "mattpocock" });
 ok("pack hint fallback", wrongPack.ok && wrongPack.packId === "superpowers");
 
 const synced = syncWorkflowPackFromTopic(root, {
   kind: "workflow",
-  packId: "bh-dev-assist",
+  packId: "mattpocock",
   topicId: TOPIC,
 });
 ok("sync pack from topic", synced.ok && synced.job.packId === "superpowers");
 
 const missing = syncWorkflowPackFromTopic(root, {
   kind: "workflow",
-  packId: "bh-dev-assist",
+  packId: "mattpocock",
   topicId: "nonexistent-topic-id-xyz",
 });
 ok("sync rejects missing topic", !missing.ok && missing.errors?.[0]?.code === "J12");
@@ -113,10 +113,10 @@ fs.writeFileSync(
 packs_version: 1
 common_skills: []
 packs:
-  bh-dev-assist:
+  mattpocock:
     entry: x
     entry_type: agent
-    output: design-docs/bh-dev-assist
+    output: design-docs/mattpocock
     skills: []
     route_id: "1"
 `,
@@ -134,12 +134,12 @@ fs.writeFileSync(
   "utf8",
 );
 const backfillRoot = tmp;
-const backfillOut = path.join(backfillRoot, "design-docs", "bh-dev-assist");
+const backfillOut = path.join(backfillRoot, "design-docs", "mattpocock");
 fs.mkdirSync(backfillOut, { recursive: true });
 
 const existing = path.join(backfillOut, "既有题");
 fs.mkdirSync(existing, { recursive: true });
-fs.writeFileSync(path.join(existing, "task-topic.md"), "---\ntask_id: 既有题\ntopic: 既有题\npack_id: bh-dev-assist\n---\n", "utf8");
+fs.writeFileSync(path.join(existing, "task-topic.md"), "---\ntask_id: 既有题\ntopic: 既有题\npack_id: mattpocock\n---\n", "utf8");
 const beforeDirs = listTopicDirs(backfillRoot);
 ok("listTopicDirs sees existing dir", beforeDirs.has(existing));
 
@@ -148,7 +148,7 @@ const fresh = path.join(backfillOut, "批跑新落");
 fs.mkdirSync(fresh, { recursive: true });
 const partial = path.join(backfillOut, "有契约无账本");
 fs.mkdirSync(partial, { recursive: true });
-fs.writeFileSync(path.join(partial, "task-topic.md"), "---\ntask_id: 有契约无账本\ntopic: 有契约无账本\npack_id: bh-dev-assist\n---\n", "utf8");
+fs.writeFileSync(path.join(partial, "task-topic.md"), "---\ntask_id: 有契约无账本\ntopic: 有契约无账本\npack_id: mattpocock\n---\n", "utf8");
 
 const backfilled = backfillRunCreatedTopics(backfillRoot, { before: beforeDirs });
 ok(
@@ -160,7 +160,7 @@ ok(
   "backfill seeds progress for contract-only dir",
   fs.existsSync(path.join(partial, "topic-progress.md")),
 );
-ok("backfill reports created entry", backfilled.length >= 1 && backfilled[0].packId === "bh-dev-assist");
+ok("backfill reports created entry", backfilled.length >= 1 && backfilled[0].packId === "mattpocock");
 ok(
   "backfill skips dirs that existed before run",
   !fs.existsSync(path.join(existing, "topic-progress.md")) &&

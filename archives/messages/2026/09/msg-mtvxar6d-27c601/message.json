@@ -1,0 +1,27 @@
+{
+  "id": "msg-mtvxar6d-27c601",
+  "schemaVersion": 1,
+  "title": "版本更新：1.0.74 → 1.0.75",
+  "content": "检测到底座版本变化。上一次：1.0.74，当前：1.0.75。请确认升级内容与兼容性。",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "platform-sim",
+    "id": "base-version-checker"
+  },
+  "dedupeKey": "platform-version:1.0.75",
+  "createdAt": "2026-09-10T19:31:18.421Z",
+  "readAt": "2026-09-20T06:46:57.215Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "provider": "8099",
+    "scenario": "version-change",
+    "previous": "1.0.74",
+    "current": "1.0.75",
+    "changedAt": "2026-09-10T19:30:28.414Z"
+  }
+}

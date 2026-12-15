@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "pushed": true,
+  "day": "2026-09-20",
+  "um": "11798",
+  "summary": {
+    "day": "2026-09-20",
+    "events": 35,
+    "byType": {
+      "run": 35
+    },
+    "byPack": {
+      "unknown": 35
+    },
+    "byTemplate": {
+      "custom": 35
+    },
+    "byStatus": {
+      "error": 9,
+      "success": 26
+    },
+    "outputs": 35,
+    "durationMs": 154927
+  }
+}

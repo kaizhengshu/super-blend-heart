@@ -1,0 +1,24 @@
+{
+  "id": "msg-mu0cyaej-e56eec",
+  "schemaVersion": 1,
+  "title": "8099 模拟基础通知 · 05:35:15",
+  "content": "这是由 8099 模拟平台每 5 分钟产生的普通测试消息。时间戳：1789335315756",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "info",
+  "priority": 1,
+  "source": {
+    "kind": "platform-sim",
+    "id": "msg-mu0c1pv0-f3332c79"
+  },
+  "dedupeKey": "notify-5964451",
+  "createdAt": "2026-09-13T22:00:35.371Z",
+  "readAt": "2026-09-20T06:46:57.215Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "provider": "8099",
+    "scenario": "system-notify"
+  }
+}

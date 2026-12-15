@@ -1,0 +1,37 @@
+version: 1
+
+templates:
+  - id: bh-pull-base-notifications
+    name: 获取底座通知
+    desc: 定时读取底座通知源并写入消息池
+    kind: script
+    type: system-maintenance
+    schedule: "0 */2 * * *"
+    scope: base
+    distribution: git
+    reviewStatus: pending
+    lineageId: bh-pull-base-notifications
+    visibility: maintenance
+    notification:
+      mode: ingest
+      provider: base
+  - id: bh-archive-runs
+    name: 定时归档执行历史
+    desc: 保留各类任务最近100条执行历史并归档全部产物
+    kind: script
+    type: system-maintenance
+    schedule: "30 18 * * *"
+    scope: base
+    distribution: git
+    reviewStatus: published
+    visibility: maintenance
+  - id: bh-usage-daily-push
+    name: 使用情况日报推送
+    desc: 聚合前一日底座使用事件并通过配置接口推送
+    kind: script
+    type: system-maintenance
+    schedule: "5 18 * * *"
+    scope: base
+    distribution: git
+    reviewStatus: published
+    visibility: maintenance

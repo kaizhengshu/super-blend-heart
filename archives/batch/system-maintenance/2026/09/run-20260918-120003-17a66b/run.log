@@ -1,0 +1,4 @@
+[2026-09-18 12:00:03] [INFO ] [runner] 开始执行 run-20260918-120003-17a66b（任务 job-bh-base-notifications-custom）
+[2026-09-18 12:00:03] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\pull-platform-messages.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-09-18 12:00:03] [INFO ] [runner] AggregateError
+

@@ -50,27 +50,34 @@ export function enrollJobDefaults(topicId, topic) {
   };
 }
 
-const CRON_HUMAN = {
-  "0 4 * * *": "每天 04:00",
-  "0 3 * * *": "每天 03:00",
-  "0 2 * * *": "每天 02:00",
-  "0 2 * * 0": "每周日 02:00",
-  "0 0 * * 1": "每周一 00:00",
-};
+import { validateCron } from "../../../.opencode/lib/bh-cron-lib.js";
 
 export function cronHuman(schedule) {
   if (!schedule) return "";
   const s = String(schedule).trim();
-  return CRON_HUMAN[s] || s;
+  const parsed = validateCron(s);
+  if (!parsed.ok) return s;
+  const { minute, hour, dom, mon, dow } = parsed.fields;
+  const pad = (n) => String(n).padStart(2, "0");
+  const days = "日一二三四五六";
+  const date = [
+    mon && `${mon.join("、")}月`,
+    dom && `${dom.join("、")}日`,
+    dow && `每周${dow.map((n) => days[n]).join("、")}`,
+  ].filter(Boolean).join("，");
+  if (hour?.length === 1 && minute?.length === 1) {
+    return `${date || "每天"} ${pad(hour[0])}:${pad(minute[0])}`;
+  }
+  if (!hour && !minute) return `${date ? `${date}，` : ""}每分钟`;
+  const time = [
+    hour ? `${hour.map(pad).join("、")}时` : "每小时",
+    minute ? `第 ${minute.map(pad).join("、")} 分钟` : "每分钟",
+  ].join("，");
+  return `${date ? `${date}，` : ""}${time}`;
 }
 
 export function cronHint(schedule) {
-  if (!schedule) return "";
-  const s = String(schedule);
-  if (s === "0 4 * * *") return "每天 04:00";
-  if (s === "0 2 * * *") return "每天 02:00";
-  if (s === "0 3 * * *") return "每天 03:00";
-  return s;
+  return cronHuman(schedule);
 }
 
 export function isOneTimeJob(job) {

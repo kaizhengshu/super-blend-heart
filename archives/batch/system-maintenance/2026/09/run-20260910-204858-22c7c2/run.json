@@ -1,0 +1,32 @@
+{
+  "id": "run-20260910-204858-22c7c2",
+  "jobId": "job-isq9ll",
+  "jobName": "消息任务：自定义可执行提示",
+  "topicId": null,
+  "status": "success",
+  "trigger": "manual",
+  "startedAt": "2026-09-10T12:48:58.909Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-09-10T12:49:16.720Z",
+  "timeoutMs": 3600000,
+  "model": null,
+  "packId": null,
+  "type": "system-maintenance",
+  "sourceTemplateId": null,
+  "sourceMessageId": "msg-mtviusdw-22b591",
+  "sessionId": "ses_f74a2bfc1ffeXtmJsrqbp3kBKJ",
+  "diagnostics": {
+    "durationMs": 18362,
+    "messageCount": 5,
+    "inFlightTool": "",
+    "lastTool": "bash:completed",
+    "aborted": null
+  },
+  "finishedAt": "2026-09-10T12:49:18.851Z",
+  "outputText": "{\n  \"batch_completion\": {\n    \"completed\": true,\n    \"summary\": \"已汇报当前本机时间：2026-09-10 20:49:02。本任务仅需读取并汇报时间，本机可执行步骤已全部完成。\",\n    \"artifacts\": [],\n    \"blocked_reason\": null,\n    \"open_question\": null\n  }\n}",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-isq9ll/run-20260910-204858-22c7c2.txt",
+  "deliveryError": null,
+  "logPath": "control/batch/runs/run-20260910-204858-22c7c2/run.log",
+  "supervisorVerified": null
+}

@@ -1,0 +1,62 @@
+{
+  "skill_name": "bh-skill-topic-progress",
+  "iteration": 1,
+  "configs": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1,
+        "n": 3
+      }
+    },
+    "old_skill": {
+      "pass_rate": {
+        "mean": 1,
+        "n": 3
+      }
+    }
+  },
+  "rows": [
+    {
+      "name": "resume-read-bmad",
+      "config": "with_skill",
+      "pass_rate": 1,
+      "pass_count": 5,
+      "total": 5
+    },
+    {
+      "name": "resume-read-bmad",
+      "config": "old_skill",
+      "pass_rate": 1,
+      "pass_count": 5,
+      "total": 5
+    },
+    {
+      "name": "key-moment-write",
+      "config": "with_skill",
+      "pass_rate": 1,
+      "pass_count": 6,
+      "total": 6
+    },
+    {
+      "name": "key-moment-write",
+      "config": "old_skill",
+      "pass_rate": 1,
+      "pass_count": 6,
+      "total": 6
+    },
+    {
+      "name": "skip-trivial-and-pack-body",
+      "config": "with_skill",
+      "pass_rate": 1,
+      "pass_count": 3,
+      "total": 3
+    },
+    {
+      "name": "skip-trivial-and-pack-body",
+      "config": "old_skill",
+      "pass_rate": 1,
+      "pass_count": 3,
+      "total": 3
+    }
+  ]
+}

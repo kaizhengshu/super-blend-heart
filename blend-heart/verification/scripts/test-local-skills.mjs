@@ -6,8 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   LOCAL_SKILLS_REL,
-  resolveMount,
-  writeUserActivePack,
+  resolveMountForPack,
+
 } from "../../.opencode/lib/bh-pack-mount-lib.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -38,7 +38,6 @@ description: local bucket smoke test
     "utf8",
   );
 
-  writeUserActivePack(root, "bh-dev-assist");
   let text = fs.readFileSync(userPath, "utf8");
   if (!/^\s*local_skills:/m.test(text)) {
     text = `${text.trimEnd()}\nlocal_skills: true\n`;
@@ -48,7 +47,7 @@ description: local bucket smoke test
     fs.writeFileSync(userPath, text, "utf8");
   }
 
-  const on = resolveMount(root);
+  const on = resolveMountForPack(root, "superpowers", "test");
   if (on.error) throw new Error(`mount error: ${on.error}`);
   if (!on.local_skills) throw new Error("expected local_skills true");
   if (!on.paths.includes(LOCAL_SKILLS_REL)) {
@@ -58,14 +57,13 @@ description: local bucket smoke test
     throw new Error(`skills missing bh-local-smoke: ${on.skills.join(",")}`);
   }
   if (on.skill_permission["bh-local-smoke"] !== "allow") {
-    throw new Error("bh-local-smoke not allowed under bh-dev-assist");
+    throw new Error("bh-local-smoke not allowed under superpowers");
   }
 
-  writeUserActivePack(root, "mattpocock");
   text = fs.readFileSync(userPath, "utf8");
   text = text.replace(/^\s*local_skills:\s*.*$/m, "local_skills: true");
   fs.writeFileSync(userPath, text, "utf8");
-  const mattpocock = resolveMount(root);
+  const mattpocock = resolveMountForPack(root, "mattpocock", "test");
   if (mattpocock.skill_permission["bh-local-smoke"] !== "allow") {
     throw new Error("local skill must remain allow when mattpocock has no allow whitelist");
   }
@@ -73,7 +71,7 @@ description: local bucket smoke test
   text = fs.readFileSync(userPath, "utf8");
   text = text.replace(/^\s*local_skills:\s*.*$/m, "local_skills: false");
   fs.writeFileSync(userPath, text, "utf8");
-  const off = resolveMount(root);
+  const off = resolveMountForPack(root, "mattpocock", "test");
   if (off.local_skills) throw new Error("expected local_skills false");
   if (off.paths.includes(LOCAL_SKILLS_REL)) {
     throw new Error("local path should not mount when disabled");
@@ -85,5 +83,4 @@ description: local bucket smoke test
   console.log("ok local skills mount + allow + disable");
 } finally {
   cleanup();
-  writeUserActivePack(root, "bh-dev-assist");
 }

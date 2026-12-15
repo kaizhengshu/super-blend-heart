@@ -1,0 +1,30 @@
+{
+  "id": "msg-mtvji1y5-a21cf7",
+  "schemaVersion": 1,
+  "title": "8099 模拟可执行提示 · 21:05:02",
+  "content": "请在底座消息面板中点击执行，完成一次健康检查验证。",
+  "contentFormat": "markdown",
+  "type": "engineering-task",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "platform-sim",
+    "id": "msg-mtvji0b2-1a7bc49a"
+  },
+  "dedupeKey": "prompt-5963485-2",
+  "createdAt": "2026-09-10T13:05:04.349Z",
+  "readAt": "2026-09-10T13:05:14.534Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "prompt": "请运行一次底座健康检查并返回结果。",
+    "execution": {
+      "state": "queued",
+      "jobId": "job-yw5kwx",
+      "queuedAt": "2026-09-10T13:06:37.711Z"
+    },
+    "provider": "8099",
+    "scenario": "actionable-task"
+  }
+}

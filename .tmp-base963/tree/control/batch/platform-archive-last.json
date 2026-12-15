@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "archivedRuns": [
+    {
+      "id": "run-20260911-132123-b7ed94",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-132123-b7ed94",
+      "archivedAt": "2026-09-11T05:47:28.074Z"
+    },
+    {
+      "id": "run-20260911-132123-9d05f7",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-132123-9d05f7",
+      "archivedAt": "2026-09-11T05:47:28.077Z"
+    },
+    {
+      "id": "run-20260911-132123-543401",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-132123-543401",
+      "archivedAt": "2026-09-11T05:47:28.079Z"
+    },
+    {
+      "id": "run-20260911-132123-02cca0",
+      "category": "system-maintenance",
+      "path": "..\\archives\\batch\\system-maintenance\\2026\\09\\run-20260911-132123-02cca0",
+      "archivedAt": "2026-09-11T05:47:28.081Z"
+    }
+  ],
+  "archivedMessages": [],
+  "kept": 100,
+  "keptMessages": 258,
+  "keepPerCategory": 100
+}

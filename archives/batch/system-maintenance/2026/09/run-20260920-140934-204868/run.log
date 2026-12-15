@@ -1,0 +1,56 @@
+[2026-09-20 14:09:34] [INFO ] [runner] 开始执行 run-20260920-140934-204868（任务 job-bh-base-archive-custom）
+[2026-09-20 14:09:34] [INFO ] [runner] [2026-09-20 14:09:34] 装载：无 Pack（提示词任务）；入口 build（提示词任务）
+[2026-09-20 14:09:34] [INFO ] [runner] [2026-09-20 14:09:34] 技能：bh-send-notification、bh-skill-global-ping、rebuild-restart-bh-console、test-skill
+[2026-09-20 14:09:34] [INFO ] [runner] [2026-09-20 14:09:34] 技能目录：
+[2026-09-20 14:09:34] [INFO ] [runner]   - skills/global
+[2026-09-20 14:09:34] [INFO ] [runner]   - skills/local
+[2026-09-20 14:09:34] [INFO ] [runner]   - skills/global/bh-send-notification
+[2026-09-20 14:09:34] [INFO ] [runner] [2026-09-20 14:09:34] 装载错误：无
+[2026-09-20 14:09:34] [INFO ] [skills] 技能配置重载：ok
+[2026-09-20 14:09:34] [INFO ] [session] 已开会话 http://127.0.0.1:64063
+[2026-09-20 14:09:34] [INFO ] [runner] 会话已就绪：build
+[2026-09-20 14:09:34] [INFO ] [prompt] ==== 首次调度提示词 ====
+  # 定时任务执行指令（无人值守批跑）
+  
+  ## 一、角色与目标
+  你是 blend-heart 定时任务（无人值守批跑）的执行 Agent。
+  本次作业：定时归档执行历史 · 每天18:30（job-bh-base-archive-custom）。
+  执行角色：build。
+  你的目标：独立完成「二、本次任务」中本机可执行的步骤，并按「三、执行要求」收口；不等待人工确认、不弹窗提问。
+  
+  ## 二、本次任务
+  执行本地系统维护任务 job-bh-base-archive-custom：归档执行历史，并向融核消息中心发送一条真实结果通知。
+  工作目录为当前 blend-heart 底座根目录。每次工具调用只执行一条 node 或 curl.exe 命令，以工具返回的退出码为准，不拼接 &、echo 或后台执行语法。任务已授权，无需提问。
+  1. 阅读 skills/global/bh-send-notification/SKILL.md。通过本地 GET /api/v1/batch/runs?jobId=job-bh-base-archive-custom&all=true 获取此任务唯一 status=running 的记录，记录其 id 为本次 runId；若无法唯一确定，报告阻塞，不能编造编号。控制台地址 http://127.0.0.1:8787。
+  2. 运行 node tools/bh-platform-sim/scripts/archive-runs.mjs。保留默认保留策略，不修改归档脚本或其他任务。以本次命令退出码为 0 且输出 JSON 的 ok===true 判定归档成功；仅使用本次输出，不能把旧摘要当成成功证据。
+  3. 归档成功后创建 UTF-8 JSON 消息文件 control/batch/deliveries/job-bh-base-archive-custom/notification-<runId>.json。title 为「执行历史归档完成」，type=system-maintenance，level=success；content 使用面向用户的中文，例如「归档成功：执行历史 X 条、已读消息 Y 条、观测事件 Z 条。每类保留 N 条执行历史，观测事件保留 D 天。执行编号：实际编号。」其中 X/Y/Z/N/D 分别取本次输出的 archivedRuns.length/archivedMessages.length/archivedEvents/keepPerCategory/keepEventDays，正文不展示这些程序字段名，数量为 0 也如实通知；source={kind:"batch",id:"job-bh-base-archive-custom"}，metadata={jobId:"job-bh-base-archive-custom",runId:实际编号}，dedupeKey="job-bh-base-archive-custom:"+runId+":success"。
+  4. 调用 node skills/global/bh-send-notification/scripts/send-notification.mjs --file 上述文件。必须拿到退出码 0、ok=true 和消息 id；重试发送使用同一个文件和去重键。通过 GET /api/v1/notifications/<消息id> 核对通知存在且 runId 对应本次执行。通知发送失败时如实报告「归档成功，通知失败」，不声称全部完成。
+  5. 最终回复实际归档数量、runId、messageId，并输出 {"batch_completion":{"completed":true,"summary":"实际结果与消息ID","artifacts":["本次消息文件路径"],"blocked_reason":null,"open_question":null}}。仅归档和通知均验证成功才 completed=true；失败时给出具体 blocked_reason，不发送成功通知。普通消息不设置 metadata.prompt，不创建可执行任务。
+  
+  ## 三、执行要求
+  - 本机可执行步骤做完后，按任务约定的 batch_completion JSON 回复收口；因环境缺失工具或未获授权无法执行的步骤写 blocked_reason，不返回 completed=false 干等。
+  - 无人值守任务执行规范与批跑运行纪律已由系统提示词注入（优先级最高，压缩、续跑后依然有效），本条不重复。
+  
+  ## 四、本机工具环境
+  可用：mvn
+  缺失：JAVA_HOME、本地数据库连接
+  - mvn 路径：D:\super-blend-heart\tools\apache-maven-3.9.6\bin\mvn.cmd
+  - 执行 Maven/Java 步骤时优先使用上述配置；不要修改系统级环境变量。
+  - 禁止一切与缺失工具相关的动作与工具调用；依赖缺失工具的步骤跳过并记 blocked_reason。
+  
+  ## 五、提示词任务产物与开题
+  【提示词任务 · 可用 Pack 能力，但落 Pack 产物根必须开题】
+  - 提示词任务默认不建题；产物优先写任务提示词明确指定的路径（业务仓 / 工作区目录）。
+  - 若你判断需要借用 Pack 能力（skills/pack/、Pack 工作流）或把产物落到 Pack 产物根（../design-docs/<pack>/），必须先开题：
+    1) 在该目录生成 task-topic.md（pack_id / topic / task_id / system_ids，system_ids 从 project_map 的系统 ID 填）；
+    2) 同目录生成 topic-progress.md（summary / next），收口前更新账本。
+    工具：node tools/topic/bh-topic-init.mjs --pack <pack_id> --topic <题名> --system-ids <ids>；账本用 /bh-update-topic-progress。
+  - 未开题前禁止在 ../design-docs/ 下创建任何产物；运行结束后系统会对本次新建且缺契约的题目录自动补契约与账本。
+[2026-09-20 14:09:34] [INFO ] [prompt] ==== 结束 ====
+[2026-09-20 14:09:36] [INFO ] [agent] 已向执行 Agent 发送任务（build）
+[2026-09-20 14:09:38] [DEBUG] [agent] 运行中 2s · 消息 2 · 在途 工具
+[2026-09-20 14:10:11] [INFO ] [completion] 执行已空闲，第 1 次询问是否完成
+[2026-09-20 14:10:13] [INFO ] [completion] 等待执行 Agent 回复完成确认
+[2026-09-20 14:10:15] [INFO ] [completion] 系统确认已完成（第 1 次询问）
+[2026-09-20 14:10:15] [INFO ] [runner] 结束 status=success error=- 耗时=39s 消息=11 在途=- abort=-
+[2026-09-20 14:10:15] [INFO ] [token-meter] OpenCode usage 对账：写入 13，重复 0，错误 0
