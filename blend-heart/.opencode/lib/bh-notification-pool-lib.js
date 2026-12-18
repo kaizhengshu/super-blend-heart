@@ -66,13 +66,17 @@ export function writeMessage(root,input={},context={}){
 }
 export function listMessages(root,query={}){
   const doc=ensureNotificationStore(root); let rows=doc.messages.filter(m=>!m.deletedAt&&(!m.expiresAt||new Date(m.expiresAt)>new Date()));
+  if(query.id!==undefined) rows=rows.filter(m=>m.id===query.id);
   if(query.status==="unread") rows=rows.filter(m=>!m.readAt); if(query.type) rows=rows.filter(m=>m.type===query.type);
   if(query.status==="read") rows=rows.filter(m=>Boolean(m.readAt));
+  if(query.source==="workflow")rows=rows.filter(m=>m.source?.kind==="workflow");
+  if(query.source==="ordinary")rows=rows.filter(m=>m.source?.kind!=="workflow");
   if(query.messageKind && query.messageKind!=="all") rows=rows.filter(m=>(m.metadata?.prompt ? "executable-prompt" : "notification")===query.messageKind);
   // 列表以收到时间倒序为主：最新消息永远在最前，priority 只在同一时刻用于兜底排序。
   // 之前的 priority 优先排序会让默认 priority=1 的用户消息被高优先级噪声永久压在列表尾部甚至截断之外。
   rows.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))||Number(b.priority||0)-Number(a.priority||0));
-  const limit=Math.min(100,Math.max(1,Number(query.limit||50))); return {messages:rows.slice(0,limit).map(m=>({...m,messageKind:m.metadata?.prompt ? "executable-prompt" : "notification"})),total:rows.length};
+  const offset=Math.max(0,Math.trunc(Number(query.offset)||0));
+  const limit=Math.min(100,Math.max(1,Math.trunc(Number(query.limit)||50))); return {messages:rows.slice(offset,offset+limit).map(m=>({...m,messageKind:m.metadata?.prompt ? "executable-prompt" : "notification"})),total:rows.length};
 }
 export function getUnreadCount(root){return listMessages(root,{status:"unread",limit:100}).total;}
 function mutate(root,id,fn){

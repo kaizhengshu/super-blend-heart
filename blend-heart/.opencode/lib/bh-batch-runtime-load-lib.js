@@ -1,3 +1,4 @@
+import {readRun} from './bh-batch-runs-lib.js';
 /**
  * 批跑 Pack 装载运行时通道 — control/batch/runtime-load.json
  * 真源：runner 写入；bh-pack-skills config hook 读取；跑完清理。
@@ -83,8 +84,11 @@ export function clearRuntimeLoad(blendHeartRoot, runId) {
  */
 export function resolveEffectiveLoadResult(blendHeartRoot) {
   const rt = readRuntimeLoad(blendHeartRoot);
-  if (rt?.loadResult?._mount) {
-    return rt.loadResult;
+  if (rt?.loadResult?._mount && /^[a-zA-Z0-9_-]+$/.test(rt.runId)) {
+    // A completed worker can leave its runtime file behind after an interruption.
+    // Never let its temporary skill selection shadow a later interactive session.
+    const owner=readRun(blendHeartRoot,rt.runId);
+    if (!owner || owner.status==="running") return rt.loadResult;
   }
   const handoff = readSessionLoadHandoff(blendHeartRoot);
   if (handoff?.packId) {

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BH Mission 引擎 · 页面交互预览</title>
+<style>
+  :root{
+    --paper:#f6f7fb; --surface:#fff; --ink:#1c2434; --soft:#59657a; --faint:#8a93a6;
+    --line:rgba(28,36,52,.10); --line2:rgba(28,36,52,.20);
+    --cyan:#14b8c6; --cyan-deep:#0e8a96; --cyan-soft:#e9fafb;
+    --lilac:#7c83f7; --lilac-soft:#eef0fe;
+    --amber:#c2740a; --amber-soft:#fff6e8;
+    --green:#19734a; --green-soft:#eaf6f0;
+    --red:#b42318; --red-soft:#fdecea;
+    --font:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:13px}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .hidden{display:none!important}
+
+  /* ---------- top ---------- */
+  .topbar{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--surface);flex:none}
+  .brand{display:flex;align-items:center;gap:10px;min-width:210px}
+  .mark{width:34px;height:34px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;letter-spacing:.5px}
+  .brand b{font-size:13px}
+  .brand span{display:block;font-size:10px;color:var(--faint);margin-top:2px}
+  .mission{flex:1;min-width:0}
+  .mission-line{display:flex;align-items:center;gap:8px}
+  #mTitle{font-size:13.5px;font-weight:650}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--line2);background:#fff}
+  .pill i{width:6px;height:6px;border-radius:50%;background:#c3c9d4}
+  .pill.idle i{background:#c3c9d4}.pill.running i{background:var(--cyan)}.pill.waiting i{background:var(--amber)}
+  .pill.crashed i,.pill.failed i{background:var(--red)}.pill.done i{background:var(--green)}.pill.cancelled i{background:#8a93a6}
+  .mission-sub{display:flex;gap:14px;font-size:11px;color:var(--faint);margin-top:3px}
+  .mission-sub b{color:var(--soft);font-family:var(--mono);font-weight:500}
+  .controls{display:flex;align-items:center;gap:8px}
+  .btn{border:1px solid var(--line2);background:var(--surface);border-radius:9px;padding:7px 12px;font-size:12px;color:var(--ink);transition:.15s;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+  .btn:hover{border-color:var(--lilac);color:var(--lilac)}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.primary:hover{background:#2a3247;color:#fff}
+  .btn.danger:hover{border-color:var(--red);color:var(--red)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  select.sel{border:1px solid var(--line2);border-radius:9px;padding:6px 8px;font-size:11.5px;background:#fff}
+
+  .main{flex:1;display:grid;grid-template-columns:224px 1fr 320px;min-height:0}
+
+  /* ---------- left ---------- */
+  .left{border-right:1px solid var(--line);overflow:auto;background:var(--surface)}
+  .left h3{margin:12px 12px 8px;font-size:10.5px;letter-spacing:.8px;color:var(--faint)}
+  .m-item{padding:10px 12px;border-left:3px solid transparent;cursor:pointer}
+  .m-item.on{background:var(--lilac-soft);border-left-color:var(--lilac)}
+  .m-item b{font-size:12px;display:block}
+  .m-item span{font-size:10px;color:var(--faint);display:block;margin-top:2px;font-family:var(--mono)}
+  .m-item .st{float:right}
+  .m-item.demo{opacity:.55;cursor:default}
+  .note{margin:14px 12px;padding:10px;background:var(--cyan-soft);border-radius:9px;font-size:10.5px;color:var(--cyan-deep);line-height:1.7}
+
+  /* ---------- center ---------- */
+  .center{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .dag-bar{flex:none;border-bottom:1px solid var(--line);background:var(--surface);padding:8px 14px;display:flex;align-items:center;gap:10px}
+  .dag-bar b{font-size:11px;color:var(--soft)}
+  .dag-bar .legend{display:flex;gap:10px;font-size:10px;color:var(--faint);margin-left:auto}
+  .dag-bar .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:0}
+  .dag-wrap{flex:none;padding:10px 14px;background:#fbfcff;border-bottom:1px solid var(--line)}
+  #dag{display:block}
+  .steps{flex:1;overflow:auto;padding:10px 14px 20px}
+  .steps h4{margin:6px 0 10px;font-size:11px;letter-spacing:.8px;color:var(--faint)}
+  .step{display:grid;grid-template-columns:170px 1fr 120px 90px 130px;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:7px;transition:.15s}
+  .step.run{border-color:rgba(20,184,198,.5);box-shadow:0 0 0 3px rgba(20,184,198,.07)}
+  .step.wait{border-color:rgba(194,116,10,.55);box-shadow:0 0 0 3px rgba(194,116,10,.07)}
+  .step.fail{border-color:rgba(180,35,24,.45)}
+  .step.cancel{opacity:.5}
+  .s-name b{font-size:12px;display:block}
+  .s-name span{font-size:10px;color:var(--faint);font-family:var(--mono)}
+  .tags{display:flex;gap:5px;flex-wrap:wrap}
+  .tag{font-size:9.5px;padding:1px 6px;border-radius:5px;background:rgba(28,36,52,.06);color:var(--soft)}
+  .tag.pack{color:#fff}
+  .tag.dyn{background:var(--cyan-soft);color:var(--cyan-deep)}
+  .bar{height:6px;border-radius:3px;background:rgba(28,36,52,.08);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--cyan);border-radius:3px;transition:width .1s linear}
+  .bar i.done{background:var(--green)}
+  .bar i.fail{background:var(--red)}
+  .bar i.wait{background:var(--amber)}
+  .st-line{font-size:10.5px;display:flex;flex-direction:column;gap:2px}
+  .st-line b{font-weight:600}
+  .st-line .sub{color:var(--faint);font-size:9.5px;font-family:var(--mono)}
+  .st-idle{color:var(--faint)}.st-run{color:var(--cyan-deep)}.st-done{color:var(--green)}
+  .st-wait{color:var(--amber)}.st-fail{color:var(--red)}.st-cancel{color:var(--faint)}
+  .replay{font-size:9px;color:var(--lilac);background:var(--lilac-soft);padding:1px 5px;border-radius:4px}
+  .act{display:flex;gap:6px;justify-content:flex-end}
+  .act .mini{border:1px solid var(--line2);border-radius:7px;padding:3px 8px;font-size:10.5px}
+  .act .mini:hover{border-color:var(--lilac);color:var(--lilac)}
+  .act .mini.warn:hover{border-color:var(--amber);color:var(--amber)}
+
+  /* ---------- right ---------- */
+  .right{border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--surface);min-height:0}
+  .rt{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .rt h4{margin:0 0 8px;font-size:11px;letter-spacing:.8px;color:var(--faint)}
+  .engine-note{font-size:11px;color:var(--soft);line-height:1.7;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+  .engine-note code{font-family:var(--mono);font-size:10px;color:var(--lilac)}
+  .events{flex:1;overflow:auto;padding:6px 14px 14px}
+  .ev{display:grid;grid-template-columns:34px 74px 1fr;gap:8px;padding:4px 0;font-size:10.5px;border-bottom:1px dashed var(--line)}
+  .ev .t{font-family:var(--mono);color:var(--faint);font-size:9.5px}
+  .ev .k{font-family:var(--mono);font-size:9.5px;padding:0 4px;border-radius:4px;text-align:center}
+  .k.dispatch{background:var(--lilac-soft);color:var(--lilac)}.k.done{background:var(--green-soft);color:var(--green)}
+  .k.fail{background:var(--red-soft);color:var(--red)}.k.waitsig{background:var(--amber-soft);color:var(--amber)}
+  .k.signal{background:var(--cyan-soft);color:var(--cyan-deep)}.k.crash{background:var(--red-soft);color:var(--red)}
+  .k.replay{background:var(--lilac-soft);color:var(--lilac)}.k.retry{background:var(--cyan-soft);color:var(--cyan-deep)}
+  .k.cancel{background:rgba(28,36,52,.08);color:var(--faint)}
+  .ev .m{color:var(--soft)}
+
+  /* ---------- approval ---------- */
+  .approval{margin:0 14px 14px;border:1px solid rgba(194,116,10,.45);background:var(--amber-soft);border-radius:12px;padding:12px 13px}
+  .approval h4{margin:0 0 6px;font-size:12.5px;color:var(--amber)}
+  .approval p{margin:0 0 8px;font-size:11px;color:#7c4a0a;line-height:1.6}
+  .approval .opts{display:flex;gap:8px}
+  .approval .btn{border-color:rgba(194,116,10,.5);color:var(--amber)}
+  .approval .ok{background:var(--green);border-color:var(--green);color:#fff}
+  .approval .no{background:var(--red);border-color:var(--red);color:#fff}
+  .timeout{font-family:var(--mono);font-size:10px;color:var(--amber);margin-left:auto}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">BH</div>
+      <div><b>Mission 引擎</b><span>页面交互预览 · 单文件模拟</span></div>
+    </div>
+    <div class="mission">
+      <div class="mission-line">
+        <span id="mTitle">支付网关 v2 迁移</span>
+        <span id="mStatus" class="pill idle"><i></i><span>未开始</span></span>
+      </div>
+      <div class="mission-sub">
+        <span>进度 <b id="mProg">0%</b></span>
+        <span>Token <b id="mTok">0k</b></span>
+        <span>时钟 <b id="mClock">0:00</b></span>
+        <span>检查点 <b id="mCkpt">checkpoints/pay-v2/latest.json</b></span>
+      </div>
+    </div>
+    <div class="controls">
+      <select id="engineSel" class="sel" title="引擎可换：接口不变">
+        <option>自研薄引擎（SQLite/文件）</option>
+        <option>Mastra（框架）</option>
+        <option>Temporal（服务）</option>
+        <option>OpenWorkflow（实验）</option>
+      </select>
+      <button id="btnRun" class="btn primary">▶ 运行</button>
+      <button id="btnPause" class="btn" disabled>暂停</button>
+      <button id="btnCrash" class="btn danger" disabled>模拟崩溃</button>
+      <button id="btnResume" class="btn" disabled>恢复重放</button>
+      <button id="btnReset" class="btn">重置</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="left">
+      <h3>Mission 列表</h3>
+      <div class="m-item on" data-m="pay-v2"><b>支付网关 v2 迁移</b><span class="st" id="m1st">idle</span><span>mission:pay-v2 · 6 节点</span></div>
+      <div class="m-item demo"><b>白皮书周更</b><span class="st">done</span><span>mission:whitepaper · 静态示例</span></div>
+      <div class="m-item demo"><b>故障应急 12-14</b><span class="st">failed</span><span>mission:incident · 静态示例</span></div>
+      <div class="note">
+        <b>预览说明：</b><br>
+        这是「自研薄引擎」落进 BH 控制台后的页面交互模拟。Pack 是每个节点的执行者；引擎只做控制流（派工/并行/审批信号/重放恢复）。<br>
+        <b>可试：</b>运行 → 卡在审批 → 通过/驳回；运行中「模拟崩溃」→「恢复重放」看已完成步骤带 ⚡ 缓存标记；失败步骤可重试。
+      </div>
+    </aside>
+
+    <section class="center">
+      <div class="dag-bar">
+        <b>DAG 视图（状态即真相）</b>
+        <div class="legend">
+          <span><i style="background:#c3c9d4"></i>排队</span>
+          <span><i style="background:var(--cyan)"></i>执行中</span>
+          <span><i style="background:var(--amber)"></i>等审批</span>
+          <span><i style="background:var(--green)"></i>完成</span>
+          <span><i style="background:var(--red)"></i>失败</span>
+          <span><i style="background:var(--lilac)"></i>重放缓存</span>
+        </div>
+      </div>
+      <div class="dag-wrap"><svg id="dag" viewBox="0 0 900 150"></svg></div>
+      <div class="steps">
+        <h4>步骤（Step = 一个节点，Pack 在 step 内执行）</h4>
+        <div id="stepList"></div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="rt" id="engineBox">
+        <h4>引擎（MissionEngine 接口可换）</h4>
+        <div class="engine-note" id="engineNote">自研薄引擎：状态落 <code>control/superagent/</code>，重放靠 memoized step。</div>
+      </div>
+      <div id="approvalBox" class="approval hidden">
+        <h4>等待人工审批</h4>
+        <p id="apQ">「迁移方案设计」已完成，是否接受？</p>
+        <div class="opts">
+          <button class="btn ok" id="apOk">通过（发 signal）</button>
+          <button class="btn no" id="apNo">驳回</button>
+          <span class="timeout" id="apT">超时 7 天（演示 20s）</span>
+        </div>
+      </div>
+      <div class="events" id="events"></div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+
+  const PACK = {
+    research:   { color: "#7c83f7", name: "research" },
+    core:       { color: "#59657a", name: "core" },
+    superpowers:{ color: "#0e8a96", name: "superpowers" },
+    mattpocock: { color: "#c2740a", name: "mattpocock" },
+  };
+
+  const DEF = [
+    { id: "m-research", name: "接口差异调研",   pack: "research",    kind: "prompt",   deps: [],                        dur: 1400, tokens: 8,  approval: false },
+    { id: "m-script",   name: "归档脚本升级",   pack: "core",        kind: "script",   deps: [],                        dur: 900,  tokens: 1,  approval: false },
+    { id: "m-design",   name: "迁移方案设计",   pack: "superpowers", kind: "workflow", deps: ["m-research"],            dur: 1600, tokens: 28, approval: true },
+    { id: "fix:file-a", name: "修复 file-a",    pack: "mattpocock",  kind: "workflow", deps: ["m-design"],              dur: 1000, tokens: 14, approval: false, failOnce: true, dyn: true },
+    { id: "fix:file-b", name: "修复 file-b",    pack: "mattpocock",  kind: "workflow", deps: ["m-design"],              dur: 1000, tokens: 14, approval: false, dyn: true },
+    { id: "m-verify",   name: "验证与交付",     pack: "core",        kind: "script",   deps: ["fix:file-a", "fix:file-b"], dur: 1000, tokens: 2,  approval: false },
+  ];
+
+  const MAX_PARALLEL = 2;
+
+  let M = null;           // { status, steps: Map, events, clock(ms), tokens }
+  let timer = null;
+  let speed = 1;
+
+  const LABEL = {
+    queued: ["排队", "st-idle", "#c3c9d4"],
+    running: ["执行中", "st-run", "#14b8c6"],
+    waiting: ["等审批", "st-wait", "#c2740a"],
+    done: ["完成", "st-done", "#19734a"],
+    failed: ["失败", "st-fail", "#b42318"],
+    cancelled: ["已取消", "st-cancel", "#8a93a6"],
+    interrupted: ["已中断", "st-fail", "#b42318"],
+  };
+
+  const MSTATUS = {
+    idle: ["未开始", "idle"],
+    running: ["执行中", "running"],
+    waiting: ["等审批", "waiting"],
+    crashed: ["已崩溃", "crashed"],
+    done: ["完成", "done"],
+    failed: ["失败", "failed"],
+    cancelled: ["已取消", "cancelled"],
+  };
+
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  function reset() {
+    stopTimer();
+    M = { status: "idle", steps: new Map(), events: [], ms: 0, tokens: 0, crashed: false };
+    DEF.forEach((d) => M.steps.set(d.id, { ...d, state: "queued", progress: 0, attempt: 1, recovered: false, replay: false }));
+    log("mission", "Mission 已加载：" + DEF.length + " 个节点");
+    render();
+  }
+
+  function log(kind, msg) {
+    const mm = Math.floor(M.ms / 60000);
+    const ss = String(Math.floor((M.ms % 60000) / 1000)).padStart(2, "0");
+    M.events.unshift({ t: mm + ":" + ss, k: kind, m: msg });
+    if (M.events.length > 200) M.events.length = 200;
+  }
+
+  function statusOf() {
+    const st = M.steps;
+    let done = 0, fail = 0, wait = 0, run = 0;
+    for (const s of st.values()) {
+      if (s.state === "done") done++;
+      else if (s.state === "failed") fail++;
+      else if (s.state === "waiting") wait++;
+      else if (s.state === "running") run++;
+    }
+    if (M.status === "crashed") return "crashed";
+    if (M.status === "cancelled") return "cancelled";
+    if (done === DEF.length) return "done";
+    if (fail) return "failed";
+    if (wait && !run) return "waiting";
+    if (run || M.status === "running") return "running";
+    return "idle";
+  }
+
+  function depsDone(id) {
+    const s = M.steps.get(id);
+    return s.deps.every((d) => M.steps.get(d).state === "done");
+  }
+
+  function startRun() {
+    if (M.status === "running") return;
+    M.status = "running";
+    M.crashed = false;
+    log("mission", "missionTick：开始调度（引擎=" + $("engineSel").value + "）");
+    startTimer();
+    render();
+  }
+
+  function startTimer() {
+    stopTimer();
+    timer = setInterval(tick, 60);
+  }
+  function stopTimer() {
+    if (timer) clearInterval(timer);
+    timer = null;
+  }
+
+  function tick() {
+    if (M.status === "crashed") { stopTimer(); return; }
+    M.ms += 60 * speed;
+
+    // 派工：依赖满足 + 并行槽位
+    const running = [...M.steps.values()].filter((s) => s.state === "running").length;
+    for (const s of M.steps.values()) {
+      if (s.state === "queued" && depsDone(s.id) && running < MAX_PARALLEL && M.status === "running") {
+        s.state = "running";
+        s.progress = Math.max(s.progress, 2);
+        log("dispatch", "派工 " + s.id + " · " + s.pack + "·" + s.kind + "（第 " + s.attempt + " 次）");
+        if (s.id === "fix:file-a") break; // 每次 tick 只派一个，避免同帧并发判断失真
+      }
+    }
+
+    // 推进
+    for (const s of M.steps.values()) {
+      if (s.state !== "running") continue;
+      s.progress = Math.min(100, s.progress + (100 * 60 * speed) / s.dur);
+      if (s.progress >= 100) {
+        if (s.approval && !s.recovered) {
+          s.state = "waiting";
+          s.progress = 100;
+          log("waitsig", s.id + " 完成，等待审批 signal（7 天）");
+        } else if (s.failOnce && s.attempt === 1 && !s.recovered) {
+          s.state = "failed";
+          log("fail", s.id + " 失败：回归测试不通过（第一次故意失败）");
+        } else {
+          s.state = "done";
+          s.tokens = s.tokens || 0;
+          M.tokens += s.tokens;
+          log("done", s.id + " 完成 · " + s.tokens + "k tokens" + (s.replay ? "（重放缓存）" : ""));
+        }
+      }
+    }
+    render();
+  }
+
+  function crash() {
+    if (M.status !== "running") return;
+    stopTimer();
+    M.crashed = true;
+    M.status = "crashed";
+    for (const s of M.steps.values()) {
+      if (s.state === "running") { s.state = "interrupted"; log("crash", s.id + " 执行中断，未完成"); }
+    }
+    log("crash", "worker 崩溃：状态在 DB，进行中的步骤标记 interrupted");
+    render();
+  }
+
+  function resume() {
+    if (!M.crashed) return;
+    M.crashed = false;
+    M.status = "running";
+    for (const s of M.steps.values()) {
+      if (s.state === "done") { s.replay = true; log("replay", s.id + " 重放：命中缓存，不重跑"); }
+      if (s.state === "interrupted") { s.state = "queued"; s.progress = 0; s.attempt += 1; }
+    }
+    log("replay", "恢复重放：已完成步骤 memoized，只重跑未完成部分");
+    startTimer();
+    render();
+  }
+
+  function retry(id) {
+    const s = M.steps.get(id);
+    if (!s || (s.state !== "failed" && s.state !== "done")) return;
+    const kill = new Set([id]);
+    const stack = [id];
+    while (stack.length) {
+      const cur = stack.pop();
+      M.steps.forEach((x, k) => { if (x.deps.includes(cur) && !kill.has(k)) { kill.add(k); stack.push(k); } });
+    }
+    kill.forEach((k) => {
+      const x = M.steps.get(k);
+      x.state = "queued"; x.progress = 0; x.replay = false;
+      if (k === id) { x.attempt += 1; x.recovered = true; }
+    });
+    M.status = "running";
+    log("retry", "重试 " + id + " 及下游 " + (kill.size - 1) + " 个节点（attempt=" + s.attempt + "）");
+    startTimer();
+    render();
+  }
+
+  function approve(ok) {
+    const w = [...M.steps.values()].find((s) => s.state === "waiting");
+    if (!w) return;
+    if (ok) {
+      w.state = "done";
+      M.tokens += w.tokens || 0;
+      log("signal", w.id + " 收到审批 signal：通过 → 解锁下游");
+    } else {
+      w.state = "failed";
+      log("fail", w.id + " 收到审批 signal：驳回 → 卡住下游");
+    }
+    render();
+    if (M.status !== "done" && M.status !== "failed") startTimer();
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    const st = statusOf();
+    const [label, cls] = MSTATUS[st];
+    $("mStatus").className = "pill " + cls;
+    $("mStatus").innerHTML = "<i></i><span>" + label + "</span>";
+    $("m1st").textContent = st;
+    let done = 0;
+    M.steps.forEach((s) => { if (s.state === "done") done++; });
+    $("mProg").textContent = Math.round((done / DEF.length) * 100) + "%";
+    $("mTok").textContent = M.tokens + "k";
+    $("mClock").textContent = Math.floor(M.ms / 60000) + ":" + String(Math.floor((M.ms % 60000) / 1000)).padStart(2, "0");
+
+    $("btnRun").disabled = M.status === "running" || M.status === "waiting";
+    $("btnPause").disabled = M.status !== "running";
+    $("btnCrash").disabled = M.status !== "running";
+    $("btnResume").disabled = M.status !== "crashed";
+
+    renderSteps();
+    renderDag();
+    renderEvents();
+    renderApproval();
+  }
+
+  function renderSteps() {
+    const box = $("stepList");
+    box.innerHTML = "";
+    for (const s of M.steps.values()) {
+      const [label, cls, color] = LABEL[s.state];
+      const row = document.createElement("div");
+      row.className = "step " + (s.state === "running" ? "run" : s.state === "waiting" ? "wait" : s.state === "failed" ? "fail" : s.state === "cancelled" ? "cancel" : "");
+      const p = PACK[s.pack] || { color: "#59657a", name: s.pack };
+      row.innerHTML =
+        '<div class="s-name"><b>' + s.name + "</b><span>" + s.id + "</span></div>" +
+        '<div class="tags"><span class="tag pack" style="background:' + p.color + '">' + p.name + "</span>" +
+        '<span class="tag">' + s.kind + "</span>" +
+        (s.approval ? '<span class="tag" style="background:var(--amber-soft);color:var(--amber)">审批</span>' : "") +
+        (s.dyn ? '<span class="tag dyn">动态扇出</span>' : "") +
+        (s.replay ? '<span class="replay">⚡ 重放缓存</span>' : "") +
+        "</div>" +
+        '<div class="bar"><i class="' + (s.state === "done" ? "done" : s.state === "failed" ? "fail" : s.state === "waiting" ? "wait" : "") + '" style="width:' + Math.round(s.progress) + '%"></i></div>' +
+        '<div class="st-line ' + cls + '"><b>' + label + "</b><span class=sub>attempt " + s.attempt + " · " + Math.round(s.progress) + "%</span></div>" +
+        '<div class="act"></div>';
+      const act = row.querySelector(".act");
+      if (s.state === "failed") {
+        const b = document.createElement("button");
+        b.className = "mini warn";
+        b.textContent = "↻ 重试";
+        b.onclick = () => retry(s.id);
+        act.appendChild(b);
+      } else if (s.state === "waiting") {
+        const b = document.createElement("button");
+        b.className = "mini warn";
+        b.textContent = "去审批 →";
+        b.onclick = () => toast("审批在右侧面板");
+        act.appendChild(b);
+      }
+      box.appendChild(row);
+    }
+  }
+
+  const POS = {
+    "m-research": [70, 30], "m-script": [70, 100],
+    "m-design": [280, 65], "fix:file-a": [500, 30], "fix:file-b": [500, 100],
+    "m-verify": [720, 65],
+  };
+
+  function renderDag() {
+    const svg = $("dag");
+    let edges = "";
+    M.steps.forEach((s) => {
+      s.deps.forEach((d) => {
+        const a = POS[d], b = POS[s.id];
+        edges += '<path d="M ' + (a[0] + 70) + " " + (a[1] + 16) + " C " + (a[0] + 130) + " " + (a[1] + 16) + ", " + (b[0] - 60) + " " + (b[1] + 16) + ", " + b[0] + " " + (b[1] + 16) + '" stroke="rgba(28,36,52,.30)" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>';
+      });
+    });
+    let nodes = "";
+    M.steps.forEach((s) => {
+      const c = LABEL[s.state][2];
+      const p = PACK[s.pack] || { color: "#59657a" };
+      const [x, y] = POS[s.id];
+      nodes +=
+        '<g>' +
+        '<rect x="' + x + '" y="' + y + '" width="70" height="32" rx="8" fill="' + (s.replay ? "#eef0fe" : "#fff") + '" stroke="' + c + '" stroke-width="1.6"/>' +
+        '<rect x="' + x + '" y="' + y + '" width="5" height="32" rx="2.5" fill="' + p.color + '"/>' +
+        '<text x="' + (x + 35) + '" y="' + (y + 20) + '" text-anchor="middle" font-size="8.5" fill="#1c2434" font-weight="600">' + s.name.slice(0, 7) + "</text>" +
+        "</g>";
+    });
+    svg.innerHTML = '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="rgba(28,36,52,.4)"/></marker></defs>' + edges + nodes;
+  }
+
+  function renderEvents() {
+    const box = $("events");
+    box.innerHTML = M.events.length
+      ? M.events.map((e) => '<div class="ev"><span class="t">' + e.t + '</span><span class="k ' + e.k + '">' + e.k + "</span><span class=m>" + e.m + "</span></div>").join("")
+      : '<div style="padding:14px;color:var(--faint);font-size:11px">点「运行」开始。</div>';
+  }
+
+  let apLeft = 0;
+  let apTimer = null;
+  function renderApproval() {
+    const w = [...M.steps.values()].find((s) => s.state === "waiting");
+    const box = $("approvalBox");
+    if (!w) {
+      box.classList.add("hidden");
+      clearInterval(apTimer);
+      return;
+    }
+    box.classList.remove("hidden");
+    $("apQ").textContent = "「" + w.name + "」已完成，是否接受？通过后解锁下游，驳回会卡住依赖它的任务。";
+    if (!apTimer) {
+      apLeft = 20;
+      apTimer = setInterval(() => {
+        apLeft = Math.max(0, apLeft - 1);
+        $("apT").textContent = "超时 7 天（演示 " + apLeft + "s）";
+        if (apLeft === 0) { log("waitsig", "审批超时，催办一次"); toast("审批超时：已催办，继续等待"); }
+      }, 1000);
+    }
+  }
+
+  /* ---------- controls ---------- */
+  $("btnRun").onclick = startRun;
+  $("btnPause").onclick = () => { stopTimer(); log("mission", "暂停（durable，可恢复）"); render(); };
+  $("btnCrash").onclick = crash;
+  $("btnResume").onclick = resume;
+  $("btnReset").onclick = reset;
+  $("apOk").onclick = () => approve(true);
+  $("apNo").onclick = () => approve(false);
+  $("engineSel").onchange = () => {
+    const notes = {
+      "自研薄引擎（SQLite/文件）": "自研薄引擎：状态落 <code>control/superagent/</code>，重放靠 memoized step。",
+      "Mastra（框架）": "Mastra：workflow step + suspend/resume；<code>@mastra/core</code>（Apache-2.0）。",
+      "Temporal（服务）": "Temporal：durable workflow + signal/query；需要 Temporal 集群。",
+      "OpenWorkflow（实验）": "OpenWorkflow：SQLite/Postgres 后端 + waitForSignal；实验后端。",
+    };
+    $("engineNote").innerHTML = notes[$("engineSel").value];
+    toast("已切换引擎实现（接口不变）：" + $("engineSel").value);
+  };
+
+  document.querySelectorAll(".m-item:not(.demo)").forEach((el) => {
+    el.addEventListener("click", () => toast("当前就是交互示例：pay-v2"));
+  });
+
+  reset();
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("autoplay") === "1") {
+    setTimeout(() => startRun(), 400);
+  }
+  if (params.get("crash") === "1") {
+    setTimeout(() => { startRun(); setTimeout(crash, 2600); }, 400);
+  }
+})();
+</script>
+</body>
+</html>

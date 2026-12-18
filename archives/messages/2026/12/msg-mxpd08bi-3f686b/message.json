@@ -1,0 +1,28 @@
+{
+  "id": "msg-mxpd08bi-3f686b",
+  "schemaVersion": 1,
+  "title": "流程待办 · 需求分析",
+  "content": "标准研发流程　会话没有返回有效的最终答复，请核对执行器",
+  "contentFormat": "text",
+  "type": "other",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "workflow",
+    "id": "wf-facf5f425824b4ebbf1bebeca96c8571"
+  },
+  "dedupeKey": "workflow:6b1c46c370e05c74c39fb0452c258094aefb8e3a019a0e6da5acf9bab1899538",
+  "createdAt": "2026-12-15T23:55:27.391Z",
+  "readAt": "2026-12-16T03:16:57.001Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "workflow": {
+      "runId": "wf-facf5f425824b4ebbf1bebeca96c8571",
+      "nodeId": "requirements",
+      "attempt": 1,
+      "revision": 6
+    }
+  }
+}

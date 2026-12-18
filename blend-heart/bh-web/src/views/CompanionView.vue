@@ -1,178 +1,83 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
-import { getHealth } from "../api";
-import { companion as companionHelp } from "../copy/consoleHelp.js";
-import ChatTranscript from "../components/ChatTranscript.vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import ChatPanel from "../features/personal/ChatPanel.vue";
+import TodayPanel from "../features/personal/TodayPanel.vue";
+import CommitmentsPanel from "../features/personal/CommitmentsPanel.vue";
+import MemoryPanel from "../features/personal/MemoryPanel.vue";
+import RhythmPanel from "../features/personal/RhythmPanel.vue";
+import { usePersonalAgent } from "../features/personal/usePersonalAgent.js";
 import { useRongrongChat } from "../composables/useRongrongChat.js";
-import { useChatLogScroll } from "../composables/useChatLogScroll.js";
+import { chatMood } from "../features/personal/chatMood.js";
+import RongrongPet from "../features/personal/RongrongPet.vue";
+import { PERSONAL_PANEL_EVENT } from "../features/personal/navigation.js";
+import "../features/personal/personal.css";
 
-const loading = ref(true);
-const chatInput = ref("");
-const chatHint = ref("");
-const { log: chatLog, thinking: chatting, cancelling, send, cancel, clear, hydrate, startWatch, stopWatch } =
-  useRongrongChat();
-const { logEl, scrollToLatest, onScroll } = useChatLogScroll(chatLog, [chatting]);
-
-async function load() {
-  loading.value = true;
-  try {
-    try {
-      const h = await getHealth();
-      if (h.batch?.stub) {
-        chatHint.value = "当前是模拟模式（BH_BATCH_STUB=1），融融无法连模型。请设 BH_BATCH_STUB=0（或不设）并重启控制台后再对话。";
-      } else if (!h.opencode?.ok) {
-        chatHint.value = "OpenCode 未连接。请点顶栏「开启链接」后再对话。";
-      } else {
-        chatHint.value = "";
-      }
-    } catch {
-      chatHint.value = "控制台 API 不可达，暂时无法对话。";
-    }
-  } finally {
-    await hydrate();
-    loading.value = false;
-    scrollToLatest();
-  }
+const { state, error, loading, busy, notice, unread, refresh, act, checkNow } = usePersonalAgent();
+const route = useRoute();
+const chat = useRongrongChat();
+const petMood = computed(() => chatMood({ thinking: chat.thinking.value, connection: chat.connection.value, phase: chat.phase.value }));
+const tab = ref("today");
+const mobileSpace = ref(false);
+const commitments = ref(null);
+const memory = ref(null);
+const chatPanel = ref(null);
+const pendingCreate = ref("");
+const tabs = [{ id: "today", label: "今日" }, { id: "commitments", label: "交给融融" }, { id: "memory", label: "记忆" }, { id: "rhythm", label: "设置" }];
+const phase = computed(() => !state.value ? "正在连接" : !state.value.settings.enabled ? "主动陪伴已暂停" : state.value.policy.mode === "night" ? "充裕时段 · 正在陪伴" : "全天可聊 · 夜间整理");
+async function create(kind) {
+  pendingCreate.value = kind;
+  tab.value = kind === "memory" ? "memory" : "commitments";
+  mobileSpace.value = true;
+  await nextTick();
+  if (pendingCreate.value !== kind) return;
+  const panel = kind === "memory" ? memory.value : commitments.value;
+  if (panel) { panel.create(kind); pendingCreate.value = ""; }
 }
-
-async function clearChat() {
-  try {
-    await ElMessageBox.confirm("确定清空全部聊天记录？此操作不可恢复。", "确认", { type: "warning" });
-  } catch {
-    return;
-  }
-  await clear();
-  scrollToLatest();
+watch(state, () => { if (pendingCreate.value) void create(pendingCreate.value); });
+function openSettings() { pendingCreate.value = ""; tab.value = "rhythm"; mobileSpace.value = true; }
+async function openToolbox() {
+  pendingCreate.value = "";
+  mobileSpace.value = false;
+  await nextTick();
+  await chatPanel.value?.openToolbox();
 }
-async function sendChat() {
-  if (chatting.value) return;
-  const text = String(chatInput.value || "").trim();
-  if (!text) return;
-  chatInput.value = "";
-  await send(text);
+async function openPanel(panel) {
+  if (panel === "settings") openSettings();
+  if (panel === "toolbox") await openToolbox();
 }
-
+function requestedPanel(event) { void openPanel(event.detail); }
+watch(() => route.query.panel, panel => { if (chatPanel.value) void openPanel(panel); }, { flush: "post" });
 onMounted(() => {
-  startWatch();
-  void load();
+  window.addEventListener(PERSONAL_PANEL_EVENT, requestedPanel);
+  void openPanel(route.query.panel);
 });
-onUnmounted(stopWatch);
+onUnmounted(() => window.removeEventListener(PERSONAL_PANEL_EVENT, requestedPanel));
 </script>
 
 <template>
-  <div v-loading="loading" class="rr-page">
-    <header class="rr-hero">
-      <img class="rr-hero__avatar" src="/agent/rongrong-avatar.png" alt="" />
-      <p class="rr-hero__copy">{{ companionHelp.intro }}</p>
-      <el-button link type="danger" style="margin-left:auto" @click="clearChat">清空聊天</el-button>
+  <div class="rr-personal" :class="{ 'show-mobile-space': mobileSpace }">
+    <header class="personal-masthead">
+      <div class="personal-brand"><RongrongPet :size="50" :state="petMood" interactive @press="openToolbox" /><div><h1>融融<span>个人助手</span></h1><p>{{ phase }}</p></div></div>
+      <div class="personal-masthead-actions"><button type="button" class="personal-appearance-trigger" @click="openSettings">设置</button><button type="button" class="personal-rhythm-chip" @click="openSettings"><span class="personal-moon" aria-hidden="true">☾</span><span>{{ state?.settings.nightStart || '18:00' }} — {{ state?.settings.nightEnd || '09:00' }}<small>我的陪伴节奏</small></span><span aria-hidden="true">›</span></button></div>
     </header>
-    <el-alert
-      v-if="chatHint"
-      type="warning"
-      :closable="false"
-      show-icon
-      class="rr-hint"
-    >
-      {{ chatHint }}
-    </el-alert>
-    <div ref="logEl" class="rr-stage" @scroll.passive="onScroll">
-      <ChatTranscript
-        :messages="chatLog"
-        :thinking="chatting"
-        :empty-text="companionHelp.chatPlaceholder"
-      />
+    <div class="personal-mobile-switch" aria-label="助手视图"><button type="button" :class="{ selected: !mobileSpace }" :aria-pressed="!mobileSpace" @click="mobileSpace = false">和融融聊聊</button><button type="button" :class="{ selected: mobileSpace }" :aria-pressed="mobileSpace" @click="mobileSpace = true">我的空间<span v-if="unread" class="personal-badge">{{ unread }}</span></button></div>
+    <div class="personal-layout">
+      <ChatPanel ref="chatPanel" class="personal-chat-area" :name="state?.profile.name || ''" @memory="create('memory')" @commitment="kind => create(kind || 'commitment')" @activity="refresh({ silent: true })" />
+      <aside class="personal-space" aria-label="我的个人空间">
+        <nav class="personal-tabs" aria-label="个人空间栏目"><button v-for="item in tabs" :key="item.id" type="button" :class="{ selected: tab === item.id }" :aria-current="tab === item.id ? 'page' : undefined" @click="tab = item.id">{{ item.label }}<span v-if="item.id === 'today' && unread" class="personal-badge">{{ unread }}</span></button></nav>
+        <div class="personal-space-scroll" :aria-busy="loading">
+          <div v-if="loading" class="personal-loading" role="status"><span class="personal-loading-line" /><span class="personal-loading-line" /><p>正在打开你的个人空间…</p></div>
+          <div v-if="error" class="personal-error-box" role="alert"><strong>这一步还没完成</strong><p>{{ error }}</p><button type="button" class="personal-link" :disabled="!!busy" @click="refresh()">重新连接</button></div>
+          <p v-if="notice" class="personal-success" role="status">{{ notice }}</p>
+          <template v-if="state">
+            <TodayPanel v-if="tab === 'today'" :state="state" :busy="busy" :act="act" :check-now="checkNow" @commitment="create('commitment')" />
+            <CommitmentsPanel v-if="tab === 'commitments'" ref="commitments" :state="state" :busy="busy" :act="act" />
+            <MemoryPanel v-if="tab === 'memory'" ref="memory" :state="state" :busy="busy" :act="act" />
+            <RhythmPanel v-if="tab === 'rhythm'" :state="state" :busy="busy" :act="act" />
+          </template>
+        </div>
+      </aside>
     </div>
-    <form class="rr-composer" :class="{ 'is-busy': chatting }" @submit.prevent="chatting ? cancel() : sendChat()">
-      <el-input
-        v-model="chatInput"
-        type="textarea"
-        :autosize="{ minRows: 1, maxRows: 4 }"
-        :placeholder="chatting ? '正在生成，可点击取消' : '跟融融说一句，Ctrl+Enter 发送'"
-        @keydown.ctrl.enter.prevent="sendChat"
-      />
-      <el-button :type="chatting ? 'danger' : 'primary'" native-type="submit" :disabled="cancelling || (!chatting && !chatInput.trim())">
-        {{ cancelling ? "取消中…" : chatting ? "取消" : "发送" }}
-      </el-button>
-    </form>
   </div>
 </template>
-
-<style scoped>
-.rr-page {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-  gap: 8px;
-}
-.rr-hero {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 0;
-  padding: 0 2px;
-}
-.rr-hero__avatar {
-  width: 32px;
-  height: 32px;
-  flex: none;
-  object-fit: cover;
-  border-radius: 50%;
-  background: #eef2ff;
-}
-.rr-hero__copy {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--bh-ink-soft);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.rr-hint {
-  margin: 0;
-}
-.rr-hint :deep(.el-alert) {
-  padding: 6px 10px;
-}
-.rr-stage {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 10px 12px 6px;
-  border-radius: 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.92)),
-    radial-gradient(800px 200px at 50% 0%, rgba(34, 211, 238, 0.08), transparent 60%);
-  border: 1px solid var(--bh-line);
-}
-.rr-composer {
-  flex: none;
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 6px 8px 6px 10px;
-  border-radius: 12px;
-  background: var(--bh-card);
-  border: 1px solid var(--bh-line);
-}
-.rr-composer :deep(.el-textarea) {
-  flex: 1;
-}
-.rr-composer :deep(.el-textarea__inner) {
-  box-shadow: none !important;
-  padding: 6px 4px;
-  font-size: 14px;
-  line-height: 1.5;
-  resize: none;
-}
-.rr-composer.is-busy {
-  opacity: 0.92;
-}
-.rr-composer .el-button {
-  flex: none;
-  margin: 0;
-  min-width: 88px;
-}
-</style>

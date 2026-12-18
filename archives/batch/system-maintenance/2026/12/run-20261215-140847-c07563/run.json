@@ -1,0 +1,22 @@
+{
+  "id": "run-20261215-140847-c07563",
+  "jobId": "job-jodesv",
+  "jobName": "底座通知测试",
+  "topicId": null,
+  "status": "orphan_failed",
+  "trigger": "retry",
+  "startedAt": "2026-12-15T06:08:47.003Z",
+  "attempt": 2,
+  "lastHeartbeatAt": "2026-12-15T06:09:17.288Z",
+  "message": "heartbeat stale — recycled by scheduler",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "kind": "prompt",
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_d87aea476ffetw4yKQoOZ4cE5A",
+  "finishedAt": "2026-12-15T06:14:25.618Z",
+  "retried": "true"
+}

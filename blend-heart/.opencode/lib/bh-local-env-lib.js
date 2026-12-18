@@ -59,6 +59,17 @@ function localEnvAbs(root) {
   return localEnvLocation(root).abs;
 }
 
+/**
+ * 是否配置过本机工具环境：任一工具开关为 enabled 即算「已配置」。
+ * 全关（或从未保存过配置）视为「没配」，调用方据此不注入环境门禁块，
+ * 避免把未启用的工具一律报成「缺失」而阻塞任务。
+ * @param {{ tools?: Record<string, { enabled?: boolean }> }} [config]
+ */
+export function isLocalEnvConfigured(config) {
+  const tools = config?.tools || {};
+  return Object.keys(DEFAULT_TOOLS).some((key) => Boolean(tools[key]?.enabled));
+}
+
 export function localEnvConfigExists(root) {
   const location = localEnvLocation(root);
   return location.exists || fs.existsSync(location.defaultAbs);
@@ -200,10 +211,12 @@ export async function probeLocalEnv(root, config) {
   else missing.push("mysql");
   details.mysql = { ok: mysqlOk, reason: mysqlReason };
 
-  return { available, missing, details };
+  return { available, missing, details, configured: isLocalEnvConfigured(cfg) };
 }
 
 export function buildEnvGate(snapshot, role) {
+  // 没配置（所有工具开关都未开启）时不生成门禁块，避免把未启用工具当缺失拦任务。
+  if (snapshot && snapshot.configured === false) return "";
   const available = (snapshot.available || []).map((k) => TOOL_LABELS[k] || k);
   const missing = (snapshot.missing || []).map((k) => TOOL_LABELS[k] || k);
   const availText = available.length ? available.join("、") : "（无）";
@@ -276,13 +289,24 @@ export function applyEnvNudgeToSystemNudge(root, block) {
   const body = fs.readFileSync(abs, "utf8");
   const begin = body.indexOf(ENV_GATE_BEGIN);
   const end = body.indexOf(ENV_GATE_END);
+  const hasGate = begin >= 0 && end >= 0 && end > begin;
+  const gate = String(block ?? "").trim();
+  // 空门禁（未配置本机环境）→ 移除旧门禁块，而不是写入空块。
+  if (!gate) {
+    if (!hasGate) return { ok: true, created: false, removed: false };
+    const before = body.slice(0, begin).replace(/[ \t\r\n]*$/, "");
+    const after = body.slice(end + ENV_GATE_END.length).replace(/^[ \t\r\n]*/, "");
+    const next = [before, after].filter(Boolean).join("\n\n");
+    fs.writeFileSync(abs, next ? `${next}\n` : "", "utf8");
+    return { ok: true, created: false, removed: true };
+  }
   let next;
   let created = false;
-  if (begin >= 0 && end >= 0 && end > begin) {
-    next = body.slice(0, begin) + block + body.slice(end + ENV_GATE_END.length);
+  if (hasGate) {
+    next = body.slice(0, begin) + gate + body.slice(end + ENV_GATE_END.length);
   } else {
     created = true;
-    next = body.replace(/\s*$/, "") + "\n\n" + block + "\n";
+    next = body.replace(/\s*$/, "") + "\n\n" + gate + "\n";
   }
   fs.writeFileSync(abs, next, "utf8");
   return { ok: true, created };

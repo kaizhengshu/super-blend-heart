@@ -239,11 +239,11 @@ onMounted(async () => {
         </el-select>
         <FieldHint html="用于模板、任务和执行历史的分组筛选；历史无类型数据归为“其他”。" />
       </el-form-item>
-      <el-form-item label="类型">
+      <el-form-item label="任务类型">
         <el-select v-model="form.kind" >
-          <el-option label="任务包任务" value="workflow" />
-          <el-option label="提示词任务" value="prompt" />
-          <el-option label="脚本任务" value="script" />
+          <el-option label="任务包（Pack）" value="workflow" />
+          <el-option label="提示词" value="prompt" />
+          <el-option label="脚本" value="script" />
         </el-select>
       </el-form-item>
       <el-form-item v-if="form.kind === 'workflow'" label="任务包">
@@ -252,7 +252,7 @@ onMounted(async () => {
         </el-select>
         <FieldHint :html="batch.templateEdit.packHint" />
       </el-form-item>
-      <el-form-item v-if="form.kind === 'prompt'" label="执行助手">
+      <el-form-item v-if="form.kind === 'prompt'" label="执行助手（Agent）">
         <el-select v-model="form.agentId" filterable allow-create  style="width: 100%">
           <el-option v-for="a in agents" :key="a.id" :label="a.label" :value="a.id" />
         </el-select>
@@ -266,7 +266,7 @@ onMounted(async () => {
         />
         <FieldHint html="相对 blend-heart 根目录；由 runner 直接 node 执行，脚本 stdout 作为执行结果。" />
       </el-form-item>
-      <el-form-item v-if="form.kind === 'prompt'" label="技能路径">
+      <el-form-item v-if="form.kind === 'prompt'" label="技能目录">
         <el-input
           v-model="form.skillPathsText"
           type="textarea"
@@ -276,11 +276,11 @@ onMounted(async () => {
         />
         <FieldHint :html="batch.jobEdit.skillPathsHint" />
       </el-form-item>
-      <el-form-item v-if="!isScript" label="提示词" required>
+      <el-form-item v-if="!isScript" label="任务提示词" required>
         <el-input v-model="form.prompt" type="textarea" :rows="5"  />
         <FieldHint :html="batch.jobEdit.promptHint" />
       </el-form-item>
-      <el-form-item v-if="form.kind === 'workflow'" label="续跑">
+      <el-form-item v-if="form.kind === 'workflow'" label="长期跟进研发任务">
         <el-switch v-model="form.continue"  />
         <FieldHint :html="batch.jobEdit.continueHint" />
       </el-form-item>
@@ -295,24 +295,24 @@ onMounted(async () => {
           <span v-else-if="cronPreview" style="font-size:12px;color:#f56c6c">{{ cronPreview.error }}</span>
         </div>
       </el-form-item>
-      <el-form-item label="重试">
+      <el-form-item label="失败重试次数">
         <el-input-number v-model="form.maxRetries" :min="0"  />
       </el-form-item>
       <el-form-item v-if="!isScript" label="融融监看">
         <el-switch v-model="form.supervisorEnabled" active-text="开" inactive-text="关" />
       </el-form-item>
-      <el-form-item label="超时(ms)">
+      <el-form-item label="超时（毫秒）">
         <el-input v-model="form.timeoutMs"  placeholder="null=不限" />
         <FieldHint :html="batch.jobEdit.timeoutHint" />
       </el-form-item>
-      <el-form-item v-if="!isScript" label="会话">
+      <el-form-item v-if="!isScript" label="会话方式">
         <el-select v-model="form.sessionMode" >
           <el-option :label="batch.fields.sessionNew" value="new" />
           <el-option :label="batch.fields.sessionBind" value="bind" />
         </el-select>
         <FieldHint :html="batch.fields.session" />
       </el-form-item>
-      <el-form-item v-if="!isScript && form.sessionMode === 'bind'" label="sessionId">
+      <el-form-item v-if="!isScript && form.sessionMode === 'bind'" label="会话 Id">
         <el-input
           v-model="form.sessionId"
           :placeholder="batch.fields.sessionIdPlaceholder"

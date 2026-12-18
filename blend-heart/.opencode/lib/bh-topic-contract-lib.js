@@ -315,6 +315,10 @@ export function deleteTopic(blendHeartRoot, topicOrId, packId = "") {
   const outputs = loadPackOutputs(blendHeartRoot);
   const base = path.resolve(outputs[found.pack_id]?.outputAbs || "");
   const dir = path.resolve(found.dir);
+  const contract = path.join(dir, CONTRACT_FILE);
+  if (fs.existsSync(contract) && workflowOwner(parseFrontmatterFile(fs.readFileSync(contract, "utf8"))?.meta)) {
+    return { ok: false, code: "workflow_owned" };
+  }
   if (!base || !dir.startsWith(base + path.sep)) {
     return { ok: false, code: "out_of_scope" };
   }
@@ -342,6 +346,17 @@ export function deleteTopics(blendHeartRoot, topicOrIds) {
     results,
   };
 }
+// Persist ownership on the topic. Titles and the rolling run index cannot
+// identify a flow after a rename, restart or run history cleanup.
+function workflowOwner(meta) {
+  const missionId = meta?.workflow_id;
+  const nodeId = meta?.workflow_node;
+  if (/^wf-[a-f0-9]{32}$/.test(missionId) && typeof nodeId === "string" && nodeId) {
+    return { missionId, nodeId };
+  }
+  return null;
+}
+
 export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
   const includeChat = opts.includeChat !== false;
   const limit = opts.limit ?? 20;
@@ -430,6 +445,7 @@ export function listTopicsNewestFirst(blendHeartRoot, opts = {}) {
         : [];
       items.push({
         continue_id: "",
+        ...(workflowOwner(meta) ? { workflow: workflowOwner(meta) } : {}),
         task_id,
         topic,
         pack_id,
@@ -600,6 +616,7 @@ export function checkTopic(blendHeartRoot, opts) {
  *   system_ids?: string[],
  *   force?: boolean,
  *   summary?: string,
+ *   workflow?: { missionId: string, nodeId: string },
  * }} opts
  */
 export function initTopic(blendHeartRoot, opts) {
@@ -636,6 +653,10 @@ export function initTopic(blendHeartRoot, opts) {
     locked: true,
   };
   if (system_ids.length) meta.system_ids = system_ids;
+  if (opts.workflow) {
+    meta.workflow_id = opts.workflow.missionId;
+    meta.workflow_node = opts.workflow.nodeId;
+  }
 
   const body = opts.summary ? String(opts.summary).trim() : "";
   fs.writeFileSync(contractPath, formatTaskTopicMarkdown(meta, body), "utf8");

@@ -21,3 +21,17 @@ packs:
     manifest: packs/mattpocock/pack.yaml
     route_id: 4
     status: active
+  qa-e2e:
+    manifest: packs/qa-e2e/pack.yaml
+    route_id: 5
+    status: active
+
+  pstack:
+    manifest: packs/pstack/pack.yaml
+    route_id: 6
+    status: active
+
+  frontend-design:
+    manifest: packs/frontend-design/pack.yaml
+    route_id: 9
+    status: active

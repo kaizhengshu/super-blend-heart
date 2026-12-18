@@ -39,14 +39,14 @@ export function enrollJobDefaults(topicId, topic) {
     continue: true,
     topicId: String(topicId),
     packId: topic?.packId || topic?.pack_id || "chat",
-    name: `${topic?.title || topicId} · 续跑`,
+    name: `${topic?.title || topicId} · 长期跟进`,
     schedule: "0 4 * * *",
     maxRetries: 3,
     timeoutMs: null,
     sessionMode: "new",
     enabled: true,
     exec: "agent",
-    prompt: "续跑本题：读 topic-progress.md，按 next 推进并更新进度。",
+    prompt: "长期跟进本题：读 topic-progress.md，按 next 推进并更新进度。",
   };
 }
 

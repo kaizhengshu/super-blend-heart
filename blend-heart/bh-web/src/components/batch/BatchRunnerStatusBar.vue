@@ -7,6 +7,7 @@ import TrafficLight from "./TrafficLight.vue";
 
 const props = defineProps({
   health: { type: Object, default: null },
+  workflowView: Boolean,
   loading: { type: Boolean, default: false },
   restarting: { type: Boolean, default: false },
   stopping: { type: Boolean, default: false },
@@ -45,6 +46,10 @@ const statusLabel = computed(() => {
   if (mode.value === "ok") return rs.statusConnected;
   return rs.statusDisconnected;
 });
+
+const displayStatus = computed(() =>
+  props.workflowView ? statusLabel.value.replace("OpenCode", "执行器") : statusLabel.value,
+);
 
 const compactStatusLabel = computed(() => {
   if (mode.value === "loading") return "检查中";
@@ -149,13 +154,13 @@ async function handleDisableStub() {
           class="batch-runner-status__inline"
           :class="`batch-runner-status__inline--${mode}`"
           :title="batch.runnerStatus.detailButton"
-          :aria-label="`${statusLabel}，打开 OpenCode 连接详情`"
+          :aria-label="`${displayStatus}，打开连接详情`"
           :aria-expanded="popoverOpen"
           aria-haspopup="dialog"
         >
           <TrafficLight :state="mode" />
           <span class="batch-runner-status__label">
-            <span class="batch-runner-status__label--full">{{ statusLabel }}</span>
+            <span class="batch-runner-status__label--full">{{ displayStatus }}</span>
             <span class="batch-runner-status__label--compact">{{ compactStatusLabel }}</span>
           </span>
           <InfoFilled class="batch-runner-status__info-icon" aria-hidden="true" />
@@ -165,7 +170,7 @@ async function handleDisableStub() {
       <div class="batch-runner-status__popover">
         <div class="batch-runner-status__popover-head">
           <TrafficLight :state="mode" />
-          <span class="batch-runner-status__popover-title">{{ statusLabel }}</span>
+          <span class="batch-runner-status__popover-title">{{ displayStatus }}</span>
         </div>
 
         <dl class="batch-runner-status__dl">

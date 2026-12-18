@@ -1,0 +1,551 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BH 工作流平台架构</title><style>.ar-viewer {
+  --ar-ink: #24354b;
+  --ar-line: #dfe5ef;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #f3f5f9;
+  color: var(--ar-ink);
+  font:
+    14px/1.5 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+}
+.ar-viewer * {
+  box-sizing: border-box;
+}
+.ar-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: white;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--ar-line);
+}
+.ar-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ar-heading b {
+  font-size: 16px;
+}
+.ar-heading span {
+  font-size: 12px;
+  color: #6d778d;
+}
+.ar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ar-actions button,
+.ar-detail button {
+  border: 1px solid #d8dfeb;
+  border-radius: 7px;
+  background: white;
+  color: #354766;
+  cursor: pointer;
+  padding: 7px 11px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ar-actions button:hover,
+.ar-detail button:hover {
+  background: #edf1fd;
+  border-color: #b5c0e6;
+}
+.ar-actions button:focus-visible,
+.ar-detail button:focus-visible {
+  outline: 3px solid #abbafd;
+  outline-offset: 2px;
+}
+.ar-actions button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.ar-scale {
+  min-width: 46px;
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+.ar-content {
+  min-height: 0;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+.ar-viewport {
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  overscroll-behavior: contain;
+  background: radial-gradient(circle, #cdd5e4 0.8px, transparent 0.8px) 0 0/18px 18px;
+  scrollbar-width: thin;
+  padding: 24px;
+  cursor: grab;
+}
+.ar-viewport:active {
+  cursor: grabbing;
+}
+.ar-bounds {
+  position: relative;
+  min-width: 0;
+  margin: auto;
+}
+.ar-sheet {
+  transform-origin: top left;
+  width: 2200px;
+  height: 1340px;
+  background: white;
+  box-shadow: 0 8px 28px #28466e15;
+  user-select: none;
+}
+.ar-sheet svg {
+  display: block;
+}
+.ar-sheet .acard:focus {
+  outline: none;
+}
+.ar-sheet .acard.is-selected .card-frame {
+  stroke-width: 4;
+  filter: drop-shadow(0 2px 4px #283d6918);
+}
+.ar-detail {
+  width: 340px;
+  flex: none;
+  background: white;
+  border-left: 1px solid var(--ar-line);
+  padding: 22px;
+  overflow: auto;
+  box-shadow: -5px 0 20px #263f6410;
+}
+.ar-detail[hidden] {
+  display: none;
+}
+.ar-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ar-detail h2 {
+  font-size: 18px;
+  line-height: 1.5;
+  margin: 4px 0 18px;
+}
+.ar-detail p {
+  font-size: 14px;
+  line-height: 1.85;
+  color: #4a5972;
+  margin: 0 0 22px;
+}
+.ar-detail small {
+  display: block;
+  color: #78869a;
+  margin: 18px 0 8px;
+}
+.ar-detail code {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 8px 10px;
+  background: #f5f7fb;
+  border: 1px solid #e7ebf2;
+  border-radius: 7px;
+  font:
+    12px/1.7 Consolas,
+    monospace;
+  margin-top: 6px;
+}
+.ar-module-type {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #edf2ff;
+  color: #3c5796;
+  font-size: 12px;
+}
+.ar-legend {
+  background: white;
+  border-top: 1px solid var(--ar-line);
+  padding: 10px 20px;
+  font-size: 12px;
+  color: #697b93;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ar-help {
+  color: #617189;
+}
+.ar-dialog {
+  max-width: none !important;
+  width: calc(100vw - 40px) !important;
+  height: calc(100dvh - 40px) !important;
+  max-height: none !important;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.ar-dialog:not([open]) {
+  display: none;
+}
+.ar-dialog > .modal-body {
+  padding: 0 !important;
+  overflow: hidden !important;
+  min-height: 0;
+}
+.ar-dialog > .modal-body > .form-error {
+  position: absolute;
+  bottom: 45px;
+  left: 30px;
+  pointer-events: none;
+}
+.ar-dialog > .modal-title {
+  padding: 12px 20px;
+}
+.ar-dialog #modal-title {
+  font-size: 16px;
+}
+.ar-dialog > .modal-body > .ar-viewer {
+  height: 100%;
+}
+body:has(> #architecture-root) {
+  margin: 0;
+}
+#architecture-root {
+  height: 100dvh;
+  min-height: 420px;
+}
+.ar-note {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: #26364d;
+  color: white;
+  font-size: 13px;
+  box-shadow: 0 4px 18px #18334b20;
+  z-index: 4;
+}
+.ar-note[hidden] {
+  display: none;
+}
+@media (max-width: 720px) {
+  .ar-toolbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .ar-heading span {
+    display: none;
+  }
+  .ar-actions {
+    gap: 4px;
+  }
+  .ar-actions button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .ar-viewport {
+    padding: 12px;
+  }
+  .ar-detail {
+    position: absolute;
+    inset: 30% 0 0;
+    width: auto;
+    box-shadow: 0 -6px 25px #25395225;
+    border: 1px solid var(--ar-line);
+    border-radius: 15px 15px 0 0;
+    padding: 18px;
+    z-index: 3;
+  }
+  .ar-legend {
+    padding: 8px 12px;
+  }
+  .ar-legend span:last-child {
+    display: none;
+  }
+  .ar-dialog {
+    height: calc(100dvh - 16px) !important;
+    width: calc(100vw - 16px) !important;
+  }
+  .ar-dialog > .modal-title {
+    padding: 10px 12px;
+  }
+  .ar-help {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ar-detail:not([hidden]) {
+    animation: ar-enter 0.18s ease-out;
+  }
+  @keyframes ar-enter {
+    from {
+      opacity: 0.25;
+      transform: translateX(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media print {
+  .ar-toolbar,
+  .ar-detail,
+  .ar-legend {
+    display: none;
+  }
+  .ar-viewer,
+  .ar-content,
+  .ar-viewport {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: white;
+    padding: 0;
+  }
+  .ar-sheet {
+    transform: none !important;
+    box-shadow: none;
+  }
+  .ar-bounds {
+    width: 2200px !important;
+    height: 1340px !important;
+  }
+}
+.ar-dialog #architecture-root {
+  height: 100%;
+  min-height: 0;
+}
+</style></head><body><main id="architecture-root"></main><script>/*!
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+*/
+/* Diagram built by v4/build-architecture.mjs. */
+;(()=>{const ARCHITECTURE_DATA={"svg":"\u003c!-- Lucide icons used under ISC and MIT. ISC License\n\nCopyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES\nWITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF\nMERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR\nANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES\nWHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN\nACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF\nOR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.\n -->\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"2200\" height=\"1340\" viewBox=\"0 0 2200 1340\" role=\"img\" aria-labelledby=\"architecture-title architecture-desc\">\n\u003ctitle id=\"architecture-title\">BH 工作流平台架构\u003c/title>\u003cdesc id=\"architecture-desc\">七个分区展示用户工作台、控制面、编排与调度、资料和环境、节点执行、运行记录与交付、会话后端。已有和拟扩展能力分别标记。流程助手按需介入，BH 控制确定性执行。\u003c/desc>\n\u003cdefs>\u003cmarker id=\"arr-control\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\">\u003cpath d=\"M1 1L8 5L1 9\" fill=\"none\" stroke=\"#273950\" stroke-width=\"1.7\"/>\u003c/marker>\u003cmarker id=\"arr-data\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\">\u003cpath d=\"M1 1L8 5L1 9\" fill=\"none\" stroke=\"#b58b1c\" stroke-width=\"1.7\"/>\u003c/marker>\u003cmarker id=\"arr-event\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\">\u003cpath d=\"M1 1L8 5L1 9\" fill=\"none\" stroke=\"#7951b4\" stroke-width=\"1.7\"/>\u003c/marker>\u003cmarker id=\"arr-model\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"8\" markerHeight=\"8\" orient=\"auto\">\u003cpath d=\"M1 1L8 5L1 9\" fill=\"none\" stroke=\"#7951b4\" stroke-width=\"1.7\"/>\u003c/marker>\u003c/defs>\n\u003cstyle>\nsvg{background:#fff;font-family:'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif;fill:#24354b}\n.section-title{font-size:25px;font-weight:700}.section-no{font-size:25px;fill:white;font-weight:700}\n.card-title{font-size:22px;font-weight:650}.card-line{font-size:20px;fill:#42536c}.state-label{font-size:15px;font-weight:650}\n.wire{fill:none;stroke:#273950;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.wire.data{stroke:#b58b1c}.wire.event{stroke:#7951b4}.wire.model{stroke:#7951b4;stroke-dasharray:8 6}\n.wire-label{font-size:18px;fill:#3c4d63;paint-order:stroke;stroke:#fff;stroke-width:7px;stroke-linejoin:round}.wire-label.event,.wire-label.model{fill:#7951b4}.wire-label.data{fill:#92701a}\n.small{font-size:18px;fill:#66728a}.acard{cursor:pointer;outline:none}.acard:focus .card-frame,.acard:hover .card-frame{stroke-width:3.2;filter:drop-shadow(0 3px 5px #14294b18)}\n\u003c/style>\u003crect width=\"2200\" height=\"1340\" fill=\"white\"/>\n\u003ctext x=\"1100\" y=\"59\" text-anchor=\"middle\" font-size=\"48\" font-weight=\"750\" fill=\"#122339\">BH 工作流平台 · 目标架构\u003c/text>\n\u003ctext x=\"1100\" y=\"99\" text-anchor=\"middle\" font-size=\"24\" fill=\"#65748b\">公司标准工作流 · 自由编排 · 基于 BH 现有能力的目标设计\u003c/text>\n\u003ctext x=\"32\" y=\"132\" font-size=\"15\" letter-spacing=\"2\" fill=\"#7a879a\">BLUEPRINT  /  2026.12\u003c/text>\n\u003ctext x=\"2172\" y=\"132\" font-size=\"17\" text-anchor=\"end\" fill=\"#62738a\">已有 = 主线能力     扩展 = 本次设计\u003c/text>\u003cg class=\"area\" aria-label=\"用户与工作台\">\u003crect x=\"28\" y=\"178\" width=\"298\" height=\"746\" rx=\"16\" fill=\"#f5f9fe\" stroke=\"#80abd3\" stroke-width=\"1.6\"/>\u003ccircle cx=\"64\" cy=\"212\" r=\"18\" fill=\"#1766b3\"/>\u003ctext x=\"64\" y=\"219\" class=\"section-no\" text-anchor=\"middle\">1\u003c/text>\u003ctext x=\"94\" y=\"220\" class=\"section-title\" fill=\"#1766b3\">用户与工作台\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"workspace\" role=\"button\" tabindex=\"0\" aria-label=\"工作流画布，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"48\" y=\"248\" width=\"258\" height=\"196\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(65 268) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003crect width=\"8\" height=\"8\" x=\"3\" y=\"3\" rx=\"2\"/>\u003cpath d=\"M7 11v4a2 2 0 0 0 2 2h4\"/>\u003crect width=\"8\" height=\"8\" x=\"13\" y=\"13\" rx=\"2\"/>\u003c/g>\u003ctext x=\"108\" y=\"287\" class=\"card-title\" fill=\"#1766b3\">工作流画布\u003c/text>\u003ctext x=\"66\" y=\"318\" class=\"card-line\">公司模板 · 只填需求\u003c/text>\u003ctext x=\"66\" y=\"345\" class=\"card-line\">个人模板 · 自由编排\u003c/text>\u003ctext x=\"66\" y=\"372\" class=\"card-line\">点击节点 → 右侧详情\u003c/text>\u003ctext x=\"66\" y=\"399\" class=\"card-line\">关闭详情 → 完整画布\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"views\" role=\"button\" tabindex=\"0\" aria-label=\"任务与消息，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"48\" y=\"475\" width=\"258\" height=\"137\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(65 495) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003crect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>\u003cpath d=\"M3 9h18\"/>\u003cpath d=\"M9 21V9\"/>\u003c/g>\u003ctext x=\"108\" y=\"514\" class=\"card-title\" fill=\"#1766b3\">任务与消息\u003c/text>\u003ctext x=\"66\" y=\"545\" class=\"card-line\">任务 / 产物聚合\u003c/text>\u003ctext x=\"66\" y=\"572\" class=\"card-line\">需求 → 运行 → 开题\u003c/text>\u003ctext x=\"66\" y=\"599\" class=\"card-line\">人工待办 / 系统消息\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"chat\" role=\"button\" tabindex=\"0\" aria-label=\"节点会话，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"48\" y=\"643\" width=\"258\" height=\"110\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(65 663) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>\u003c/g>\u003ctext x=\"108\" y=\"682\" class=\"card-title\" fill=\"#1766b3\">节点会话\u003c/text>\u003ctext x=\"66\" y=\"713\" class=\"card-line\">历史消息 · 流式回复\u003c/text>\u003ctext x=\"66\" y=\"740\" class=\"card-line\">直接输入 · 终端续聊\u003c/text>\u003crect x=\"244\" y=\"632\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"270\" y=\"649\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"rongrong\" role=\"button\" tabindex=\"0\" aria-label=\"融融 · 个人助手，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"48\" y=\"784\" width=\"258\" height=\"114\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(65 804) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M12 8V4H8\"/>\u003crect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/>\u003cpath d=\"M2 14h2\"/>\u003cpath d=\"M20 14h2\"/>\u003cpath d=\"M15 13v2\"/>\u003cpath d=\"M9 13v2\"/>\u003c/g>\u003ctext x=\"108\" y=\"823\" class=\"card-title\" fill=\"#1766b3\">融融 · 个人助手\u003c/text>\u003ctext x=\"66\" y=\"854\" class=\"card-line\">任务委派 / 进度提醒\u003c/text>\u003ctext x=\"66\" y=\"881\" class=\"card-line\">把编排请求交给流程助手\u003c/text>\u003crect x=\"244\" y=\"773\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"270\" y=\"790\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"area\" aria-label=\"BH 控制面\">\u003crect x=\"356\" y=\"178\" width=\"268\" height=\"746\" rx=\"16\" fill=\"#f5f9fe\" stroke=\"#80abd3\" stroke-width=\"1.6\"/>\u003ccircle cx=\"392\" cy=\"212\" r=\"18\" fill=\"#1766b3\"/>\u003ctext x=\"392\" y=\"219\" class=\"section-no\" text-anchor=\"middle\">2\u003c/text>\u003ctext x=\"422\" y=\"220\" class=\"section-title\" fill=\"#1766b3\">BH 控制面\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"api\" role=\"button\" tabindex=\"0\" aria-label=\"Console API，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"376\" y=\"248\" width=\"228\" height=\"165\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(393 268) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/>\u003cpath d=\"m3.3 7 8.7 5 8.7-5\"/>\u003cpath d=\"M12 22V12\"/>\u003c/g>\u003ctext x=\"436\" y=\"287\" class=\"card-title\" fill=\"#1766b3\">Console API\u003c/text>\u003ctext x=\"394\" y=\"318\" class=\"card-line\">模板 / 运行 / 节点\u003c/text>\u003ctext x=\"394\" y=\"345\" class=\"card-line\">作业 / 开题 / 文件\u003c/text>\u003ctext x=\"394\" y=\"372\" class=\"card-line\">运行快照 / 批次日志\u003c/text>\u003crect x=\"542\" y=\"237\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#e8f6f0\"/>\u003ctext x=\"568\" y=\"254\" class=\"state-label\" text-anchor=\"middle\" fill=\"#17775b\">已有\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"mutations\" role=\"button\" tabindex=\"0\" aria-label=\"变更与权限，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"376\" y=\"454\" width=\"228\" height=\"165\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(393 474) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/>\u003cpath d=\"M14 2v4a2 2 0 0 0 2 2h4\"/>\u003cpath d=\"m9 15 2 2 4-4\"/>\u003c/g>\u003ctext x=\"436\" y=\"493\" class=\"card-title\" fill=\"#1766b3\">变更与权限\u003c/text>\u003ctext x=\"394\" y=\"524\" class=\"card-line\">同一份运行定义\u003c/text>\u003ctext x=\"394\" y=\"551\" class=\"card-line\">修改前预览影响\u003c/text>\u003ctext x=\"394\" y=\"578\" class=\"card-line\">按修订批准与留痕\u003c/text>\u003crect x=\"542\" y=\"443\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"568\" y=\"460\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"jobs\" role=\"button\" tabindex=\"0\" aria-label=\"定时与批次，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"376\" y=\"660\" width=\"228\" height=\"110\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(393 680) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"/>\u003cpath d=\"M16 2v4\"/>\u003cpath d=\"M8 2v4\"/>\u003cpath d=\"M3 10h5\"/>\u003cpath d=\"M17.5 17.5 16 16.3V14\"/>\u003ccircle cx=\"16\" cy=\"16\" r=\"6\"/>\u003c/g>\u003ctext x=\"436\" y=\"699\" class=\"card-title\" fill=\"#1766b3\">定时与批次\u003c/text>\u003ctext x=\"394\" y=\"730\" class=\"card-line\">入口扫描全部运行\u003c/text>\u003ctext x=\"394\" y=\"757\" class=\"card-line\">节点作业默认禁用\u003c/text>\u003crect x=\"542\" y=\"649\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#e8f6f0\"/>\u003ctext x=\"568\" y=\"666\" class=\"state-label\" text-anchor=\"middle\" fill=\"#17775b\">已有\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"wakeup\" role=\"button\" tabindex=\"0\" aria-label=\"到点唤醒补齐，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"376\" y=\"811\" width=\"228\" height=\"87\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(393 831) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003ccircle cx=\"12\" cy=\"13\" r=\"8\"/>\u003cpath d=\"M12 9v4l2 2\"/>\u003cpath d=\"M5 3 2 6\"/>\u003cpath d=\"m22 6-3-3\"/>\u003cpath d=\"M6.38 18.7 4 21\"/>\u003cpath d=\"M17.64 18.67 20 21\"/>\u003c/g>\u003ctext x=\"436\" y=\"850\" class=\"card-title\" fill=\"#1766b3\">到点唤醒补齐\u003c/text>\u003ctext x=\"394\" y=\"881\" class=\"card-line\">runAt / runOnce 适配\u003c/text>\u003crect x=\"542\" y=\"800\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"568\" y=\"817\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"area\" aria-label=\"编排与执行控制\">\u003crect x=\"660\" y=\"178\" width=\"690\" height=\"746\" rx=\"16\" fill=\"#f2faf8\" stroke=\"#68aaa1\" stroke-width=\"1.6\"/>\u003ccircle cx=\"696\" cy=\"212\" r=\"18\" fill=\"#087f79\"/>\u003ctext x=\"696\" y=\"219\" class=\"section-no\" text-anchor=\"middle\">3\u003c/text>\u003ctext x=\"726\" y=\"220\" class=\"section-title\" fill=\"#087f79\">编排与执行控制\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"tianshu\" role=\"button\" tabindex=\"0\" aria-label=\"流程助手 · 编排 Agent，查看职责\" style=\"--accent:#087f79\">\u003crect class=\"card-frame\" x=\"684\" y=\"248\" width=\"306\" height=\"110\" rx=\"11\" fill=\"#fff\" stroke=\"#087f79\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(701 268) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#087f79\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/>\u003cpath d=\"M20 3v4\"/>\u003cpath d=\"M22 5h-4\"/>\u003cpath d=\"M4 17v2\"/>\u003cpath d=\"M5 18H3\"/>\u003c/g>\u003ctext x=\"744\" y=\"287\" class=\"card-title\" fill=\"#087f79\">流程助手 · 编排 Agent\u003c/text>\u003ctext x=\"702\" y=\"318\" class=\"card-line\">按需规划 / 提议修改\u003c/text>\u003ctext x=\"702\" y=\"345\" class=\"card-line\">交接冲突时整理建议\u003c/text>\u003crect x=\"928\" y=\"237\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"954\" y=\"254\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"registry\" role=\"button\" tabindex=\"0\" aria-label=\"模板与公共节点，查看职责\" style=\"--accent:#087f79\">\u003crect class=\"card-frame\" x=\"1014\" y=\"248\" width=\"312\" height=\"110\" rx=\"11\" fill=\"#fff\" stroke=\"#087f79\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1031 268) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#087f79\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/>\u003cpath d=\"m3.3 7 8.7 5 8.7-5\"/>\u003cpath d=\"M12 22V12\"/>\u003c/g>\u003ctext x=\"1074\" y=\"287\" class=\"card-title\" fill=\"#087f79\">模板与公共节点\u003c/text>\u003ctext x=\"1032\" y=\"318\" class=\"card-line\">公司固定 / 个人副本\u003c/text>\u003ctext x=\"1032\" y=\"345\" class=\"card-line\">验证发布 → 下次生效\u003c/text>\u003crect x=\"1264\" y=\"237\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"1290\" y=\"254\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"compile\" role=\"button\" tabindex=\"0\" aria-label=\"计划预览 → Mission 快照，查看职责\" style=\"--accent:#087f79\">\u003crect class=\"card-frame\" x=\"684\" y=\"392\" width=\"642\" height=\"83\" rx=\"11\" fill=\"#fff\" stroke=\"#087f79\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(701 412) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#087f79\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003ccircle cx=\"12\" cy=\"18\" r=\"3\"/>\u003ccircle cx=\"6\" cy=\"6\" r=\"3\"/>\u003ccircle cx=\"18\" cy=\"6\" r=\"3\"/>\u003cpath d=\"M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9\"/>\u003cpath d=\"M12 12v3\"/>\u003c/g>\u003ctext x=\"744\" y=\"431\" class=\"card-title\" fill=\"#087f79\">计划预览 → Mission 快照\u003c/text>\u003ctext x=\"702\" y=\"462\" class=\"card-line\">校验依赖与循环上限 · 锁定节点版本、参数和输入输出约定\u003c/text>\u003crect x=\"1264\" y=\"381\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"1290\" y=\"398\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"scheduler\" role=\"button\" tabindex=\"0\" aria-label=\"BH Mission 调度器，查看职责\" style=\"--accent:#087f79\">\u003crect class=\"card-frame\" x=\"684\" y=\"520\" width=\"642\" height=\"107\" rx=\"11\" fill=\"#fff\" stroke=\"#087f79\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(701 540) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#087f79\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003crect width=\"16\" height=\"16\" x=\"4\" y=\"4\" rx=\"2\"/>\u003crect width=\"6\" height=\"6\" x=\"9\" y=\"9\" rx=\"1\"/>\u003cpath d=\"M15 2v2\"/>\u003cpath d=\"M15 20v2\"/>\u003cpath d=\"M2 15h2\"/>\u003cpath d=\"M2 9h2\"/>\u003cpath d=\"M20 15h2\"/>\u003cpath d=\"M20 9h2\"/>\u003cpath d=\"M9 2v2\"/>\u003cpath d=\"M9 20v2\"/>\u003c/g>\u003ctext x=\"744\" y=\"559\" class=\"card-title\" fill=\"#087f79\">BH Mission 调度器\u003c/text>\u003ctext x=\"702\" y=\"590\" class=\"card-line\">已有 · 依赖并发、执行时段、人工关口与节点后审批\u003c/text>\u003ctext x=\"702\" y=\"617\" class=\"card-line\">扩展 · 环境复检、限次修复循环、阶段与多方确认\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"context\" role=\"button\" tabindex=\"0\" aria-label=\"执行上下文与派工绑定，查看职责\" style=\"--accent:#087f79\">\u003crect class=\"card-frame\" x=\"684\" y=\"672\" width=\"642\" height=\"94\" rx=\"11\" fill=\"#fff\" stroke=\"#087f79\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(701 692) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#087f79\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z\"/>\u003cpath d=\"m7 16.5-4.74-2.85\"/>\u003cpath d=\"m7 16.5 5-3\"/>\u003cpath d=\"M7 16.5v5.17\"/>\u003cpath d=\"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z\"/>\u003cpath d=\"m17 16.5-5-3\"/>\u003cpath d=\"m17 16.5 4.74-2.85\"/>\u003cpath d=\"M17 16.5v5.17\"/>\u003cpath d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z\"/>\u003cpath d=\"M12 8 7.26 5.15\"/>\u003cpath d=\"m12 8 4.74-2.85\"/>\u003cpath d=\"M12 13.5V8\"/>\u003c/g>\u003ctext x=\"744\" y=\"711\" class=\"card-title\" fill=\"#087f79\">执行上下文与派工绑定\u003c/text>\u003ctext x=\"702\" y=\"742\" class=\"card-line\">需求 / 系统 ID / Pack / 本轮产物 / 尝试 / 工作分支\u003c/text>\u003crect x=\"1264\" y=\"661\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"1290\" y=\"678\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"handoff\" role=\"button\" tabindex=\"0\" aria-label=\"执行策略与恢复约束，查看职责\" style=\"--accent:#087f79\">\u003crect class=\"card-frame\" x=\"684\" y=\"809\" width=\"642\" height=\"89\" rx=\"11\" fill=\"#fff\" stroke=\"#087f79\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(701 829) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#087f79\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>\u003cpath d=\"m9 12 2 2 4-4\"/>\u003c/g>\u003ctext x=\"744\" y=\"848\" class=\"card-title\" fill=\"#087f79\">执行策略与恢复约束\u003c/text>\u003ctext x=\"702\" y=\"879\" class=\"card-line\">约定证据检查、过期隔离和回退范围 · 由调度器统一执行\u003c/text>\u003crect x=\"1264\" y=\"798\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"1290\" y=\"815\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"area\" aria-label=\"资料与前置条件\">\u003crect x=\"1382\" y=\"178\" width=\"270\" height=\"746\" rx=\"16\" fill=\"#fffbef\" stroke=\"#d7bd65\" stroke-width=\"1.6\"/>\u003ccircle cx=\"1418\" cy=\"212\" r=\"18\" fill=\"#a37407\"/>\u003ctext x=\"1418\" y=\"219\" class=\"section-no\" text-anchor=\"middle\">4\u003c/text>\u003ctext x=\"1448\" y=\"220\" class=\"section-title\" fill=\"#a37407\">资料与前置条件\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"references\" role=\"button\" tabindex=\"0\" aria-label=\"需求与资料，查看职责\" style=\"--accent:#a37407\">\u003crect class=\"card-frame\" x=\"1402\" y=\"248\" width=\"230\" height=\"137\" rx=\"11\" fill=\"#fff\" stroke=\"#a37407\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1419 268) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#a37407\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M20 7h-3a2 2 0 0 1-2-2V2\"/>\u003cpath d=\"M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z\"/>\u003cpath d=\"M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8\"/>\u003c/g>\u003ctext x=\"1462\" y=\"287\" class=\"card-title\" fill=\"#a37407\">需求与资料\u003c/text>\u003ctext x=\"1420\" y=\"318\" class=\"card-line\">资料包 / 节点预设\u003c/text>\u003ctext x=\"1420\" y=\"345\" class=\"card-line\">主需求 / 参考 / 约束\u003c/text>\u003ctext x=\"1420\" y=\"372\" class=\"card-line\">按用途选择 · 版本锁定\u003c/text>\u003crect x=\"1570\" y=\"237\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"1596\" y=\"254\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"packs\" role=\"button\" tabindex=\"0\" aria-label=\"Pack 题目契约，查看职责\" style=\"--accent:#a37407\">\u003crect class=\"card-frame\" x=\"1402\" y=\"426\" width=\"230\" height=\"137\" rx=\"11\" fill=\"#fff\" stroke=\"#a37407\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1419 446) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#a37407\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>\u003c/g>\u003ctext x=\"1462\" y=\"465\" class=\"card-title\" fill=\"#a37407\">Pack 题目契约\u003c/text>\u003ctext x=\"1420\" y=\"496\" class=\"card-line\">task-topic.md\u003c/text>\u003ctext x=\"1420\" y=\"523\" class=\"card-line\">topic-progress.md\u003c/text>\u003ctext x=\"1420\" y=\"550\" class=\"card-line\">注册作业时关联题号\u003c/text>\u003crect x=\"1570\" y=\"415\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#e8f6f0\"/>\u003ctext x=\"1596\" y=\"432\" class=\"state-label\" text-anchor=\"middle\" fill=\"#17775b\">已有\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"environment\" role=\"button\" tabindex=\"0\" aria-label=\"环境与 Git，查看职责\" style=\"--accent:#a37407\">\u003crect class=\"card-frame\" x=\"1402\" y=\"604\" width=\"230\" height=\"137\" rx=\"11\" fill=\"#fff\" stroke=\"#a37407\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1419 624) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#a37407\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cline x1=\"6\" x2=\"6\" y1=\"3\" y2=\"15\"/>\u003ccircle cx=\"18\" cy=\"6\" r=\"3\"/>\u003ccircle cx=\"6\" cy=\"18\" r=\"3\"/>\u003cpath d=\"M18 9a9 9 0 0 1-9 9\"/>\u003c/g>\u003ctext x=\"1462\" y=\"643\" class=\"card-title\" fill=\"#a37407\">环境与 Git\u003c/text>\u003ctext x=\"1420\" y=\"674\" class=\"card-line\">工具链 / 环境检查\u003c/text>\u003ctext x=\"1420\" y=\"701\" class=\"card-line\">仓库 / 分支 / 基线\u003c/text>\u003ctext x=\"1420\" y=\"728\" class=\"card-line\">恢复后重新核对\u003c/text>\u003crect x=\"1570\" y=\"593\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"1596\" y=\"610\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"skills\" role=\"button\" tabindex=\"0\" aria-label=\"技能与执行约束，查看职责\" style=\"--accent:#a37407\">\u003crect class=\"card-frame\" x=\"1402\" y=\"782\" width=\"230\" height=\"116\" rx=\"11\" fill=\"#fff\" stroke=\"#a37407\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1419 802) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#a37407\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"/>\u003c/g>\u003ctext x=\"1462\" y=\"821\" class=\"card-title\" fill=\"#a37407\">技能与执行约束\u003c/text>\u003ctext x=\"1420\" y=\"852\" class=\"card-line\">公共节点 / Pack 技能\u003c/text>\u003ctext x=\"1420\" y=\"879\" class=\"card-line\">边界 / 审核 / 产物规范\u003c/text>\u003c/g>\u003cg class=\"area\" aria-label=\"节点执行层 · 可并行\">\u003crect x=\"1686\" y=\"178\" width=\"486\" height=\"471\" rx=\"16\" fill=\"#f9f6fd\" stroke=\"#af94d1\" stroke-width=\"1.6\"/>\u003ccircle cx=\"1722\" cy=\"212\" r=\"18\" fill=\"#6d45a2\"/>\u003ctext x=\"1722\" y=\"219\" class=\"section-no\" text-anchor=\"middle\">5\u003c/text>\u003ctext x=\"1752\" y=\"220\" class=\"section-title\" fill=\"#6d45a2\">节点执行层 · 可并行\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"adapter\" role=\"button\" tabindex=\"0\" aria-label=\"执行适配器，查看职责\" style=\"--accent:#6d45a2\">\u003crect class=\"card-frame\" x=\"1710\" y=\"248\" width=\"438\" height=\"87\" rx=\"11\" fill=\"#fff\" stroke=\"#6d45a2\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1727 268) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#6d45a2\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/>\u003cpath d=\"m3.3 7 8.7 5 8.7-5\"/>\u003cpath d=\"M12 22V12\"/>\u003c/g>\u003ctext x=\"1770\" y=\"287\" class=\"card-title\" fill=\"#6d45a2\">执行适配器\u003c/text>\u003ctext x=\"1728\" y=\"318\" class=\"card-line\">定位会话 / 打开 / 发送 / 核对回执\u003c/text>\u003crect x=\"2086\" y=\"237\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"2112\" y=\"254\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"ui\" role=\"button\" tabindex=\"0\" aria-label=\"前端，查看职责\" style=\"--accent:#6d45a2\">\u003crect class=\"card-frame\" x=\"1710\" y=\"382\" width=\"134\" height=\"110\" rx=\"11\" fill=\"#fff\" stroke=\"#6d45a2\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1727 402) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#6d45a2\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003crect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/>\u003cline x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/>\u003cline x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>\u003c/g>\u003ctext x=\"1770\" y=\"421\" class=\"card-title\" fill=\"#6d45a2\">前端\u003c/text>\u003ctext x=\"1728\" y=\"452\" class=\"card-line\">独立会话\u003c/text>\u003ctext x=\"1728\" y=\"479\" class=\"card-line\">本地自检\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"api-node\" role=\"button\" tabindex=\"0\" aria-label=\"后端，查看职责\" style=\"--accent:#6d45a2\">\u003crect class=\"card-frame\" x=\"1862\" y=\"382\" width=\"134\" height=\"110\" rx=\"11\" fill=\"#fff\" stroke=\"#6d45a2\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1879 402) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#6d45a2\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1\"/>\u003cpath d=\"M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\"/>\u003c/g>\u003ctext x=\"1922\" y=\"421\" class=\"card-title\" fill=\"#6d45a2\">后端\u003c/text>\u003ctext x=\"1880\" y=\"452\" class=\"card-line\">独立会话\u003c/text>\u003ctext x=\"1880\" y=\"479\" class=\"card-line\">本地自检\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"test-node\" role=\"button\" tabindex=\"0\" aria-label=\"验收，查看职责\" style=\"--accent:#6d45a2\">\u003crect class=\"card-frame\" x=\"2014\" y=\"382\" width=\"134\" height=\"110\" rx=\"11\" fill=\"#fff\" stroke=\"#6d45a2\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(2031 402) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#6d45a2\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>\u003cpath d=\"m9 12 2 2 4-4\"/>\u003c/g>\u003ctext x=\"2074\" y=\"421\" class=\"card-title\" fill=\"#6d45a2\">验收\u003c/text>\u003ctext x=\"2032\" y=\"452\" class=\"card-line\">独立会话\u003c/text>\u003ctext x=\"2032\" y=\"479\" class=\"card-line\">本地自检\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"matt\" role=\"button\" tabindex=\"0\" aria-label=\"Matt 节点内部 · 一题一会话，查看职责\" style=\"--accent:#6d45a2\">\u003crect class=\"card-frame\" x=\"1710\" y=\"531\" width=\"438\" height=\"92\" rx=\"11\" fill=\"#fff\" stroke=\"#6d45a2\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1727 551) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#6d45a2\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/>\u003cpath d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/>\u003cpath d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>\u003c/g>\u003ctext x=\"1770\" y=\"570\" class=\"card-title\" fill=\"#6d45a2\">Matt 节点内部 · 一题一会话\u003c/text>\u003ctext x=\"1728\" y=\"601\" class=\"card-line\">详细设计 → 实现 → 单测 · 可设设计后确认\u003c/text>\u003crect x=\"2086\" y=\"520\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"2112\" y=\"537\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"area\" aria-label=\"状态、验收与交付\">\u003crect x=\"1686\" y=\"694\" width=\"486\" height=\"412\" rx=\"16\" fill=\"#f5f9fe\" stroke=\"#80abd3\" stroke-width=\"1.6\"/>\u003ccircle cx=\"1722\" cy=\"728\" r=\"18\" fill=\"#1766b3\"/>\u003ctext x=\"1722\" y=\"735\" class=\"section-no\" text-anchor=\"middle\">6\u003c/text>\u003ctext x=\"1752\" y=\"736\" class=\"section-title\" fill=\"#1766b3\">状态、验收与交付\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"evidence\" role=\"button\" tabindex=\"0\" aria-label=\"结果收口与审核，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"1710\" y=\"764\" width=\"438\" height=\"92\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1727 784) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/>\u003cpath d=\"M14 2v4a2 2 0 0 0 2 2h4\"/>\u003cpath d=\"m9 15 2 2 4-4\"/>\u003c/g>\u003ctext x=\"1770\" y=\"803\" class=\"card-title\" fill=\"#1766b3\">结果收口与审核\u003c/text>\u003ctext x=\"1728\" y=\"834\" class=\"card-line\">交接检查 → 按需独立复核 → 配置的人工确认\u003c/text>\u003crect x=\"2086\" y=\"753\" width=\"52\" height=\"23\" rx=\"6\" fill=\"#fff3d9\"/>\u003ctext x=\"2112\" y=\"770\" class=\"state-label\" text-anchor=\"middle\" fill=\"#8e650e\">扩展\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"state\" role=\"button\" tabindex=\"0\" aria-label=\"运行记录，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"1710\" y=\"901\" width=\"204\" height=\"110\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1727 921) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/>\u003cpath d=\"M3 5V19A9 3 0 0 0 21 19V5\"/>\u003cpath d=\"M3 12A9 3 0 0 0 21 12\"/>\u003c/g>\u003ctext x=\"1770\" y=\"940\" class=\"card-title\" fill=\"#1766b3\">运行记录\u003c/text>\u003ctext x=\"1728\" y=\"971\" class=\"card-line\">状态 / 尝试 / 事件\u003c/text>\u003ctext x=\"1728\" y=\"998\" class=\"card-line\">检查点 / 恢复\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"artifacts\" role=\"button\" tabindex=\"0\" aria-label=\"产物与开题，查看职责\" style=\"--accent:#1766b3\">\u003crect class=\"card-frame\" x=\"1944\" y=\"901\" width=\"204\" height=\"110\" rx=\"11\" fill=\"#fff\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1961 921) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#1766b3\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/>\u003c/g>\u003ctext x=\"2004\" y=\"940\" class=\"card-title\" fill=\"#1766b3\">产物与开题\u003c/text>\u003ctext x=\"1962\" y=\"971\" class=\"card-line\">文档 / 测试证据\u003c/text>\u003ctext x=\"1962\" y=\"998\" class=\"card-line\">总览 / 索引 / Git\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"events\" tabindex=\"0\" role=\"button\" aria-label=\"状态与消息\">\u003crect class=\"card-frame\" x=\"1710\" y=\"1041\" width=\"438\" height=\"41\" rx=\"9\" fill=\"white\" stroke=\"#1766b3\" stroke-width=\"1.5\"/>\u003ctext x=\"1929\" y=\"1069\" font-size=\"20\" fill=\"#1766b3\" text-anchor=\"middle\">状态 / 消息 / 待办推送\u003c/text>\u003c/g>\u003cg class=\"area\" aria-label=\"会话后端 · 通过能力适配\">\u003crect x=\"660\" y=\"958\" width=\"992\" height=\"148\" rx=\"16\" fill=\"#f9f6fd\" stroke=\"#af94d1\" stroke-width=\"1.6\"/>\u003ccircle cx=\"696\" cy=\"992\" r=\"18\" fill=\"#6d45a2\"/>\u003ctext x=\"696\" y=\"999\" class=\"section-no\" text-anchor=\"middle\">7\u003c/text>\u003ctext x=\"726\" y=\"1000\" class=\"section-title\" fill=\"#6d45a2\">会话后端 · 通过能力适配\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"opencode\" role=\"button\" tabindex=\"0\" aria-label=\"OpenCode · 当前接入，查看职责\" style=\"--accent:#6d45a2\">\u003crect class=\"card-frame\" x=\"684\" y=\"1018\" width=\"318\" height=\"62\" rx=\"11\" fill=\"#fff\" stroke=\"#6d45a2\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(701 1038) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#6d45a2\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpolyline points=\"4 17 10 11 4 5\"/>\u003cline x1=\"12\" x2=\"20\" y1=\"19\" y2=\"19\"/>\u003c/g>\u003ctext x=\"744\" y=\"1057\" class=\"card-title\" fill=\"#6d45a2\">OpenCode · 当前接入\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"codex\" role=\"button\" tabindex=\"0\" aria-label=\"Codex · 预留适配，查看职责\" style=\"--accent:#6d45a2\">\u003crect class=\"card-frame\" x=\"1008\" y=\"1018\" width=\"318\" height=\"62\" rx=\"11\" fill=\"#fff\" stroke=\"#6d45a2\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1025 1038) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#6d45a2\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M12 8V4H8\"/>\u003crect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/>\u003cpath d=\"M2 14h2\"/>\u003cpath d=\"M20 14h2\"/>\u003cpath d=\"M15 13v2\"/>\u003cpath d=\"M9 13v2\"/>\u003c/g>\u003ctext x=\"1068\" y=\"1057\" class=\"card-title\" fill=\"#6d45a2\">Codex · 预留适配\u003c/text>\u003c/g>\u003cg class=\"acard\" data-module=\"other\" role=\"button\" tabindex=\"0\" aria-label=\"Claude / 其他 · 预留，查看职责\" style=\"--accent:#6d45a2\">\u003crect class=\"card-frame\" x=\"1332\" y=\"1018\" width=\"318\" height=\"62\" rx=\"11\" fill=\"#fff\" stroke=\"#6d45a2\" stroke-width=\"1.5\"/>\u003cg transform=\"translate(1349 1038) scale(1.2916666666666667)\" fill=\"none\" stroke=\"#6d45a2\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/>\u003cpath d=\"m3.3 7 8.7 5 8.7-5\"/>\u003cpath d=\"M12 22V12\"/>\u003c/g>\u003ctext x=\"1392\" y=\"1057\" class=\"card-title\" fill=\"#6d45a2\">Claude / 其他 · 预留\u003c/text>\u003c/g>\u003cpath d=\"M306 346H343V330H376\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M604 330H642V434H684\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M990 300H1014\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M1168 358V392\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M837 358V372H965V392\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M1005 475V520\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M1005 627V672\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M684 854H674V575H684\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M1402 317H1366V719H1326\" class=\"wire data\" marker-end=\"url(#arr-data)\"/>\u003ctext x=\"1337\" y=\"667\" class=\"wire-label data\">资料装配\u003c/text>\u003cpath d=\"M1402 494H1366\" class=\"wire data\" marker-end=\"url(#arr-data)\"/>\u003cpath d=\"M1402 672H1366\" class=\"wire data\" marker-end=\"url(#arr-data)\"/>\u003cpath d=\"M1402 840H1372V737H1326\" class=\"wire data\" marker-end=\"url(#arr-data)\"/>\u003cpath d=\"M684 720H642V715H604\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003ctext x=\"644\" y=\"708\" class=\"wire-label control\">派工\u003c/text>\u003cpath d=\"M604 685H650V548H684\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M604 715H634V153H1668V291H1710\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003ctext x=\"1390\" y=\"146\" class=\"wire-label control\">BH 节点作业 → 执行适配器\u003c/text>\u003cpath d=\"M1929 335V358H1777V382\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M1929 358V382\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M1929 358H2081V382\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M1929 492V531\" fill=\"none\" stroke=\"#af94d1\" stroke-width=\"1.7\" stroke-dasharray=\"3 4\"/>\u003ctext x=\"1945\" y=\"520\" class=\"small\">展开示例\u003c/text>\u003cpath d=\"M1929 492V508H1668\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003cpath d=\"M1777 492V508H1668V811H1710\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003cpath d=\"M2081 492V508H2160V811H2148\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003ctext x=\"1905\" y=\"680\" class=\"wire-label event\">结果 / 本轮证据\u003c/text>\u003cpath d=\"M1929 623V674H1668V811\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003cpath d=\"M1710 789H1676V585H1326\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003ctext x=\"1408\" y=\"579\" class=\"wire-label event\">核验结论 → 继续 / 重试\u003c/text>\u003cpath d=\"M1929 856V880H1812V901\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003cpath d=\"M1929 880H2046V901\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003cpath d=\"M1812 1011V1020H1929V1041\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003cpath d=\"M2046 1011V1020H1929\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003cpath d=\"M1710 1063H1668V1146H342V543H306\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003ctext x=\"627\" y=\"1138\" class=\"wire-label event\">进度与待办 → 工作台聚合展示\u003c/text>\u003cpath d=\"M604 584H656V600H684\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003cpath d=\"M684 316H650V948H810V958\" class=\"wire model\" marker-end=\"url(#arr-model)\"/>\u003ctext x=\"817\" y=\"946\" class=\"wire-label model\">按需调用\u003c/text>\u003cpath d=\"M2148 312H2185V1120H1490V1106\" class=\"wire model\" marker-end=\"url(#arr-model)\"/>\u003cpath d=\"M1710 811H1668V934H642V300H684\" class=\"wire model\" marker-end=\"url(#arr-model)\"/>\u003ctext x=\"880\" y=\"928\" class=\"wire-label model\">仅冲突时 · 诊断与裁定建议\u003c/text>\u003crect x=\"28\" y=\"1194\" width=\"2144\" height=\"117\" rx=\"16\" fill=\"#f8fafc\" stroke=\"#b5bece\" stroke-width=\"1.4\"/>\n\u003cg transform=\"translate(52 1220) scale(1.375)\" fill=\"none\" stroke=\"#385475\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\u003cpath d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>\u003c/g>\u003ctext x=\"100\" y=\"1244\" font-size=\"23\" font-weight=\"700\">BH 现有能力与设计接入\u003c/text>\n\u003ctext x=\"52\" y=\"1281\" font-size=\"18\" fill=\"#576d89\">agentic-workflow/  ·  bh-web/  ·  tools/  ·  registry/  ·  packs/  ·  skills/\u003c/text>\n\u003cpath d=\"M828 1214V1290\" stroke=\"#c4cbd7\"/>\n\u003ctext x=\"852\" y=\"1228\" font-size=\"17\" font-weight=\"700\">约定\u003c/text>\n\u003ctext x=\"852\" y=\"1254\" font-size=\"18\">节点自检内容 · BH 核对交接 · 独立复核按需开启\u003c/text>\n\u003ctext x=\"852\" y=\"1281\" font-size=\"18\" fill=\"#68768a\">公共节点发布、文件快照、多人确认和修复循环均为演练\u003c/text>\u003cpath d=\"M1540 1225h62\" class=\"wire control\" marker-end=\"url(#arr-control)\"/>\u003ctext x=\"1618\" y=\"1231\" font-size=\"18\">控制 / 派工\u003c/text>\u003cpath d=\"M1845 1225h62\" class=\"wire data\" marker-end=\"url(#arr-data)\"/>\u003ctext x=\"1923\" y=\"1231\" font-size=\"18\">资料 / 产物\u003c/text>\u003cpath d=\"M1540 1268h62\" class=\"wire event\" marker-end=\"url(#arr-event)\"/>\u003ctext x=\"1618\" y=\"1274\" font-size=\"18\">结果 / 状态\u003c/text>\u003cpath d=\"M1845 1268h62\" class=\"wire model\" marker-end=\"url(#arr-model)\"/>\u003ctext x=\"1923\" y=\"1274\" font-size=\"18\">模型调用\u003c/text>\u003c/svg>","details":{"workspace":{"title":"工作流画布","lines":["公司模板 · 只填需求","个人模板 · 自由编排","点击节点 → 右侧详情","关闭详情 → 完整画布"],"description":"默认展示完整流程，按需展开节点。画布保留顺序、并行、限次循环、等待确认和时间窗口，详情提供会话、输入输出和历史尝试。","sources":[],"state":"","color":"blue"},"views":{"title":"任务与消息","lines":["任务 / 产物聚合","需求 → 运行 → 开题","人工待办 / 系统消息"],"description":"本页按需求、运行和节点聚合演练数据。BH 原列表包含其他来源。正式接入按入口作业、节点作业和题号关联，另需绑定本轮执行号。来源筛选、同步改时和待办分发仍需对接。","sources":["bh-web/src/router.js","tools/bh-console-api/index.mjs"],"state":"","color":"blue"},"chat":{"title":"节点会话","lines":["历史消息 · 流式回复","直接输入 · 终端续聊"],"description":"在 BH 内展示当前会话历史、流式回复与输入框。工具活动折叠，权限或问答请求按需呈现。消息送达、模型回复和流程审批独立留痕。关闭面板只停止订阅，任务继续执行。后端复用 BH 已有消息能力并补充节点流适配。","sources":["tools/bh-batch-runner/index.mjs"],"state":"扩展","color":"blue"},"rongrong":{"title":"融融 · 个人助手","lines":["任务委派 / 进度提醒","把编排请求交给流程助手"],"description":"全天候个人助手的长期定位。工作流编排由流程助手处理，个人助手收集目标、提醒决定、汇总结果。","sources":[],"state":"扩展","color":"blue"},"api":{"title":"Console API","lines":["模板 / 运行 / 节点","作业 / 开题 / 文件","运行快照 / 批次日志"],"description":"主线启用 SUPERAGENT_ENABLED=1 后可查询模板和 Mission。注册接口按模板 ID 实例化，不直接接收画布、文件或自定义执行计划。未识别的模板 ID 可能回退到默认模板。演练不提交注册。","sources":["tools/bh-console-api/index.mjs"],"state":"已有","color":"blue"},"mutations":{"title":"变更与权限","lines":["同一份运行定义","修改前预览影响","按修订批准与留痕"],"description":"两边改时都提交到同一个变更入口。正式服务要用版本条件更新和审批权限。运行内改动产生个人副本，受影响证据失效。","sources":[],"state":"扩展","color":"blue"},"jobs":{"title":"定时与批次","lines":["入口扫描全部运行","节点作业默认禁用"],"description":"主线默认入口每天 21:00 运行，批次执行器未传 --mission，脚本遍历全部 Mission。已结束的运行会被跳过，入口仍启用。人工关口也注册禁用的占位作业。题号和执行号需另行核对。","sources":["agentic-workflow/lib/bh.js","agentic-workflow/lib/runner.js","agentic-workflow/cli/mission-tick.mjs","tools/bh-batch-runner/index.mjs"],"state":"已有","color":"blue"},"wakeup":{"title":"到点唤醒补齐","lines":["runAt / runOnce 适配"],"description":"利用 BH 现有一次性定时能力，按 Mission 与时刻去重。每日 21:00 入口不保证能在 20:00 的窗口开工。","sources":[".opencode/lib/bh-batch-scheduler-lib.js","agentic-workflow/cli/mission-tick.mjs"],"state":"扩展","color":"blue"},"tianshu":{"title":"流程助手 · 编排 Agent","lines":["按需规划 / 提议修改","交接冲突时整理建议"],"description":"由用户请求、模板修改或交接冲突触发。流程助手给出计划与诊断，由确定性运行时执行，人工审批需要真实人的决定。","sources":[],"state":"扩展","color":"teal"},"registry":{"title":"模板与公共节点","lines":["公司固定 / 个人副本","验证发布 → 下次生效"],"description":"主线按 ID 读取个人或团队 YAML，同 ID 个人优先。演练在本浏览器发布公共节点，引用模板下次发起采用新版，历史运行锁定旧版。公司级发布仍需审核与版本仓库。","sources":["agentic-workflow/lib/templates.js","agentic-workflow/templates/missions/"],"state":"扩展","color":"teal"},"compile":{"title":"计划预览 → Mission 快照","lines":["校验依赖与循环上限 · 锁定节点版本、参数和输入输出约定"],"description":"顺序与并行可转换为 nodes 和 depends。双节点验收与修复循环缺少真实执行协议，接入前应阻止提交。不可把循环画成依赖环，也不能一律降为提示词。","sources":[],"state":"扩展","color":"teal"},"scheduler":{"title":"BH Mission 调度器","lines":["已有 · 依赖并发、执行时段、人工关口与节点后审批","扩展 · 环境复检、限次修复循环、阶段与多方确认"],"description":"主线按依赖推进，并发上限默认 2。gate 按依赖待签，不走普通派工的时段与环境检查。已有执行后人工审批。loop 的条件判断只在模拟推进中执行，控制台回报未实现验收与修复循环。多人核对、独立复核和阶段确认均在演练中。","sources":["agentic-workflow/lib/engine.js","agentic-workflow/lib/runner.js","agentic-workflow/lib/port.js"],"state":"","color":"teal"},"context":{"title":"执行上下文与派工绑定","lines":["需求 / 系统 ID / Pack / 本轮产物 / 尝试 / 工作分支"],"description":"目标是把每次尝试绑定到输入快照、作业、批次执行号和输出约定。主线目前按作业回读最新记录，重试前还需隔离旧回执并复核本次绑定。","sources":["agentic-workflow/lib/port.js","agentic-workflow/lib/bh.js"],"state":"扩展","color":"teal"},"handoff":{"title":"执行策略与恢复约束","lines":["约定证据检查、过期隔离和回退范围 · 由调度器统一执行"],"description":"节点会话完成本地语义自检。BH 核对运行、节点、尝试、版本、输入、产物与 Git 归属。独立语义复核按模板显式开启，冲突与超限转人工。","sources":[],"state":"扩展","color":"teal"},"references":{"title":"需求与资料","lines":["资料包 / 节点预设","主需求 / 参考 / 约束","按用途选择 · 版本锁定"],"description":"资料包支持文件和文件夹选择，主需求、参考与执行要求各有用途。节点可以选择预设说明，运行锁定内容摘要。当前演练正文保存在 IndexedDB，正式接入需使用 BH 授权文件接口解析。系统路径仍按系统 ID 解析。","sources":["config/project_map.md","registry/packs.yaml"],"state":"扩展","color":"amber"},"packs":{"title":"Pack 题目契约","lines":["task-topic.md","topic-progress.md","注册作业时关联题号"],"description":"workflow 作业没有题号时，在注册阶段按 Pack 自动开题。未派工、未使用的修复分支也可以已有题号。普通 prompt 与 script 不自动开题。","sources":[".opencode/lib/bh-batch-jobs-lib.js",".opencode/lib/bh-topic-contract-lib.js"],"state":"已有","color":"amber"},"environment":{"title":"环境与 Git","lines":["工具链 / 环境检查","仓库 / 分支 / 基线","恢复后重新核对"],"description":"代码节点显示仓库、工作分支和本次提交。正式环境检查与工作区隔离需要适配执行器。运行回退撤回有效证据，外部代码与数据需要对应补偿。","sources":[],"state":"扩展","color":"amber"},"skills":{"title":"技能与执行约束","lines":["公共节点 / Pack 技能","边界 / 审核 / 产物规范"],"description":"复用 BH 技能与任务包。节点 Pack 或提示词说明局部工作要求，流程助手修改模板使用受限结构化操作，经过预览和验证。","sources":["skills/pack/","packs/","v4/bh-flow/SKILL.md"],"state":"","color":"amber"},"adapter":{"title":"执行适配器","lines":["定位会话 / 打开 / 发送 / 核对回执"],"description":"把不同宿主的会话通信映射到统一能力。每次派工记录真实会话、执行号与题号，支持终端和 BH 内聊天。","sources":["agentic-workflow/lib/port.js","tools/bh-batch-runner/index.mjs"],"state":"扩展","color":"violet"},"ui":{"title":"前端","lines":["独立会话","本地自检"],"description":"独立节点根据其 Pack 或提示词执行，并提交本轮结构化结果。语义自检发生在节点内部，可在工作流中另设独立复核。","sources":[],"state":"","color":"violet"},"api-node":{"title":"后端","lines":["独立会话","本地自检"],"description":"独立节点根据其 Pack 或提示词执行，并提交本轮结构化结果。语义自检发生在节点内部，可在工作流中另设独立复核。","sources":[],"state":"","color":"violet"},"test-node":{"title":"验收","lines":["独立会话","本地自检"],"description":"独立节点根据其 Pack 或提示词执行，并提交本轮结构化结果。语义自检发生在节点内部，可在工作流中另设独立复核。","sources":[],"state":"","color":"violet"},"matt":{"title":"Matt 节点内部 · 一题一会话","lines":["详细设计 → 实现 → 单测 · 可设设计后确认"],"description":"默认一个节点，展开显示三个阶段，使用同一个题目、会话和工作分支。阶段确认要用结构化回执和修订绑定。独立排期、换人或独立验收时再拆节点。","sources":["packs/mattpocock/pack.yaml","packs/mattpocock/usage.md"],"state":"扩展","color":"violet"},"evidence":{"title":"结果收口与审核","lines":["交接检查 → 按需独立复核 → 配置的人工确认"],"description":"核对本轮交付后再推进。跨分支约定冲突由人裁定，流程助手整理差异。修复超限需要人工追加或终止，不能自动延长。","sources":["agentic-workflow/lib/engine.js","agentic-workflow/lib/runner.js"],"state":"扩展","color":"blue"},"state":{"title":"运行记录","lines":["状态 / 尝试 / 事件","检查点 / 恢复"],"description":"复用 Mission 运行上下文与事件基础。正式接入需要持久化阶段检查点、幂等与版本条件更新。","sources":["agentic-workflow/lib/state.js"],"state":"","color":"blue"},"artifacts":{"title":"产物与开题","lines":["文档 / 测试证据","总览 / 索引 / Git"],"description":"工作流总体交付建议放在 BH 外层配置的 bh-output/workflows/\u003crequestId>/runs/\u003crunId>。既有 Pack 产物保持 manifest.output 位置，工作流用索引关联。运行状态仍由 control/superagent 管理，业务代码留在业务仓。只有当前有效产物计入交付。","sources":["registry/packs.yaml",".opencode/lib/bh-topic-contract-lib.js"],"state":"","color":"blue"},"events":{"title":"状态与消息","lines":[],"description":"主线 Mission 详情只带最近 50 条事件。批次日志和执行器消息另有流式接口。按节点尝试补读工作流事件、问答与送达回执仍需扩展。","sources":["tools/bh-console-api/index.mjs"],"state":"扩展","color":"blue"},"opencode":{"title":"OpenCode · 当前接入","lines":[],"description":"会话后端通过执行适配器提供能力。当前本机桥接读取 BH 托管的 OpenCode。Codex 与其他宿主需要分别实现定位、发送、打开和回执核对。","sources":["tools/bh-batch-runner/index.mjs"],"state":"","color":"violet"},"codex":{"title":"Codex · 预留适配","lines":[],"description":"会话后端通过执行适配器提供能力。当前本机桥接读取 BH 托管的 OpenCode。Codex 与其他宿主需要分别实现定位、发送、打开和回执核对。","sources":["tools/bh-batch-runner/index.mjs"],"state":"","color":"violet"},"other":{"title":"Claude / 其他 · 预留","lines":[],"description":"会话后端通过执行适配器提供能力。当前本机桥接读取 BH 托管的 OpenCode。Codex 与其他宿主需要分别实现定位、发送、打开和回执核对。","sources":["tools/bh-batch-runner/index.mjs"],"state":"","color":"violet"}}};
+// Shared by the standalone viewer and the Studio's full-screen diagram.
+let releaseViewer = () => {}
+function mount(root) {
+  releaseViewer()
+  const data = ARCHITECTURE_DATA
+  root.innerHTML = `<section class="ar-viewer" aria-label="BH 架构图查看器"><header class="ar-toolbar"><div class="ar-heading"><b>BH 工作流平台</b><span>目标架构 · 已有能力与扩展设计</span></div><div class="ar-actions"><button data-ar="fit">适合窗口</button><button data-ar="minus" aria-label="缩小">−</button><span class="ar-scale" aria-live="polite"></span><button data-ar="plus" aria-label="放大">＋</button><button data-ar="svg">下载 SVG</button><button data-ar="png">下载 PNG</button>${globalThis.Recovery ? '<button data-ar="recovery">异常与恢复</button>' : ''}${globalThis.Quality ? '<button data-ar="notes">接入说明</button>' : ''}</div></header><div class="ar-content"><div class="ar-viewport" tabindex="0" aria-label="架构图画布，可滚动和缩放"><div class="ar-bounds"><div class="ar-sheet">${data.svg}</div></div></div><aside class="ar-detail" hidden aria-label="模块职责"></aside><div class="ar-note" role="status" hidden></div></div><footer class="ar-legend"><span>点击模块查看职责与代码依据</span><span>滚动平移 · Ctrl + 滚轮缩放 · Esc 关闭模块详情</span></footer></section>`
+  const find = (s) => root.querySelector(s),
+    viewport = find('.ar-viewport'),
+    sheet = find('.ar-sheet'),
+    bounds = find('.ar-bounds'),
+    detail = find('.ar-detail'),
+    scaleLabel = find('.ar-scale')
+  let scale = 1,
+    autoFit = true,
+    drag = null,
+    noteTimer
+  function message(value) {
+    const el = find('.ar-note')
+    el.textContent = value
+    el.hidden = false
+    clearTimeout(noteTimer)
+    noteTimer = setTimeout(() => {
+      el.hidden = true
+    }, 3200)
+  }
+  function setScale(value, anchor) {
+    const old = scale
+    scale = Math.min(2, Math.max(0.12, value))
+    const center = anchor || { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 }
+    const px = (viewport.scrollLeft + center.x) / old,
+      py = (viewport.scrollTop + center.y) / old
+    bounds.style.width = 2200 * scale + 'px'
+    bounds.style.height = 1340 * scale + 'px'
+    sheet.style.transform = 'scale(' + scale + ')'
+    scaleLabel.textContent = Math.round(scale * 100) + '%'
+    viewport.scrollLeft = px * scale - center.x
+    viewport.scrollTop = py * scale - center.y
+  }
+  function fit() {
+    autoFit = true
+    const padding = innerWidth <= 720 ? 24 : 48
+    setScale(Math.min((viewport.clientWidth - padding) / 2200, (viewport.clientHeight - padding) / 1340))
+    viewport.scrollLeft = viewport.scrollTop = 0
+  }
+  function closeDetail() {
+    detail.hidden = true
+    sheet.querySelectorAll('.is-selected').forEach((n) => n.classList.remove('is-selected'))
+    if (autoFit) requestAnimationFrame(fit)
+  }
+  const escape = (s) =>
+    String(s).replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    )
+  function inspect(node) {
+    const item = data.details[node.dataset.module]
+    if (!item) return
+    sheet.querySelectorAll('.is-selected').forEach((n) => n.classList.remove('is-selected'))
+    node.classList.add('is-selected')
+    detail.innerHTML = `<div class="ar-detail-head"><div><span class="ar-module-type">${escape(item.state === '已有' ? 'BH 主线已有' : item.state === '扩展' ? '扩展设计' : '职责与接入')}</span><h2>${escape(item.title)}</h2></div><button type="button" data-ar="close" aria-label="关闭模块详情">×</button></div><p>${escape(item.description)}</p>${item.sources?.length ? '<small>相关代码与设计位置</small>' + item.sources.map((s) => '<code>' + escape(s) + '</code>').join('') : ''}`
+    detail.hidden = false
+    detail.querySelector('[data-ar=close]').onclick = () => {
+      closeDetail()
+      node.focus({ preventScroll: true })
+    }
+    detail.querySelector('button').focus({ preventScroll: true })
+    if (autoFit) requestAnimationFrame(fit)
+  }
+  const download = (blob, name) => {
+    const url = URL.createObjectURL(blob),
+      a = document.createElement('a')
+    a.href = url
+    a.download = name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1500)
+  }
+  async function exportPNG() {
+    const button = find('[data-ar=png]')
+    button.disabled = true
+    button.textContent = '正在导出…'
+    let url
+    try {
+      await document.fonts.ready
+      url = URL.createObjectURL(new Blob([data.svg], { type: 'image/svg+xml;charset=utf-8' }))
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = 4400
+      canvas.height = 2680
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+      if (!blob) throw Error('当前浏览器未能生成图片')
+      download(blob, 'BH-workflow-architecture.png')
+      message('已导出 4400 × 2680 高清架构图')
+    } catch (e) {
+      message('导出失败，请下载 SVG 或重试。' + e.message)
+    } finally {
+      if (url) URL.revokeObjectURL(url)
+      button.disabled = false
+      button.textContent = '下载 PNG'
+    }
+  }
+  root.onclick = (e) => {
+    const node = e.target.closest('[data-module]')
+    if (node) {
+      inspect(node)
+      return
+    }
+    const action = e.target.closest('[data-ar]')?.dataset.ar
+    if (action === 'fit') fit()
+    else if (action === 'plus' || action === 'minus') {
+      autoFit = false
+      setScale(scale * (action === 'plus' ? 1.25 : 0.8))
+    } else if (action === 'svg')
+      download(new Blob([data.svg], { type: 'image/svg+xml;charset=utf-8' }), 'BH-workflow-architecture.svg')
+    else if (action === 'png') exportPNG()
+    else if (action === 'notes') Quality.arch()
+    else if (action === 'recovery') Recovery.open()
+  }
+  root.onkeydown = (e) => {
+    const node = e.target.closest('[data-module]')
+    if (node && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault()
+      inspect(node)
+    }
+    if (e.key === 'Escape' && !detail.hidden) {
+      e.preventDefault()
+      e.stopPropagation()
+      const current = sheet.querySelector('.is-selected')
+      closeDetail()
+      current?.focus({ preventScroll: true })
+    }
+  }
+  viewport.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      autoFit = false
+      const rect = viewport.getBoundingClientRect()
+      setScale(scale * Math.exp(-e.deltaY * 0.003), { x: e.clientX - rect.left, y: e.clientY - rect.top })
+    },
+    { passive: false },
+  )
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.target.closest('[data-module]') || e.button !== 0) return
+    drag = { x: e.clientX, y: e.clientY, left: viewport.scrollLeft, top: viewport.scrollTop, id: e.pointerId }
+    viewport.setPointerCapture(e.pointerId)
+  })
+  viewport.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    viewport.scrollLeft = drag.left + drag.x - e.clientX
+    viewport.scrollTop = drag.top + drag.y - e.clientY
+  })
+  const end = () => {
+    drag = null
+  }
+  viewport.addEventListener('pointerup', end)
+  viewport.addEventListener('pointercancel', end)
+  const observer = new ResizeObserver(() => {
+    if (autoFit) fit()
+  })
+  observer.observe(viewport)
+  const parentDialog = root.closest('dialog')
+  const cancel = (e) => {
+    if (!detail.hidden) {
+      e.preventDefault()
+      closeDetail()
+    }
+  }
+  const release = () => {
+    observer.disconnect()
+    clearTimeout(noteTimer)
+    parentDialog?.removeEventListener('cancel', cancel)
+    parentDialog?.removeEventListener('close', release)
+  }
+  releaseViewer = release
+  if (parentDialog) {
+    parentDialog.addEventListener('close', release, { once: true })
+    parentDialog.addEventListener('cancel', cancel)
+  }
+  requestAnimationFrame(fit)
+}
+function open() {
+  const dlg = Studio.modal('系统架构', '<div id="architecture-root"></div>', '', true)
+  dlg.classList.add('ar-dialog')
+  mount(dlg.querySelector('#architecture-root'))
+}
+globalThis.Architecture = Object.freeze({ mount, open })
+if (globalThis.Studio) Studio.register({ arch: open })
+
+})()
+</script><script>Architecture.mount(document.getElementById('architecture-root'))</script></body></html>

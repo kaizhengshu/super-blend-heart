@@ -6,7 +6,9 @@
  * 默认 / BH_BATCH_STUB=0 → 尝试 OpenCode HTTP（control/batch/runner.yaml）
  */
 import fs from "node:fs";
-import { sendJobSuccessNotification } from "../../.opencode/lib/bh-batch-notification-lib.js";
+import {evaluate,review} from './acceptance.mjs'
+import { publicationState } from './publication.mjs'
+import { notifyAcceptance,sendJobSuccessNotification } from "../../.opencode/lib/bh-batch-notification-lib.js";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { nowBeijingTime } from "../../.opencode/lib/bh-beijing-time-lib.js";
@@ -19,7 +21,7 @@ import {
 import { runOpencodeAgent, probeOpencodeBase, resolveOpencodeBase, reloadOpencodeConfig } from "./opencode.mjs";
 import { reconcileRunSession } from "../bh-token-meter/reconcile.mjs";
 import { appendObservation, createObservation } from "../../.opencode/lib/bh-token-observation-lib.js";
-import { recordEvent } from "../bh-console-api/bh-observability-lib.mjs";
+import { recordMetric } from "../bh-console-api/bh-observability-lib.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
@@ -138,7 +140,7 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
   try {
     if (exec === "script") {
       startHeartbeat();
-      const scriptPath = String(job.scriptPath || "").trim();
+      const scriptPath = String(job.scriptPath || "").trim().replace(/^superagent[\\/]cli[\\/](mission-tick|stub-node)\.mjs$/, "agentic-workflow/cli/$1.mjs");
       if (!scriptPath) throw new Error("scriptPath required");
       const abs = path.isAbsolute(scriptPath) ? scriptPath : path.join(blendHeartRoot, scriptPath);
       const cwd = job.workdir
@@ -147,6 +149,7 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
           : path.join(blendHeartRoot, String(job.workdir))
         : blendHeartRoot;
       log(`spawn ${abs} cwd=${cwd}`);
+      runsLib.patchRun(blendHeartRoot,runId,{effectBoundary:"script"});
       const proc = spawn(process.execPath, [abs], {
         cwd,
         env: { ...process.env, BH_BATCH_RUN: "1" },
@@ -350,6 +353,7 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
             packId: workflowPackId || (job.packId ? String(job.packId) : null),
             skillPaths: Array.isArray(job.skillPaths) ? job.skillPaths.map(String) : [],
             topicDir: bootstrap?.topicContext?.topicDir ?? null,
+            nativeOutput: !job.completionCheck?.userPrompt && !job.supervisor?.enabled,
             completionCheck: job.completionCheck || null,
             supervisorEnabled: /** @type {any} */ (job).supervisor?.enabled === true,
             log,
@@ -364,13 +368,14 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
                 prompt,
               ),
             onSessionReady: (sessionId) =>
-              runsLib.patchRun(blendHeartRoot, runId, { sessionId }),
+              runsLib.patchRun(blendHeartRoot, runId, { sessionId, effectBoundary:"session" }),
             shouldAbort: abort,
           });
           unregisterActiveRun(runId);
           result = {
             status: oc.status,
             outputText: oc.outputText,
+            ...(oc.executionResult && {executionResult:oc.executionResult}),
             sessionId: oc.sessionId,
             error: oc.error,
             supervisorVerified: oc.supervisorVerified === true,
@@ -386,7 +391,7 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
             // 每次续跑都会先撞死会话、白等几十秒（旧 id 永远不会自愈）
             const jid = String(job.id || runRecord?.jobId || "");
             const bound = jid ? jobsLib.getJob(blendHeartRoot, jid) : null;
-            if (bound && String(bound.sessionId || "") !== String(oc.sessionId)) {
+            if (!job.historical && bound && String(bound.sessionId || "") !== String(oc.sessionId)) {
               jobsLib.patchJob(blendHeartRoot, jid, (j) => ({
                 ...j,
                 sessionId: oc.sessionId,
@@ -455,16 +460,31 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
       });
   }
 
-  const notification = sendJobSuccessNotification(blendHeartRoot, job, runId, result);
-  if (!notification.skipped) {
-    result.notificationId = notification.id || null;
-    result.notificationError = notification.ok ? null : notification.error;
-    log(notification.ok ? "info" : "warn", "notification", notification.ok
-      ? `成功通知已写入 ${notification.id}${notification.deduped ? "（已去重）" : ""}`
-      : `任务执行成功，通知发送失败：${notification.error}`);
+  if(result.status==='success'&&!job.workflow?.bindingKey){
+    let acceptance
+    if(job.acceptCriteria)startHeartbeat()
+    try{
+      acceptance=await evaluate(job,result.outputText||'',(criteria,body)=>review(blendHeartRoot,criteria,body))
+    }finally{stopHeartbeat()}
+    if(acceptance){
+      const current=runsLib.readRun(blendHeartRoot,runId)
+      if(current?.status!=='running')return {status:current?.status||'cancelled'}
+      if(current.cancelRequested){
+        runsLib.markRunCancelled(blendHeartRoot,runId)
+        return {status:'cancelled'}
+      }
+      result.acceptance=acceptance
+      if(acceptance.status!=='passed'){
+        result.status=acceptance.status==='rejected'?'supervisor_rejected':'needs_user'
+        result.error=acceptance.reason
+      }
+    }
   }
-
-  const delivery = await deliveryLib.deliverRunResult(blendHeartRoot, job, {
+  let delivery
+  try {
+    if(result.acceptance&&result.acceptance.status!=='passed')delivery={ok:false}
+    else
+    delivery = await deliveryLib.deliverRunResult(blendHeartRoot, job, {
     runId,
     jobId: String(job.id || runRecord?.jobId || ""),
     topicId: runTopicId ? String(runTopicId) : null,
@@ -473,11 +493,21 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
     error: result.error,
     loadErrors: result.loadErrors || null,
     finishedAt: new Date().toISOString(),
-  });
+    });
+  } catch (error) {
+    delivery = {ok:false, deliveryError:String(error?.message || error)}
+  }
   if (delivery.deliveryError) result.deliveryError = delivery.deliveryError;
 
-  runsLib.patchRun(blendHeartRoot, runId, {
+  const publication = publicationState(result, delivery, job)
+  const saved = runsLib.patchRun(blendHeartRoot, runId, {
     status: result.status,
+    publication,
+    ...(publication.ready&&job.successNotification?.enabled&&{pendingNotice:{id:job.id,type:job.type,successNotification:job.successNotification}}),
+    ...(result.acceptance&&{acceptance:result.acceptance,technicalStatus:'success',
+      supervisorVerified:result.supervisorVerified===true,
+      acceptanceJob:{id:job.id,type:job.type,delivery:job.delivery,successNotification:job.successNotification,
+        historical:!!job.historical,scheduledAt:job.occurrence?.at}}),
     finishedAt:
       result.status === "pending_supervisor" || result.status === "needs_user"
         ? null
@@ -485,6 +515,7 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
     outputText: result.outputText,
     error: result.error,
     loadErrors: result.loadErrors || null,
+    ...(result.executionResult && {executionResult:result.executionResult}),
     deliveryPath: /** @type {any} */ (delivery.results?.file)?.path || null,
     deliveryError: result.deliveryError || null,
     notificationId: result.notificationId || null,
@@ -494,10 +525,25 @@ export async function executeRun(blendHeartRoot, runId, job, loadResult) {
     supervisorVerified: result.supervisorVerified || null,
   });
 
-  recordEvent(blendHeartRoot, { type: "run", taskId: String(job.id || ""), templateId: job.lineageId || null, packId: job.packId || null, status: result.status, outputs: result.outputText ? 1 : 0, durationMs: runRecord?.startedAt ? Date.now() - Date.parse(runRecord.startedAt) : 0 });
+  recordMetric(blendHeartRoot, { type: "run", runId,triggerId:runRecord?.triggerId||runId, taskId: String(job.id || ""), templateId: job.lineageId || null, packId: job.packId || null, status: result.status, outputs: result.outputText ? 1 : 0, durationMs: runRecord?.startedAt ? Date.now() - Date.parse(runRecord.startedAt) : 0 });
 
-  if (result.status === "success") {
-    jobsLib.maybeCloseJobOnSuccess(blendHeartRoot, job, {
+  if(notifyAcceptance(blendHeartRoot,saved))recordMetric(blendHeartRoot,{type:'notification',runId})
+  if (saved && publication.ready) {
+    const notification = sendJobSuccessNotification(blendHeartRoot, job, runId, result);
+    if (!notification.skipped) {
+      recordMetric(blendHeartRoot,{type:"notification",runId})
+      result.notificationId = notification.id || null;
+      result.notificationError = notification.ok ? null : notification.error;
+      log(notification.ok ? "info" : "warn", "notification", notification.ok
+        ? `成功通知已写入 ${notification.id}${notification.deduped ? "（已去重）" : ""}`
+        : `任务执行成功，通知发送失败：${notification.error}`);
+    }
+    if (saved.pendingNotice || !notification.skipped) runsLib.patchRun(blendHeartRoot, runId, {
+      pendingNotice:notification.ok ? null : saved.pendingNotice,
+      notificationId: result.notificationId, notificationError: result.notificationError
+    })
+
+    if (!job.historical) jobsLib.maybeCloseJobOnSuccess(blendHeartRoot, job, {
       status: result.status,
       supervisorVerified: result.supervisorVerified === true,
       runId,

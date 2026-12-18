@@ -1,0 +1,7 @@
+{
+  "purpose": "示例：为任务列表增加只读状态筛选，让运维人员快速定位失败任务。",
+  "steps": "1. tools/example/list.mjs 的 listJobs 增加可选 status 参数。未传时仍返回全部可见任务。\n2. bh-web/src/views/Example.vue 在现有列表增加筛选选择框，沿用公司的路由和请求封装。",
+  "preserve": "保留公司权限过滤和默认排序。不要覆盖公司菜单。若已有同类筛选，先请维护人决定复用方式。",
+  "tests": "node verification/scripts/test-example.mjs 应退出 0。对比未筛选和失败筛选的数量，核对不同权限账号均看不到越权记录。",
+  "results": "示例，出包前替换为真实记录。列明执行环境、命令、退出码、结果和未执行原因。"
+}

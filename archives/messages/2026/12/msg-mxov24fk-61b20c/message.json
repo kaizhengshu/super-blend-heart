@@ -1,0 +1,24 @@
+{
+  "id": "msg-mxov24fk-61b20c",
+  "schemaVersion": 1,
+  "title": "底座通知测试",
+  "content": "当前时间：23:32:55 2026-12-15",
+  "contentFormat": "markdown",
+  "type": "system-maintenance",
+  "level": "info",
+  "priority": 1,
+  "source": {
+    "kind": "batch",
+    "id": "job-jodesv"
+  },
+  "dedupeKey": "job-jodesv:20261215-233255:success",
+  "createdAt": "2026-12-15T15:33:02.576Z",
+  "readAt": "2026-12-15T15:46:56.891Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "jobId": "job-jodesv",
+    "runId": "20261215-233255"
+  }
+}

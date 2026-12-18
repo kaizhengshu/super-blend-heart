@@ -1,6 +1,10 @@
+import { periodConflict, resourcesFor } from './bh-period-conflicts.js'
+import {claimLocal} from './bh-local-owner.js';
+import {canRedispatch} from './bh-retry-policy.js';
 /**
  * bh-scheduler 核心逻辑 — tick · due · trigger-queue · orphan_failed
  */
+import {cronDebt,cronVersion} from "./bh-cron-backlog.js";
 import fs from "node:fs";
 import path from "node:path";
 import { parsePackYaml } from "./bh-pack-mount-lib.js";
@@ -76,7 +80,9 @@ function readSchedulerState(blendHeartRoot) {
 function writeSchedulerState(blendHeartRoot, state) {
   const abs = path.join(blendHeartRoot, SCHEDULER_STATE_REL);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, JSON.stringify(state, null, 2) + "\n", "utf8");
+  const tmp = abs + "." + process.pid + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(state, null, 2) + "\n", "utf8");
+  fs.renameSync(tmp, abs);
 }
 
 /**
@@ -117,12 +123,15 @@ export function cronMatches(schedule, date) {
  * @param {string} jobId
  * @param {Date} date
  */
-function markCronFired(blendHeartRoot, jobId, date) {
+function markCronFired(blendHeartRoot, jobId, date, pending) {
   const state = readSchedulerState(blendHeartRoot);
   const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}-${date.getHours()}:${date.getMinutes()}`;
   const lastCronMinute = /** @type {Record<string, string>} */ (state.lastCronMinute || {});
   lastCronMinute[jobId] = key;
-  writeSchedulerState(blendHeartRoot, { ...state, lastCronMinute });
+  const backlog = {...state.backlog};
+  if (pending) backlog[jobId] = pending;
+  else delete backlog[jobId];
+  writeSchedulerState(blendHeartRoot, { ...state, lastCronMinute, backlog });
 }
 
 /**
@@ -146,6 +155,11 @@ function cronAlreadyFired(blendHeartRoot, jobId, date) {
 function createJobRun(blendHeartRoot, job, spec) {
   return createRunRecord(blendHeartRoot, {
     ...spec,
+    resources: resourcesFor(job),
+    ...(spec.trigger==="cron" && job.occurrence ? {occurrence:job.occurrence} : {}),
+    // Preserve the caller’s durable binding on the very first write.
+    // Admission still follows the ordinary scheduler rules above this layer.
+    ...(job.workflow?.bindingKey ? { workflow: job.workflow, trigger: "workflow" } : {}),
     kind: spec.kind ?? String(job.kind || "prompt"),
     type: spec.type ?? String(job.type || "other"),
     sourceTemplateId: spec.sourceTemplateId ?? (job.sourceTemplateId ? String(job.sourceTemplateId) : null),
@@ -166,7 +180,10 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     return { started: false, reason: "disabled" };
   }
 
-  if (hasRunningForJob(blendHeartRoot, jobId, Number(job.maxConcurrent || 1))) {
+  if (trigger === "cron") {
+    const reason = periodConflict(job, topicId, listRuns(blendHeartRoot, {summaryOnly:true, limit:Infinity}))
+    if (reason) return {started:false, reason}
+  } else if (hasRunningForJob(blendHeartRoot, jobId, Number(job.maxConcurrent || 1))) {
     if (trigger === "cron") {
       return { started: false, reason: "skipped_overlap" };
     }
@@ -296,16 +313,6 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
   return { started: true, run, loadResult };
 }
 
-/** 可自动重试的终结失败态；question_blocked/needs_user 等不在此列（属人工/守卫收口）。 */
-const RETRYABLE_FAILURES = new Set([
-  "error",
-  "failed",
-  "timeout",
-  "orphan_failed",
-  "opencode_disconnected",
-  "supervisor_rejected",
-  "supervisor_exhausted",
-]);
 
 /**
  * 只读收集本轮可按退避重试的失败跑次（无副作用；供自动开链接判定与重试执行共用）。
@@ -321,11 +328,8 @@ function collectRetryCandidates(blendHeartRoot, cfg, jobsById, nowMs) {
   const runs = listRuns(blendHeartRoot, { limit: 500 });
   const baseDelayMs = Number(cfg.retryBaseDelayMs || 60000);
   for (const run of runs) {
-    if (String(/** @type {any} */ (run).retried || "") === "true") continue;
-    const status = String(/** @type {any} */ (run).status || "");
-    if (!RETRYABLE_FAILURES.has(status)) continue;
     const job = jobsById.get(String(/** @type {any} */ (run).jobId || ""));
-    if (!job) continue;
+    if (!canRedispatch(run,job) || (run.occurrence && run.occurrence.version!==cronVersion(job))) continue;
     const maxRetries = Number(job.maxRetries || 0);
     if (!(maxRetries > 0)) continue;
     const attempt = Number(/** @type {any} */ (run).attempt || 1);
@@ -352,12 +356,15 @@ function maybeRetryFailedRuns(blendHeartRoot, cfg, jobsById, nowMs) {
   const retries = [];
   for (const { run, job } of collectRetryCandidates(blendHeartRoot, cfg, jobsById, nowMs)) {
     const attempt = Number(/** @type {any} */ (run).attempt || 1);
+    if(hasRunningForJob(blendHeartRoot,String(job.id),Number(job.maxConcurrent||1)))continue;
     const retry = createJobRun(blendHeartRoot, job, {
       jobId: String(job.id),
       jobName: job.name ? String(job.name) : null,
       topicId: /** @type {any} */ (run).topicId || null,
       status: "running",
       trigger: "retry",
+      triggerId:run.triggerId||run.id,
+      occurrence:run.occurrence,
       attempt: attempt + 1,
       message: `retry attempt ${attempt + 1}（上次 ${String(/** @type {any} */ (run).status)}）`,
     });
@@ -374,6 +381,12 @@ function maybeRetryFailedRuns(blendHeartRoot, cfg, jobsById, nowMs) {
  *   openOpencode：到点自动开链接实现（默认 openOpencodeForRun，等价顶栏「开启链接」；验收注入假实现）。
  */
 export async function schedulerTick(blendHeartRoot, opts = {}) {
+  const release=claimLocal(path.join(blendHeartRoot,'control/batch/.scheduler-owner'));
+  if(!release)return {startedRuns:[],skippedRuns:[],retried:[],orphans:[],timedOut:[],cancelled:[],schedulerBusy:true};
+  try{return await runTick(blendHeartRoot,opts,release.assertCurrent)}finally{release()}
+}
+
+async function runTick(blendHeartRoot,opts,assertCurrent) {
   const now = opts.now || new Date();
   const cfg = readSchedulerConfig(blendHeartRoot);
   /** @type {Record<string, unknown>[]} */
@@ -388,6 +401,9 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
   const jobById = new Map(jobs.map((j) => [String(j.id), j]));
 
   /** 到点/可执行工作是否真实存在（trigger-queue · cron due · 重试候选）——无活则不值得开链接也不应误报阻塞 */
+  const backlog = readSchedulerState(blendHeartRoot).backlog || {};
+  const dueWork = job => cronDebt(job, backlog[job.id],
+    cronMatches(String(job.schedule), now) && !cronAlreadyFired(blendHeartRoot, String(job.id), now),now);
   const detectDueWork = () =>
     listTriggers(blendHeartRoot).length > 0 ||
     jobs.some(
@@ -396,8 +412,7 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
         !(j.runOnce === true && j.completedAt) &&
         (!j.runAt || Date.parse(String(j.runAt)) <= now.getTime()) &&
         String(j.schedule || "") !== "" &&
-        cronMatches(String(j.schedule), now) &&
-        !cronAlreadyFired(blendHeartRoot, String(j.id), now),
+        dueWork(j).ready,
     ) ||
     collectRetryCandidates(blendHeartRoot, cfg, jobById, now.getTime()).length > 0;
 
@@ -446,6 +461,7 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
       : [job.topicId ? String(job.topicId) : null];
     let consumed = true;
     for (const topicId of topicIds) {
+      assertCurrent()
       const attempt = attemptStartRun(
         blendHeartRoot,
         { ...job, id: jobId },
@@ -462,6 +478,7 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
         else skippedRuns.push(attempt.run);
       }
       if (attempt.started && attempt.run && opts.executeRunner) {
+        assertCurrent()
         await opts.executeRunner(
           /** @type {Record<string, unknown>} */ (attempt.run),
           job,
@@ -472,24 +489,29 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
     if (consumed) consumeTrigger(blendHeartRoot, trig.file);
   }
 
-  for (const job of jobs) {
+  for (const current of jobs) {
+    let job=current;
     if (job.enabled === false) continue;
     if (job.runOnce === true && job.completedAt) continue;
     if (job.runAt && Date.parse(String(job.runAt)) > now.getTime()) continue;
     const schedule = String(job.schedule || "");
-    if (!schedule || !cronMatches(schedule, now)) continue;
-    if (cronAlreadyFired(blendHeartRoot, String(job.id), now)) continue;
+    if (!schedule) continue;
+    const debt = dueWork(job);
+    if (!debt.ready) continue;
+    job=debt.request;
     const topicId = job.topicId ? String(job.topicId) : null;
+    assertCurrent()
     const attempt = attemptStartRun(blendHeartRoot, job, topicId, "cron", cfg);
-    markCronFired(blendHeartRoot, String(job.id), now);
+    markCronFired(blendHeartRoot, String(job.id), now, debt.after(attempt));
     if (attempt.run) {
       if (attempt.started) startedRuns.push(attempt.run);
       else skippedRuns.push(attempt.run);
     }
-    if (attempt.started && job.runOnce === true) {
+    if (attempt.started && !job.historical && job.runOnce === true) {
       patchJob(blendHeartRoot, String(job.id), (j) => ({ ...j, completedAt: new Date().toISOString(), enabled: false }));
     }
     if (attempt.started && attempt.run && opts.executeRunner) {
+      assertCurrent()
       await opts.executeRunner(
         /** @type {Record<string, unknown>} */ (attempt.run),
         job,
@@ -498,10 +520,12 @@ export async function schedulerTick(blendHeartRoot, opts = {}) {
     }
   }
 
+  assertCurrent()
   const retried = maybeRetryFailedRuns(blendHeartRoot, cfg, jobById, now.getTime());
   for (const { run, job } of retried) {
     startedRuns.push(run);
     if (opts.executeRunner) {
+      assertCurrent()
       await opts.executeRunner(run, job, undefined);
     }
   }

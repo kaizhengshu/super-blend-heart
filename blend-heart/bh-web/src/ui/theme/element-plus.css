@@ -1,0 +1,15 @@
+[data-bh-theme] {
+ --bh-cyan:var(--bh-primary);--bh-cyan-hover:var(--bh-primary-hover);--bh-cyan-deep:var(--bh-primary-deep);--bh-cyan-soft:var(--bh-primary-soft);
+ --personal-accent:var(--bh-primary);--personal-accent-deep:var(--bh-primary-deep);--personal-text:var(--bh-ink);--personal-muted:var(--bh-ink-soft);
+ --personal-line:var(--bh-line);--personal-paper:var(--bh-paper);--personal-white:var(--bh-surface);
+ --el-font-family:var(--bh-font);--el-color-primary:var(--bh-primary-deep);
+ --el-border-radius-base:var(--bh-radius-sm);--el-text-color-primary:var(--bh-ink);--el-text-color-regular:var(--bh-ink);--el-text-color-secondary:var(--bh-ink-soft);
+ --el-bg-color:var(--bh-surface);--el-bg-color-page:var(--bh-paper);--el-fill-color-blank:var(--bh-surface);--el-border-color:var(--bh-line);
+ font-family:var(--bh-font);color:var(--bh-ink);
+ --el-color-primary-light-3:color-mix(in srgb,var(--bh-primary-deep),white 30%);
+ --el-color-primary-light-5:color-mix(in srgb,var(--bh-primary-deep),white 50%);
+ --el-color-primary-light-7:color-mix(in srgb,var(--bh-primary-deep),white 70%);
+ --el-color-primary-light-8:color-mix(in srgb,var(--bh-primary-deep),white 80%);
+ --el-color-primary-light-9:color-mix(in srgb,var(--bh-primary-deep),white 90%);
+ --el-color-primary-dark-2:color-mix(in srgb,var(--bh-primary-deep),black 20%);
+}

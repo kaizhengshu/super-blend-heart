@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BH 交付台 · 产出聚合可视化</title>
+<style>
+  :root{
+    --ink:#171c26; --soft:#5a6472; --faint:#99a1ad; --line:rgba(23,28,38,.10); --line2:rgba(23,28,38,.20);
+    --vio:#6d5ef3; --vio-soft:#efedfd; --cyan:#18b6c8; --cyan-soft:#e3f7fa;
+    --amber:#c07a12; --amber-soft:#fdf3de; --green:#1f8a52; --green-soft:#e6f6ec;
+    --red:#c6403c; --red-soft:#fdeae9;
+    --font:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;display:flex;flex-direction:column;height:100vh;overflow:hidden;background:#f6f5f2;color:var(--ink);font-family:var(--font);font-size:13px}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .hidden{display:none!important}
+
+  .topbar{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:10}
+  .brand{display:flex;align-items:center;gap:10px;min-width:240px}
+  .logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#6d5ef3,#18b6c8);color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px;box-shadow:0 6px 16px rgba(109,94,243,.35)}
+  .brand b{font-size:13.5px}
+  .brand span{display:block;font-size:10px;color:var(--faint)}
+  .mhead{flex:1;min-width:0}
+  .mline{display:flex;align-items:center;gap:9px}
+  #mTitle{font-size:14px;font-weight:650}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;padding:3px 10px;border-radius:20px;border:1px solid var(--line);background:#fff}
+  .pill i{width:7px;height:7px;border-radius:50%;background:#c6cbd4}
+  .pill.running i{background:var(--cyan);animation:blink 1.2s infinite}
+  .pill.done i{background:var(--green)} .pill.failed i{background:var(--red)}
+  .msub{display:flex;gap:16px;font-size:11px;color:var(--faint);margin-top:3px}
+  .msub b{color:var(--soft);font-family:var(--mono)}
+  .ctl{display:flex;gap:8px;align-items:center}
+  .btn{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:7px 12px;font-size:12px;display:inline-flex;align-items:center;gap:5px;transition:.15s}
+  .btn:hover{border-color:var(--vio);color:var(--vio)}
+  .btn.primary{background:linear-gradient(135deg,#6d5ef3,#18b6c8);border:none;color:#fff;box-shadow:0 6px 14px rgba(109,94,243,.3)}
+  .btn.primary:hover{color:#fff;filter:brightness(1.06)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+
+  /* KPI band */
+  .kpis{flex:none;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:12px 18px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;box-shadow:0 4px 12px rgba(23,28,38,.04);transition:.2s}
+  .kpi:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(23,28,38,.08)}
+  .kpi .lab{font-size:10px;color:var(--faint);letter-spacing:.5px}
+  .kpi .num{font-size:22px;font-weight:750;font-family:var(--mono)}
+  .kpi .num .u{font-size:11px;color:var(--faint);font-weight:500;margin-left:2px}
+  .kpi .sub{font-size:9.5px;color:var(--faint)}
+
+  .main{flex:1;display:grid;grid-template-columns:1fr 400px;min-height:0;gap:12px;padding:0 18px 14px}
+
+  /* 左：产物聚合 */
+  .artifacts{overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+  .node-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 4px 12px rgba(23,28,38,.04);animation:slideIn .4s both}
+  .node-head{display:flex;align-items:center;gap:10px}
+  .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#fdfdff,#eef0f6);display:grid;place-items:center;font-size:17px;border:1px solid var(--line);flex:none}
+  .node-head b{font-size:12.5px}
+  .node-head .role{font-size:10px;color:var(--faint);display:block;margin-top:1px}
+  .tags{display:flex;gap:5px;margin-left:6px;flex-wrap:wrap}
+  .tag{font-size:9px;padding:1px 7px;border-radius:5px;background:rgba(23,28,38,.06);color:var(--soft)}
+  .tag.pack{color:#fff;background:var(--vio)}
+  .tag.qa{color:#fff;background:var(--green)}
+  .st{margin-left:auto;font-size:10.5px;color:var(--faint);display:flex;align-items:center;gap:6px}
+  .st .dot{width:7px;height:7px;border-radius:50%}
+  .bar{height:5px;border-radius:3px;background:rgba(23,28,38,.07);margin:9px 0 8px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--cyan));border-radius:3px;transition:width .15s linear}
+  .bar i.done{background:var(--green)}
+  .artifacts-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .artifacts-row .lab{font-size:10px;color:var(--faint);flex:none}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:9px;padding:5px 9px;font-size:10.5px;background:#fbfbfd;transition:.15s;text-decoration:none;color:var(--ink);animation:pop .35s both}
+  .chip:hover{border-color:var(--cyan);background:var(--cyan-soft);transform:translateY(-1px)}
+  .chip .ic{font-size:12px}
+  .chip .path{font-family:var(--mono);font-size:9px;color:var(--faint)}
+  .chip.run{color:var(--vio);border-color:rgba(109,94,243,.4)}
+  .chip.run:hover{background:var(--vio-soft);border-color:var(--vio)}
+  .empty-art{font-size:10px;color:var(--faint)}
+
+  /* 右列 */
+  .right{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 4px 12px rgba(23,28,38,.04)}
+  .panel h4{margin:0 0 9px;font-size:10.5px;letter-spacing:1px;color:var(--faint);display:flex;align-items:center;gap:6px}
+  .panel h4 .cnt{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--soft)}
+
+  /* 验收矩阵 */
+  .acc-row{display:grid;grid-template-columns:1fr 64px 26px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);font-size:10.5px}
+  .acc-row:last-child{border-bottom:none}
+  .acc-row .node{font-family:var(--mono);font-size:9px;color:var(--faint);text-align:center;background:rgba(23,28,38,.05);border-radius:5px;padding:1px 0}
+  .acc-row .ok{font-size:13px;text-align:center}
+  .acc-row .ok.yes{color:var(--green);animation:stampIn .4s}
+  .acc-row .ok.no{color:var(--faint)}
+
+  /* 记忆聚合 */
+  .mem-line{position:relative;padding-left:18px}
+  .mem-line::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,var(--vio),var(--cyan));border-radius:2px}
+  .mem{position:relative;margin:0 0 8px;padding:7px 9px;border-radius:9px;background:#fff8c8;font-size:10.5px;color:#7a6212;box-shadow:0 1px 4px rgba(0,0,0,.07);animation:pop .35s both}
+  .mem:nth-child(2n){background:#d9f5ff;color:#0f6d80}
+  .mem::before{content:"";position:absolute;left:-16px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--vio);border:2px solid #fff;box-shadow:0 0 0 2px var(--line)}
+  .mem b{display:block;font-size:10px}
+  .mem span{font-size:9.5px;color:inherit;opacity:.85}
+  .mem.empty{background:#f2f0ea;color:var(--faint)}
+
+  /* Token 聚合 */
+  .tok-row{display:grid;grid-template-columns:70px 1fr 46px;gap:8px;align-items:center;padding:3px 0;font-size:10.5px}
+  .tok-row .name{font-family:var(--mono);font-size:9.5px;color:var(--soft)}
+  .tok-bar{height:8px;border-radius:4px;background:rgba(23,28,38,.06);overflow:hidden}
+  .tok-bar i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--vio),var(--cyan));transition:width .5s ease}
+  .tok-row .val{font-family:var(--mono);font-size:9.5px;text-align:right;color:var(--soft)}
+  .tok-total{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-size:11px}
+  .tok-total b{font-family:var(--mono)}
+
+  /* 交付报告 */
+  .report{background:linear-gradient(135deg,#1c2130,#2c3350);border-radius:14px;color:#e8eaf2;padding:14px 16px;box-shadow:0 10px 26px rgba(23,28,38,.25);display:flex;gap:14px;align-items:center;animation:pop .4s}
+  .report .big{font-size:17px}
+  .report h3{margin:0 0 4px;font-size:13px;color:#fff}
+  .report p{margin:0;font-size:10.5px;color:#aeb6cc;line-height:1.6}
+  .report .row{display:flex;gap:8px;margin-top:8px}
+  .report .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+  .report .btn:hover{border-color:#7dd3fc;color:#7dd3fc}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.25s;z-index:60}
+  .toast.show{opacity:1}
+
+  @keyframes blink{50%{opacity:.35}}
+  @keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+  @keyframes slideIn{0%{transform:translateX(-14px);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes stampIn{0%{transform:scale(2) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="logo">BH</div><div><b>交付台 · 产出聚合</b><span>Mission 产物/验收/记忆/成本一张图</span></div></div>
+    <div class="mhead">
+      <div class="mline"><span id="mTitle">支付网关 v2 迁移 · 通用研发流程</span><span id="mStatus" class="pill"><i></i><span>待开工</span></span></div>
+      <div class="msub"><span>时钟 <b id="mClock">0:00</b></span><span>窗口 <b>夜间 20:00–08:00</b></span><span>交付报告 <b id="mRep">未生成</b></span></div>
+    </div>
+    <div class="ctl">
+      <button id="btnRun" class="btn primary">▶ 开工</button>
+      <button id="btnStep" class="btn">单步</button>
+      <button id="btnReset" class="btn">重置</button>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><span class="lab">节点完成</span><span class="num"><b id="kN">0</b><span class="u">/5</span></span><span class="sub">含跳过</span></div>
+    <div class="kpi"><span class="lab">产物</span><span class="num"><b id="kA">0</b><span class="u">个</span></span><span class="sub">跨节点产出</span></div>
+    <div class="kpi"><span class="lab">Token</span><span class="num"><b id="kT">0</b><span class="u">k</span></span><span class="sub">夜间窗口</span></div>
+    <div class="kpi"><span class="lab">重试</span><span class="num"><b id="kR">0</b><span class="u">次</span></span><span class="sub">failOnce 自动</span></div>
+    <div class="kpi"><span class="lab">跳过</span><span class="num"><b id="kS">0</b><span class="u">个</span></span><span class="sub">人工/卡点</span></div>
+    <div class="kpi"><span class="lab">验收通过</span><span class="num"><b id="kP">0</b><span class="u">%</span></span><span class="sub">qa-e2e 矩阵</span></div>
+  </div>
+
+  <div class="main">
+    <div class="artifacts" id="artifacts"></div>
+    <div class="right">
+      <div class="panel"><h4>验收矩阵（口径 ↔ 证据）<span class="cnt" id="accCnt">0/0</span></h4><div id="accBox"></div></div>
+      <div class="panel"><h4>跨节点记忆聚合</h4><div class="mem-line" id="memBox"></div></div>
+      <div class="panel"><h4>Token 聚合（按节点）</h4><div id="tokBox"></div></div>
+      <div class="report hidden" id="report">
+        <div class="big">📦</div>
+        <div style="flex:1">
+          <h3>交付报告已生成</h3>
+          <p id="reportText">5 个节点完成，交付 5 个产物；qa-e2e 验收矩阵 6/6 通过；跨节点记忆 4 条；Token 58k。</p>
+          <div class="row">
+            <button class="btn" id="btnOpenFolder">📂 打开产物目录</button>
+            <button class="btn" id="btnExport">⬇ 导出交付包（MANIFEST）</button>
+            <button class="btn" id="btnTpl">🧬 沉淀为团队模板候选</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const toast = (m) => { const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2400); };
+
+  const DEF = [
+    { id:"research", name:"调研员", emoji:"🕵️", pack:"research", role:"需求调研", dur:1400, tokens:8,
+      artifacts:[{ic:"📄", name:"diff.md", path:"design-docs/research/{m}/diff.md", kind:"file"}],
+      mem:"调研结论", memVal:"字段/错误码/时序差异已列明；回滚=老接口保留读" },
+    { id:"design", name:"设计师", emoji:"🎨", pack:"superpowers", role:"方案设计", dur:1600, tokens:28, approval:true,
+      artifacts:[{ic:"📐", name:"design.md", path:"design-docs/superpowers/{m}/design.md", kind:"file"}],
+      mem:"设计摘要", memVal:"灰度 + 回滚 + 验收口径已定" },
+    { id:"impl", name:"工程师", emoji:"🛠️", pack:"mattpocock", role:"实现", dur:1600, tokens:14, failOnce:true,
+      artifacts:[{ic:"💻", name:"compat.ts", path:"src/pay/compat.ts", kind:"file"},{ic:"🧭", name:"运行过程", path:"http://127.0.0.1:8787/batch/runs?jobId=job-impl", kind:"run"}],
+      mem:"实现摘要", memVal:"compat.ts 已落盘，lint 通过" },
+    { id:"verify", name:"质检员", emoji:"🧪", pack:"qa-e2e", role:"验证", dur:1600, tokens:6,
+      artifacts:[{ic:"🧾", name:"report.md", path:"design-docs/qa-e2e/{m}/report.md", kind:"file"}],
+      mem:"验证结论", memVal:"pass：契约/回归/端到端通过" },
+    { id:"retro", name:"归档员", emoji:"🗂️", pack:"core", role:"复盘归档", dur:1200, tokens:2,
+      artifacts:[{ic:"📓", name:"retro.md", path:"design-docs/retro/{m}/retro.md", kind:"file"}] },
+  ];
+  const ACC = [
+    { item:"差异清单覆盖字段/错误码/时序", node:"research", ev:"diff.md" },
+    { item:"方案含灰度与回滚", node:"design", ev:"design.md" },
+    { item:"单元测试通过", node:"impl", ev:"compat.ts" },
+    { item:"契约检查通过", node:"verify", ev:"report.md" },
+    { item:"回归通过", node:"verify", ev:"report.md" },
+    { item:"端到端链路通过", node:"verify", ev:"report.md" },
+  ];
+
+  let S = { nodes:[], status:"idle", clock:0, tokens:0, retries:0, timer:null };
+
+  function reset() {
+    clearInterval(S.timer); S.timer=null;
+    S.nodes = DEF.map((d)=>({ ...d, state:"queued", progress:0, attempt:1, recovered:false, artifactsDone:[] }));
+    S.status="idle"; S.clock=0; S.tokens=0; S.retries=0;
+    $("report").classList.add("hidden");
+    $("mRep").textContent="未生成";
+    render();
+  }
+  function depsDone(id){ const map={design:["research"],impl:["design"],verify:["impl"],retro:["verify"]}; return (map[id]||[]).every((d)=>S.nodes.find((x)=>x.id===d).state==="done"); }
+  function startRun(){ if(S.status==="running")return; S.status="running"; if(!S.timer) S.timer=setInterval(tick,100); render(); }
+  function stepOnce(){ if(S.status!=="running"){startRun();} advanceOnce(); }
+  function advanceOnce(){
+    let running=S.nodes.filter((n)=>n.state==="working").length;
+    for(const n of S.nodes){
+      if(n.state!=="queued"||!depsDone(n.id)||running>=2)continue;
+      n.state="working";n.progress=1;running++;return;
+    }
+  }
+  function tick(){
+    S.clock+=1;
+    advanceOnce();
+    for(const n of S.nodes){
+      if(n.state!=="working")continue;
+      n.progress+=100*100/n.dur;
+      if(n.progress>=100) finish(n);
+    }
+    render();
+  }
+  function finish(n){
+    if(n.failOnce && n.attempt===1 && !n.recovered){ n.state="failed"; S.retries++; toast("工程师失败：自动重试中"); setTimeout(()=>{ n.recovered=true;n.state="queued";n.progress=0;n.attempt=2; },800); render(); return; }
+    if(n.approval && !n.recovered){ n.state="awaiting"; n.progress=100; toast("设计师完成，等待人工验收（演示自动通过）"); setTimeout(()=>{ n.state="done"; complete(n); },1200); render(); return; }
+    n.state="done"; complete(n);
+  }
+  function complete(n){
+    n.progress=100; n.artifactsDone=n.artifacts.map((a)=>a.name);
+    S.tokens+=n.tokens;
+    if(n.id==="retro") finishAll();
+  }
+  function finishAll(){
+    S.status="done"; clearInterval(S.timer);S.timer=null;
+    $("report").classList.remove("hidden");
+    $("mRep").textContent="已生成";
+    toast("交付报告已生成 🎉");
+  }
+
+  function render(){
+    const done=S.nodes.filter((n)=>n.state==="done"||n.state==="skipped").length;
+    const arts=S.nodes.reduce((s,n)=>s+n.artifactsDone.length,0);
+    const accPass=ACC.filter((a)=>{ const n=S.nodes.find((x)=>x.id===a.node); return n && n.state==="done" && n.artifactsDone.includes(a.ev); }).length;
+    $("kN").textContent=done;
+    $("kA").textContent=arts;
+    $("kT").textContent=S.tokens;
+    $("kR").textContent=S.retries;
+    $("kS").textContent="0";
+    $("kP").textContent=Math.round(accPass/ACC.length*100);
+    $("mClock").textContent=Math.floor(S.clock/60)+":"+String(S.clock%60).padStart(2,"0");
+    const waiting=S.nodes.some((n)=>n.state==="awaiting");
+    const [lab,cls]= S.status==="done"?["完成","done"]: S.status==="running"?(waiting?["等审批","waiting"]:["执行中","running"]):["待开工",""];
+    $("mStatus").className="pill "+cls;
+    $("mStatus").innerHTML="<i></i><span>"+lab+"</span>";
+    $("btnRun").disabled=S.status==="running"||S.status==="done";
+    renderArtifacts(); renderAcc(); renderMem(); renderTok();
+  }
+
+  function renderArtifacts(){
+    const box=$("artifacts"); box.innerHTML="";
+    for(const n of S.nodes){
+      const color={queued:"#c6cbd4",working:"#18b6c8",done:"#1f8a52",awaiting:"#c07a12",failed:"#c6403c"}[n.state];
+      const stLabel={queued:"排队",working:"工作中",done:"完成 ✓",awaiting:"等审批",failed:"失败"}[n.state];
+      const el=document.createElement("div");
+      el.className="node-card";
+      el.innerHTML='<div class="node-head">'+
+        '<div class="avatar">'+n.emoji+'</div>'+
+        "<div><b>"+n.name+'</b><span class="role">'+n.role+" · "+n.id+'</span></div>'+
+        '<div class="tags"><span class="tag pack">'+n.pack+"</span>"+(n.approval?'<span class="tag">审批</span>':"")+(n.failOnce?'<span class="tag">failOnce</span>':"")+'</div>'+
+        '<div class="st"><span class="dot" style="background:'+color+'"></span>'+stLabel+" · 第 "+n.attempt+" 次</div></div>"+
+        '<div class="bar"><i class="'+(n.state==="done"?"done":"")+'" style="width:'+Math.min(100,Math.round(n.progress))+'%"></i></div>'+
+        '<div class="artifacts-row"><span class="lab">产出</span><span id="art-'+n.id+'"></span></div>';
+      box.appendChild(el);
+      const artBox=$("art-"+n.id);
+      if(n.artifactsDone.length){
+        for(const a of n.artifacts){
+          artBox.innerHTML+='<a class="chip'+(a.kind==="run"?" run":"")+'" href="'+a.path.replace("{m}",n.id)+'" target="_blank" title="'+a.path+'"><span class="ic">'+a.ic+'</span>'+a.name+'<span class="path">'+(a.kind==="run"?"查看运行过程":a.path.split("/").pop())+"</span></a>";
+        }
+      } else {
+        artBox.innerHTML='<span class="empty-art">'+(n.state==="queued"?"等待上游产物…":n.state==="working"?"生成中…":"—")+"</span>";
+      }
+    }
+  }
+  function renderAcc(){
+    const box=$("accBox"); box.innerHTML="";
+    let pass=0;
+    for(const a of ACC){
+      const n=S.nodes.find((x)=>x.id===a.node);
+      const ok=n && n.state==="done" && n.artifactsDone.includes(a.ev);
+      if(ok) pass++;
+      box.innerHTML+='<div class="acc-row"><span>'+a.item+'</span><span class="node">'+a.node+" · "+a.ev+'</span><span class="ok '+(ok?"yes":"no")+'">'+(ok?"✓":"·")+"</span></div>";
+    }
+    $("accCnt").textContent=pass+"/"+ACC.length;
+  }
+  function renderMem(){
+    const box=$("memBox"); box.innerHTML="";
+    const keys=["调研结论","设计摘要","实现摘要","验证结论"];
+    for(const k of keys){
+      const n=S.nodes.find((x)=>x.mem===k);
+      const val=n && n.state==="done" ? n.memVal : null;
+      box.innerHTML+= val
+        ? '<div class="mem"><b>'+k+'</b><span>'+n.emoji+" "+n.name+"："+val+"</span></div>"
+        : '<div class="mem empty"><b>'+k+'</b><span>待 '+(n?n.name:"?")+' 写入</span></div>';
+    }
+  }
+  function renderTok(){
+    const box=$("tokBox"); box.innerHTML="";
+    const max=Math.max(...DEF.map((d)=>d.tokens),1);
+    for(const n of S.nodes){
+      const done=n.state==="done";
+      const w=done?Math.round(n.tokens/max*100):0;
+      box.innerHTML+='<div class="tok-row"><span class="name">'+n.id+'</span><div class="tok-bar"><i style="width:'+w+'%"></i></div><span class="val">'+(done?n.tokens+"k":"—")+"</span></div>";
+    }
+    box.innerHTML+='<div class="tok-total"><span>合计（夜间免费时段）</span><b id="tokTotal">'+S.tokens+'k</b></div>';
+  }
+
+  $("btnRun").onclick=startRun;
+  $("btnStep").onclick=stepOnce;
+  $("btnReset").onclick=reset;
+  $("btnOpenFolder").onclick=()=>toast("打开 design-docs/superagent-sim/<mission>/（示例）");
+  $("btnExport").onclick=()=>toast("生成交付包：产物 + MANIFEST（SHA-256）+ 合并说明");
+  $("btnTpl").onclick=()=>toast("提案：rd-5step 模板候选已交融融管家复盘（人审后发布）");
+
+  reset();
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("autoplay")==="1"){ setTimeout(()=>startRun(),400); }
+})();
+</script>
+</body>
+</html>

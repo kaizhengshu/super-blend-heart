@@ -1,18 +1,16 @@
 <script setup>
 import { computed } from "vue";
-import { marked } from "marked";
+import { renderSafeMarkdown } from "../features/personal/safeMarkdown.js";
 
 const props = defineProps({
   text: { type: String, default: "" },
   pending: { type: Boolean, default: false },
 });
 
-marked.setOptions({ gfm: true, breaks: true });
-
 const html = computed(() => {
   const raw = String(props.text || "");
   if (!raw) return "";
-  return marked.parse(raw, { async: false });
+  return renderSafeMarkdown(raw);
 });
 </script>
 

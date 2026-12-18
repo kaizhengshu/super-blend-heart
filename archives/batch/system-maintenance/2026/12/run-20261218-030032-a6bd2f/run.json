@@ -1,0 +1,40 @@
+{
+  "id": "run-20261218-030032-a6bd2f",
+  "dispatchPolicy": 2,
+  "resources": [],
+  "jobId": "job-bh-daily-push-custom",
+  "jobName": "使用情况日报推送 · 每3小时",
+  "topicId": null,
+  "status": "error",
+  "trigger": "cron",
+  "occurrence": {
+    "at": "2026-12-17T19:00:00.000Z",
+    "version": "7317b7123b25a4ad2bbb5069629c24dfb5f1fc77da5e253e991f7f84566588e5"
+  },
+  "startedAt": "2026-12-17T19:00:32.069Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-12-17T19:00:32.077Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "kind": "script",
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-usage-daily-push",
+  "sourceMessageId": null,
+  "effectBoundary": "script",
+  "publication": {
+    "ready": false,
+    "reason": "execution"
+  },
+  "finishedAt": "2026-12-17T19:00:32.418Z",
+  "outputText": "连接中断，操作结果未知，请先查询确认后再操作\n",
+  "error": "exit 1",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-bh-daily-push-custom/run-20261218-030032-a6bd2f.txt",
+  "deliveryError": null,
+  "notificationId": null,
+  "notificationError": null,
+  "logPath": "control/batch/runs/run-20261218-030032-a6bd2f/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

@@ -3,6 +3,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { ensureRongrongUserData } from "../../bh-agent/personal/user-storage.mjs";
 import { parsePackYaml } from "./bh-pack-mount-lib.js";
 import {
   DEFAULT_SUPERVISOR_INSTRUCTION,
@@ -11,7 +12,7 @@ import {
 
 export { DEFAULT_SUPERVISOR_INSTRUCTION };
 
-export const COMPANION_YAML_REL = "bh-agent/control/companion.yaml";
+export const COMPANION_YAML_REL = "config/blend-heart/companion.yaml";
 
 /**
  * @param {unknown} text
@@ -49,6 +50,7 @@ export function mergeMaxRounds(fn) {
  * @param {string} blendHeartRoot
  */
 export function companionYamlPath(blendHeartRoot) {
+  ensureRongrongUserData(blendHeartRoot);
   return path.join(blendHeartRoot, COMPANION_YAML_REL);
 }
 
@@ -100,9 +102,9 @@ function writeCompanionYaml(abs, next) {
 export function readCompanionConfig(blendHeartRoot) {
   const abs = companionYamlPath(blendHeartRoot);
   const defaults = {
-    reportsDir: "bh-agent/reports",
-    dialogueDir: "bh-agent/dialogues",
-    sessionState: "control/agents/rongrong-session.json",
+    reportsDir: "config/blend-heart/reports",
+    dialogueDir: "config/blend-heart/dialogues",
+    sessionState: "config/blend-heart/chat/session.json",
     functions: {
       batch_supervisor: {
         enabled: true,
@@ -129,6 +131,9 @@ export function readCompanionConfig(blendHeartRoot) {
       functions,
     };
     delete out.tickMs;
+    out.reportsDir = defaults.reportsDir;
+    out.dialogueDir = defaults.dialogueDir;
+    out.sessionState = defaults.sessionState;
     return out;
   } catch {
     return defaults;

@@ -1,0 +1,14 @@
+[2026-12-15 13:26:40] [INFO ] [runner] 开始执行 run-20261215-132640-064271（任务 job-ocqcw7）
+[2026-12-15 13:26:40] [INFO ] [runner] [2026-12-15 13:26:40] 装载：无 Pack（提示词任务）；入口 build（提示词任务）
+[2026-12-15 13:26:40] [INFO ] [runner] [2026-12-15 13:26:40] 技能：ask-matt、baoyu-infographic、bh-maintainer、bh-send-notification、bh-skill-global-ping、brainstorming、cli-creator、code-review、codebase-design、codegraph、diagnosing-bugs、dispatching-parallel-agents、domain-modeling、executing-plans、finishing-a-development-branch、frontend-design-codex、gh-address-comments、gh-fix-ci、grill-me、grill-with-docs 等共 65 个
+[2026-12-15 13:26:40] [INFO ] [runner] [2026-12-15 13:26:40] 技能目录：
+[2026-12-15 13:26:40] [INFO ] [runner]   - skills/global
+[2026-12-15 13:26:40] [INFO ] [runner]   - C:/Users/11798/.config/opencode/skills
+[2026-12-15 13:26:40] [INFO ] [runner]   - skills/local
+[2026-12-15 13:26:40] [INFO ] [runner] [2026-12-15 13:26:40] 装载错误：无
+[2026-12-15 13:26:40] [INFO ] [skills] 技能配置重载：ok
+[2026-12-15 13:26:40] [INFO ] [runner] [stub] kind=prompt agent=build
+[stub] skills=65
+【任务】
+调研接口差异
+[stub] completed at 2026-12-15 13:26:40

@@ -1,0 +1,131 @@
+.fe-panel {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fe-panel .tag {
+  flex: none;
+}
+.fe-panel textarea {
+  resize: vertical;
+  min-height: 84px;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.65;
+}
+.fe-panel small {
+  color: var(--muted);
+  line-height: 1.65;
+  font-size: 12px;
+}
+.fe-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.fe-examples button {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  color: #465578;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12px;
+  text-align: left;
+  line-height: 1.45;
+}
+.fe-examples button:hover,
+.fe-examples button:focus-visible {
+  border-color: #b2b3ee;
+  color: var(--brand);
+  background: var(--soft);
+}
+.fe-panel svg {
+  flex: none;
+}
+.fe-results:empty,
+button[data-fe][hidden] {
+  display: none;
+}
+.fe-results {
+  color: var(--red);
+  line-height: 1.65;
+  font-size: 13px;
+}
+.fe-results article {
+  padding: 12px 0;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.fe-status {
+  background: #eefaf6;
+  color: var(--green);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: 10px;
+}
+.fe-status svg {
+  margin-top: 2px;
+}
+.fe-status small,
+.fe-diff small {
+  display: block;
+  color: inherit;
+}
+.fe-diff {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.fe-diff svg {
+  color: var(--muted);
+}
+.fe-diff div {
+  align-self: stretch;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  white-space: pre-wrap;
+}
+.fe-diff div:last-child {
+  background: var(--soft);
+  color: #3c409e;
+}
+.fe-diff small {
+  opacity: 0.85;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+@media (max-width: 480px) {
+  .fe-diff {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .fe-diff svg {
+    display: none;
+  }
+  .fe-panel .fe-examples button {
+    padding: 6px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fe-results:not(:empty) {
+    animation: fe-arrive 0.15s ease-out;
+  }
+  @keyframes fe-arrive {
+    from {
+      opacity: 0.4;
+      transform: translateY(4px);
+    }
+  }
+}

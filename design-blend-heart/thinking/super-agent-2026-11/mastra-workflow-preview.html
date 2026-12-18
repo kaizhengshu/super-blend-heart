@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mastra 工作流交互 · 页面模拟</title>
+<style>
+  :root{
+    --paper:#fafafb; --surface:#fff; --ink:#18181b; --soft:#52525b; --faint:#8b8b93;
+    --line:rgba(24,24,27,.09); --line2:rgba(24,24,27,.20);
+    --vio:#6d28d9; --vio-soft:#f3eefe; --vio-deep:#5b21b6;
+    --green:#15803d; --green-soft:#e8f7ee;
+    --amber:#b45309; --amber-soft:#fdf2e0;
+    --red:#b91c1c; --red-soft:#fdeaea;
+    --font:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;display:flex;flex-direction:column;height:100vh;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:13px}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .hidden{display:none!important}
+  .mono{font-family:var(--mono)}
+
+  .topbar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface);flex:none}
+  .brand{display:flex;align-items:center;gap:9px;min-width:200px}
+  .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#6d28d9,#a855f7);color:#fff;display:grid;place-items:center;font-weight:700;font-size:11px}
+  .brand b{font-size:13px}
+  .brand span{display:block;font-size:10px;color:var(--faint)}
+  .wf-head{flex:1;min-width:0}
+  .wf-head b{font-size:13.5px}
+  .wf-head span{font-size:10.5px;color:var(--faint);font-family:var(--mono);display:block}
+  .controls{display:flex;align-items:center;gap:8px}
+  .btn{border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:6px 11px;font-size:12px;transition:.15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .btn:hover{border-color:var(--vio);color:var(--vio)}
+  .btn.primary{background:var(--vio);border-color:var(--vio);color:#fff}
+  .btn.primary:hover{background:var(--vio-deep);color:#fff}
+  .btn.warn{border-color:rgba(180,83,9,.5);color:var(--amber)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+
+  .main{flex:1;display:grid;grid-template-columns:216px 1fr 330px;min-height:0}
+
+  /* left */
+  .left{border-right:1px solid var(--line);background:var(--surface);overflow:auto;display:flex;flex-direction:column}
+  .left h3{margin:14px 12px 6px;font-size:10px;letter-spacing:1px;color:var(--faint)}
+  .wf-item{padding:9px 12px;border-left:3px solid transparent;cursor:pointer;font-size:11.5px}
+  .wf-item b{display:block;font-size:11.5px}
+  .wf-item span{font-size:9.5px;color:var(--faint);font-family:var(--mono)}
+  .wf-item.on{background:var(--vio-soft);border-left-color:var(--vio)}
+  .wf-item.demo{opacity:.55;cursor:default}
+  .run-item{padding:7px 12px;font-size:10.5px;border-left:3px solid transparent;cursor:pointer;font-family:var(--mono)}
+  .run-item:hover{background:var(--paper)}
+  .run-item.on{border-left-color:var(--green);background:var(--green-soft)}
+  .run-item .d{float:right;color:var(--faint)}
+
+  /* center */
+  .center{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+  .view-bar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+  .view-bar .seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+  .view-bar .seg button{padding:4px 12px;font-size:11px}
+  .view-bar .seg button.on{background:var(--vio);color:#fff}
+  .legend{margin-left:auto;display:flex;gap:10px;font-size:10px;color:var(--faint)}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:0}
+  .canvas{flex:1;position:relative;overflow:hidden;background:
+    radial-gradient(rgba(24,24,27,.10) 1px, transparent 1px) 0 0/22px 22px, #fcfcfd}
+  #graph{position:absolute;inset:0;width:100%;height:100%}
+  .float-run{position:absolute;top:12px;left:12px;background:#fff;border:1px solid var(--line2);border-radius:11px;padding:10px 12px;box-shadow:0 8px 24px rgba(24,24,27,.10);min-width:220px;z-index:5}
+  .float-run h4{margin:0 0 4px;font-size:11px;color:var(--faint);font-family:var(--mono);font-weight:500}
+  .float-run .big{font-size:13px;font-weight:650}
+  .float-run .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .float-run .row .btn{padding:4px 9px;font-size:10.5px}
+  .inspector{position:absolute;z-index:6;background:#fff;border:1px solid var(--line2);border-radius:10px;width:250px;padding:10px 11px;box-shadow:0 10px 28px rgba(24,24,27,.14);font-size:10.5px}
+  .inspector h4{margin:0 0 6px;font-size:11px;font-family:var(--mono)}
+  .inspector pre{margin:4px 0 8px;padding:6px 8px;background:var(--paper);border:1px solid var(--line);border-radius:7px;font-family:var(--mono);font-size:9.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all;color:var(--soft)}
+  .inspector .lab{font-size:9px;color:var(--faint);letter-spacing:.6px}
+  .inspector .replay{margin-top:2px}
+
+  .timeline{flex:1;overflow:auto;padding:12px 16px 20px}
+  .tl-row{display:grid;grid-template-columns:150px 34px 1fr 90px;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);margin-bottom:6px}
+  .tl-row b{font-size:11.5px;font-family:var(--mono)}
+  .tl-dot{width:10px;height:10px;border-radius:50%;background:#d4d4d8}
+  .tl-row.run .tl-dot{background:var(--vio);box-shadow:0 0 0 3px rgba(109,40,217,.15)}
+  .tl-row.done .tl-dot{background:var(--green)}
+  .tl-row.susp .tl-dot{background:var(--amber)}
+  .tl-row.fail .tl-dot{background:var(--red)}
+  .tl-row.skip .tl-dot{background:#e4e4e7}
+  .tl-msg{font-size:10.5px;color:var(--soft)}
+  .tl-dur{font-family:var(--mono);font-size:10px;color:var(--faint);text-align:right}
+
+  /* right */
+  .right{border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0;overflow:auto}
+  .rt{padding:13px 14px;border-bottom:1px solid var(--line)}
+  .rt h4{margin:0 0 9px;font-size:10.5px;letter-spacing:.8px;color:var(--faint)}
+  .field{margin-bottom:9px}
+  .field label{display:block;font-size:10.5px;color:var(--soft);margin-bottom:4px}
+  .field input[type=text],.field input[type=number],.field textarea{border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font-size:11.5px;width:100%;outline:none;background:#fff}
+  .field input:focus{border-color:var(--vio);box-shadow:0 0 0 3px rgba(109,40,217,.12)}
+  .check{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--soft)}
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 14px;flex:none}
+  .tabs button{padding:8px 10px;font-size:11px;color:var(--faint);border-bottom:2px solid transparent}
+  .tabs button.on{color:var(--vio);border-bottom-color:var(--vio);font-weight:600}
+  .tab-body{flex:1;overflow:auto;padding:12px 14px}
+  .kv{font-size:10.5px;color:var(--soft);padding:3px 0;border-bottom:1px dashed var(--line)}
+  .kv b{font-family:var(--mono);color:var(--ink);font-weight:500;display:inline-block;min-width:76px}
+  .log{font-family:var(--mono);font-size:10px;color:var(--soft);padding:3px 0;border-bottom:1px dashed var(--line);display:flex;gap:8px}
+  .log .t{color:var(--faint)}
+  .suspend{margin:12px 14px;border:1px solid rgba(180,83,9,.45);background:var(--amber-soft);border-radius:11px;padding:11px 12px}
+  .suspend h4{margin:0 0 5px;font-size:12px;color:var(--amber)}
+  .suspend p{margin:0 0 8px;font-size:10.5px;color:#7c4a0a;line-height:1.6;font-family:var(--mono)}
+  .suspend .row{display:flex;gap:8px}
+
+  .code-drawer{position:fixed;left:0;right:0;bottom:0;height:42vh;background:#18181b;color:#d4d4d8;z-index:30;display:flex;flex-direction:column;transform:translateY(100%);transition:.25s}
+  .code-drawer.open{transform:translateY(0)}
+  .code-drawer .bar{padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#a1a1aa;border-bottom:1px solid #27272a}
+  .code-drawer pre{flex:1;overflow:auto;margin:0;padding:12px 16px;font-family:var(--mono);font-size:11px;line-height:1.7;color:#c4b5fd;white-space:pre}
+  .code-drawer pre .k{color:#7dd3fc}.code-drawer pre .s{color:#86efac}.code-drawer pre .c{color:#71717a}
+  .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">M</div>
+      <div><b>Mastra Studio 模拟</b><span>工作流交互预览 · 非官方</span></div>
+    </div>
+    <div class="wf-head">
+      <b id="wfTitle">order-processing</b>
+      <span id="wfMeta">steps=8 · suspend=1 · branch=1 · src/mastra/workflows/order.ts</span>
+    </div>
+    <div class="controls">
+      <button id="btnView" class="btn">时间线</button>
+      <button id="btnCode" class="btn">查看代码</button>
+      <button id="btnReset" class="btn">重置</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="left">
+      <h3>WORKFLOWS</h3>
+      <div class="wf-item on"><b>order-processing</b><span>8 steps · 1 suspend</span></div>
+      <div class="wf-item demo"><b>test-workflow</b><span>1 step · 静态示例</span></div>
+      <div class="wf-item demo"><b>docs-summarizer</b><span>3 steps · 静态示例</span></div>
+      <h3>RECENT RUNS</h3>
+      <div id="runList"></div>
+    </aside>
+
+    <section class="center">
+      <div class="view-bar">
+        <div class="seg">
+          <button id="segGraph" class="on">Graph</button>
+          <button id="segTimeline">Timeline</button>
+        </div>
+        <span style="font-size:10.5px;color:var(--faint)" id="viewHint">图视图：节点=步骤，高亮线=实际走过的路径</span>
+        <div class="legend">
+          <span><i style="background:#d4d4d8"></i>等待</span>
+          <span><i style="background:var(--vio)"></i>运行</span>
+          <span><i style="background:var(--green)"></i>完成</span>
+          <span><i style="background:var(--amber)"></i>挂起</span>
+          <span><i style="background:#e4e4e7"></i>跳过分支</span>
+        </div>
+      </div>
+      <div class="canvas" id="canvas">
+        <svg id="graph" viewBox="0 0 1180 260" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="float-run hidden" id="floatRun">
+          <h4>RUN <span id="runId">run_xxx</span></h4>
+          <div class="big" id="runState">running</div>
+          <div style="font-size:10px;color:var(--faint);margin-top:2px" id="runMeta"></div>
+          <div class="row">
+            <button class="btn primary" id="btnNext">Run next step</button>
+            <button class="btn" id="btnContinue">Continue full run</button>
+            <button class="btn warn" id="btnCancel">Cancel run</button>
+          </div>
+        </div>
+        <div class="inspector hidden" id="inspector"></div>
+      </div>
+      <div class="timeline hidden" id="timeline"></div>
+    </section>
+
+    <aside class="right">
+      <div class="rt" id="inputPanel">
+        <h4>INPUT（由 inputSchema 生成）</h4>
+        <div class="field"><label>orderId</label><input type="text" id="fOrder" value="ORD-2042" /></div>
+        <div class="field"><label>amount</label><input type="number" id="fAmount" value="1299" /></div>
+        <div class="field"><label>customerRisk</label>
+          <label class="check"><input type="checkbox" id="fRisk" checked /> high（走人工复核分支）</label>
+        </div>
+        <button class="btn primary" id="btnStart" style="width:100%">▶ 开始 run</button>
+      </div>
+      <div id="suspendBox" class="suspend hidden"></div>
+      <div class="tabs hidden" id="runTabs">
+        <button data-t="state" class="on">状态</button>
+        <button data-t="output">输出</button>
+        <button data-t="logs">日志</button>
+      </div>
+      <div class="tab-body hidden" id="tab-state"></div>
+      <div class="tab-body hidden" id="tab-output"></div>
+      <div class="tab-body hidden" id="tab-logs"></div>
+    </aside>
+  </div>
+
+  <div class="code-drawer" id="codeDrawer">
+    <div class="bar"><span>src/mastra/workflows/order.ts</span><button id="codeClose" style="color:#a1a1aa;font-size:13px">×</button></div>
+    <pre id="codeBody"></pre>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const toast = (m) => { const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200); };
+
+  /* ---------------- 工作流定义 ---------------- */
+  const STEPS = [
+    { id:"fetch-order",   label:"fetch-order",   kind:"step",    at:[50,120],   schemaIn:{orderId:"string"}, schemaOut:{order:"object"} },
+    { id:"enrich-order",  label:"enrich-order",  kind:"step",    at:[240,120],  schemaIn:{order:"object"}, schemaOut:{order:"object", risk:"enum"} },
+    { id:"validate-stock",label:"validate-stock",kind:"parallel",at:[450,70],   schemaIn:{order:"object"}, schemaOut:{stockOk:"boolean"} },
+    { id:"fraud-check",   label:"fraud-check",   kind:"parallel",at:[450,170],  schemaIn:{order:"object"}, schemaOut:{fraudOk:"boolean"} },
+    { id:"risk-branch",   label:"risk-branch",   kind:"branch",  at:[660,120],  cond:"customerRisk === 'high' ? review : approve" },
+    { id:"manual-review", label:"manual-review", kind:"suspend", at:[870,70],   schemaIn:{order:"object"}, schemaOut:{approved:"boolean", approver:"string"}, resumeSchema:{approved:"boolean", approver:"string"} },
+    { id:"auto-approve",  label:"auto-approve",  kind:"step",    at:[870,170],  schemaIn:{order:"object"}, schemaOut:{approved:"boolean"} },
+    { id:"ship-order",    label:"ship-order",    kind:"step",    at:[1070,120], schemaIn:{order:"object"}, schemaOut:{tracking:"string"} },
+  ];
+  const EDGES = [
+    ["fetch-order","enrich-order",".then()"],
+    ["enrich-order","validate-stock",".parallel()"],
+    ["enrich-order","fraud-check",".parallel()"],
+    ["validate-stock","risk-branch",""],
+    ["fraud-check","risk-branch",""],
+    ["risk-branch","manual-review","branch: high"],
+    ["risk-branch","auto-approve","branch: low"],
+    ["manual-review","ship-order",".then()"],
+    ["auto-approve","ship-order",".then()"],
+  ];
+
+  const CODE = `
+import { createWorkflow, createStep } from "@mastra/core/workflows";
+import { z } from "zod";
+
+const fetchOrder = createStep({
+  id: "fetch-order",
+  inputSchema: z.object({ orderId: z.string() }),
+  outputSchema: z.object({ order: z.object({ id: z.string(), amount: z.number() }) }),
+  execute: async ({ inputData }) => ({ order: await db.orders.find(inputData.orderId) }),
+});
+
+const enrichOrder = createStep({ ... });
+const validateStock = createStep({ ... });
+const fraudCheck = createStep({ ... });
+
+const manualReview = createStep({
+  id: "manual-review",
+  inputSchema: z.object({ order: z.object({ id: z.string() }) }),
+  outputSchema: z.object({ approved: z.boolean(), approver: z.string() }),
+  resumeSchema: z.object({ approved: z.boolean(), approver: z.string() }),
+  execute: async ({ inputData, suspend }) => {
+    await suspend({ reason: "Human approval required." });   // 挂起等人
+  },
+});
+
+export const orderProcessing = createWorkflow({
+  id: "order-processing",
+  inputSchema: z.object({ orderId: z.string(), amount: z.number(), customerRisk: z.enum(["low","high"]) }),
+  outputSchema: z.object({ tracking: z.string() }),
+})
+  .then(fetchOrder).then(enrichOrder)
+  .parallel(validateStock, fraudCheck)
+  .branch(manualReview, autoApprove).when(({ ctx }) => ctx.customerRisk === "high")
+  .then(shipOrder)
+  .commit();
+`;
+
+  /* ---------------- run 状态 ---------------- */
+  let input = null;
+  let run = null;   // { id, status, steps: Map(id->{state,dur,out,inStr}), logs:[] }
+  let timer = null;
+  let stepByStep = false;
+
+  const COL = {
+    pending:  ["#d4d4d8", "等待"],
+    running:  ["#6d28d9", "运行中"],
+    done:     ["#15803d", "完成"],
+    suspended:["#b45309", "已挂起"],
+    failed:   ["#b91c1c", "失败"],
+    skipped:  ["#e4e4e7", "跳过分支"],
+  };
+
+  function reset() {
+    stopTimer();
+    input = null;
+    run = null;
+    stepByStep = false;
+    $("inputPanel").classList.remove("hidden");
+    $("runTabs").classList.add("hidden");
+    $("tab-state").classList.add("hidden"); $("tab-output").classList.add("hidden"); $("tab-logs").classList.add("hidden");
+    $("suspendBox").classList.add("hidden");
+    $("floatRun").classList.add("hidden");
+    $("inspector").classList.add("hidden");
+    renderGraph(); renderTimeline(); renderRuns();
+    setTab("state");
+  }
+
+  function startRun(mode) {
+    stepByStep = mode === "step";
+    input = { orderId: $("fOrder").value || "ORD-2042", amount: Number($("fAmount").value || 0), customerRisk: $("fRisk").checked ? "high" : "low" };
+    run = {
+      id: "run_" + Math.random().toString(36).slice(2, 8),
+      status: "running",
+      steps: new Map(),
+      logs: [],
+      startedAt: Date.now(),
+    };
+    STEPS.forEach((s) => run.steps.set(s.id, { state: "pending", out: null, inStr: "", dur: 0 }));
+    $("inputPanel").classList.add("hidden");
+    $("runTabs").classList.remove("hidden");
+    $("floatRun").classList.remove("hidden");
+    setTab("state");
+    addLog("run", "run 已创建 · input=" + JSON.stringify(input));
+    if (stepByStep) runNext();
+    else { addLog("run", "Continue full run"); startTimer(); }
+    renderAll();
+  }
+
+  function stopTimer(){ if(timer){clearInterval(timer); timer=null;} }
+  function startTimer(){ stopTimer(); timer = setInterval(()=>{ if(run && run.status==="running"){ autoAdvance(); renderAll(); } }, 80); }
+
+  function gatesOf(id) {
+    const deps = { "enrich-order":["fetch-order"], "validate-stock":["enrich-order"], "fraud-check":["enrich-order"],
+      "risk-branch":["validate-stock","fraud-check"], "manual-review":["risk-branch"], "auto-approve":["risk-branch"],
+      "ship-order":["manual-review","auto-approve"] };
+    return (deps[id] || []).every((d) => run.steps.get(d).state === "done");
+  }
+
+  function branchTaken() {
+    if (run.steps.get("risk-branch").state !== "done") return null;
+    return input.customerRisk === "high" ? "manual-review" : "auto-approve";
+  }
+
+  function eligible() {
+    const list = [];
+    for (const s of STEPS) {
+      const st = run.steps.get(s.id);
+      if (st.state !== "pending") continue;
+      if (!gatesOf(s.id)) continue;
+      if (s.kind === "suspend" && branchTaken() !== s.id) continue;
+      if (s.id === "auto-approve" && branchTaken() !== "auto-approve") continue;
+      list.push(s);
+    }
+    return list;
+  }
+
+  function executeStep(s) {
+    const st = run.steps.get(s.id);
+    if (s.kind === "branch") {
+      st.state = "done"; st.dur = 0;
+      st.out = { taken: branchPath(s.id) };
+      addLog("branch", "risk-branch 判定：" + (input.customerRisk === "high" ? "high → manual-review" : "low → auto-approve"));
+      // 跳过未走的分支
+      const skip = input.customerRisk === "high" ? "auto-approve" : "manual-review";
+      run.steps.get(skip).state = "skipped";
+      addLog("skip", skip + " 分支未走，标记 skipped");
+      return;
+    }
+    st.state = "running";
+    st.progress = 0;
+    renderAll();
+    // 模拟执行时长
+    const dur = s.kind === "suspend" ? 400 : 600 + Math.random() * 400;
+    const done = () => {
+      if (s.kind === "suspend") {
+        st.state = "suspended"; st.out = null;
+        run.status = "suspended";
+        addLog("suspend", s.id + " suspend() · reason: Human approval required.");
+      } else {
+        st.state = "done"; st.dur = Math.round(dur);
+        st.out = fakeOut(s.id);
+        addLog("done", s.id + " 完成 · " + st.dur + "ms");
+      }
+      renderAll();
+      checkFinish();
+    };
+    setTimeout(done, dur);
+  }
+
+  function fakeOut(id) {
+    const m = {
+      "fetch-order": { order: { id: input.orderId, amount: input.amount } },
+      "enrich-order": { order: { id: input.orderId, amount: input.amount }, risk: input.customerRisk },
+      "validate-stock": { stockOk: true },
+      "fraud-check": { fraudOk: true },
+      "auto-approve": { approved: true },
+      "ship-order": { tracking: "SF" + Math.random().toString(36).slice(2,8).toUpperCase() },
+    };
+    return m[id] || { ok: true };
+  }
+
+  function branchPath() { return input.customerRisk === "high" ? "manual-review" : "auto-approve"; }
+
+  function runNext() {
+    if (!run || run.status === "suspended") return;
+    const list = eligible();
+    if (!list.length) { checkFinish(); return; }
+    // 并行组一起跑；分支自动判定
+    const branch = list.find((s) => s.kind === "branch");
+    if (branch) { executeStep(branch); return; }
+    const group = list.filter((s) => s.kind === "parallel");
+    const next = group.length ? group : [list[0]];
+    if (next.length > 1) addLog("run", "parallel：同时执行 " + next.map((s) => s.id).join("、"));
+    next.forEach(executeStep);
+  }
+
+  function autoAdvance() {
+    if (!run || run.status !== "running") return;
+    // 有 step 正在 running 就等它
+    let busy = false;
+    run.steps.forEach((st) => { if (st.state === "running") busy = true; });
+    if (busy) return;
+    const list = eligible();
+    const branch = list.find((s) => s.kind === "branch");
+    if (branch) { executeStep(branch); return; }
+    if (!list.length) { checkFinish(); return; }
+    const group = list.filter((s) => s.kind === "parallel");
+    const next = group.length ? group : [list[0]];
+    if (next.length > 1) addLog("run", "parallel：同时执行 " + next.map((s) => s.id).join("、"));
+    next.forEach(executeStep);
+  }
+
+  function checkFinish() {
+    if (!run) return;
+    const st = run.steps.get("ship-order");
+    if (st && st.state === "done") {
+      run.status = "completed";
+      stopTimer();
+      addLog("done", "workflow 完成 · output=" + JSON.stringify(st.out));
+      toast("run 完成，可点击节点做 time travel 重放");
+    } else if (run.status !== "suspended" && !hasRunnable()) {
+      // 卡住且没有挂起：失败
+    }
+    renderAll();
+  }
+  function hasRunnable() {
+    return eligible().length > 0 || [...run.steps.values()].some((s) => s.state === "running" || s.state === "suspended");
+  }
+
+  function resumeRun() {
+    if (!run || run.status !== "suspended") return;
+    const approved = $("rApproved").checked;
+    const approver = $("rApprover").value.trim() || "manager";
+    const s = run.steps.get("manual-review");
+    s.state = "done"; s.out = { approved, approver };
+    run.status = "running";
+    $("suspendBox").classList.add("hidden");
+    addLog("resume", 'resume({ resumeData: { approved:' + approved + ', approver:"' + approver + '" } })');
+    toast("已 resume，从挂起步骤继续");
+    if (!stepByStep) startTimer();
+    renderAll();
+  }
+
+  function cancelRun() {
+    if (!run) return;
+    stopTimer();
+    run.status = "cancelled";
+    run.steps.forEach((st) => { if (st.state === "running") st.state = "failed"; });
+    addLog("cancel", "run 已取消");
+    renderAll();
+    toast("已取消");
+  }
+
+  function replayStep(id) {
+    if (!run) return;
+    const st = run.steps.get(id);
+    if (!st || (st.state !== "done")) { toast("只有已完成的 step 可重放"); return; }
+    addLog("replay", "time travel：重放 " + id + "（结果一致，只重算，不产生副作用）");
+    toast("已重放 " + id);
+    renderAll();
+  }
+
+  /* ---------------- render ---------------- */
+  function renderGraph() {
+    const svg = $("graph");
+    const taken = run ? (run.steps.get("risk-branch").state === "done" ? branchTaken() : null) : null;
+    let edges = "";
+    EDGES.forEach(([a, b, label]) => {
+      const A = STEPS.find((s) => s.id === a).at, B = STEPS.find((s) => s.id === b).at;
+      let stroke = "rgba(24,24,27,.28)", width = 1.4, dash = "";
+      const isTaken = taken && ((a === "risk-branch" && b === taken) || (b !== "manual-review" && b !== "auto-approve" && a !== "risk-branch"));
+      const skipEdge = taken && a === "risk-branch" && b !== taken;
+      if (skipEdge) { stroke = "rgba(24,24,27,.10)"; dash = "4 4"; }
+      else if (isTaken && taken) { stroke = "#15803d"; width = 2.2; }
+      edges += '<path d="M ' + (A[0] + 64) + ' ' + A[1] + ' C ' + (A[0] + 110) + ' ' + A[1] + ', ' + (B[0] - 46) + ' ' + B[1] + ', ' + B[0] + ' ' + B[1] + '" stroke="' + stroke + '" stroke-width="' + width + '" fill="none" stroke-dasharray="' + dash + '" marker-end="url(#ar)"/>';
+      if (label) edges += '<text x="' + ((A[0] + B[0]) / 2) + '" y="' + ((A[1] + B[1]) / 2 - 6) + '" font-size="8.5" fill="' + (skipEdge ? "#c4c4c8" : "#8b8b93") + '" font-family="monospace" text-anchor="middle">' + label + "</text>";
+    });
+    let nodes = "";
+    STEPS.forEach((s) => {
+      const st = run ? run.steps.get(s.id) : { state: "pending" };
+      const c = COL[st.state][0];
+      const [x, y] = s.at;
+      const shape = s.kind === "branch" ? "diamond" : "rect";
+      const fill = st.state === "suspended" ? "#fdf2e0" : st.state === "done" ? "#e8f7ee" : st.state === "skipped" ? "#f4f4f5" : "#fff";
+      nodes += shape === "rect"
+        ? '<rect x="' + x + '" y="' + (y - 22) + '" width="128" height="44" rx="10" fill="' + fill + '" stroke="' + c + '" stroke-width="1.6"' + (st.state === "running" ? ' style="filter:drop-shadow(0 0 6px rgba(109,40,217,.35))"' : "") + '/>'
+        : '<path d="M ' + (x + 64) + " " + (y - 30) + " L " + (x + 96) + " " + y + " L " + (x + 64) + " " + (y + 30) + " L " + (x + 32) + " " + y + ' Z" fill="' + fill + '" stroke="' + c + '" stroke-width="1.6"/>';
+      nodes += '<text x="' + (x + 64) + '" y="' + (y - 2) + '" text-anchor="middle" font-size="9.5" font-weight="600" fill="#18181b" font-family="monospace">' + s.label + "</text>";
+      if (s.kind === "suspend") nodes += '<text x="' + (x + 64) + '" y="' + (y + 14) + '" text-anchor="middle" font-size="8" fill="#b45309" font-family="monospace">suspend()</text>';
+      if (s.kind === "branch") nodes += '<text x="' + (x + 64) + '" y="' + (y + 14) + '" text-anchor="middle" font-size="8" fill="#8b8b93" font-family="monospace">.branch()</text>';
+    });
+    svg.innerHTML = '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="rgba(24,24,27,.4)"/></marker></defs>' + edges + nodes;
+  }
+
+  function renderTimeline() {
+    const box = $("timeline");
+    if (!run) { box.innerHTML = '<div style="padding:16px;color:var(--faint)">开始 run 后这里显示步骤时间线。</div>'; return; }
+    box.innerHTML = STEPS.map((s) => {
+      const st = run.steps.get(s.id);
+      const [label] = [COL[st.state][1]];
+      return '<div class="tl-row ' + st.state + '"><b>' + s.label + "</b><span class=tl-dot></span>" +
+        '<span class="tl-msg">' + label + (st.state === "suspended" ? " · reason: Human approval required." : st.state === "skipped" ? " · 分支未走" : "") + "</span>" +
+        '<span class="tl-dur">' + (st.dur ? st.dur + "ms" : "—") + "</span></div>";
+    }).join("");
+  }
+
+  function renderRuns() {
+    const box = $("runList");
+    const items = run ? ['<div class="run-item on"><span>' + run.id + '</span><span class="d">' + run.status + "</span></div>"] : [];
+    items.push('<div class="run-item demo"><span>run_7f3a…</span><span class="d">completed</span></div>');
+    items.push('<div class="run-item demo"><span>run_19b2…</span><span class="d">suspended</span></div>');
+    box.innerHTML = items.join("");
+  }
+
+  function renderPanels() {
+    // float run
+    $("runId").textContent = run ? run.id : "";
+    $("runState").textContent = run ? run.status : "";
+    const done = run ? [...run.steps.values()].filter((s) => s.state === "done").length : 0;
+    $("runMeta").textContent = run ? done + "/" + STEPS.length + " steps done" : "";
+    $("btnNext").disabled = !run || run.status !== "running";
+    $("btnContinue").disabled = !run || run.status !== "running";
+    $("btnCancel").disabled = !run || (run.status !== "running" && run.status !== "suspended");
+
+    // suspend box
+    const sus = run && run.steps.get("manual-review").state === "suspended";
+    $("suspendBox").classList.toggle("hidden", !sus);
+    if (sus) {
+      $("suspendBox").innerHTML =
+        '<h4>工作流已挂起</h4><p>suspendPayload: { reason: "Human approval required." }<br>resumeSchema: { approved: boolean, approver: string }</p>' +
+        '<div class="field"><label>approved</label><label class="check"><input type="checkbox" id="rApproved" checked /> 通过</label></div>' +
+        '<div class="field"><label>approver</label><input type="text" id="rApprover" value="manager" /></div>' +
+        '<div class="row"><button class="btn primary" id="btnResume">resume()</button></div>';
+      $("btnResume").onclick = resumeRun;
+    }
+
+    // tabs
+    if (run) {
+      const stBox = $("tab-state");
+      const rows = [];
+      STEPS.forEach((s) => {
+        const st = run.steps.get(s.id);
+        rows.push('<div class="kv"><b>' + s.id + "</b><span>" + COL[st.state][1] + "</span></div>");
+      });
+      stBox.innerHTML = '<div class="kv"><b>status</b><span>' + run.status + "</span></div>" +
+        '<div class="kv"><b>input</b><span class=mono>' + JSON.stringify(input || {}) + "</span></div>" + rows.join("");
+      const out = run.steps.get("ship-order");
+      $("tab-output").innerHTML = '<div class="kv"><b>output</b><span class=mono>' + (out && out.state === "done" ? JSON.stringify(out.out) : "—") + "</span></div>" +
+        '<div class="kv"><b>state</b><span>' + (run.steps.get("enrich-order").out ? JSON.stringify(run.steps.get("enrich-order").out) : "—") + "</span></div>";
+      $("tab-logs").innerHTML = run.logs.map((l) => '<div class="log"><span class="t">' + l.t + "</span><span>" + l.m + "</span></div>").join("");
+    }
+  }
+
+  function renderAll() {
+    renderGraph();
+    renderTimeline();
+    renderRuns();
+    renderPanels();
+    // inspector
+    const insp = $("inspector");
+    if (insp.dataset.id && run) {
+      const s = STEPS.find((x) => x.id === insp.dataset.id);
+      const st = run.steps.get(s.id);
+      const io = st.out || null;
+      insp.innerHTML =
+        '<h4>' + s.id + ' <span style="color:' + COL[st.state][0] + '">' + COL[st.state][1] + "</span></h4>" +
+        '<div class="lab">input</div><pre>' + (st.inStr || JSON.stringify(s.schemaIn, null, 1)) + "</pre>" +
+        '<div class="lab">output</div><pre>' + (io ? JSON.stringify(io) : st.state === "suspended" ? 'suspended · { reason: "Human approval required." }' : "—") + "</pre>" +
+        '<button class="btn replay" id="btnReplay">⟳ time travel 重放此步</button>';
+      $("btnReplay").onclick = () => replayStep(s.id);
+    }
+  }
+
+  function setTab(t) {
+    document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+    $("tab-state").classList.toggle("hidden", t !== "state");
+    $("tab-output").classList.toggle("hidden", t !== "output");
+    $("tab-logs").classList.toggle("hidden", t !== "logs");
+  }
+
+  function addLog(kind, msg) {
+    if (!run) return;
+    const d = new Date();
+    const t = String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+    run.logs.push({ t, m: msg });
+    if (run.logs.length > 100) run.logs.shift();
+  }
+
+  /* ---------------- events ---------------- */
+  $("btnStart").onclick = () => startRun("step");
+  $("btnNext").onclick = () => { if (run && run.status === "running") { runNext(); renderAll(); } };
+  $("btnContinue").onclick = () => { if (run) { stepByStep = false; run.status = run.status === "suspended" ? "suspended" : "running"; startTimer(); renderAll(); } };
+  $("btnCancel").onclick = cancelRun;
+  $("btnReset").onclick = reset;
+  $("segGraph").onclick = () => { $("segGraph").classList.add("on"); $("segTimeline").classList.remove("on"); $("canvas").classList.remove("hidden"); $("timeline").classList.add("hidden"); $("viewHint").textContent = "图视图：节点=步骤，高亮线=实际走过的路径"; };
+  $("segTimeline").onclick = () => { $("segTimeline").classList.add("on"); $("segGraph").classList.remove("on"); $("canvas").classList.add("hidden"); $("timeline").classList.remove("hidden"); $("viewHint").textContent = "时间线：步骤按执行顺序排列，实时更新"; };
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.t)));
+  $("btnCode").onclick = () => $("codeDrawer").classList.add("open");
+  $("codeClose").onclick = () => $("codeDrawer").classList.remove("open");
+  $("codeBody").innerHTML = CODE
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  // 点击图节点 → 浮动 inspector
+  $("graph").addEventListener("click", (e) => {
+    if (!run) return;
+    const rect = $("canvas").getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const viewW = rect.width / 1180, viewH = rect.height / 260;
+    let hit = null, best = 1e9;
+    STEPS.forEach((s) => {
+      const cx = (s.at[0] + 64) * viewW, cy = s.at[1] * viewH;
+      const d = Math.hypot(cx - x, cy - y);
+      if (d < best && d < 60) { best = d; hit = s; }
+    });
+    if (!hit) { $("inspector").classList.add("hidden"); return; }
+    const insp = $("inspector");
+    insp.dataset.id = hit.id;
+    insp.classList.remove("hidden");
+    insp.style.left = Math.min(rect.width - 270, Math.max(8, x + 14)) + "px";
+    insp.style.top = Math.min(rect.height - 220, Math.max(8, y - 10)) + "px";
+    renderAll();
+  });
+
+  $("codeBody").innerHTML = CODE.replace(/</g, "&lt;");
+
+  reset();
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("autoplay") === "1") {
+    $("fRisk").checked = true;
+    setTimeout(() => startRun("full"), 300);
+  }
+})();
+</script>
+</body>
+</html>

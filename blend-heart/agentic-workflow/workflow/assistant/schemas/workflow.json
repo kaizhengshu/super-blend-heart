@@ -1,0 +1,50 @@
+{
+  "template": {
+    "name": "string",
+    "description": "string?",
+    "category": "string?",
+    "steps": "{nodes:node[]}[]"
+  },
+  "node": {
+    "id": "string",
+    "name": "string",
+    "kind": [
+      "prompt",
+      "human",
+      "pack",
+      "script"
+    ],
+    "prompt": "string",
+    "expected": "string",
+    "acceptance": "string",
+    "checklist": "string[]",
+    "requires": "string[]",
+    "agreements": "string[]",
+    "loop": {
+      "target": "id",
+      "limit": "integer",
+      "mode": [
+        "all",
+        "manual",
+        "ai"
+      ]
+    },
+    "flags": [
+      "manual",
+      "aiApproval",
+      "peerReview",
+      "autonomous",
+      "writes",
+      "designGate",
+      "repairOnly"
+    ]
+  },
+  "reference": [
+    "id",
+    "ref"
+  ],
+  "copy": [
+    "id",
+    "copyFrom"
+  ]
+}

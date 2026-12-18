@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>节点人工操作 · 聊天/变更/恢复</title>
+<style>
+  :root{
+    --ink:#171c26; --soft:#5a6472; --faint:#99a1ad; --line:rgba(23,28,38,.10); --line2:rgba(23,28,38,.22);
+    --vio:#6d5ef3; --vio-soft:#efedfd; --cyan:#18b6c8; --cyan-soft:#e3f7fa;
+    --amber:#c07a12; --amber-soft:#fdf3de; --green:#1f8a52; --green-soft:#e6f6ec; --red:#c6403c; --red-soft:#fdeae9;
+    --font:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;display:flex;flex-direction:column;height:100vh;overflow:hidden;background:#f6f5f2;color:var(--ink);font-family:var(--font);font-size:13px}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  .hidden{display:none!important}
+  .topbar{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line)}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#6d5ef3,#18b6c8);color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px}
+  .topbar b{font-size:13.5px}
+  .topbar .sub{font-size:10px;color:var(--faint);display:block}
+  .mhead{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;padding:3px 10px;border-radius:20px;border:1px solid var(--line);background:#fff;margin-left:8px}
+  .pill i{width:7px;height:7px;border-radius:50%;background:#c6cbd4}
+  .pill.running i{background:var(--cyan);animation:blink 1.2s infinite}
+  .pill.done i{background:var(--green)} .pill.failed i{background:var(--red)}
+  .btn{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:6px 11px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px;transition:.15s}
+  .btn:hover{border-color:var(--vio);color:var(--vio)}
+  .btn.primary{background:linear-gradient(135deg,#6d5ef3,#18b6c8);border:none;color:#fff}
+  .btn.primary:hover{color:#fff;filter:brightness(1.06)}
+  .btn.ok{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.no{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.warn{border-color:rgba(192,122,18,.55);color:var(--amber)}
+
+  .main{flex:1;display:grid;grid-template-columns:290px 1fr;min-height:0}
+
+  /* 节点列表 */
+  .nodes{overflow:auto;border-right:1px solid var(--line);background:#fff;padding:12px}
+  .nodes h4{margin:0 0 10px;font-size:10.5px;letter-spacing:1px;color:var(--faint)}
+  .node{display:grid;grid-template-columns:34px 1fr 46px;gap:9px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer;transition:.15s}
+  .node:hover{border-color:var(--vio)}
+  .node.on{border-color:var(--vio);background:var(--vio-soft);box-shadow:0 0 0 3px rgba(109,94,243,.10)}
+  .node.abn{border-color:var(--red);background:var(--red-soft)}
+  .node .av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#fdfdff,#eef0f6);display:grid;place-items:center;font-size:17px;border:1px solid var(--line)}
+  .node b{font-size:12px}
+  .node .role{font-size:9.5px;color:var(--faint);display:block}
+  .node .st{font-size:10px;text-align:center;border-radius:6px;padding:2px 0;background:rgba(23,28,38,.05)}
+  .st.queued{color:var(--faint)} .st.working{color:var(--cyan-deep,var(--cyan));background:var(--cyan-soft)}
+  .st.done{color:var(--green);background:var(--green-soft)} .st.awaiting{color:var(--amber);background:var(--amber-soft)}
+  .st.failed{color:var(--red);background:var(--red-soft)} .st.skipped{color:var(--faint)}
+  .prog{height:4px;border-radius:2px;background:rgba(23,28,38,.07);margin-top:5px;overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vio),var(--cyan));transition:width .15s linear}
+
+  /* 操作面板 */
+  .ops{display:flex;flex-direction:column;min-height:0;padding:14px 18px;overflow:auto}
+  .ops-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .ops-head .av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#fdfdff,#eef0f6);display:grid;place-items:center;font-size:22px;border:1px solid var(--line)}
+  .ops-head b{font-size:14px}
+  .ops-head .meta{font-size:10px;color:var(--faint);font-family:var(--mono)}
+  .tabs{display:flex;gap:6px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .tabs button{padding:6px 13px;font-size:11.5px;border-radius:8px;color:var(--soft)}
+  .tabs button.on{background:var(--ink);color:#fff}
+  .pane{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:12px;box-shadow:0 4px 12px rgba(23,28,38,.05)}
+  .pane h5{margin:0 0 8px;font-size:11px;letter-spacing:.6px;color:var(--faint)}
+
+  /* 聊天 */
+  .chat-log{max-height:220px;overflow:auto;margin-bottom:10px}
+  .msg{max-width:86%;padding:7px 10px;border-radius:11px;font-size:11px;line-height:1.6;margin-bottom:7px;animation:pop .25s}
+  .msg.me{margin-left:auto;background:var(--vio);color:#fff}
+  .msg.but{background:var(--cyan-soft);color:#0f6d80}
+  .msg.sys{background:#f2f0ea;color:var(--soft)}
+  .chat-in{display:flex;gap:8px}
+  .chat-in input{flex:1;border:1px solid var(--line2);border-radius:9px;padding:7px 10px;font-size:11.5px;outline:none}
+  .chat-in input:focus{border-color:var(--vio)}
+
+  /* 变更 */
+  .field{margin-bottom:9px}
+  .field label{display:block;font-size:10.5px;color:var(--soft);margin-bottom:4px}
+  .field input,.field select,.field textarea{border:1px solid var(--line2);border-radius:8px;padding:6px 9px;font-size:11.5px;width:100%;outline:none;font-family:inherit}
+  .field textarea{min-height:52px;resize:vertical}
+  .field input:focus,.field textarea:focus{border-color:var(--vio);box-shadow:0 0 0 3px rgba(109,94,243,.12)}
+  .rewind-banner{display:flex;align-items:center;gap:10px;background:var(--amber-soft);border:1px solid rgba(192,122,18,.4);border-radius:10px;padding:9px 11px;font-size:11px;color:#7c4a0a;margin-top:10px;animation:pop .3s}
+  .rewind-banner .btn{flex:none}
+
+  /* 恢复 */
+  .recover-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .recover-grid .btn{justify-content:center}
+  .reason-row{display:flex;gap:8px;margin-top:10px}
+  .reason-row input{flex:1;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;font-size:11px;outline:none}
+
+  /* 审计 */
+  .audit{font-size:10.5px}
+  .audit .row{display:grid;grid-template-columns:56px 90px 1fr;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+  .audit .row .t{font-family:var(--mono);color:var(--faint);font-size:9.5px}
+  .audit .row .k{font-family:var(--mono);color:var(--vio);font-size:9.5px}
+  .audit .row .m{color:var(--soft)}
+  .acc-mini{font-size:10.5px}
+  .acc-mini .row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)}
+  .acc-mini .ok{color:var(--green)}
+  .acc-mini .no{color:var(--faint)}
+  .empty{color:var(--faint);font-size:11px;padding:20px;text-align:center}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.25s;z-index:60}
+  .toast.show{opacity:1}
+  @keyframes blink{50%{opacity:.35}}
+  @keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">BH</div>
+    <div><b>节点人工操作</b><span class="sub">聊天 · 变更 · 恢复 —— 保证流程与产出正确性</span></div>
+    <div class="mhead"><span style="font-size:13px" id="mTitle">支付网关 v2 迁移</span><span id="mStatus" class="pill"><i></i><span>待开工</span></span></div>
+    <button id="btnRun" class="btn primary">▶ 开工</button>
+    <button id="btnReset" class="btn">重置</button>
+  </header>
+
+  <div class="main">
+    <div class="nodes">
+      <h4>节点（异常红色高亮）</h4>
+      <div id="nodeList"></div>
+    </div>
+    <div class="ops" id="ops">
+      <div class="empty" id="opsEmpty">点击左侧节点，打开该节点的 聊天 / 变更 / 恢复 面板。</div>
+      <div class="hidden" id="opsBody">
+        <div class="ops-head">
+          <div class="av" id="opAv">🛠️</div>
+          <div><b id="opName">工程师</b><span class="meta" id="opMeta">impl · attempt 1 · rev 1</span></div>
+        </div>
+        <div class="tabs">
+          <button data-t="chat" class="on">💬 聊天</button>
+          <button data-t="change">✏️ 变更</button>
+          <button data-t="recover">🛠 恢复</button>
+          <button data-t="audit">🧾 审计</button>
+        </div>
+        <div class="pane" id="pane-chat"></div>
+        <div class="pane hidden" id="pane-change"></div>
+        <div class="pane hidden" id="pane-recover"></div>
+        <div class="pane hidden" id="pane-audit"></div>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const toast = (m) => { const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2400); };
+
+  const DEF = [
+    { id:"research", name:"调研员", emoji:"🕵️", pack:"research", dur:1200, prompt:"调研接口差异" },
+    { id:"design", name:"设计师", emoji:"🎨", pack:"superpowers", dur:1400, prompt:"设计同步方案", approval:true, acceptance:["方案含灰度与回滚"] },
+    { id:"impl", name:"工程师", emoji:"🛠️", pack:"mattpocock", dur:1400, prompt:"实现兼容层", failOnce:true, acceptance:["单元测试通过"] },
+    { id:"verify", name:"质检员", emoji:"🧪", pack:"qa-e2e", dur:1200, prompt:"契约检查与回归", acceptance:["契约检查通过","回归通过","端到端通过"] },
+    { id:"retro", name:"归档员", emoji:"🗂️", pack:"core", dur:900, prompt:"复盘归档" },
+  ];
+  const DEPS = { design:["research"], impl:["design"], verify:["impl"], retro:["verify"] };
+
+  let S = { nodes:[], status:"idle", sel:null, tab:"chat", timer:null };
+
+  function reset(){
+    clearInterval(S.timer); S.timer=null;
+    S.nodes = DEF.map((d)=>({ ...d, state:"queued", progress:0, attempt:1, recovered:false, rev:1,
+      audit:[], chat:[{who:"but", text:"我是融融管家。节点卡住/失败时，可以在这里聊原因，或直接「恢复」操作。"}] }));
+    S.status="idle"; S.sel=null;
+    render();
+  }
+  function depsDone(id){ return (DEPS[id]||[]).every((d)=>S.nodes.find((x)=>x.id===d).state==="done"); }
+  function startRun(){ if(S.status==="running")return; S.status="running"; if(!S.timer)S.timer=setInterval(tick,100); render(); }
+  function tick(){
+    let running=S.nodes.filter((n)=>n.state==="working").length;
+    for(const n of S.nodes){
+      if(n.state!=="queued"||!depsDone(n.id)||running>=2)continue;
+      n.state="working";n.progress=1;running++;break;
+    }
+    for(const n of S.nodes){
+      if(n.state!=="working")continue;
+      n.progress+=100*100/n.dur;
+      if(n.progress>=100) finish(n);
+    }
+    render();
+  }
+  function finish(n){
+    if(n.failOnce && n.attempt===1 && !n.recovered){ n.state="failed"; n.audit.push({t:clock(),k:"fail",m:"第一次失败（failOnce）"}); toast("工程师失败：异常节点，人工介入"); render(); return; }
+    if(n.approval && !n.recovered){ n.state="awaiting"; n.progress=100; render(); return; }
+    n.state="done"; n.progress=100;
+    if(S.nodes.every((x)=>x.state==="done"||x.state==="skipped")){ S.status="done"; clearInterval(S.timer);S.timer=null; toast("Mission 完成，产出验收通过"); }
+    render();
+  }
+  function clock(){ return S.nodes.reduce((s,n)=>s+n.progress,0)/100; }
+
+  /* 人工操作（与真实引擎同语义：chat/change/recover） */
+  function opsRetry(n, reason){
+    n.recovered=true; n.state="queued"; n.progress=0; n.attempt+=1;
+    n.audit.push({t:clock().toFixed(0),k:"recover:retry",m:reason||"人工重试"});
+    if(S.status!=="running"){S.status="running"; if(!S.timer)S.timer=setInterval(tick,100);}
+    toast("已重试 "+n.name+"（attempt="+n.attempt+"）");
+    render();
+  }
+  function opsRewind(n, reason){
+    const kill=new Set([n.id]); const stack=[n.id];
+    while(stack.length){ const cur=stack.pop(); S.nodes.forEach((x)=>{ if((DEPS[x.id]||[]).includes(cur)&&!kill.has(x.id)){kill.add(x.id);stack.push(x.id);} }); }
+    kill.forEach((id)=>{ const x=S.nodes.find((y)=>y.id===id); x.state="queued";x.progress=0;x.recovered=true; });
+    n.audit.push({t:clock().toFixed(0),k:"recover:rewind",m:reason||"回退重跑"}); n.attempt+=1;
+    if(S.status!=="running"){S.status="running"; if(!S.timer)S.timer=setInterval(tick,100);}
+    toast("回退 "+n.name+" 及下游 "+kill.size+" 个节点");
+    render();
+  }
+  function opsSkip(n, reason){
+    n.state="skipped"; n.skippedReason=reason||"人工跳过";
+    n.audit.push({t:clock().toFixed(0),k:"recover:skip",m:reason||"人工跳过"});
+    render();
+  }
+  function opsFail(n, reason){
+    n.state="failed"; n.audit.push({t:clock().toFixed(0),k:"recover:fail",m:reason||"人工标记失败"});
+    render();
+  }
+  function opsNudge(n){
+    n.audit.push({t:clock().toFixed(0),k:"recover:nudge",m:"催办"});
+    toast("已催办（通知人）");
+    render();
+  }
+  function opsChange(n, patch, reason){
+    const execKeys=["prompt","acceptance","entryPrompt","exitPrompt"];
+    const changed=Object.keys(patch).filter((k)=>patch[k]!==undefined);
+    Object.assign(n, patch);
+    n.rev+=1;
+    const needsRewind=changed.some((k)=>execKeys.includes(k)) && ["done","awaiting","working"].includes(n.state);
+    n.audit.push({t:clock().toFixed(0),k:"change",m:changed.join(",")+(reason?" · "+reason:"")+" → rev"+n.rev});
+    toast("变更已生效（rev="+n.rev+"）"+(needsRewind?"；执行类字段变更需回退重跑":""));
+    render();
+    return needsRewind;
+  }
+
+  /* ---------- render ---------- */
+  function render(){
+    const waiting=S.nodes.some((n)=>n.state==="awaiting");
+    const [lab,cls]= S.status==="done"?["完成","done"]:S.status==="running"?(waiting?["等审批","waiting"]:["执行中","running"]):["待开工",""];
+    $("mStatus").className="pill "+cls;
+    $("mStatus").innerHTML="<i></i><span>"+lab+"</span>";
+    $("btnRun").disabled=S.status==="running"||S.status==="done";
+    renderList(); renderOps();
+  }
+  const ST={queued:["排队","queued"],working:["工作中","working"],done:["完成","done"],awaiting:["等审批","awaiting"],failed:["失败","failed"],skipped:["已跳过","skipped"],held:["已停止","queued"]};
+  function renderList(){
+    const box=$("nodeList"); box.innerHTML="";
+    for(const n of S.nodes){
+      const abn=n.state==="failed"||n.state==="awaiting";
+      const el=document.createElement("div");
+      el.className="node"+(S.sel===n.id?" on":"")+(abn?" abn":"");
+      el.innerHTML='<div class="av">'+n.emoji+'</div><div><b>'+n.name+'</b><span class="role">'+n.id+" · "+n.pack+'</span><div class="prog"><i style="width:'+Math.min(100,Math.round(n.progress))+'%"></i></div></div>'+
+        '<div class="st '+ST[n.state][1]+'">'+ST[n.state][0]+"</div>";
+      el.onclick=()=>{ S.sel=n.id; S.tab="chat"; render(); };
+      box.appendChild(el);
+    }
+  }
+  function renderOps(){
+    const n=S.nodes.find((x)=>x.id===S.sel);
+    $("opsEmpty").classList.toggle("hidden", !!n);
+    $("opsBody").classList.toggle("hidden", !n);
+    if(!n)return;
+    $("opAv").textContent=n.emoji;
+    $("opName").textContent=n.name+(n.state==="failed"?" ⚠":n.state==="awaiting"?" 🙋":"");
+    $("opMeta").textContent=n.id+" · attempt "+n.attempt+" · rev "+n.rev+" · "+n.pack;
+    document.querySelectorAll(".tabs button").forEach((b)=>b.classList.toggle("on",b.dataset.t===S.tab));
+    ["chat","change","recover","audit"].forEach((t)=>$("pane-"+t).classList.toggle("hidden",S.tab!==t));
+    if(S.tab==="chat") renderChat(n);
+    if(S.tab==="change") renderChange(n);
+    if(S.tab==="recover") renderRecover(n);
+    if(S.tab==="audit") renderAudit(n);
+  }
+  function opsCommand(n, t){
+    t=(t||"").trim(); if(!t)return;
+    const map={"继续":"continue","停止":"stop","重试":"retry","跳过":"skip","状态":"status"};
+    const builtin=map[t];
+    n.chat.push({who:"me",text:t});
+    if(builtin==="status"){ n.chat.push({who:"sys",text:"状态="+n.state+" · attempt="+n.attempt+" · progress="+Math.round(n.progress)+"% · rev="+n.rev}); }
+    else if(builtin==="stop"){ if(["working","queued"].includes(n.state)){ n.state="held"; n.chat.push({who:"sys",text:"已停止（人工指令），等待 继续/重试/跳过"}); n.audit.push({t:clock().toFixed(0),k:"command",m:"停止"}); } else n.chat.push({who:"sys",text:"当前状态不可停止"}); }
+    else if(builtin==="continue"){ if(n.state==="held"){ n.state="queued"; n.chat.push({who:"sys",text:"已继续（重新排队）"}); n.audit.push({t:clock().toFixed(0),k:"command",m:"继续"}); } else n.chat.push({who:"sys",text:"节点未处于停止状态"}); }
+    else if(builtin==="retry"){ opsRetry(n,"人工指令：重试"); }
+    else if(builtin==="skip"){ opsSkip(n,"人工指令：跳过"); }
+    else { n.instructions=n.instructions||[]; n.instructions.push(t); n.chat.push({who:"sys",text:"已接收：并入下一次运行【人工指令】（队列 "+n.instructions.length+" 条）"}); n.audit.push({t:clock().toFixed(0),k:"command",m:"指令："+t}); }
+    render();
+  }
+
+  function renderChat(n){
+    const pane=$("pane-chat");
+    pane.innerHTML='<h5>会话（BH 侧留痕 · 脱离 OpenCode TUI 可即时查看）+ 简易命令</h5><div class="chat-log" id="chatLog">'+
+      n.chat.map((c)=>'<div class="msg '+(c.who==="me"?"me":c.who==="but"?"but":"sys")+'">'+c.text+"</div>").join("")+
+      '</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+
+        ["继续","停止","重试","跳过","状态"].map((c)=>'<button class="btn" data-c="'+c+'" style="padding:4px 9px;font-size:10.5px">'+c+"</button>").join("")+
+      '</div>'+
+      '<div class="chat-in"><input id="chatInput" placeholder="内置命令：继续/停止/重试/跳过/状态；或直接说补充指令，如：重试时先跑 lint" /><button class="btn primary" id="chatSend">发送</button></div>'+
+      (n.instructions&&n.instructions.length?'<div style="font-size:10px;color:var(--amber);margin-top:8px">📌 待并入的人工指令：'+n.instructions.map((i)=>"“"+i+"”").join("、")+"</div>":"");
+    pane.querySelectorAll("[data-c]").forEach((b)=>b.onclick=()=>opsCommand(n,b.dataset.c));
+    $("chatSend").onclick=()=>{
+      const inp=$("chatInput"); const t=inp.value.trim(); if(!t)return;
+      if(/^[继停重跳状]/.test(t)){ opsCommand(n,t); }
+      else { n.chat.push({who:"me",text:t}); n.chat.push({who:"but",text:reply(n,t)}); }
+      inp.value=""; render();
+    };
+    $("chatInput").onkeydown=(e)=>{ if(e.key==="Enter")$("chatSend").onclick(); };
+  }
+  function reply(n,t){
+    if(n.state==="failed") return "归因：第一次执行失败（failOnce 演示）。建议：恢复 → 重试；若 prompt 口径不对，先去「变更」改 prompt，再回退重跑。";
+    if(n.state==="awaiting") return "节点已产出，等人工验收。建议：通过解锁下游；驳回则卡住下游待改。";
+    if(n.state==="skipped") return "该节点已被跳过（有理由记录）。若要恢复产出，可「回退」重跑。";
+    if(/prompt|口径|提示词/.test(t)) return "可以：变更 prompt / 验收口径后，若该节点已有产物，需「回退重跑」保证产出正确。";
+    return "已记录。你可以：变更配置（带审计）、恢复（重试/回退/跳过/催办/失败/转人工）。我都会留痕。";
+  }
+  function renderChange(n){
+    const pane=$("pane-change");
+    pane.innerHTML='<h5>变更节点配置（留审计，rev++；执行类字段需回退重跑）</h5>'+
+      '<div class="field"><label>prompt（进点提示词）</label><textarea id="cPrompt">'+n.prompt+"</textarea></div>"+
+      '<div class="field"><label>验收口径（逗号分隔）</label><textarea id="cAcc">'+(n.acceptance||[]).join("，")+"</textarea></div>"+
+      '<div class="field"><label>canAsk（提问权限）</label><select id="cAsk">'+["always","once","never"].map((v)=>'<option'+(n.canAsk===v?" selected":"")+">"+v+"</option>").join("")+"</select></div>"+
+      '<div class="field"><label>maxAttempts</label><input id="cMax" type="number" value="'+(n.maxAttempts||3)+'" /></div>'+
+      '<div class="field"><label>可执行时间段（from–to，北京时间）</label><input id="cWin" value="'+(n.timeWindow?n.timeWindow.from+"–"+n.timeWindow.to:"20:00–08:00")+'" /></div>'+
+      '<div style="display:flex;gap:8px"><button class="btn primary" id="cSave">保存变更</button><span style="font-size:10px;color:var(--faint);align-self:center">变更即写审计；依赖/环由引擎校验</span></div>'+
+      '<div id="cBanner"></div>';
+    $("cSave").onclick=()=>{
+      const acc=$("cAcc").value.split(/[，,]/).map((s)=>s.trim()).filter(Boolean);
+      const win=$("cWin").value.split("–").map((s)=>s.trim()).filter(Boolean);
+      const needs=opsChange(n,{
+        prompt:$("cPrompt").value.trim(),
+        acceptance:acc,
+        canAsk:$("cAsk").value,
+        maxAttempts:Number($("cMax").value)||3,
+        timeWindow:win.length===2?{from:win[0],to:win[1]}:undefined,
+      },"人工变更");
+      if(needs) $("cBanner").innerHTML='<div class="rewind-banner">⚠ 执行类字段已变，该节点已有产物：<button class="btn" id="cRewind">回退重跑</button></div>', $("cRewind").onclick=()=>opsRewind(n,"变更后回退重跑");
+      else $("cBanner").innerHTML="";
+    };
+  }
+  function renderRecover(n){
+    const pane=$("pane-recover");
+    const rows=[];
+    if(n.state==="failed") rows.push('<button class="btn primary" data-a="retry">↻ 重试</button>');
+    if(["done","awaiting","failed","skipped"].includes(n.state)) rows.push('<button class="btn" data-a="rewind">⏮ 回退</button>');
+    if(["queued","working","failed","awaiting"].includes(n.state)) rows.push('<button class="btn warn" data-a="skip">⏭ 跳过</button>');
+    rows.push('<button class="btn" data-a="nudge">🔔 催办</button>');
+    rows.push('<button class="btn" data-a="fail">✖ 标记失败</button>');
+    rows.push('<button class="btn" data-a="ask">👤 转人工</button>');
+    if(n.state==="awaiting"){
+      rows.push('<button class="btn ok" data-a="approve">✓ 通过</button>');
+      rows.push('<button class="btn no" data-a="reject">✗ 驳回</button>');
+    }
+    pane.innerHTML='<h5>恢复异常节点（全部留审计）</h5><div class="recover-grid">'+rows.join("")+'</div>'+
+      '<div class="reason-row"><input id="rReason" placeholder="理由（必填，写进审计）" /><button class="btn" id="rGo">执行</button></div>';
+    let act=null;
+    pane.querySelectorAll("[data-a]").forEach((b)=>b.onclick=()=>{ act=b.dataset.a; toast("已选动作："+act+"，填理由后点执行"); });
+    $("rGo").onclick=()=>{
+      if(!act){toast("先选一个动作");return;}
+      const reason=$("rReason").value.trim()||"（无理由）";
+      if(act==="retry") opsRetry(n,reason);
+      else if(act==="rewind") opsRewind(n,reason);
+      else if(act==="skip") opsSkip(n,reason);
+      else if(act==="fail") opsFail(n,reason);
+      else if(act==="nudge") opsNudge(n);
+      else if(act==="ask"){ n.audit.push({t:clock().toFixed(0),k:"recover:ask",m:reason}); toast("已转人工，通知生效"); }
+      else if(act==="approve"){ n.state="done"; n.progress=100; n.audit.push({t:clock().toFixed(0),k:"approve",m:"人工通过"}); render(); }
+      else if(act==="reject"){ n.state="failed"; n.audit.push({t:clock().toFixed(0),k:"reject",m:reason}); render(); }
+    };
+  }
+  function renderAudit(n){
+    const pane=$("pane-audit");
+    pane.innerHTML='<h5>审计（变更/恢复/审批全留痕）</h5><div class="audit">'+
+      (n.audit.length?n.audit.slice().reverse().map((a)=>'<div class="row"><span class="t">'+a.t+'m</span><span class="k">'+a.k+'</span><span class="m">'+a.m+"</span></div>").join(""):'<div class="empty">暂无操作记录</div>')+
+      '</div><h5 style="margin-top:12px">验收口径（产出正确性）</h5><div class="acc-mini">'+
+      ((n.acceptance||[]).map((a)=>'<div class="row"><span>'+a+'</span><span class="'+(n.state==="done"?"ok":"no")+'">'+(n.state==="done"?"✓":"待验证")+"</span></div>").join("")||'<div class="empty">无验收口径</div>')+
+      "</div>";
+  }
+
+  document.querySelectorAll(".tabs button").forEach((b)=>b.addEventListener("click",()=>{ S.tab=b.dataset.t; render(); }));
+  $("btnRun").onclick=startRun;
+  $("btnReset").onclick=reset;
+
+  reset();
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("focus")) S.sel=params.get("focus");
+  if(params.get("autoplay")==="1"){
+    setTimeout(()=>startRun(),400);
+    setTimeout(()=>{ const d=S.nodes.find((x)=>x.id==="design"); if(d&&d.state==="awaiting"){ d.state="done"; d.progress=100; d.audit.push({t:clock().toFixed(0),k:"approve",m:"自动通过（演示）"}); } },4500);
+  }
+  render();
+})();
+</script>
+</body>
+</html>

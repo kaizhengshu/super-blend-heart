@@ -34,6 +34,12 @@
 | 9m | [W-触发与依赖.md](./W-触发与依赖.md) | 节点不是定时任务：not-before vs cron，触发权在 Mission，BH job 一次性 |
 | 10 | [Y-ClaudeCode-workflow设计.md](./Y-ClaudeCode-workflow设计.md) | Claude Code workflow 调研：subagent / skill / agent team / dynamic workflow / hooks 的分层与“计划进代码” |
 | 11 | [Z-动态流程编排调研.md](./Z-动态流程编排调研.md) | 动态流程编排引擎调研：OpenWorkflow / Mastra / Temporal / Inngest / trigger.dev，Pack 作为节点执行者的集成方案 |
+| 12 | [mission-engine-preview.html](./mission-engine-preview.html) | **自研薄引擎的页面交互预览（单文件）**：步骤/DAG/审批信号/崩溃重放/重试/引擎可换 |
+| 13 | [mastra-workflow-preview.html](./mastra-workflow-preview.html) | **Mastra 工作流交互预览（单文件）**：图视图/inputSchema 表单/step-by-step/suspend-resume/time travel/代码对照 |
+| 14 | [AA-BH动态流程编排总设计.md](./AA-BH动态流程编排总设计.md) | **定稿总设计**：自研薄引擎/管家 agent/时间窗/跳过/回退/循环/记忆/验收/准入/进出提示词/提问权限/页面/模板/测试计划 |
+| 15 | [mission-office-preview.html](./mission-office-preview.html) | **拟人化办公室可视化预览（单文件）**：节点=员工、白天/夜间窗户、📦 产物交接、举手审批、卡点跳过、记忆白板、动效 |
+| 16 | [mission-delivery-preview.html](./mission-delivery-preview.html) | **产出聚合可视化预览（单文件）**：KPI/产物卡片/验收矩阵/记忆聚合/Token 聚合/交付报告，读 engine state 同构数据 |
+| 17 | [mission-node-ops-preview.html](./mission-node-ops-preview.html) | **节点人工操作预览（单文件）**：聊天（融融管家建议）/变更（审计+回退）/恢复（重试/回退/跳过/催办/失败/转人工/审批），保证流程与产出正确性 |
 | 10 | [H-资料获取与登录管理.md](./H-资料获取与登录管理.md) | 登录墙资料怎么查：四条技术路线、本机限制、安全与合规边界 |
 | 11 | [C-市面最佳实践.md](./C-市面最佳实践.md) | 23 个对象逐个分析 + 横向对比 + 16 条失败模式 + 27 个一手来源 |
 | 12 | [A-BH能力盘点.md](./A-BH能力盘点.md) | BH 任务/跑批/Pack/Skill/审批/控制台的现状与缺口（带 file:line） |

@@ -1,0 +1,41 @@
+.branch-ref {
+  width: 100%;
+  background: #f1f4fa;
+  color: #3f5077;
+  padding: 8px 10px;
+  border: 1px solid #e4e8f2;
+  border-radius: 8px;
+  font-size: 12px;
+  text-align: left;
+  min-width: 0;
+}
+.branch-ref .grow {
+  font-family: Consolas, monospace;
+}
+.branch-ref:hover {
+  background: var(--soft);
+  color: var(--brand);
+}
+.branch-ref small {
+  font-size: 11px;
+}
+.mismatch,
+.mismatch small {
+  background: #fff1ef;
+  color: #ac3038;
+}
+.reading:has(.branch-ref) {
+  gap: 10px;
+}
+.ds-fields .ds-repo[hidden] {
+  display: none;
+}
+.ds-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 560px) {
+  .ds-actions .btn {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}

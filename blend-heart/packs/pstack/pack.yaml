@@ -1,0 +1,14 @@
+format_version: 1
+id: pstack
+version: 0.1.0
+label: "Pstack · 土豆姐的疑难排查与重构"
+category: other
+entry: pstack-run
+entry_type: skill
+agent: bh-pstack
+output: ../design-docs/pstack
+usage_note: usage.md
+skills:
+  - skills/pack/pstack
+uploader: ""
+description: "适合难复现的故障、跨模块改动和代码审查。先定位根因，追踪调用方，再用最小改动和真实回归结果证明问题已解决。"

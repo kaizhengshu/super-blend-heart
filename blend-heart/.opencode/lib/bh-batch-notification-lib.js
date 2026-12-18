@@ -39,3 +39,15 @@ export function sendJobSuccessNotification(root, job, runId, result) {
     return { ok: false, error: String(error?.message || error) };
   }
 }
+
+export function notifyAcceptance(root,run){
+  if(run?.status!=='needs_user'||!run.acceptance)return
+  try{
+    return writeMessage(root,{
+      title:'验收待办 · '+(run.jobName||run.jobId),content:run.acceptance.reason,
+      type:'other',level:'warning',source:{kind:'batch',id:String(run.jobId)},
+      dedupeKey:'batch:'+run.id+':accept:'+run.acceptance.token,
+      metadata:{jobId:run.jobId,runId:run.id,acceptanceToken:run.acceptance.token}
+    })
+  }catch(error){return {ok:false,error:String(error.message)}}
+}

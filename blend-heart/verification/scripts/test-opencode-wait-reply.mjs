@@ -49,7 +49,7 @@ const agentLib = fs.readFileSync(
 );
 ok(
   "chatWithRongrong 等待回复 60s 超时",
-  /ocPost\(base, sid, "bh-rongrong", text, \{\s*pollMs: 500,\s*quietMs: 1200,\s*timeoutMs: 60000,\s*\}\)/.test(agentLib),
+  /ocPost\(base, sid, "bh-rongrong", text, \{\s*(?:system: [^\n]+,\s*)?pollMs: 500,\s*quietMs: 1200,\s*timeoutMs: 60000,\s*\}\)/.test(agentLib),
 );
 ok(
   "chatWithRongrong 超时兜底文案为「回复超时」",

@@ -1,0 +1,20 @@
+{
+  "package": "<kebab-name>-<YYYYMMDD>",
+  "target": "blend-heart/",
+  "generatedAt": "<YYYY-MM-DD HH:mm:ss> (UTC+8)",
+  "counts": {
+    "groupA": 0,
+    "groupB": 0,
+    "total": 0
+  },
+  "files": [
+    {
+      "rel": "blend-heart/<相对路径>",
+      "status": "新增|修改|辅助",
+      "note": "<为什么属于本次功能；B 组写清本次改动点；不属于本次的部分也说明>",
+      "group": "A|B|-",
+      "bytes": 0,
+      "sha256": "<64 位小写十六进制>"
+    }
+  ]
+}

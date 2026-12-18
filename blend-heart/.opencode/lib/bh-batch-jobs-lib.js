@@ -140,6 +140,9 @@ function formatJobYaml(job) {
     "type",
     "exec",
     "schedule",
+    "catchUp",
+    "dependsOnPrevious",
+    "acceptFormat", "acceptCriteria", "acceptManual",
     "prompt",
     "agentId",
     "packId",
@@ -305,6 +308,12 @@ export function writeJobsDoc(blendHeartRoot, doc) {
 export function validateJob(job, opts = {}) {
   /** @type {{ code: string, message: string }[]} */
   const errors = [];
+  if ((job.acceptFormat && !["json","markdown","noDifferences"].includes(job.acceptFormat)) ||
+      (job.acceptCriteria != null && (typeof job.acceptCriteria !== "string" || job.acceptCriteria.length>2000 || /[\r\n]/.test(job.acceptCriteria))) ||
+      (job.acceptManual != null && typeof job.acceptManual !== "boolean"))
+    errors.push({code:"J20",message:"验收配置无效，请使用单行复核标准"})
+  if (job.dependsOnPrevious != null && typeof job.dependsOnPrevious !== "boolean") errors.push({code:"J19",message:"跨期依赖配置无效"});
+  if (job.catchUp != null && !["skip","latest","all"].includes(job.catchUp)) errors.push({code:"J18",message:"补跑策略无效"});
   const notificationError = validateSuccessNotification(job.successNotification);
   if (notificationError) errors.push({ code: "J17", message: notificationError });
   const id = String(job.id || "").trim();

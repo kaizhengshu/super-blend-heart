@@ -1,0 +1,53 @@
+{
+  "id": "run-20261218-023327-e8bb77",
+  "dispatchPolicy": 2,
+  "resources": [],
+  "jobId": "job-jodesv",
+  "jobName": "底座通知测试",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "occurrence": {
+    "at": "2026-12-17T18:33:00.000Z",
+    "version": "55961c074cd2e3fb92ffe43ec3529a50664f3d27831fde1dc225669c428e955c"
+  },
+  "startedAt": "2026-12-17T18:33:27.552Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-12-17T18:33:45.815Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "kind": "prompt",
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_d7ab82826ffe7aQhrx4gCU4n4m",
+  "effectBoundary": "session",
+  "diagnostics": {
+    "durationMs": 18836,
+    "messageCount": 3,
+    "inFlightTool": "",
+    "lastTool": "bash:completed",
+    "aborted": null,
+    "noProgressMs": 8118,
+    "stuckInFlightMs": 300000,
+    "permissionRecoveryUsed": false
+  },
+  "publication": {
+    "ready": true
+  },
+  "finishedAt": "2026-12-17T18:33:47.878Z",
+  "outputText": "本次任务结果：\n\n- 当前时间：02:33:34 2026年12月18日\n- 执行信息：run-20261218-023327-e8bb77 / job-jodesv / build\n- 状态：已完成，无缺项",
+  "loadErrors": null,
+  "executionResult": {
+    "protocol": "native",
+    "outcome": "completed",
+    "summary": "本次任务结果：\n\n- 当前时间：02:33:34 2026年12月18日\n- 执行信息：run-20261218-023327-e8bb77 / job-jodesv / build\n- 状态：已完成，无缺项"
+  },
+  "deliveryPath": "control/batch/deliveries/job-jodesv/run-20261218-023327-e8bb77.txt",
+  "deliveryError": null,
+  "notificationId": null,
+  "notificationError": null,
+  "logPath": "control/batch/runs/run-20261218-023327-e8bb77/run.log",
+  "supervisorVerified": null
+}

@@ -1,0 +1,107 @@
+schemaVersion: 1
+id: rd-5step
+name: 通用研发流程
+team: 研发效能
+version: 1.0.0
+description: 跨系统需求的标准五段式研发：调研 → 设计 → 实现 → 验证 → 归档
+params:
+  - key: requirement
+    required: true
+  - key: systemIds
+    type: string[]
+  - key: deadline
+    type: date
+  - key: budget
+    type: number
+
+defaults:
+  maxParallel: 2
+  canAsk: once
+  maxAttempts: 3
+  timeWindow:
+    days: [0, 1, 2, 3, 4, 5, 6]
+    from: "20:00"
+    to: "08:00"          # 公司晚间 Token 免费
+
+memory:
+  调研结论: ""
+  设计摘要: ""
+  实现摘要: ""
+  验证结论: ""
+
+nodes:
+  - id: research
+    name: 需求调研
+    kind: prompt
+    pack: research
+    prompt: "调研 {requirement} 涉及的跨系统接口差异，产出差异清单。"
+    entryPrompt: "先读 AGENTS.md 与两系统 README，把系统 ID 从 project_map.md 解析成本机路径，列出涉及系统与接口。"
+    exitPrompt: "对照验收口径自检：差异清单是否覆盖字段/错误码/时序？输出 pass/fail。"
+    acceptance:
+      - "差异清单覆盖两系统的接口字段与错误码"
+      - "明确兼容层与回滚策略"
+    memoryWrite: ["调研结论"]
+    evidence: ["design-docs/research/{mission}/diff.md"]
+
+  - id: design
+    name: 方案设计
+    kind: workflow
+    pack: superpowers
+    depends: [research]
+    approval: human
+    admission:
+      requires:
+        artifacts: ["diff.md"]
+    entryPrompt: "读调研结论，出方案：灰度、回滚、验收口径。"
+    exitPrompt: "对照验收口径逐项自检，输出 pass/fail 与证据路径。"
+    acceptance:
+      - "方案含灰度与回滚"
+      - "验收口径可执行"
+    memoryRead: ["调研结论"]
+    memoryWrite: ["设计摘要"]
+    writeScope: ["design-docs/**"]
+    evidence: ["design-docs/superpowers/{mission}/design.md"]
+
+  - id: impl
+    name: 实现
+    kind: workflow
+    pack: mattpocock
+    depends: [design]
+    approval: human
+    admission:
+      requires:
+        artifacts: ["design.md"]
+    entryPrompt: "按设计实现；先读设计摘要与调研结论。"
+    exitPrompt: "对照验收口径自检，输出 pass/fail 与证据路径。"
+    acceptance:
+      - "单元测试通过"
+      - "兼容层覆盖新旧双向"
+    memoryRead: ["调研结论", "设计摘要"]
+    memoryWrite: ["实现摘要"]
+    writeScope: ["src/**"]
+    evidence: ["src/pay/compat.ts"]
+
+  - id: verify
+    name: 验证
+    kind: script
+    pack: qa-e2e
+    depends: [impl]
+    entryPrompt: "先加载 qa-run 清单，逐项留证据；跑契约检查与回归；失败要给出定位。"
+    exitPrompt: "输出验证结论与报告路径。"
+    acceptance:
+      - "契约检查通过"
+      - "回归通过"
+      - "跨系统端到端链路通过"
+    memoryRead: ["实现摘要"]
+    memoryWrite: ["验证结论"]
+    evidence: ["design-docs/qa-e2e/{mission}/report.md"]
+
+  - id: retro
+    name: 归档复盘
+    kind: script
+    pack: core
+    depends: [verify]
+    entryPrompt: "汇总产物、记录决策与未决事项，写复盘。"
+    exitPrompt: "输出归档路径与复盘要点；只写本节点声明的记忆键，未声明键忽略。"
+    memoryRead: ["调研结论", "设计摘要", "实现摘要", "验证结论"]
+    evidence: ["design-docs/retro/{mission}/retro.md"]

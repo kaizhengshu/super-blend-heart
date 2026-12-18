@@ -6,9 +6,9 @@ import fs from "node:fs";
 import { prepareOpencodeEnvironment } from "../../.opencode/lib/bh-opencode-environment-lib.js";
 import net from "node:net";
 import path from "node:path";
-import { probeOpencodeHttp } from "./opencode-probe-lib.mjs";
+import { invalidateOpencodeModelCheck, probeOpencodeHttp } from "./opencode-probe-lib.mjs";
 
-/** @type {{ pid: number|null, port: number|null, url: string|null, startedAt: number|null, owned: boolean, status: 'starting'|'ready'|'down', child: import('node:child_process').ChildProcess|null, lastError: string|null, attempted: boolean } | null} */
+/** @type {{ pid: number|null, port: number|null, url: string|null, startedAt: number|null, owned: boolean, status: 'starting'|'ready'|'down', hostReady: boolean, hostResponded: boolean, modelVerified: boolean, modelCheckedAt: number|null, child: import('node:child_process').ChildProcess|null, lastError: string|null, attempted: boolean } | null} */
 let managedState = null;
 
 /** @type {Promise<unknown>|null} */
@@ -16,6 +16,8 @@ let ensureMutex = null;
 
 /** 用户点了「关闭链接」后，探测/ensure 不得把残留进程标回就绪，也不得自动拉起 */
 let stoppedByUser = false;
+// A delayed HTTP response from an earlier lifecycle must never undo a close.
+let closeController = new AbortController();
 /** @type {string|null} */
 let lastRoot = null;
 
@@ -29,6 +31,7 @@ let lastHealAt = 0;
 let healMutex = null;
 /** startManagedOpencode 并发守卫：同一时刻只允许一个拉起流程 */
 let startInFlight = null;
+let restartInFlight = null;
 /** opencode 可执行文件定位缓存 */
 let resolvedOpencodeCmd = null;
 /** 仅「托管持有方」（调用了 start/ensure 的进程，即控制台 API）才允许自愈 spawn，避免只读探测方拉起重复实例 */
@@ -77,6 +80,7 @@ function readLinkEnabled(root) {
  * @param {string} blendHeartRoot
  */
 export function canAutoOpenManagedOpencode(blendHeartRoot) {
+  if (startInFlight || restartInFlight || managedState?.hostReady || managedState?.hostResponded || hasLiveManagedProcess()) return false;
   if (ownerProcess) return true;
   const link = readLinkState(blendHeartRoot);
   if (link.enabled === false || stoppedByUser) return true;
@@ -197,6 +201,8 @@ function closedProbe(root) {
     port: null,
     pid: null,
     status: "down",
+    hostReady: false,
+    modelVerified: false,
     attempted: state?.attempted ?? true,
   };
 }
@@ -223,11 +229,14 @@ export function findFreePort(host = "127.0.0.1") {
 export function getManagedOpencodeState() {
   if (!managedState) return null;
   const { child, ...rest } = managedState;
+  if (rest.url && !readLinkEnabled(lastRoot)) {
+    return { ...rest, url: null, port: null, pid: null, status: "down", hostReady: false, modelVerified: false, lastError: "已关闭" };
+  }
   return { ...rest };
 }
 
 export function getManagedOpencodeUrl() {
-  return managedState?.url || null;
+  return getManagedOpencodeState()?.url || null;
 }
 
 function registerShutdownHooks() {
@@ -251,14 +260,15 @@ function registerShutdownHooks() {
  * @param {string} url
  * @param {number} timeoutMs
  * @param {number} [intervalMs=400]
+ * @param {AbortSignal} [signal]
  */
-export async function waitForHealthy(url, timeoutMs, intervalMs = 400) {
+export async function waitForHealthy(url, timeoutMs, intervalMs = 400, signal) {
   const started = Date.now();
   /** @type {string|null} */
   let lastError = null;
-  while (Date.now() - started < timeoutMs) {
-    const probe = await probeOpencodeHttp(url, { timeoutMs: Math.min(3000, timeoutMs) });
-    if (probe.ok) return probe;
+  while (!signal?.aborted && Date.now() - started < timeoutMs) {
+    const probe = await probeOpencodeHttp(url, { timeoutMs: Math.min(3000, timeoutMs), signal });
+    if (probe.ok || signal?.aborted) return probe;
     lastError = probe.error || "probe failed";
     await new Promise((r) => setTimeout(r, intervalMs));
   }
@@ -272,14 +282,14 @@ function attachChildHandlers(child) {
   if (!child) return;
   child.on("exit", (code, signal) => {
     if (!managedState || managedState.child !== child) return;
-    managedState.status = "down";
-    managedState.lastError = `process exited (code=${code ?? "null"}, signal=${signal ?? "null"})`;
-    managedState.child = null;
-    managedState.pid = null;
+    markManagedDown(`process exited (code=${code ?? "null"}, signal=${signal ?? "null"})`);
   });
   child.on("error", (err) => {
     if (!managedState || managedState.child !== child) return;
+    invalidateOpencodeModelCheck(managedState.url);
     managedState.status = "down";
+    managedState.hostReady = false;
+    managedState.modelVerified = false;
     managedState.lastError = String(err?.message || err);
   });
 }
@@ -339,9 +349,10 @@ function resolveListeningPid(port) {
  * 不 spawn 新进程（console-api 重启后能接回同一实例，避免端口漂移/重复实例）。
  * @param {string} blendHeartRoot
  * @param {number} [timeoutMs]
- * @returns {Promise<{ adopted: boolean, probe: { ok: boolean, url?: string|null, error?: string } }>}
+ * @returns {Promise<{ adopted: boolean, cancelled?: boolean, probe: { ok: boolean, url?: string|null, error?: string } }>}
  */
 async function tryAdoptLinkOpencode(blendHeartRoot, timeoutMs = 3000) {
+  const signal = closeController.signal;
   const link = readLinkState(blendHeartRoot);
   const lastPort = Number(link.lastPort || 0);
   if (link.enabled === false || !(lastPort > 0)) {
@@ -350,17 +361,29 @@ async function tryAdoptLinkOpencode(blendHeartRoot, timeoutMs = 3000) {
   const adoptUrl = `http://127.0.0.1:${lastPort}`;
   const probe = await probeOpencodeHttp(adoptUrl, {
     timeoutMs: Math.min(3000, Number(timeoutMs) || 3000),
+    signal,
   });
-  if (!probe.ok) return { adopted: false, probe };
+  if (signal.aborted || !readLinkEnabled(blendHeartRoot) ||
+      Number(readLinkState(blendHeartRoot).lastPort) !== lastPort) {
+    return { adopted: false, cancelled: true, probe: closedProbe(blendHeartRoot) };
+  }
+  if (managedState?.url === adoptUrl) return { adopted: true, probe };
+  if (!probe.ok && !probe.hostResponded) return { adopted: false, probe };
+  // Do not replace a temporarily unavailable listener, even where we cannot
+  // query the owning PID. The next passive probe will retry this same URL.
   managedState = {
-    pid: resolveListeningPid(lastPort),
+    pid: probe.ok ? resolveListeningPid(lastPort) : null,
     port: lastPort,
     url: adoptUrl,
     startedAt: Date.now(),
-    owned: true,
-    status: "ready",
+    owned: !!probe.ok,
+    status: probe.ok ? "ready" : "down",
+    hostReady: !!probe.ok,
+    hostResponded: true,
+    modelVerified: false,
+    modelCheckedAt: null,
     child: null,
-    lastError: null,
+    lastError: probe.error || null,
     attempted: true,
   };
   return { adopted: true, probe };
@@ -387,9 +410,24 @@ function killProcessTree(pid, child, port) {
   killListenersOnPort(port);
 }
 
+// A slow model or a saturated HTTP listener does not imply the host exited.
+// Keep the handle so stop/restart can still address exactly the owned process.
+function hasLiveManagedProcess() {
+  const child = managedState?.child;
+  if (child?.pid && child.exitCode == null && child.signalCode == null) return true;
+  const pid = managedState?.pid;
+  if (!pid) return false;
+  try { process.kill(pid, 0); return true; } catch { return false; }
+}
+
 function markManagedDown(reason) {
   if (!managedState) return;
+  invalidateOpencodeModelCheck(managedState.url);
   managedState.status = "down";
+  managedState.hostResponded = false;
+  managedState.hostReady = false;
+  managedState.modelVerified = false;
+  managedState.modelCheckedAt = null;
   managedState.child = null;
   managedState.pid = null;
   managedState.url = null;
@@ -404,33 +442,44 @@ function markManagedDown(reason) {
 export async function startManagedOpencode(blendHeartRoot, opts = {}) {
   if (startInFlight) return startInFlight;
   const run = async () => {
+    const signal = closeController.signal;
+    const cancelled = () => ({ ok: false, state: getManagedOpencodeState(), probe: closedProbe(blendHeartRoot) });
     lastRoot = blendHeartRoot;
     registerShutdownHooks();
     ownerProcess = true;
     const timeoutMs = Number(opts.startupTimeoutMs || 10000);
 
-    if (managedState?.status === "ready" && managedState.url && !opts.force) {
-      const probe = await probeOpencodeHttp(managedState.url, { timeoutMs: 3000 });
+    if (managedState?.url && !opts.force) {
+      const probe = await probeOpencodeHttp(managedState.url, { timeoutMs: 3000, signal });
+      if (signal.aborted || !readLinkEnabled(blendHeartRoot)) return cancelled();
       if (probe.ok) return { ok: true, state: getManagedOpencodeState(), probe };
+      recordProbe(probe);
+      if (probe.hostResponded) return { ok: false, state: getManagedOpencodeState(), probe };
     }
 
+    if (!opts.force && hasLiveManagedProcess()) {
+      return { ok: false, state: getManagedOpencodeState(), probe: { ok: false, error: "托管进程仍在运行，正在等待恢复" } };
+    }
     if (managedState?.child || managedState?.port) {
       await stopManagedOpencode({ user: false, root: blendHeartRoot });
     }
+    if (signal.aborted) return cancelled();
     stoppedByUser = false;
 
     // 非 force：优先复用 link lastPort 上的健康实例（写即读），避免重复 spawn
     if (!opts.force) {
       const adopt = await tryAdoptLinkOpencode(blendHeartRoot, timeoutMs);
+      if (adopt.cancelled || signal.aborted) return cancelled();
       if (adopt.adopted) {
         console.log(
           `[bh-opencode-managed] adopt ${adopt.probe.url} (link lastPort, pid=${managedState?.pid ?? "?"})`,
         );
-        return { ok: true, state: getManagedOpencodeState(), probe: adopt.probe };
+        return { ok: adopt.probe.ok, state: getManagedOpencodeState(), probe: adopt.probe };
       }
     }
 
     const port = await findFreePort("127.0.0.1");
+    if (signal.aborted) return cancelled();
     writeLinkState(blendHeartRoot, { enabled: true, lastPort: port });
     const url = `http://127.0.0.1:${port}`;
     managedState = {
@@ -440,6 +489,10 @@ export async function startManagedOpencode(blendHeartRoot, opts = {}) {
       startedAt: Date.now(),
       owned: true,
       status: "starting",
+      hostReady: false,
+      hostResponded: false,
+      modelVerified: false,
+      modelCheckedAt: null,
       child: null,
       lastError: null,
       attempted: true,
@@ -480,9 +533,14 @@ export async function startManagedOpencode(blendHeartRoot, opts = {}) {
       };
     }
 
-    const probe = await waitForHealthy(url, timeoutMs);
+    const probe = await waitForHealthy(url, timeoutMs, 400, signal);
+    if (signal.aborted || !readLinkEnabled(blendHeartRoot) || managedState?.child !== child) {
+      return { ok: false, state: getManagedOpencodeState(), probe: { ok: false, error: managedState?.lastError || "已关闭" } };
+    }
     if (probe.ok) {
       managedState.status = "ready";
+      managedState.hostReady = true;
+      managedState.hostResponded = true;
       managedState.lastError = null;
       console.log(`[bh-opencode-managed] ready ${url} pid=${managedState.pid}`);
       return { ok: true, state: getManagedOpencodeState(), probe };
@@ -507,12 +565,19 @@ export async function startManagedOpencode(blendHeartRoot, opts = {}) {
 export async function stopManagedOpencode(opts = {}) {
   const root = opts.root || lastRoot;
   if (opts.user !== false) {
+    closeController.abort();
+    closeController = new AbortController();
     stoppedByUser = true;
     writeLinkState(root, { enabled: false });
   }
   const child = managedState?.child || null;
   const pid = managedState?.pid || child?.pid || null;
-  const port = managedState?.port || Number(readLinkState(root).lastPort) || null;
+  // A listener that never answered health successfully cannot be assumed to
+  // belong to this host just because it occupies a previously used port.
+  const port = managedState?.owned === false ? null : managedState?.port || Number(readLinkState(root).lastPort) || null;
+  // Clear the shared gate before waiting for process exit. A later start owns
+  // its own state and must not be reset by the previous child's exit event.
+  markManagedDown("stopped by user");
   if (pid || child || port) {
     killProcessTree(pid, child, port);
     if (!opts.sync && child) {
@@ -525,7 +590,6 @@ export async function stopManagedOpencode(opts = {}) {
       });
     }
   }
-  markManagedDown("stopped by user");
 }
 
 /**
@@ -533,8 +597,15 @@ export async function stopManagedOpencode(opts = {}) {
  * @param {{ startupTimeoutMs?: number, force?: boolean }} [opts]
  */
 export async function restartManagedOpencode(blendHeartRoot, opts = {}) {
-  await stopManagedOpencode({ user: false, root: blendHeartRoot });
-  return startManagedOpencode(blendHeartRoot, { ...opts, force: true });
+  if (restartInFlight || startInFlight) return restartInFlight || startInFlight;
+  const signal = closeController.signal;
+  restartInFlight = (async () => {
+    await stopManagedOpencode({ user: false, root: blendHeartRoot });
+    if (signal.aborted) return { ok: false, state: getManagedOpencodeState(), probe: closedProbe(blendHeartRoot) };
+    return startManagedOpencode(blendHeartRoot, { ...opts, force: true });
+  })();
+  try { return await restartInFlight; }
+  finally { restartInFlight = null; }
 }
 
 /**
@@ -572,7 +643,7 @@ function buildProbeResult(blendHeartRoot, probe, status) {
     url: probe.url || st?.url || null,
     port: st?.port ?? (Number(link.lastPort || 0) || null),
     managed: true,
-    owned: true,
+    owned: st?.owned ?? true,
     pid: st?.pid ?? null,
     status,
     attempted: st?.attempted ?? true,
@@ -589,7 +660,9 @@ function buildProbeResult(blendHeartRoot, probe, status) {
  * @param {{ startupTimeoutMs?: number }} [opts]
  */
 async function recoverManagedOpencode(blendHeartRoot, opts = {}) {
+  if (restartInFlight || startInFlight) return restartInFlight || startInFlight;
   if (healMutex) return healMutex;
+  const signal = closeController.signal;
   healMutex = (async () => {
     try {
       // 接管探测不受节流限制（只读、代价低）：自愈拉起成功后，冷却期内也能立即识别新实例
@@ -597,8 +670,11 @@ async function recoverManagedOpencode(blendHeartRoot, opts = {}) {
         blendHeartRoot,
         Math.min(3000, Number(opts.startupTimeoutMs) || 3000),
       );
+      if (adopt.cancelled || signal.aborted || !readLinkEnabled(blendHeartRoot)) {
+        return closedProbe(blendHeartRoot);
+      }
       if (adopt.adopted) {
-        return { ok: true, adopted: true, state: getManagedOpencodeState(), probe: adopt.probe };
+        return { ok: adopt.probe.ok, adopted: true, state: getManagedOpencodeState(), probe: adopt.probe };
       }
       // 仅「拉起新实例」需要节流，避免失败状态下健康检查风暴
       if (Date.now() - lastHealAt < HEAL_COOLDOWN_MS) {
@@ -622,51 +698,74 @@ async function recoverManagedOpencode(blendHeartRoot, opts = {}) {
   return healMutex;
 }
 
+function recordProbe(probe) {
+  if (!managedState.owned && probe.hostReady) {
+    managedState.owned = true;
+    managedState.pid = resolveListeningPid(managedState.port);
+  }
+  managedState.hostReady = !!probe.hostReady;
+  managedState.hostResponded = !!(probe.hostReady || probe.hostResponded);
+  managedState.modelVerified = !!probe.modelVerified;
+  managedState.modelCheckedAt = probe.modelCheckedAt ?? null;
+  managedState.status = probe.ok ? "ready" : "down";
+  managedState.lastError = probe.ok ? null : probe.error || "等待托管连接恢复";
+}
+
+// Only a verified model round-trip can release the batch/workflow gate,
+// including on the very first probe after adoption or recovery.
+async function verifyManaged(blendHeartRoot, timeoutMs) {
+  const instance = managedState;
+  const url = instance.url;
+  if (instance.status === "starting") {
+    return buildProbeResult(blendHeartRoot, { ok: false, url, error: "托管服务启动中" }, "starting");
+  }
+  const probe = await probeOpencodeHttp(url, {
+    signal: closeController.signal,
+    timeoutMs: Math.min(timeoutMs, 5000),
+    verifyModel: true,
+    modelTimeoutMs: Math.min(timeoutMs, 30000),
+    modelCacheMs: 60000,
+  });
+  if (!readLinkEnabled(blendHeartRoot)) return closedProbe(blendHeartRoot);
+  if (managedState !== instance || managedState.url !== url || probe.superseded) {
+    return buildProbeResult(blendHeartRoot, { ok: false, error: "托管连接已变更，请刷新" }, managedState?.status || "down");
+  }
+  if (probe.ok || probe.hostReady || probe.hostResponded || hasLiveManagedProcess()) {
+    recordProbe(probe);
+    return buildProbeResult(blendHeartRoot, probe, managedState.status);
+  }
+  markManagedDown(probe.error || "managed opencode down");
+  return null;
+}
+
 /**
  * @param {string} blendHeartRoot
+ * @param {{startupTimeoutMs?: number, recover?: boolean}} [opts]
+ * recover: false checks only the current link. Workflow consumers must not
+ * replace the shared host just because a single readiness check failed.
  */
 export async function probeManagedOpencode(blendHeartRoot, opts = {}) {
   lastRoot = blendHeartRoot;
-  if (!readLinkEnabled(blendHeartRoot)) {
-    return closedProbe(blendHeartRoot);
-  }
+  if (!readLinkEnabled(blendHeartRoot)) return closedProbe(blendHeartRoot);
+  const signal = closeController.signal;
   const timeoutMs = Number(opts.startupTimeoutMs || 10000);
-  const url = getManagedOpencodeUrl();
-
-  if (url) {
-    const probe = await probeOpencodeHttp(url, { timeoutMs: Math.min(timeoutMs, 5000), verifyModel: true, modelTimeoutMs: Math.min(timeoutMs, 30000) });
-    if (probe.ok && managedState) {
-      managedState.status = "ready";
-      managedState.lastError = null;
-      return buildProbeResult(blendHeartRoot, probe, "ready");
-    }
-    if (managedState?.status === "starting") {
-      // 启动流程仍在进行：交给启动流程（waitForHealthy 有超时兜底），探测不标记 down、不触发自愈，
-      // 避免前端健康轮询与启动竞态，把刚拉起的实例误判为失败
-      return buildProbeResult(
-        blendHeartRoot,
-        { ok: false, url, error: probe.error || "managed opencode starting" },
-        "starting",
-      );
-    }
-    // 心跳失败：清空盯死的进程内 URL，进入自愈流程（接管/拉起）
-    const reason = probe.error || managedState?.lastError || "managed opencode down";
-    markManagedDown(reason);
+  if (managedState?.url) {
+    const result = await verifyManaged(blendHeartRoot, timeoutMs);
+    if (result) return result;
   }
-
-  const recovered = await recoverManagedOpencode(blendHeartRoot, { startupTimeoutMs: timeoutMs });
-  if (recovered.ok) {
-    const st = getManagedOpencodeState();
-    return buildProbeResult(blendHeartRoot, recovered.probe || { ok: true, url: st?.url }, "ready");
+  // At most one recovery per probe, even if the new listener vanishes.
+  if (signal.aborted || !readLinkEnabled(blendHeartRoot)) return closedProbe(blendHeartRoot);
+  const recovered = opts.recover === false
+    ? { ok: false }
+    : await recoverManagedOpencode(blendHeartRoot, { startupTimeoutMs: timeoutMs });
+  if (signal.aborted || !readLinkEnabled(blendHeartRoot)) return closedProbe(blendHeartRoot);
+  if (recovered.ok && managedState?.url) {
+    const result = await verifyManaged(blendHeartRoot, timeoutMs);
+    if (result) return result;
   }
   const st = getManagedOpencodeState();
-  return buildProbeResult(
-    blendHeartRoot,
-    {
-      ok: false,
-      url: st?.url || null,
-      error: recovered.error || st?.lastError || "managed opencode not started",
-    },
-    st?.status || "down",
-  );
+  return buildProbeResult(blendHeartRoot, {
+    ok: false, url: st?.url || null, hostReady: !!st?.hostReady, modelVerified: false,
+    error: recovered.error || st?.lastError || "managed opencode not started",
+  }, st?.status || "down");
 }

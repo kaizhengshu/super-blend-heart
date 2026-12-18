@@ -89,4 +89,36 @@ function fakeMvnJava(root) {
   assert(!agentGate.includes("禁止一切"), "B no prohibit");
 }
 
+// C. 未配置任何工具：不生成也不拼接环境门禁
+{
+  const root = tmpRoot();
+  fs.mkdirSync(path.join(root, "config"), { recursive: true });
+  saveLocalEnvConfig(root, {
+    env_version: 1,
+    tools: {
+      mvn: { enabled: false, path: "" },
+      java_home: { enabled: false, path: "" },
+      mysql: { enabled: false },
+    },
+  });
+  const agentGate = await resolveAgentEnvGate(root);
+  const supervisorGate = await resolveSupervisorEnvGate(root);
+  assert(agentGate === "", "C agent gate empty when unconfigured");
+  assert(supervisorGate === "", "C supervisor gate empty when unconfigured");
+
+  const batch = composeRunPrompt("续跑本题：读 topic-progress.md", { envGate: agentGate });
+  assert(!batch.includes("四、本机工具环境"), "C batch omits env section");
+  assert(!batch.includes("bh-env-gate"), "C batch has no gate block");
+
+  const sup = composeRongrongIdlePrompt({
+    instruction: "先读任务",
+    jobPrompt: "续跑本题",
+    latestReply: "done",
+    round: 1,
+    maxRounds: 5,
+    envFacts: supervisorGate,
+  });
+  assert(!sup.includes("本机工具环境约束"), "C supervisor omits gate");
+}
+
 console.log("test-bh-env-integration: PASS");

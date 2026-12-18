@@ -262,7 +262,11 @@ onMounted(async () => {
           批量删除{{ selected.length ? `（${selected.length}）` : "" }}
         </el-button>
       </div>
-      <div class="job-head-actions"><el-button @click="baseExpanded = true; loadBaseJobs()">查看系统运维任务</el-button><el-button type="primary" @click="router.push('/batch/jobs/new')">新建定时任务</el-button></div>
+      <div class="job-head-actions">
+        <el-button type="primary" link @click="router.push('/flows/instances?tab=jobs')">流程定时任务</el-button>
+        <el-button @click="baseExpanded = true; loadBaseJobs()">查看系统运维任务</el-button>
+        <el-button type="primary" @click="router.push('/batch/jobs/new')">新建定时任务</el-button>
+      </div>
     </div>
 
     <div class="job-list-filter">
@@ -365,6 +369,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.job-head-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.job-head-actions > .el-button { margin: 0; }
 .maintenance-actions-heading { user-select: none; }
 .list-hint {
   margin: 0 0 12px;

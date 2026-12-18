@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-11-22T09:00:23.611Z",
+  "started_at": "2026-12-17T15:02:02.965Z",
   "bh_root": "D:\\super-blend-heart\\blend-heart",
   "tbh_root": "D:\\super-blend-heart\\test-blend-heart",
   "track": "base-smoke",
@@ -31,7 +31,7 @@
       ]
     }
   ],
-  "finished_at": "2026-11-22T09:00:24.156Z",
+  "finished_at": "2026-12-17T15:02:03.414Z",
   "summary": {
     "failed": 3,
     "skipped": 0,

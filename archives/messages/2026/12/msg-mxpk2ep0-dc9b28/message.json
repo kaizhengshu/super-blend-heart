@@ -1,0 +1,28 @@
+{
+  "id": "msg-mxpk2ep0-dc9b28",
+  "schemaVersion": 1,
+  "title": "流程待办 · 需求分析",
+  "content": "标准研发流程　报错了",
+  "contentFormat": "text",
+  "type": "other",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "workflow",
+    "id": "wf-facf5f425824b4ebbf1bebeca96c8571"
+  },
+  "dedupeKey": "workflow:5c659adb4dccca10cb0bffdb48a871a92027e9defc83c20213b817c933c5f369",
+  "createdAt": "2026-12-16T03:13:06.277Z",
+  "readAt": "2026-12-16T03:16:36.669Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "workflow": {
+      "runId": "wf-facf5f425824b4ebbf1bebeca96c8571",
+      "nodeId": "requirements",
+      "attempt": 1,
+      "revision": 8
+    }
+  }
+}

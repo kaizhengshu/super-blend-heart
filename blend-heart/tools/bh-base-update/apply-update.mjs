@@ -56,6 +56,7 @@ const DYNAMIC_SKIP_RELS = new Set([
   ".opencode/bh-cold-start-probe.json",
 ]);
 const DYNAMIC_SKIP_PREFIXES = [
+  "control/agents/personal/",
   "control/batch/runs/",
   "control/batch/deliveries/",
   "bh-agent/reports/",
@@ -64,7 +65,7 @@ const DYNAMIC_SKIP_PREFIXES = [
 const RUNTIME_DEPS_PREFIX = ".opencode/node_modules/";
 
 /** 本机文件白名单兜底：即使 keep-local.json 缺失，以下路径也永不删除/覆盖。 */
-const DEFAULT_KEEP_LOCAL = ["rebuild-bh-web.bat"];
+const DEFAULT_KEEP_LOCAL = ["rebuild-bh-web.bat", "control/agents/personal/**"];
 const EMPTY_TEMPLATES_DOC = "version: 1\n\ntemplates: []\n";
 
 /** 读取升级白名单：优先取发布包根内新版配置（同事端可能尚未升级到最新策略），其次取本脚本目录。 */

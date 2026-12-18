@@ -28,6 +28,8 @@ skills/local/test-skill/
 control/batch/runtime-load.json
 control/batch/opencode-link.json
 control/agents/rongrong-session.json
+control/agents/personal/
+config/blend-heart/
 control/notifications/messages.json
 control/notifications/source-state.json
 
@@ -46,6 +48,8 @@ tmp-run-test.bat
 # 批处理本机配置（含本机绝对路径，勿提交；可分享模板见 *.example）
 control/batch/jobs.yaml
 control/batch/templates.yaml
+# superagent Mission 运行时状态（context/events/checkpoint）
+control/superagent/
 bh-agent/reports/*
 !bh-agent/reports/.gitkeep
 bh-agent/dialogues/*

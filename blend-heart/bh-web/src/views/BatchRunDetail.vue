@@ -5,6 +5,7 @@ import { CopyDocument } from "@element-plus/icons-vue";
 import {
   agentMessagesStreamUrl,
   cancelRun,
+  decideBatch,
   getJob,
   getRun,
   getAgentReport,
@@ -20,6 +21,14 @@ const route = useRoute();
 const router = useRouter();
 const loading = ref(true);
 const run = ref(null);
+const deciding=ref(false)
+async function decide(action){
+  if(deciding.value)return
+  deciding.value=true
+  try{await decideBatch(runId.value,run.value.acceptance.token,action)}
+  catch(e){ElMessage.error(e.message)}
+  finally{deciding.value=false;await load(false)}
+}
 const notFound = ref(false);
 const jobName = ref("");
 const jobKind = ref("");
@@ -74,6 +83,8 @@ const isRunning = computed(() =>
 );
 
 const jobEditPath = computed(() => {
+  const flow = run.value?.workflow
+  if (flow?.missionId && flow.nodeId) return { path: '/flows/instances/' + encodeURIComponent(flow.missionId), query: { node: flow.nodeId } }
   const id = run.value?.jobId;
   return id ? `/batch/jobs/${encodeURIComponent(id)}/edit` : "";
 });
@@ -100,6 +111,7 @@ const failHint = computed(() => {
 });
 
 function triggerLabel(v) {
+  if (v === "workflow") return "流程编排";
   if (v === "cron") return batch.runDetail.triggerCron;
   if (v === "manual") return batch.runDetail.triggerManual;
   return v || "—";
@@ -275,7 +287,12 @@ async function load(showSpinner = true) {
     const prevJobId = run.value?.jobId;
     run.value = res.run;
     // 轮询时不要先清空再填：会闪空、整页高度抖
-    if (run.value?.jobId && (showSpinner || run.value.jobId !== prevJobId || !jobName.value)) {
+    if (run.value?.workflow?.missionId) {
+      jobName.value = run.value.jobName || run.value.workflow.nodeId
+      jobKind.value = run.value.kind || ''
+      jobTopicId.value = run.value.topicId || ''
+      jobContinue.value = false
+    } else if (run.value?.jobId && (showSpinner || run.value.jobId !== prevJobId || !jobName.value)) {
       try {
         const j = await getJob(run.value.jobId);
         jobName.value = j?.name || "";
@@ -347,7 +364,7 @@ onUnmounted(() => {
           {{ batch.runDetail.liveReplies }}
         </el-button>
         <el-button v-if="jobEditPath" type="primary" @click="router.push(jobEditPath)">
-          {{ batch.runDetail.jobDetail }}
+          {{ run?.workflow?.missionId ? '查看编排节点' : batch.runDetail.jobDetail }}
         </el-button>
       </div>
     </div>
@@ -370,11 +387,29 @@ onUnmounted(() => {
       {{ batch.runDetail.pendingSupervisor }}
     </el-alert>
     <el-alert v-else-if="run?.status === 'needs_user'" type="warning" :closable="false" show-icon style="margin-bottom: 12px">
-      {{ batch.runDetail.needsUser }}
+      {{ run.acceptance?.reason || batch.runDetail.needsUser }}
     </el-alert>
     <el-alert v-else-if="isRunning" type="info" :closable="false" show-icon style="margin-bottom: 12px">
       {{ batch.runDetail.running }}
     </el-alert>
+    <el-card v-if="run?.acceptance" shadow="never" style="margin-bottom:12px">
+      <strong>执行成功 · {{run.status==='cancelled'?'已取消验收':run.acceptance.reason}}</strong>
+      <p v-if="run.acceptance.criteria">复核标准 · {{run.acceptance.criteria}}</p>
+      <details v-if="run.outputText" :open="run.status==='needs_user'">
+        <summary>本次交付正文</summary>
+        <pre class="rd-block">{{run.outputText}}</pre>
+      </details>
+      <p v-for="(check,i) in run.acceptance.checks" :key="i">{{({program:'程序检查',ai:'独立 AI',manual:'人工确认'})[check.stage]}} · {{check.reason}}</p>
+      <el-button v-if="run.publication?.ready && run.notificationError" :loading="deciding" @click="decide('notify')">仅重发成功通知</el-button>
+      <el-button v-if="run.status==='supervisor_rejected' && run.acceptance.checks.at(-1)?.stage==='program'" :loading="deciding" @click="decide('inspect')">重查原件</el-button>
+      <template v-if="run.status==='needs_user'">
+        <el-button v-if="run.acceptance.status==='unknown'" :loading="deciding" @click="decide('recheck')">重新验收</el-button>
+        <template v-if="run.acceptance.status==='manual'">
+          <el-button type="primary" :disabled="deciding" @click="decide('approve')">确认交付</el-button>
+          <el-button :disabled="deciding" @click="decide('reject')">驳回</el-button>
+        </template>
+      </template>
+    </el-card>
     <el-alert
       v-if="run && !isRunning && !hasDelivery"
       type="warning"
@@ -402,12 +437,24 @@ onUnmounted(() => {
         <span>{{ jobName || run.jobId || "—" }}</span>
       </el-descriptions-item>
       <el-descriptions-item :label="batch.runDetail.labelStatus">{{ statusLabel(run.status) }}</el-descriptions-item>
+      <el-descriptions-item v-if="run.occurrence" label="原计划时间">
+        {{ formatBeijingTime(run.occurrence.at) }}
+        <span v-if="run.occurrence.reason"> · 冲突后补跑</span>
+        <span v-if="run.occurrence.replaced?.length"> · 已合并 {{run.occurrence.replaced.length}} 期</span>
+      </el-descriptions-item>
       <el-descriptions-item :label="batch.runDetail.labelTrigger">{{ triggerLabel(run.trigger) }}</el-descriptions-item>
       <el-descriptions-item :label="batch.runDetail.labelStarted">{{ formatBeijingTime(run.startedAt) || "—" }}</el-descriptions-item>
       <el-descriptions-item :label="batch.runDetail.labelFinished">{{ formatBeijingTime(run.finishedAt) || "—" }}</el-descriptions-item>
     </el-descriptions>
 
-    <div v-if="canCancel" style="margin-top:12px">
+    <el-alert v-if="run.publication?.reason === 'delivery'" type="warning" :closable="false"
+      title="执行成功，交付未完成" :description="run.deliveryError || '请核对交付位置，避免重复执行原任务。'" />
+    <el-alert v-else-if="run.publication?.reason === 'supervisor'" type="info" :closable="false"
+      title="执行已结束，等待监看核实" />
+    <div v-if="run.workflow?.missionId" style="margin-top:12px">
+      <el-button plain type="primary" @click="router.push({ path: '/flows/instances/' + encodeURIComponent(run.workflow.missionId), query: { node: run.workflow.nodeId } })">到所属流程查看与处理</el-button>
+    </div>
+    <div v-else-if="canCancel" style="margin-top:12px">
       <el-button type="danger" :loading="cancelling" @click="doCancel">{{ batch.runDetail.cancelRun }}</el-button>
       <el-tag v-if="sseConnected" size="small" type="success" style="margin-left:8px">{{ batch.runDetail.liveLog }}</el-tag>
     </div>
@@ -416,8 +463,15 @@ onUnmounted(() => {
     <pre ref="logEl" class="rd-log" @scroll="onLogScroll">{{ rewriteIsoToBeijing(logTail) || batch.runDetail.empty }}</pre>
 
     <h3 class="rd-h">{{ batch.runDetail.labelReport }}</h3>
+    <div v-if="run?.executionResult" class="rd-block">
+      <strong>{{ run.executionResult.summary }}</strong>
+      <p v-if="run.executionResult.blockedReason">未完成项 · {{run.executionResult.blockedReason}}</p>
+      <p v-if="run.executionResult.openQuestion">待答复 · {{run.executionResult.openQuestion}}</p>
+      <p v-for="name in run.executionResult.artifacts" :key="name">{{ name }}</p>
+      <small v-if="run.workflow">模型回执 · 最终验收状态见编排节点</small>
+    </div>
     <pre v-if="agentReport.trim()" class="rd-block">{{ rewriteIsoToBeijing(agentReport) }}</pre>
-    <p v-else class="rd-empty">{{ batch.runDetail.empty }}</p>
+    <p v-else-if="!run?.executionResult" class="rd-empty">{{ batch.runDetail.empty }}</p>
 
     <h3 class="rd-h">{{ batch.runDetail.labelDialogue }}</h3>
     <DialogueClipList

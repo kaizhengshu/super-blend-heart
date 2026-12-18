@@ -30,6 +30,7 @@ async function load() {
   loadError.value = "";
   // 主列表与辅助数据并发拉取，避免串行往返叠加（低配/慢网络下尤其明显）。
   const topicsPromise = getTopics({
+    view: "ordinary",
     limit: 50,
     q: query.value || undefined,
     pack: packFilter.value || undefined,
@@ -40,7 +41,7 @@ async function load() {
       ElMessage.error(`研发任务加载失败：${loadError.value}（请确认 console-api 已启动）`);
       return [];
     });
-  const auxPromise = Promise.all([getJobs(), getRuns(), getBatchPacks()])
+  const auxPromise = Promise.all([getJobs(), getRuns({ view: "ordinary" }), getBatchPacks()])
     .then(([j, r, p]) => [j.jobs || [], r.runs || [], p.packs || []])
     .catch(() => [[], [], []]);
   const [topicRows, [jobRows, runRows, packRows]] = await Promise.all([
@@ -130,6 +131,7 @@ onMounted(load);
       </el-select>
       <el-button type="primary" @click="load">搜索</el-button>
       <el-button type="danger" :disabled="!selected.length" @click="batchDelete">批量删除</el-button>
+      <el-button type="primary" link @click="router.push('/flows/instances?tab=topics')">流程研发任务</el-button>
     </div>
     <el-alert
       v-if="loadError"

@@ -1,0 +1,273 @@
+.oc-page {
+  max-width: 1320px;
+  overflow-wrap: anywhere;
+}
+.oc-filters {
+  margin: 20px 0 15px;
+  padding: 16px;
+}
+.oc-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.15fr) minmax(0, 1fr) 116px auto;
+  gap: 10px;
+}
+.oc-controls :is(input, select, .inline-search) {
+  min-width: 0;
+  width: 100%;
+  font-size: 13px;
+}
+.oc-controls select {
+  text-overflow: ellipsis;
+}
+.oc-controls .linkbtn {
+  justify-content: center;
+}
+.oc-valid {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 12px;
+}
+.oc-valid button {
+  border-radius: 7px;
+  font-size: 13px;
+  color: #536078;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+.oc-valid button span {
+  margin-left: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.oc-valid button:hover {
+  background: var(--bg);
+}
+.oc-valid [aria-pressed='true'] {
+  color: var(--brand);
+  background: var(--soft);
+  font-weight: 600;
+}
+.oc-count {
+  display: block;
+}
+.oc-results h2 {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 22px 0 10px;
+}
+.oc-results h2 small {
+  font-weight: 500;
+}
+.oc-run {
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.oc-runhead {
+  padding: 12px 18px;
+  background: #fbfcfe;
+}
+.oc-runhead b {
+  font-size: 13px;
+}
+.oc-row {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid #edf0f5;
+  transition: background-color 0.14s;
+}
+.oc-row:focus-within,
+.oc-row:hover {
+  background: #f8f9ff;
+}
+.oc-read {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1.05fr 1.1fr 0.95fr 85px 56px;
+  gap: 14px;
+  align-items: center;
+  padding: 13px 18px;
+  text-align: left;
+}
+.oc-intent {
+  font-size: 13px;
+  font-weight: 550;
+  text-align: right;
+  color: var(--brand);
+}
+.oc-read > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.oc-read:hover b {
+  color: var(--brand);
+}
+.oc-read:focus-visible {
+  outline-offset: -3px;
+}
+.oc-read b {
+  font-weight: 600;
+  font-size: 14px;
+}
+.oc-title {
+  gap: 12px;
+}
+.oc-read small {
+  display: block;
+  margin-top: 3px;
+}
+.oc-read .tag {
+  justify-self: start;
+}
+.oc-source {
+  font-size: 13px;
+}
+.oc-branch {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.oc-branch svg {
+  margin-right: 3px;
+}
+.oc-locate {
+  flex: none;
+  padding: 10px 18px 10px 2px;
+}
+.oc-extra {
+  border-top: 1px solid var(--line);
+}
+.oc-extra summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #5c6880;
+  padding: 12px 18px;
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.oc-extra summary::-webkit-details-marker {
+  display: none;
+}
+.oc-extra summary:hover {
+  color: var(--brand);
+}
+.oc-extra summary svg {
+  transition: transform 0.15s;
+}
+.oc-extra[open] summary svg {
+  transform: rotate(90deg);
+}
+.oc-empty {
+  margin-top: 18px;
+  text-align: center;
+  color: var(--muted);
+  padding: 40px 14px;
+}
+@media (max-width: 1150px) {
+  .oc-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 122px auto;
+  }
+  .oc-controls .inline-search {
+    grid-column: 1/-1;
+  }
+  .oc-read {
+    grid-template-columns: 1fr 1fr 75px 54px;
+    gap: 6px 14px;
+  }
+  .oc-intent {
+    grid-column: 4;
+    grid-row: 1/3;
+  }
+  .oc-title {
+    grid-row: 1/3;
+  }
+  .oc-read .tag {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .oc-branch {
+    grid-column: 2;
+  }
+}
+@media (max-width: 740px) {
+  .oc-filters {
+    padding: 11px;
+    margin-top: 15px;
+  }
+  .oc-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .oc-valid {
+    gap: 3px;
+  }
+  .oc-valid button {
+    padding: 6px 7px;
+    font-size: 12px;
+  }
+  .oc-valid button span {
+    margin: 0;
+  }
+  .oc-results h2 {
+    gap: 2px 8px;
+  }
+  .oc-runhead {
+    padding: 10px 12px;
+  }
+  .oc-runhead > small {
+    display: none;
+  }
+  .oc-read {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px;
+    gap: 6px;
+  }
+  .oc-title {
+    grid-row: 1;
+    gap: 8px;
+  }
+  .oc-intent {
+    display: none;
+  }
+  .oc-title b {
+    color: var(--brand);
+  }
+  .oc-title small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .oc-read .tag {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+  .oc-source,
+  .oc-branch {
+    grid-column: 1/-1;
+  }
+  .oc-source small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .oc-branch:empty {
+    display: none;
+  }
+  .oc-row {
+    align-items: flex-start;
+  }
+  .oc-locate {
+    padding: 16px 12px 12px 0;
+    gap: 2px;
+  }
+  .oc-extra summary {
+    padding: 12px;
+  }
+}

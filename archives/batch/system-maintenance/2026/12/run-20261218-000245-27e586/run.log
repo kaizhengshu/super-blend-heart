@@ -1,0 +1,4 @@
+[2026-12-18 00:02:45] [INFO ] [runner] 开始执行 run-20261218-000245-27e586（任务 job-bh-daily-push-custom）
+[2026-12-18 00:02:45] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\daily-push.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-12-18 00:02:45] [INFO ] [runner] 连接中断，操作结果未知，请先查询确认后再操作
+

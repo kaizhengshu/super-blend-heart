@@ -1,26 +1,24 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { ref } from "vue";
 import { Bell } from "@element-plus/icons-vue";
-import { getNotificationUnreadCount } from "../api.js";
 import NotificationDrawer from "./NotificationDrawer.vue";
+import { unread } from "../workflows/notifications/inbox.js";
+import { useReminders } from "../workflows/notifications/reminders.js";
+import WorkflowToast from "../workflows/notifications/WorkflowToast.vue";
 
-const unread = ref(0);
 const open = ref(false);
-let timer;
-async function refresh() {
-  try { unread.value = Number((await getNotificationUnreadCount()).count || 0); } catch { /* 控制台重启时保留旧数 */ }
-}
-function show() { open.value = true; refresh(); }
-onMounted(() => { refresh(); timer = setInterval(refresh, 20000); });
-onBeforeUnmount(() => { if (timer) clearInterval(timer); });
+const reminders = useReminders(open);
+const { alerts, offline } = reminders;
 </script>
 
 <template>
-  <button class="notification-bell" type="button" aria-label="打开消息通知" title="消息通知" @click="show">
+  <button class="notification-bell" type="button" aria-label="打开消息通知" aria-haspopup="dialog" :aria-expanded="open"
+    :title="offline ? '消息连接中断，正在重试' : '消息通知 · ' + unread + ' 条未读'" @click="open = true">
     <Bell class="notification-bell__icon" aria-hidden="true" />
     <span v-if="unread" class="notification-bell__badge">{{ unread > 99 ? '99+' : unread }}</span>
   </button>
-  <NotificationDrawer v-model="open" @changed="refresh" />
+  <NotificationDrawer v-model="open" />
+  <WorkflowToast :rows="alerts" @dismiss="reminders.dismiss" @open="reminders.open" />
 </template>
 
 <style scoped>
@@ -56,17 +54,18 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer); });
 .notification-bell:focus-visible { outline: 2px solid rgba(14,138,150,.32); outline-offset: 3px; }
 .notification-bell__badge {
   position: absolute;
-  top: -9px;
-  right: -9px;
-  min-width: 22px;
-  height: 22px;
+  box-sizing: border-box;
+  top: -6px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
   border: 2px solid var(--bh-surface);
   border-radius: 999px;
-  padding: 0 5px;
+  padding: 0 4px;
   background: #cf4c54;
   color: white;
   box-shadow: 0 2px 7px rgba(156, 45, 53, .25);
-  font: 12px/18px ui-sans-serif, system-ui, sans-serif;
+  font: 11px/16px ui-sans-serif, system-ui, sans-serif;
   font-weight: 700;
 }
 </style>

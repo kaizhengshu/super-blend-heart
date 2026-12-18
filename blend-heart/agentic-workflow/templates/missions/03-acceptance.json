@@ -1,0 +1,51 @@
+{
+  "id": "03-acceptance",
+  "name": "跨系统接口验收",
+  "version": "1.0",
+  "description": "集成验收未通过时返回接口设计，整段重跑前端和后端。",
+  "steps": [
+    {
+      "nodes": [
+        {
+          "id": "design",
+          "ref": "design"
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "web",
+          "ref": "web",
+          "writes": true
+        },
+        {
+          "id": "api",
+          "ref": "api",
+          "writes": true
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "qa",
+          "ref": "qa",
+          "loop": {
+            "target": "design",
+            "mode": "all",
+            "limit": 3
+          }
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "delivery",
+          "ref": "delivery"
+        }
+      ]
+    }
+  ]
+}

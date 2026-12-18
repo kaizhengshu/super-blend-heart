@@ -125,10 +125,10 @@
         <rect x="405" y="756" width="370" height="180" rx="8" fill="#fff" stroke="#1a5fb4"/>
         <text x="421" y="784" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">观测面 · bh-agent 融融</text>
         <text x="421" y="812" fill="#0f1c2e" font-size="12" font-family="'Geist', sans-serif">agents/bh-rongrong.md · companion.yaml</text>
-        <text x="421" y="834" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">SSE 实时对话 / 取消 · batch_supervisor 监工</text>
-        <text x="421" y="856" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">lib：bh-agent-lib · companion-config</text>
-        <text x="421" y="886" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">reports/ · dialogues/ 运行时生成不入库</text>
-        <text x="421" y="908" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">须实连 OpenCode + 控制台权限</text>
+        <text x="421" y="834" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">SSE 对话 / 取消 · 个人记忆 · 委托 / 提醒</text>
+        <text x="421" y="856" fill="#3d4f66" font-size="12" font-family="'Geist', sans-serif">personal/ 独立存储 / 调度 / 模型 / API / toolbox</text>
+        <text x="421" y="886" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">18—09 充裕时段 · 主动消息 / 晨晚回顾</text>
+        <text x="421" y="908" fill="#6b7c94" font-size="11" font-family="'Geist', sans-serif">个人数据不分发 · batch_supervisor 独立监工</text>
 
         <rect x="790" y="756" width="370" height="180" rx="8" fill="#fff" stroke="#1a5fb4"/>
         <text x="806" y="784" fill="#1a5fb4" font-size="13" font-family="'Geist Mono', monospace" font-weight="600">平台能力 · 二级控制</text>
@@ -204,7 +204,10 @@
         <tr><td>L2</td><td><code>skills/</code></td><td>global · pack · hourly · local</td></tr>
         <tr><td>L3</td><td><code>standards/</code> · <code>docs/</code></td><td>契约 + 给人读 / stacks</td></tr>
         <tr><td>L4</td><td><code>.opencode/</code></td><td>agents · plugins×3 · lib</td></tr>
-        <tr><td>观测</td><td><code>bh-web/</code> · <code>bh-agent/</code></td><td>控制台 · 融融助手 · 隐藏 BH 控制中心（三击品牌）</td></tr>
+        <tr><td>执行调度</td><td><code>.opencode/lib/bh-batch-*</code> · <code>tools/bh-batch-runner/</code></td><td>按版本补跑，核对派工与终止证据，保留原始输出</td></tr>
+        <tr><td>Pack 适配</td><td><code>tools/bh-console-api/workflows/</code></td><td>读取插件阶段声明，采集本轮新增与变更的文件，按节点声明交接</td></tr>
+        <tr><td>流程编排</td><td><code>agentic-workflow/</code></td><td>模板与跨步交接、Pack 阶段契约、程序 → AI → 人工验收、循环与派工额度</td></tr>
+      <tr><td>观测</td><td><code>bh-web/</code> · <code>bh-agent/</code></td><td>控制台 · 融融助手 · 隐藏 BH 控制中心（三击品牌）</td></tr>
         <tr><td>平台联调</td><td><code>../test-blend-heart/bh-control-mock/</code> · :8791</td><td>验收模拟服务默认端口；实际服务地址以 bh-control-config.json 为准，归档保留 72 小时接收凭据</td></tr>
         <tr><td>维护</td><td><code>tools/</code> · <code>verification/</code></td><td>doctor · topic · console-api · scheduler · runner</td></tr>
         <tr><td>—</td><td><code>vendor/</code></td><td>上游只读镜像</td></tr>
@@ -238,5 +241,7 @@
       <span>图 + 表 · 正交 02–04 · 投影至控制台帮助/架构图</span>
     </div>
   </div>
+<aside style="padding:16px">2026-12-16：观测面新增 ui/theme，共用视觉预设、偏好和控件适配；布局与业务状态独立。</aside>
+<aside style="padding:16px;line-height:1.7"><strong>统一执行与验收 · 2026-12-18</strong>　页面 / 技能 → 工作流 API → 独立编排引擎 → BH 调度、Pack、会话与本地消息 → 归档与复核<br>周期触发 → 依赖与资源检查 → 执行证据 → 按配置逐关验收 → 交付与通知</aside>
 </body>
 </html>

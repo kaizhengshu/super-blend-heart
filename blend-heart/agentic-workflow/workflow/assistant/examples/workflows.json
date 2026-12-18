@@ -1,0 +1,112 @@
+{
+  "create": {
+    "name": "方案评审",
+    "steps": [
+      {
+        "nodes": [
+          {
+            "id": "plan",
+            "name": "整理方案",
+            "kind": "prompt",
+            "prompt": "整理方案，记录结论与依据",
+            "expected": "整理方案.md",
+            "acceptance": "逐项列出结论及可核对的证据"
+          }
+        ]
+      },
+      {
+        "nodes": [
+          {
+            "id": "sign",
+            "name": "方案确认",
+            "kind": "human",
+            "checklist": [
+              "范围与验收标准已确认"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "parallel": {
+    "name": "并行核对",
+    "steps": [
+      {
+        "nodes": [
+          {
+            "id": "api",
+            "name": "核对接口",
+            "kind": "prompt",
+            "prompt": "核对接口，记录结论与依据",
+            "expected": "核对接口.md",
+            "acceptance": "逐项列出结论及可核对的证据"
+          },
+          {
+            "id": "ui",
+            "name": "核对页面",
+            "kind": "prompt",
+            "prompt": "核对页面，记录结论与依据",
+            "expected": "核对页面.md",
+            "acceptance": "逐项列出结论及可核对的证据"
+          }
+        ]
+      },
+      {
+        "nodes": [
+          {
+            "id": "sign",
+            "name": "方案确认",
+            "kind": "human",
+            "checklist": [
+              "范围与验收标准已确认"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "loop": {
+    "name": "复验",
+    "steps": [
+      {
+        "nodes": [
+          {
+            "id": "fix",
+            "name": "修正问题",
+            "kind": "prompt",
+            "prompt": "修正问题，记录结论与依据",
+            "expected": "修正问题.md",
+            "acceptance": "逐项列出结论及可核对的证据"
+          }
+        ]
+      },
+      {
+        "nodes": [
+          {
+            "id": "verify",
+            "name": "验收",
+            "kind": "prompt",
+            "prompt": "验收，记录结论与依据",
+            "expected": "验收.md",
+            "acceptance": "逐项列出结论及可核对的证据",
+            "loop": {
+              "target": "fix",
+              "mode": "all",
+              "limit": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "modify": {
+    "patch": {
+      "nodes": [
+        {
+          "id": "dev",
+          "window": "20:00-08:00"
+        }
+      ]
+    }
+  }
+}

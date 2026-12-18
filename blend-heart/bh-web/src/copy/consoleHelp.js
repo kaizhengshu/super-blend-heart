@@ -27,33 +27,37 @@ export const batch = {
     custom: "自定义模板可编辑；点「创建」用模板预填任务编辑页。",
   },
   jobEdit: {
-    title: "编辑任务 · 说明",
-    fromTemplate: "从任务模板预填；无研发Id 时可改 Pack，填写研发Id 后 Pack 随题锁定。",
+    title: "任务说明",
+    fromTemplate: "已按任务模板预填。未关联研发任务时，任务包可改；关联后跟随该研发任务。",
     workflowIntro:
-        "Pack 任务：填写研发Id = 续跑既有题（Pack 随题）；留空 = 保存时自动开新题并绑定本任务（题名=任务名称）。提示词任务不需要研发Id。",
-    kindLocked: "来自题目页续跑，不可改",
-    packLocked: "只读 · 填写研发Id 续跑时，Pack 跟随题目",
-    packSelect: "选择 Pack 运行环境",
-    packFromTemplate: "模板默认 Pack；无研发Id 时可改，填写研发Id 后随题锁定",
-    topicIdNotFound: "研发Id 不存在，请检查任务 Id 或从下拉选择",
-    topicIdPlaceholder: "留空 = 保存时自动开题；填写 = 续跑",
+        "任务包任务可以关联一个已有的研发任务，按它的进度继续推进；留空则保存时自动新建并绑定一个研发任务。提示词任务不需要关联研发任务。",
+    kindLocked: "由研发任务的「加入定时」创建，任务类型不可改",
+    packLocked: "已关联研发任务，任务包跟随该研发任务，不可修改",
+    packSelect: "选择本次执行使用的任务包",
+    packFromTemplate: "模板默认任务包；未关联研发任务时可改，关联后跟随该研发任务",
+    topicIdNotFound: "研发任务不存在，请检查任务 Id，或从下拉列表选择",
+    topicIdPlaceholder: "留空 = 自动新建；选择或填写 Id = 关联已有研发任务",
     topicIdHint:
-        "在研发任务列表的「任务 Id」列即为研发Id（与 task-topic.md 一致）。填写研发Id → 续跑该题（Pack 跟随题目，不可改）。留空 → 保存时自动开新题并绑定本任务（task-topic.md + topic-progress.md + Pack 种子产物，题名=任务名称），保证每次运行都续跑同一题。",
-    topicIdLocked: "续跑绑定；Pack 跟随题目，不可改",
-    jobIdHint: "系统生成的唯一 ID，不可修改。",
-    continueHint: "续跑类 workflow 须配合研发Id；定时 cron 会读 topic-progress.md 按 next 推进。",
+        "要关联的研发任务 Id（在研发任务列表的「任务 Id」列可找到）。关联后，本任务按该任务的进度文件继续推进，任务包跟随该研发任务。留空时，保存会自动新建并绑定一个研发任务（名称 = 本任务名称）。",
+    topicIdLocked: "已关联研发任务；任务包跟随该研发任务，不可修改",
+    jobIdHint: "系统生成的唯一 Id，不可修改。",
+    continueHint:
+      "开启后，这个定时任务成为该研发任务的长期跟进任务：每次到点读取进度并继续推进；同一研发任务只能有一个长期跟进任务，成功后默认不自动关闭。关闭时按普通定时执行，任务包任务成功后默认自动关闭。此设置与是否复用会话无关。",
     supervisorHint:
-      "开：执行已空闲后由融融盯（问就代答，像做完了就确认）。关：用下面的问询提示词，不调用融融。盯场说明和次数上限在「定时任务 → 融融监看」。",
+      "开：执行 Agent 空闲后由融融判断是否真的做完，需要时向它问询并验收。关：不调用融融，改用「完成确认提示词」向执行 Agent 问询。默认规则和次数上限在「融融监看」页。",
+    completionAskHint:
+      "任务看似空闲时，系统会向执行 Agent 发送这段问询，确认它是否真的做完。「你的说明」可以修改；「系统要求」由系统维护并自动拼接。开启融融监看后改为融融自动判断，这段问询不生效。",
     closeJobOnSuccessHint:
-      "打开后成功即关闭任务；开启监看时还须通过融融验收。未指定此项时，提示词和续跑任务默认保持待跑，非续跑 Pack 任务默认成功后关闭。",
+      "开启后，成功后一律关闭任务并停止后续定时（即使已开启长期跟进也生效；开启融融监看时还须通过验收）。关闭时按默认规则：任务包任务成功后自动关闭；提示词任务与长期跟进任务保持启用。",
     promptHint:
-      "发给 Agent 的正文；续跑类任务通常说明读账本与推进方式。提示词任务若要落产物，请在正文写明确产物路径（业务仓/工作区目录），避免误落 design-docs/<pack>/。",
-    skillPathsHint: `<strong>填写规则</strong>：每行一条需加载的 Skill 目录，相对 blend-heart 根目录，或直接填绝对路径（如 D:/shared-skills/team-audit）；行尾 # 后可写注释；留空表示不加载额外 Skill。<br>
-<strong>允许前缀</strong>：skills/global/ · skills/hourly/ · skills/local/ · skills/pack/&lt;pack-id&gt;/（整包目录，建议末尾 /）；绝对路径不受前缀限制`,
+      "执行 Agent 收到的任务正文。长期跟进研发任务时，通常写清「读取 topic-progress.md，按 next 继续」。提示词任务如需产出文件，请在正文写明路径，避免误落到 design-docs/&lt;pack&gt;/。",
+    skillPathsHint: `<strong>填写规则</strong>：每行一个技能目录，相对 blend-heart 根目录或绝对路径（如 D:/shared-skills/team-audit）；行尾 # 后为注释；留空表示不加载额外技能。<br>
+<strong>允许前缀</strong>：skills/global/ · skills/hourly/ · skills/local/ · skills/pack/&lt;pack-id&gt;/（整个任务包目录，建议以 / 结尾）；绝对路径不限前缀`,
     skillPathsNoPack:
-      "提示词任务无 Pack 环境；在此指定本次跑批要挂载的 Skill 目录。提示词任务默认不建研发任务；若 Agent 自行决定借用 Pack 能力并落 Pack 产物根（design-docs/<pack>/），必须同时生成 task-topic.md 与 topic-progress.md（系统也会在跑完后自动补）。",
-    timeoutHint: "留空或 null 不额外设置任务超时，仍受运行器等待上限约束；填写毫秒数后取任务超时与运行器上限中的较小值。",
-    enabledHint: "关闭后 cron 不再触发；已排队 Run 不受影响。",
+      "提示词任务没有任务包环境；可在这里指定本次执行要加载的技能目录。提示词任务默认不新建研发任务；若执行后落入任务包产物目录（design-docs/&lt;pack&gt;/），系统会自动补建 task-topic.md 与 topic-progress.md。",
+    timeoutHint:
+      "留空表示不单独设超时（仍受运行器上限约束）。填写毫秒数后，以「本值」和「运行器上限」中较小者为准。",
+    enabledHint: "关闭后不再按定时规则触发；已经排入队列的执行不受影响。",
   },
   supervisor: {
     title: "融融监看 · 说明",
@@ -170,10 +174,10 @@ export const batch = {
   },
   fields: {
     session:
-      "每次新建：每次 cron/立即跑都 createSession，不带 IDE 当前闲聊历史。绑定 Session：在同一会话续发消息；不等于绑定白天 IDE 正在用的 session。绑定 Session：填写则固定用该 id；留空则首次跑时创建 session，写回本任务供后续 cron 复用。",
-    sessionIdPlaceholder: "留空则首次跑时自动创建并写回",
-    sessionNew: "每次新建",
-    sessionBind: "绑定 Session",
+      "会话方式决定每次执行复用哪条 OpenCode 对话：每次新开 = 每次都新建对话；复用固定会话 = 在同一条对话里续发消息，并记住下方的会话 Id（会话失效时自动新建并写回）。研发任务进度始终从 task-topic.md / topic-progress.md 读取，与是否复用会话无关。长期跟进研发任务时建议选「每次新开对话」。",
+    sessionIdPlaceholder: "留空 = 第一次执行时自动创建并写回",
+    sessionNew: "每次新开对话",
+    sessionBind: "复用固定会话",
   },
 };
 export const topic = {
@@ -349,10 +353,10 @@ export const config = {
 };
 
 export const companion = {
-  title: "融融助手",
+  title: "融融",
   intro:
-    "问底座怎么用、题怎么开、上次跑批完没。定时任务要不要融融验收，去「定时任务 → 融融监看」。",
-  chatPlaceholder: "问融融：底座怎么用、题怎么开、上次跑批完没。Ctrl+Enter 发送。",
+    "随时聊聊，让融融记住你的偏好、跟进委托，把值得关注的事带回来。",
+  chatPlaceholder: "跟融融说说今天，或者交代一件想做的事。Ctrl+Enter 发送。",
 };
 
 export const help = {

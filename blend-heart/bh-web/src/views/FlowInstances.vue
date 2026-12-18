@@ -1,0 +1,40 @@
+<script setup>
+import {computed,defineAsyncComponent} from 'vue'
+import {useRoute} from 'vue-router'
+import {Refresh,Plus} from '@element-plus/icons-vue'
+import {workflowApi} from '../workflows/client.js'
+import {useResource} from '../workflows/shared/useResource.js'
+import LoadNotice from '../workflows/shared/LoadNotice.vue'
+import RunList from '../workflows/lists/RunList.vue'
+import OutputsList from '../workflows/lists/OutputsList.vue'
+import TaskGroups from '../workflows/lists/TaskGroups.vue'
+import '../workflows/workflow.css'
+
+const LegacyInstances=defineAsyncComponent(()=>import('../workflows/legacy/Instances.vue'))
+const route=useRoute()
+const tabs={runs:'运行记录',outputs:'产物中心',jobs:'定时任务',topics:'研发任务',legacy:'旧版实例'}
+const current=computed(()=>Object.hasOwn(tabs,route.query.tab)?route.query.tab:'runs')
+const {value:data,loading,error,refresh}=useResource(workflowApi.runs,{interval:15000,enabled:()=>current.value!=='legacy'})
+</script>
+<template>
+ <section class="wf wf-page">
+  <header class="wf-head">
+    <h1>编排实例</h1>
+    <div class="wf-row">
+     <button v-if="current!=='legacy'" type="button" class="wf-btn icon" :disabled="loading" title="刷新运行记录" aria-label="刷新运行记录" @click="refresh"><Refresh/></button>
+     <router-link to="/flows/templates" class="wf-btn primary"><Plus/>从模板发起</router-link>
+    </div>
+  </header>
+  <nav v-if="current!=='runs'&&current!=='legacy'" class="wf-tabs" aria-label="编排实例视图">
+   <router-link v-for="(name,key) in {runs:'返回实例列表',[current]:tabs[current]}" :key="key" :aria-current="current===key?'page':null" :to="{path:route.path,query:{tab:key==='runs'?undefined:key}}">{{name}}</router-link>
+  </nav>
+  <LegacyInstances v-if="current==='legacy'"/>
+  <LoadNotice v-else-if="!data" :loading="loading" :error="error" disabled-on404 @retry="refresh"/>
+  <template v-else>
+   <LoadNotice v-if="error" compact :error="error" @retry="refresh"/>
+   <RunList v-if="current==='runs'" :runs="data.runs"/>
+   <OutputsList v-else-if="current==='outputs'" :runs="data.runs"/>
+   <TaskGroups v-else :key="current" :mode="current" :runs="data.runs" @refresh="refresh"/>
+  </template>
+ </section>
+</template>

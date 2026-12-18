@@ -99,6 +99,9 @@ import {
   deleteCustomWorkType,
 } from "../../.opencode/lib/bh-work-types-lib.js";
 import { getRequirementDetail, getRequirementList } from "./requirements-mock-data.mjs";
+import { handlePersonalRoute } from "../../bh-agent/personal/routes.mjs";
+import { startPersonalRuntime } from "../../bh-agent/personal/runtime.mjs";
+import { handleRongrongChatRoute } from "./rongrong-chat-routes.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
@@ -303,6 +306,7 @@ async function ensureSchedulerRunner() {
 /** 消费 trigger-queue；executeRun 后台执行，不阻塞 HTTP */
 async function dispatchSchedulerTick() {
   await ensureSchedulerRunner();
+  await workflows?.wake();
   const tickResult = await schedulerLib.schedulerTick(ROOT, {
     executeRunner: (run, job, loadResult) => {
       runnerMod
@@ -406,6 +410,15 @@ function json(res, status, body) {
   res.end(text);
 }
 
+function markBatchAcceptance(rows){
+  for(const row of rows){
+    const meta=row.metadata
+    if(row.source?.kind!=='batch'||!meta?.acceptanceToken||!/^run-[a-z0-9-]+$/i.test(meta.runId))continue
+    const run=batchRuns.readRun(ROOT,meta.runId)
+    if(run&&run.jobId===row.source.id&&run.jobId===meta.jobId)
+      row.workflowActive=run.status==='needs_user'&&run.acceptance?.token===meta.acceptanceToken
+  }
+}
 function readBody(req) {
   return new Promise((resolve, reject) => {
     /** @type {Buffer[]} */
@@ -538,6 +551,7 @@ function enrichTopic(item) {
   }
   return {
     id: item.task_id,
+    ...(item.workflow && { workflow: item.workflow }),
     title: item.topic,
     packId: item.pack_id,
     packLabel: packRegistry[item.pack_id]?.label
@@ -710,6 +724,16 @@ async function handle(req, res) {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = url.pathname.replace(/\/+$/, "") || "/";
 
+  if (pathname === "/api/v1/workflows" || pathname.startsWith("/api/v1/workflows/")) {
+    if (!workflows) return json(res, workflowDisabled ? 404 : 503, {
+      error: workflowDisabled ? "workflow_disabled" : "workflow_unavailable",
+      message: workflowDisabled ? "工作流模块未启用" : "工作流模块载入失败，请查看控制台日志",
+    });
+    return workflows.handle(req, res, pathname.slice("/api/v1/workflows".length));
+  }
+  if (await handlePersonalRoute(ROOT, req, res, pathname)) return;
+  if (await handleRongrongChatRoute(ROOT, req, res, url)) return;
+
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
@@ -794,13 +818,19 @@ async function handle(req, res) {
     return json(res, 200, { um: await getControlUm() });
   }
   if (pathname === "/api/v1/notifications/unread-count" && req.method === "GET") return json(res, 200, { count: getUnreadCount(ROOT) });
-  if (pathname === "/api/v1/notifications" && req.method === "GET") return json(res, 200, listMessages(ROOT, {
-    status: url.searchParams.get("status") || undefined,
-    messageKind: url.searchParams.get("messageKind") || undefined,
-    // 保留 type 参数只为兼容旧调用；新版通知页面不再暴露复杂业务分类。
-    type: url.searchParams.get("type") || undefined,
-    limit: url.searchParams.get("limit"),
-  }));
+  if (pathname === "/api/v1/notifications" && req.method === "GET") {
+    const page = listMessages(ROOT, {
+      status: url.searchParams.get("status") || undefined,
+      messageKind: url.searchParams.get("messageKind") || undefined,
+      type: url.searchParams.get("type") || undefined,
+      source: url.searchParams.get("source"),
+      offset: url.searchParams.get("offset"),
+      limit: url.searchParams.get("limit"),
+    });
+    workflows?.markActive(page.messages);
+    markBatchAcceptance(page.messages);
+    return json(res, 200, page);
+  }
   if (pathname === "/api/v1/notifications" && req.method === "POST") {
     let payload; try { payload = await readBody(req); } catch { return json(res, 400, { error: "invalid_json" }); }
     const result = writeMessage(ROOT, payload || {}, { source: { kind: "console" } });
@@ -811,7 +841,10 @@ async function handle(req, res) {
   if (notificationActionMatch && req.method === "POST") {
     const messageId = decodeURIComponent(notificationActionMatch[1]);
     const action = notificationActionMatch[2];
-    const current = listMessages(ROOT, { limit: 100 }).messages.find((m) => m.id === messageId);
+    const current = listMessages(ROOT, { id: messageId, limit: 1 }).messages[0];
+    if (current?.source?.kind === "workflow") {
+      return json(res, 409, { error: "workflow_owned", message: "请回到流程节点核对最新进度后处理" });
+    }
     if (!current) return json(res, 404, { error: "not_found" });
     const execution = current.metadata?.execution || {};
     if (["rejected", "cancelled"].includes(execution.state)) return json(res, 409, { error: "already_decided", state: execution.state });
@@ -850,7 +883,8 @@ async function handle(req, res) {
   }
   const notificationMatch = pathname.match(/^\/api\/v1\/notifications\/([^/]+)(?:\/(read|unread))?$/);
   if (notificationMatch && req.method === "GET" && !notificationMatch[2]) {
-    const row = listMessages(ROOT, { limit: 100 }).messages.find((m) => m.id === decodeURIComponent(notificationMatch[1]));
+    const row = listMessages(ROOT, { id: decodeURIComponent(notificationMatch[1]), limit: 1 }).messages[0];
+    if (row) {workflows?.markActive([row]);markBatchAcceptance([row])}
     return row ? json(res, 200, row) : json(res, 404, { error: "not_found" });
   }
   if (notificationMatch && req.method === "POST") {
@@ -1022,10 +1056,13 @@ async function handle(req, res) {
     const pack = url.searchParams.get("pack") || "";
     const q = (url.searchParams.get("q") || "").trim().toLowerCase();
     const limit = Math.min(Number(url.searchParams.get("limit") || 50), 200);
+    const view = url.searchParams.get("view") || "all";
+    if (!["all", "ordinary", "workflow"].includes(view)) return json(res, 400, { error: "invalid_view" });
     let list = topicContract.listTopicsNewestFirst(ROOT, {
-      limit: 200,
+      limit: Infinity,
       includeChat: true,
     });
+    if (view !== "all") list = list.filter((item) => Boolean(item.workflow) === (view === "workflow"));
     if (pack) list = list.filter((x) => x.pack_id === pack);
     if (q) {
       list = list.filter((x) => {
@@ -1477,6 +1514,23 @@ async function handle(req, res) {
     return json(res, 200, { ok: true, version, path: rel });
   }
 
+  if (pathname === "/api/v1/batch/execution-standards/common" && ["GET","PUT"].includes(req.method)) {
+    const {commonPath,defaultCommon,readRules,nodePolicy}=await import("../bh-batch-runner/execution-policy.mjs");
+    const {RUN_DISCIPLINE_BLOCK}=await import("../bh-batch-runner/opencode-completion-lib.mjs");
+    if(req.method==="PUT"){
+      let payload;
+      try{payload=await readBody(req)}catch{return json(res,400,{error:"invalid_json"})}
+      const text=payload?.content;
+      if(typeof text!=="string"||!text.trim()||text.length>20000||/batch_completion|BH_RESULT|【无人值守约束】/i.test(text))
+        return json(res,400,{error:"公共规范不能为空、超过 20000 字或包含专属回执协议"});
+      const file=path.join(ROOT,commonPath);
+      fs.mkdirSync(path.dirname(file),{recursive:true});
+      const tmp=file+"."+(await import("node:crypto")).randomUUID()+".tmp";
+      fs.writeFileSync(tmp,text.trim(),{flag:"wx"});
+      fs.renameSync(tmp,file);
+    }
+    return json(res,200,{content:readRules(ROOT,commonPath,defaultCommon),path:commonPath,discipline:RUN_DISCIPLINE_BLOCK,nodePolicy});
+  }
   if (pathname === "/api/v1/batch/execution-standards" && req.method === "GET") {
     const rel = "control/batch/execution-standards.md";
     const abs = path.join(ROOT, rel);
@@ -2395,11 +2449,13 @@ async function handle(req, res) {
     const q = String(url.searchParams.get("q") || "").toLowerCase();
     const jobs = new Map(batchJobs.listJobsWithUiStatus(ROOT).map((j) => [String(j.id), j]));
     const view = url.searchParams.get("view") || "all";
-    if (!["all", "ordinary", "maintenance"].includes(view)) return json(res, 400, { error: "invalid_view" });
+    if (!["all", "ordinary", "maintenance", "workflow"].includes(view)) return json(res, 400, { error: "invalid_view" });
     runs = runs.filter((r) => {
       const job = jobs.get(String(r.jobId)) || { type: r.type || "other" };
       const maintenance = job.type === "system-maintenance";
-      return (view === "all" || (view === "maintenance" ? maintenance : !maintenance))
+      const workflow = batchRuns.isWorkflowRun(r);
+      const included = view === "all" || (workflow ? view === "workflow" : view === (maintenance ? "maintenance" : "ordinary"));
+      return included
         && (!from || String(r.startedAt || r.createdAt || "") >= from)
         && (!until || String(r.startedAt || r.createdAt || "") <= until)
         && (!status || String(r.status) === status)
@@ -2508,6 +2564,7 @@ async function handle(req, res) {
   if (runMatch && req.method === "DELETE") {
     const runId = decodeURIComponent(runMatch[1]);
     const run = batchRuns.readRun(ROOT, runId);
+    if (batchRuns.isWorkflowRun(run)) return json(res, 409, { error: "workflow_owned", message: "请在对应流程中处理此记录" });
     if (!run) return json(res, 404, { error: "run_not_found", runId });
     const st = String(/** @type {any} */ (run).status);
     if (st === "running") {
@@ -2615,6 +2672,15 @@ async function handle(req, res) {
       if (timer) clearInterval(timer);
     });
     return;
+  }
+
+  const acceptanceMatch = pathname.match(/^\/api\/v1\/batch\/runs\/(run-[a-z0-9-]+)\/acceptance$/i)
+  if (acceptanceMatch && req.method === "POST") {
+    try {
+      const {decideBatch}=await import('../bh-batch-runner/acceptance-command.mjs')
+      const run=await decideBatch(ROOT,acceptanceMatch[1],await readBody(req))
+      return json(res,200,{run})
+    } catch(e){return json(res,409,{error:"acceptance_conflict",message:e.message})}
   }
 
   const cancelMatch = pathname.match(/^\/api\/v1\/batch\/runs\/([^/]+)\/cancel$/);
@@ -2773,6 +2839,115 @@ async function handle(req, res) {
     }
   }
 
+  // 旧版 superagent 兼容读取。新工作流使用 /api/v1/workflows。
+  // GET  /api/v1/superagent/templates
+  // GET  /api/v1/superagent/missions
+  // GET  /api/v1/superagent/missions/:id
+  // POST /api/v1/superagent/missions/:id/node/:nodeId/command   { text }
+  // POST /api/v1/superagent/missions/:id/node/:nodeId/recover   { action, reason }
+  // POST /api/v1/superagent/missions/:id/node/:nodeId/change    { patch, reason }
+  // Legacy records remain readable when the module is installed. Starting
+  // or mutating a legacy mission still requires the explicit legacy flag.
+  if (process.env.SUPERAGENT_ENABLED === "1" || (workflows && req.method === "GET")) {
+    const saMatch = pathname.match(/^\/api\/v1\/superagent\/([^/]+)(\/[^?]*)?/);
+    if (saMatch) {
+      try {
+        const sa = await import(pathToFileURL(path.join(ROOT, "agentic-workflow", "lib", "index.js")).href);
+        const seg = (saMatch[2] || "").split("/").filter(Boolean);
+        if (saMatch[1] === "templates" && req.method === "GET") {
+          return json(res, 200, { templates: sa.listTemplates() });
+        }
+        if (saMatch[1] === "missions" && req.method === "GET" && seg.length === 0) {
+          const dir = path.join(sa.stateDir(), "missions");
+          const ids = fs.existsSync(dir)
+            ? fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, "context.json")))
+            : [];
+          const missions = ids.map((id) => {
+            const j = sa.loadMission(id);
+            const ns = Array.isArray(j?.nodes) ? j.nodes : Object.values(j?.nodes || {});
+            const done = ns.filter((n) => ["done", "skipped_manual", "skipped_stuck"].includes(n.status)).length;
+            return { id, status: j?.status || "unknown", title: j?.plan?.title || id, clockMin: j?.clockMin || 0, tokens: j?.tokens || 0, nodesDone: done, nodesTotal: ns.length };
+          });
+          missions.sort((a, b) => (a.clockMin || 0) - (b.clockMin || 0));
+          return json(res, 200, { missions, canManage: process.env.SUPERAGENT_ENABLED === "1" });
+        }
+        if (saMatch[1] === "missions" && req.method === "POST" && seg.length === 0) {
+          const payload = await readBody(req).catch(() => ({}));
+          const requirement = String(payload.requirement || "").trim();
+          if (!requirement) return json(res, 422, { error: "requirement required" });
+          const tpl = sa.resolveTemplate(String(payload.templateId ?? "rd-5step"), payload.source);
+          if (!tpl) return json(res, 404, { error: "template_not_found", message: "未找到唯一模板，请检查标识和来源" });
+          const plan = sa.instantiate(tpl, { requirement });
+          const client = sa.createConsoleClient(`http://127.0.0.1:${PORT}`);
+          const r = await sa.registerMission(plan, { cron: String(payload.cron || "0 21 * * *"), client, autoApprove: false });
+          return json(res, r.ok ? 201 : 422, r);
+        }
+        if (saMatch[1] === "missions" && req.method === "POST" && seg.length === 2 && seg[1] === "tick") {
+          const payload = await readBody(req).catch(() => ({}));
+          const client = sa.createConsoleClient(`http://127.0.0.1:${PORT}`);
+          const r = await sa.tickOne(seg[0], client, { now: payload.now });
+          return json(res, r.ok ? 200 : 404, r);
+        }
+        if (saMatch[1] === "missions" && req.method === "GET" && seg.length === 1) {
+          const j = sa.loadMission(seg[0]);
+          if (!j) return json(res, 404, { error: "mission_not_found" });
+          const m = sa.Mission.restore(j, { mode: "console" });
+          return json(res, 200, { state: m.state(), canManage: process.env.SUPERAGENT_ENABLED === "1" });
+        }
+        if (saMatch[1] === "missions" && req.method === "DELETE" && seg.length === 1) {
+          const client = sa.createConsoleClient(`http://127.0.0.1:${PORT}`);
+          const j = sa.loadMission(seg[0]);
+          const removed = [];
+          if (j && j.jobIds) {
+            const ids = [j.entryJobId, ...Object.values(j.jobIds)].filter(Boolean);
+            for (const jobId of ids) {
+              try { await client.patchJob(jobId, { enabled: false }); removed.push(jobId); } catch { /* 忽略禁用失败 */ }
+            }
+          }
+          const dir = path.join(sa.stateDir(), "missions", seg[0]);
+          const existed = fs.existsSync(dir);
+          if (existed) fs.rmSync(dir, { recursive: true, force: true });
+          return json(res, existed ? 200 : 404, { ok: existed, removed });
+        }
+        if (saMatch[1] === "missions" && req.method === "GET" && seg.length === 4 && seg[1] === "node" && seg[3] === "session") {
+          const transcripts = sa.createTranscriptStore(path.join(sa.stateDir(), "missions", seg[0], "sessions"));
+          return json(res, 200, { entries: transcripts.tail(seg[2], 50) });
+        }
+        if (saMatch[1] === "missions" && seg.length === 4 && seg[1] === "node") {
+          const [missionId, , nodeId, op] = seg;
+          const payload = await readBody(req).catch(() => ({}));
+          const j = sa.loadMission(missionId);
+          if (!j) return json(res, 404, { error: "mission_not_found" });
+          const m = sa.Mission.restore(j, { mode: "console" });
+          let out;
+          if (req.method === "POST" && op === "command") out = m.nodeCommand(nodeId, String(payload.text || ""), { by: payload.by || "web" });
+          else if (req.method === "POST" && op === "recover") out = m.recover(nodeId, String(payload.action || "retry"), { reason: payload.reason, by: payload.by || "web" });
+          else if (req.method === "POST" && op === "change") out = m.changeNode(nodeId, payload.patch || {}, { reason: payload.reason, by: payload.by || "web" });
+          else if (req.method === "POST" && op === "approve") out = { ok: m.approve(nodeId, String(payload.decision || "通过"), payload.note || "") };
+          else if (req.method === "POST" && op === "reject") out = { ok: m.reject(nodeId, payload.reason || "驳回") };
+          else return json(res, 404, { error: "unknown_op" });
+          if (!out.ok) return json(res, 422, out);
+          sa.saveMission(m.toJSON());
+          return json(res, 200, { ok: true, result: out, state: m.state() });
+        }
+        if (saMatch[1] === "butler" && seg.length === 1 && seg[0] === "ask" && req.method === "POST") {
+          const payload = await readBody(req).catch(() => ({}));
+          let missionState = null;
+          if (payload.missionId) {
+            const j = sa.loadMission(String(payload.missionId));
+            if (j) missionState = sa.Mission.restore(j, { mode: "console" }).state();
+          }
+          const client = sa.createConsoleClient(`http://127.0.0.1:${PORT}`);
+          const r = await sa.butlerAsk(client, String(payload.question || ""), { missionState });
+          return json(res, 200, r);
+        }
+        return json(res, 404, { error: "not_found" });
+      } catch (e) {
+        return json(res, 500, { error: "superagent_error", message: String(e?.message || e) });
+      }
+    }
+  }
+
   // bh-web 静态托管（build 后）
   if (req.method === "GET" && fs.existsSync(WEB_DIST)) {
     const rel = pathname === "/" ? "/index.html" : pathname;
@@ -2799,6 +2974,22 @@ async function handle(req, res) {
 }
 
 await loadLibs();
+try{
+  const {recoverPublications}=await import('../bh-batch-runner/acceptance-command.mjs')
+  recoverPublications(ROOT)
+}catch(e){console.warn('待发通知恢复失败',e.message)}
+
+// Optional module. Keep ordinary BH functions available during partial upgrades.
+let workflows = null;
+const workflowDisabled = process.env.SUPERAGENT_ENABLED === "0" || !fs.existsSync(path.join(ROOT, "agentic-workflow/workflow/index.mjs"));
+if (!workflowDisabled) {
+  try {
+    const { mountWorkflows } = await import("./workflows/http.mjs");
+    workflows = mountWorkflows(ROOT, { log: consoleLog });
+  } catch (err) {
+    consoleLog("error", "workflow", String(err?.stack || err));
+  }
+}
 
 const server = http.createServer((req, res) => {
   handle(req, res).catch((e) => {
@@ -2813,11 +3004,21 @@ server.listen(PORT, async () => {
   } catch {
     /* 写失败不影响启动 */
   }
+  // 启动时按当前本机环境配置同步 system-nudge：配置过才写门禁块，未配置则清理旧门禁块。
+  try {
+    const envLib = await import(pathToFileURL(path.join(LIB, "bh-local-env-lib.js")).href);
+    const envConfig = envLib.loadLocalEnvConfig(ROOT);
+    const envSnapshot = await envLib.probeLocalEnv(ROOT, envConfig);
+    envLib.applyEnvNudgeToSystemNudge(ROOT, envLib.buildEnvGate(envSnapshot, "agent"));
+  } catch {
+    /* 环境门禁同步失败不影响启动 */
+  }
   const { isBatchStubMode } = await import(
     pathToFileURL(path.join(LIB, "bh-batch-runner-config-lib.js")).href
   );
   const stub = isBatchStubMode();
   consoleLog("info", "system", `server listening on http://127.0.0.1:${PORT}`);
+  startPersonalRuntime(ROOT, { log: (message) => consoleLog("warn", "personal", message) });
   consoleLog("info", "runner", `batch runner: ${stub ? "STUB (模拟，不连 OpenCode)" : "LIVE (实连 OpenCode HTTP)"}`);
   if (stub) {
     console.log("  模拟请设 BH_BATCH_STUB=1 后重启；默认不设即实连（也可运行 tools/bh-console-api/start-live.bat）");

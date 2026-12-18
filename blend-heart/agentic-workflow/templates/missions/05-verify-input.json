@@ -1,0 +1,21 @@
+{
+  "id": "05-verify-input",
+  "name": "需求资料核对",
+  "version": "1.0",
+  "description": "只核对输入资料、系统登记与版本，生成索引。无需调用模型。",
+  "steps": [
+    {
+      "nodes": [
+        {
+          "id": "inputs",
+          "kind": "script",
+          "scriptId": "input-index",
+          "name": "核对需求资料",
+          "prompt": "逐一核对提交的资料与摘要。",
+          "expected": "需求资料索引.md",
+          "acceptance": "内容与锁定版本一致。"
+        }
+      ]
+    }
+  ]
+}

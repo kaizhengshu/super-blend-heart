@@ -38,7 +38,7 @@ import {
   isL1Complete,
   isWelcomeGateText,
   parseBatchCompletion,
-  RUN_DISCIPLINE_BLOCK,
+
   shouldForceEmptyIdle,
   shouldPostCompletionAsk,
   shouldRetryUpstreamSilent,
@@ -481,29 +481,10 @@ function withBatchMarker(text) {
 }
 
 /** 任务执行规范真源（维护页编辑；runner 经官方 system 字段追加到执行 Agent 系统提示词末尾） */
-const BATCH_EXECUTION_STANDARDS_REL = "control/batch/execution-standards.md";
-
-/** 读取任务执行规范全文；缺失/不可读返回空串（不挡主路径） */
-function readExecutionStandards(root) {
-  try {
-    return String(readFileSync(path.join(root, BATCH_EXECUTION_STANDARDS_REL), "utf8") || "").trim();
-  } catch {
-    return "";
-  }
-}
-
-/**
- * 任务执行规范 + 批跑运行纪律 → 系统提示词追加段。
- * 官方 POST /session/:id/message（及 prompt_async）的 system 字段语义为「追加到系统提示词末尾」，
- * 不覆盖 agent 原有提示词；带无人值守标记，插件据此跳过文本兜底注入避免双份。
- * 运行纪律始终在场（即使 execution-standards.md 缺失）。
- * @returns {string}
- */
+import {boundFinal} from './native-turn.mjs'
+import {executionPolicy,executionResult} from './execution-policy.mjs'
 export function composeExecutionSystem(root, topic = {}) {
-  const rules = readExecutionStandards(root);
-  const blocks = [];
-  if (rules) blocks.push(rules);
-  blocks.push(RUN_DISCIPLINE_BLOCK);
+  const blocks = [executionPolicy(root,'batch',topic.nativeOutput).text];
   const topicOutput = formatTopicOutputBlock(resolveTopicOutputContext(root, topic));
   if (topicOutput) blocks.push(topicOutput);
   return `【无人值守约束】任务执行规范（系统级，追加于系统提示词末尾，优先级最高，不得违反；压缩、续跑后依然有效）：\n\n${blocks.join("\n\n")}`;
@@ -759,14 +740,17 @@ export async function runOpencodeAgent(blendHeartRoot, opts) {
     /* 环境门禁失败不挡主路径 */
   }
   // 任务执行规范：官方 system 字段追加到执行 Agent 系统提示词（初始任务/续跑/完成问询每条消息都带）
-  const executionSystem = composeExecutionSystem(blendHeartRoot, { topicDir: opts.topicDir, packId: opts.packId });
+  const runId = opts.runId ? String(opts.runId) : null;
+  const nativeOutput=!!runId && opts.nativeOutput===true && !opts.supervisorEnabled
+  const executionSystem = composeExecutionSystem(blendHeartRoot, { nativeOutput, topicDir: opts.topicDir, packId: opts.packId });
   const roleDetail = [
     opts.roleLabel ? `本次作业：${String(opts.roleLabel).trim()}。` : "",
     `执行角色：${opts.agentId || "build"}${opts.packId ? ` · Pack：${opts.packId}` : ""}。`,
   ]
     .filter(Boolean)
     .join("\n");
-  const taskPrompt = composeRunPrompt(opts.prompt, {
+  const taskPrompt = composeRunPrompt(nativeOutput?'BH 跑次 '+runId+'\n'+opts.prompt:opts.prompt, {
+    nativeOutput,
     envGate,
     role: roleDetail,
     kind: opts.kind,
@@ -789,7 +773,7 @@ export async function runOpencodeAgent(blendHeartRoot, opts) {
     outputRatios: { task: 1 },
   };
   const heartbeatIntervalMs = Number(schedCfg.heartbeatIntervalMs || 30000);
-  const runId = opts.runId ? String(opts.runId) : null;
+
   // 定时任务执行的会话名 = 执行编号（runId），便于在 OpenCode 会话列表按跑次识别
   const sessionTitle = runId || null;
 
@@ -862,6 +846,7 @@ export async function runOpencodeAgent(blendHeartRoot, opts) {
   let askBeforeLast = "";
   let sawBusy = false;
   let awaitingWorkerAfterRongrong = false;
+  let receipt;
   let completionVerified = false;
   let supervisorVerified = false;
   /** @type {string} */
@@ -1212,7 +1197,7 @@ export async function runOpencodeAgent(blendHeartRoot, opts) {
         upstreamSilentMs > 0 ? Date.now() - upstreamSilentMs - 1000 : Date.now();
     }
     if (
-      shouldRetryUpstreamSilent({
+      !nativeOutput && shouldRetryUpstreamSilent({
         zeroOutput,
         awaitingCompletionReply,
         awaitingWorkerAfterRongrong,
@@ -1261,6 +1246,20 @@ export async function runOpencodeAgent(blendHeartRoot, opts) {
       }
       continue;
     }
+    if(nativeOutput){
+      if(!activeWork && idleSince && Date.now()-idleSince>=Math.min(idleConfirmMs,5000)){
+        if(boundFinal(messages,turn,runId)&&!isWelcomeGateText(turn.text)){
+          lastText=turn.text
+          receipt={protocol:'native',outcome:'completed',summary:lastText.slice(0,600)}
+          completionVerified=true
+          break
+        }
+        if(Date.now()-idleSince>=Math.max(idleConfirmMs,90000)){
+          return await finalizeResult('needs_user',{outputText:lastText,error:'未取得本轮正常终止的证据，需核实原会话'})
+        }
+      }
+      continue
+    }
     if (awaitingCompletionReply && !opts.supervisorEnabled) {
       const replyState = completionAskReplyState({
         awaitingCompletionReply: true,
@@ -1279,6 +1278,7 @@ export async function runOpencodeAgent(blendHeartRoot, opts) {
           if (!isWelcomeGateText(parsed.completion.summary || turn.text)) {
             completionVerified = true;
             terminalStatus = "success";
+            receipt = executionResult("batch",parsed.completion);
             lastText = formatBatchCompletionOutput(parsed.completion);
             rlog("info", "completion", `系统确认已完成（第 ${askCount + 1} 次询问）`);
             break;
@@ -1512,6 +1512,7 @@ export async function runOpencodeAgent(blendHeartRoot, opts) {
   if (completionVerified) {
     return await finalizeResult("success", {
       outputText: lastText,
+      ...(receipt && {executionResult:receipt}),
       completionVerified: true,
       supervisorVerified: opts.supervisorEnabled ? supervisorVerified : undefined,
     });

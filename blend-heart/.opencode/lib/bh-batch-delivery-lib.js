@@ -69,7 +69,7 @@ export function writeFileDelivery(blendHeartRoot, job, runResult) {
   const body = lines.join("\n");
   try {
     fs.mkdirSync(path.dirname(absLatest), { recursive: true });
-    fs.writeFileSync(absLatest, body, "utf8");
+    if (!job.historical || absRun === absLatest) fs.writeFileSync(absLatest, body, "utf8");
     if (absRun !== absLatest) {
       fs.mkdirSync(path.dirname(absRun), { recursive: true });
       fs.writeFileSync(absRun, body, "utf8");

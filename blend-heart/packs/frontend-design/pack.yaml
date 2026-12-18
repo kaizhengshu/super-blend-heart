@@ -1,0 +1,14 @@
+format_version: 1
+id: frontend-design
+version: 0.1.0
+label: "Frontend Design · 新页面设计与旧界面改版"
+category: other
+entry: frontend-design-run
+entry_type: skill
+agent: bh-frontend-design
+output: ../design-docs/frontend-design
+usage_note: usage.md
+skills:
+  - skills/pack/frontend-design
+uploader: ""
+description: "适合管理后台、业务表单和产品门户。围绕用户操作组织信息层级、排版和交互，在现有组件体系内实现并检查不同屏幕及异常状态。"

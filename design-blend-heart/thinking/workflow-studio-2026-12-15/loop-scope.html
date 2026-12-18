@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>验收未通过，哪些节点要重跑？ · BH 工作流</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7fa;
+      --ink: #172034;
+      --muted: #54617a;
+      --line: #dce1ec;
+      --brand: #4249cb;
+      --soft: #eef0ff;
+      --green: #076952;
+      --amber: #884800;
+      font:
+        15px/1.6 'Segoe UI',
+        'Microsoft YaHei UI',
+        sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body,
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    button,
+    input {
+      font: inherit;
+      cursor: pointer;
+      accent-color: var(--brand);
+    }
+    button {
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 8px;
+      padding: 8px 15px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    button:hover {
+      background: var(--soft);
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #9095ff;
+      outline-offset: 3px;
+    }
+    button:disabled {
+      opacity: 0.58;
+      cursor: default;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    main,
+    nav {
+      width: min(1040px, 94%);
+      margin: auto;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+    nav,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    nav {
+      height: 60px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    nav strong {
+      color: var(--brand);
+      font-size: 16px;
+    }
+    nav span:last-child,
+    footer button {
+      margin-left: auto;
+    }
+    main {
+      padding: 32px 0;
+    }
+    h1 {
+      font-size: 26px;
+      letter-spacing: 0.01em;
+    }
+    h2 {
+      font-size: 16px;
+    }
+    p,
+    small {
+      color: var(--muted);
+    }
+    main > p {
+      margin: 8px 0 22px;
+    }
+    .panel {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px #131b4c05;
+    }
+    .row,
+    footer {
+      padding: 18px 24px;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    .modes {
+      display: flex;
+      gap: 3px;
+      border-radius: 10px;
+      background: var(--bg);
+      padding: 4px;
+    }
+    .modes button {
+      background: none;
+      border-color: transparent;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .modes [aria-pressed='true'] {
+      background: white;
+      border-color: var(--line);
+      box-shadow: 0 1px 4px #16236b0d;
+      color: var(--brand);
+    }
+    #map {
+      position: relative;
+      height: 334px;
+      border-block: 1px solid var(--line);
+      background:
+        radial-gradient(#dfe4f4 0.9px, transparent 1px) 0 0/16px 16px,
+        #f9faff;
+    }
+    svg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      left: 0;
+      top: 0;
+      color: #5964ce;
+    }
+    path {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      marker-end: url(#tip);
+    }
+    .return {
+      stroke-dasharray: 6 5;
+    }
+    .tag {
+      position: absolute;
+      left: 50%;
+      top: 87%;
+      transform: translate(-50%, -50%);
+      background: var(--soft);
+      color: var(--brand);
+      padding: 4px 14px;
+      font-size: 13px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 20%;
+      min-height: 84px;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 3px;
+      left: 50%;
+      top: 43%;
+      padding: 8px 4px;
+      background: white;
+      border-radius: 11px;
+      border: 1.5px solid #9fa7fa;
+      box-shadow: 0 3px 9px #25347a08;
+      text-align: center;
+    }
+    .node span {
+      font-size: 13px;
+      color: var(--brand);
+      font-weight: 600;
+    }
+    .node[data-type='keep'] {
+      border-color: #68b6a6;
+    }
+    .node[data-type='keep'] span {
+      color: var(--green);
+    }
+    .node[data-type='wait'] {
+      border-color: #e6b067;
+      background: #fffaf1;
+    }
+    .node[data-type='wait'] span {
+      color: var(--amber);
+    }
+    #design {
+      left: 16%;
+    }
+    #front {
+      top: 22%;
+    }
+    #back {
+      top: 64%;
+    }
+    #qa {
+      left: 84%;
+    }
+    #fixed {
+      font-size: 13px;
+    }
+    #choices {
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--line);
+      background: #fafbff;
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input {
+      width: 17px;
+      height: 17px;
+    }
+    article {
+      padding: 20px 24px;
+      min-height: 115px;
+    }
+    article p {
+      font-size: 14px;
+      margin: 4px 0 0;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+    }
+    .primary {
+      background: var(--brand);
+      color: white;
+      border-color: var(--brand);
+    }
+    .primary:hover {
+      background: #343aa7;
+    }
+    #resolution {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #resolution button {
+      font-size: 14px;
+    }
+    #resolution b {
+      width: 100%;
+      font-size: 14px;
+      color: var(--amber);
+    }
+    aside {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    #summary {
+      font-weight: 600;
+    }
+    button,
+    .node {
+      transition:
+        background 0.15s,
+        border-color 0.15s;
+    }
+    @media (max-width: 660px) {
+      :root {
+        font-size: 14px;
+      }
+      main {
+        padding: 18px 0;
+      }
+      nav {
+        gap: 8px;
+        font-size: 12px;
+      }
+      nav strong {
+        font-size: 14px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+      .row,
+      footer,
+      article,
+      #choices {
+        padding: 14px;
+      }
+      .modes {
+        width: 100%;
+      }
+      .modes button {
+        flex: 1;
+        padding: 7px 2px;
+        font-size: 13px;
+      }
+      #map {
+        height: 390px;
+      }
+      .node {
+        min-height: 70px;
+        width: 35%;
+      }
+      #design,
+      #qa {
+        left: 44%;
+      }
+      #design {
+        top: 15%;
+      }
+      #front,
+      #back {
+        top: 50%;
+      }
+      #front {
+        left: 23%;
+      }
+      #back {
+        left: 65%;
+      }
+      #qa {
+        top: 85%;
+      }
+      .tag {
+        writing-mode: vertical-rl;
+        top: 50%;
+        left: 92%;
+        padding: 10px 2px;
+        font-size: 12px;
+      }
+      #choices {
+        gap: 10px;
+      }
+      footer {
+        gap: 10px;
+      }
+      footer button {
+        margin-left: 0;
+        width: 100%;
+      }
+      main > p {
+        margin-bottom: 14px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+  <header>
+    <nav><strong>BH 工作流</strong><span>/</span>循环验收<span>交互示意 · 本地模拟</span></nav>
+  </header>
+  <main>
+    <h1>验收未通过，哪些节点要重跑？</h1>
+    <p>
+      库存接口把“箱”当成了“件”。第一次集成验收退回接口设计，需修正后端换算规则。前端只显示件数。
+    </p>
+    <section class="panel">
+      <div class="row">
+        <h2>模板中的重跑方式</h2>
+        <div class="modes" role="group" aria-label="选择重跑方式">
+          <button data-id="all">整段重跑</button><button data-id="ai">AI 判断</button
+          ><button data-id="pick">人工选择</button>
+        </div>
+      </div>
+      <div id="map" aria-label="从接口设计返回到集成验收的循环范围">
+        <svg aria-hidden="true">
+          <defs>
+            <marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+              <polygon points="0 0 6 3 0 6" fill="currentColor" />
+            </marker>
+          </defs>
+          <g></g>
+        </svg>
+        <div id="design" class="node"><b>接口设计</b><span></span></div>
+        <div id="front" class="node"><b>前端开发</b><span></span></div>
+        <div id="back" class="node"><b>后端开发</b><span></span></div>
+        <div id="qa" class="node"><b>集成验收</b><span></span></div>
+        <div class="tag" id="round">第 1 / 3 轮 · 退回设计</div>
+      </div>
+      <div id="choices" hidden>
+        <label id="unknownWrap"><input id="unknown" type="checkbox" />模拟前端证据缺失</label
+        ><label id="manualWrap"><input id="manual" type="checkbox" />重跑前端</label
+        ><small id="fixed"></small>
+      </div>
+      <article aria-live="polite">
+        <h2 id="title"></h2>
+        <p id="detail"></p>
+        <div id="resolution" hidden>
+          <b>原报告只覆盖件数展示，需人工核对修订后的接口。</b
+          ><button id="verify">已核对，确认沿用</button><button id="redo">补跑前端</button>
+        </div>
+      </article>
+      <footer>
+        <span id="summary"></span><button id="go" class="primary">模拟返工与复验</button>
+      </footer>
+    </section>
+    <aside>
+      初验计为第 1 轮。技术重试不增加轮次。第 3
+      次验收仍不通过时，等待人工追加或终止。切换方式会重置本次示例。
+    </aside>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id)
+    let mode = 'all',
+      choice = '',
+      done = false
+    function lines() {
+      const map = $('map'),
+        W = map.clientWidth,
+        H = map.clientHeight
+      const coords = (id) => {
+        const e = $(id)
+        return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth / 2, h: e.offsetHeight / 2 }
+      }
+      const a = coords('design'),
+        f = coords('front'),
+        b = coords('back'),
+        q = coords('qa')
+      const isSmall = matchMedia('(max-width:660px)').matches
+      let paths = []
+      for (const n of [f, b]) {
+        if (isSmall)
+          paths.push(
+            'M' + a.x + ' ' + (a.y + a.h) + ' V' + H * 0.325 + ' H' + n.x + ' V' + (n.y - n.h - 2),
+            'M' + n.x + ' ' + (n.y + n.h) + ' V' + H * 0.675 + ' H' + q.x + ' V' + (q.y - q.h - 2),
+          )
+        else
+          paths.push(
+            'M' + (a.x + a.w) + ' ' + a.y + ' H' + W * 0.33 + ' V' + n.y + ' H' + (n.x - n.w - 2),
+            'M' + (n.x + n.w) + ' ' + n.y + ' H' + W * 0.67 + ' V' + q.y + ' H' + (q.x - q.w - 2),
+          )
+      }
+      const back = isSmall
+        ? 'M' + (q.x + q.w) + ' ' + q.y + ' H' + W * 0.92 + ' V' + a.y + ' H' + (a.x + a.w + 2)
+        : 'M' + q.x + ' ' + (q.y + q.h) + ' V' + H * 0.87 + ' H' + a.x + ' V' + (a.y + a.h + 2)
+      map.querySelector('svg g').innerHTML =
+        paths.map((d) => '<path d="' + d + '"/>').join('') +
+        (done ? '' : '<path class="return" d="' + back + '"/>')
+    }
+    function node(id, label, type = 'todo') {
+      $(id).dataset.type = type
+      $(id).querySelector('span').textContent = label
+    }
+    function render() {
+      const ai = mode === 'ai',
+        pick = mode === 'pick',
+        full = mode === 'all'
+      const redo = full || (pick && $('manual').checked) || choice === 'redo'
+      const keep = choice === 'verify' || (ai && !$('unknown').checked)
+      const pending = !redo && !keep
+      document
+        .querySelectorAll('[data-id]')
+        .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.id === mode)))
+      $('choices').hidden = full || done
+      $('manualWrap').hidden = !pick
+      $('unknownWrap').hidden = !ai
+      $('fixed').textContent = pick
+        ? '此例已选设计、后端和复验，可决定是否重跑前端。'
+        : '示例依据为前端输入与原测试摘要。'
+      node('design', done ? '已修订' : '返回起点', done ? 'keep' : 'todo')
+      node('back', done ? '换算已修正' : '重跑', done ? 'keep' : 'todo')
+      node(
+        'front',
+        pending
+          ? '待核实'
+          : redo
+            ? done
+              ? '已重跑'
+              : '重跑'
+            : choice === 'verify'
+              ? '人工确认沿用'
+              : '沿用原结果',
+        pending ? 'wait' : redo && !done ? 'todo' : 'keep',
+      )
+      node(
+        'qa',
+        done ? '复验通过' : pending ? '等待核实' : '必须复验',
+        done ? 'keep' : pending ? 'wait' : 'todo',
+      )
+      $('round').textContent = done ? '第 2 / 3 轮 · 通过' : '第 1 / 3 轮 · 退回设计'
+      $('title').textContent = done
+        ? '复验通过，可以进入下一步'
+        : pending
+          ? '前端结果待核实，集成验收需等待'
+          : full
+            ? '整段重跑，范围内全部重新执行'
+            : redo
+              ? '补跑前端后再汇合'
+              : choice === 'verify'
+                ? '沿用有记录，验收仍会重新执行'
+                : '前端输入未变，现有证据有效'
+      $('detail').textContent = done
+        ? '本轮共执行 ' +
+          (redo ? 4 : 3) +
+          ' 个节点。' +
+          (redo
+            ? '前后端均已重新执行。'
+            : choice === 'verify'
+              ? '前端保留原报告，并附人工确认记录。'
+              : '前端保留第一轮结果和判断依据。') +
+          '第一轮的失败报告仍可追溯。'
+        : pending
+          ? '设计和后端可继续工作。前端旧报告尚未核实，需查看依据后确认沿用，或将前端加入重跑。'
+          : redo
+            ? '先更新接口设计，再并行执行前后端。两路完成后，重新做集成验收。'
+            : choice === 'verify'
+              ? '已记录人工核对决定。前端保持旧结果，接口设计与后端修正后再做集成验收。'
+              : '模拟核对发现只改后端换算，前端接收的字段、单位和展示规则均未改变。若修订后输入有变，必须重新核实。'
+      $('resolution').hidden = !pending
+      $('verify').hidden = ai && $('unknown').checked
+      if (pending)
+        $('resolution').querySelector('b').textContent = ai
+          ? '缺少原报告，补跑前端或恢复证据后再核实。'
+          : '核对依据　旧报告覆盖件数展示，修订后的前端字段和单位均不变。'
+      $('go').disabled = pending
+      $('go').textContent = done ? '重新演示' : '模拟返工与复验'
+      $('summary').textContent = done
+        ? '已通过 · 2 轮验收'
+        : pending
+          ? '2 项可先执行 · 1 项待核实'
+          : '计划执行 ' + (redo ? 4 : 3) + ' 个节点 · 含复验'
+      lines()
+    }
+    document.querySelectorAll('[data-id]').forEach(
+      (x) =>
+        (x.onclick = () => {
+          mode = x.dataset.id
+          choice = ''
+          done = false
+          $('unknown').checked = $('manual').checked = false
+          render()
+        }),
+    )
+    for (const id of ['unknown', 'manual'])
+      $(id).onchange = () => {
+        choice = ''
+        render()
+      }
+    for (const id of ['verify', 'redo'])
+      $(id).onclick = () => {
+        choice = id
+        if (mode === 'pick' && id === 'redo') $('manual').checked = true
+        render()
+        $('go').focus()
+      }
+    $('go').onclick = () => {
+      done = !done
+      if (!done) {
+        choice = ''
+        $('unknown').checked = $('manual').checked = false
+      }
+      render()
+    }
+    new ResizeObserver(lines).observe($('map'))
+    render()
+  </script>
+</html>

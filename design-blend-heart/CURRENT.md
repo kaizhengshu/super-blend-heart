@@ -1,5 +1,7 @@
 # CURRENT — blend-heart 已落地架构快照
 
+> 2026-12-17　[执行、交接、验收与周期调度](specs/2026-12-17-BH统一执行与验收-落地核对.md)记录新版适用范围、Pack 文件、回退边界及尚未放行的场景。
+
 > 现状核对：2026-09-23（用户配置路径、Pack manifest、会话技能隔离与控制台入口）。后文按日期列出的落地记录属于历史，不代表每项旧实现仍保持不变。
 > 2026-08-21 工作区整合：移除嵌套 `super-blend-heart/` 层，仓库根上移一层；`blend-heart/` 现与 `design-docs/`、`design-blend-heart/`、`test-blend-heart/` 同级（pack output `../design-docs/<pack>` 映射不变）。  
 > 用途：对齐「现在到底长什么样」。路径冲突以本文与现仓为准；更早 specs 作历史。  
@@ -105,8 +107,11 @@ vendor/                上游只读镜像
 | `node tools/bh-console-api/index.mjs` | 控制台 API（:8787） |
 | `node tools/bh-scheduler/index.mjs` | 跑批调度 |
 | `bh-web/` | 控制台前端 |
-| `bh-agent/` | 融融助手 |
-| `POST /api/v1/agent/chat/stream` · `/api/v1/agent/chat/cancel` | 融融实时 SSE（OpenCode `/event`）与按 requestId 取消；见 [流式与取消修复](specs/2026-09-14-融融真实流式与取消-修复.md) |
+| `bh-agent/` | 融融个人助手（长期记忆、委托/提醒、主动消息、晨晚回顾），兼顾底座导引/跑批监看 |
+| `bh-agent/personal/` · `/api/v1/agent/personal` | 隔离的个人领域：store / policy / runtime / model / routes / context / chat-intents；个人状态 `control/agents/personal/` 不入库、不分发；控制台启动独立后台循环，不写 batch jobs；见 [Personal Agent 设计](specs/2026-12-15-融融Personal-Agent-设计.md) |
+| `bh-agent/personal/toolbox/` · `/api/v1/agent/personal/toolbox` | 融融宝箱的独立工具登记与执行；预设真实记录查询、工作小结及提醒/整理/记忆表单入口，前端在 `features/personal/toolbox/`；见 [宝箱工具箱设计](specs/2026-12-15-融融宝箱工具箱-设计.md) |
+| `tools/bh-console-api/index.mjs` | 融融统一随主控制台启动：个人API、聊天路由、后台循环同一宿主；移除临时独立启动脚本和8788代理入口 |
+| `POST/GET /api/v1/agent/chat/stream` · `/api/v1/agent/chat/cancel` | 融融可续接真实 SSE：乱序归并、工具状态、最终对账、按 requestId 幂等与确认取消；观看断线不取消模型；见 [新版流式与像素陪伴](specs/2026-12-15-融融流式会话与像素陪伴-设计.md) |
 | `GET /api/v1/token-meter/overview` | 公司额度快照与 blend-heart 本地消耗、健康卡、实验预测 |
 | `GET /api/v1/token-meter/breakdown` | 底座/Pack/任务/未知归因与模块分布；支持 taskId/packId/modelId 过滤 |
 | `GET /api/v1/token-meter/timeseries` | 北京时间小时趋势，拆分底座/Pack/任务/未知 |
@@ -187,3 +192,16 @@ vendor/                上游只读镜像
 | 2026-09-24 | 跑批任务真源拆分：系统运维类 / 用户任务（`specs/2026-09-24-jobs-store-split-设计.md`）：`control/batch/jobs.yaml` 只留**系统运维类**任务（工作类型属于「系统运维」类型树 ∪ `visibility=maintenance` ∪ 显式底座范围），仍随离线升级包按任务 ID 强制覆盖、只保留 `disableAudit`；**用户任务**真源移到用户目录 `~\.config\blend-heart\control\batch\jobs.yaml`（project_map 模式，不入 Git，模板 `config/user-jobs.yaml.example`）。`bh-batch-jobs-lib` 并集读、按归属路由写（同 id 搬家保证唯一）、`writeJobsDoc` 按归属分流；`migrateJobStores()` 幂等存量迁移，由 `bh-console-api` 启动与 `apply-update` 收尾**显式调用**（读路径无副作用，实现期曾因自动迁移丢过一条任务，见 spec §5.1）；归属判定唯一真源 `isSystemOpsJob()`（前端改读 API 的 `store`/`systemOps` 字段，不再复刻）；`make-release`/`apply-update` 去硬编码改走共享库、按新谓词强制覆盖；新增纯类型树库 `bh-work-type-tree-lib.js` 解开循环依赖 | 已落地 |
 | 2026-12-15 | 需求中心复刻（固定假数据，`specs/2026-12-15-需求中心复刻-固定假数据-设计.md`）：新增侧栏「研发 → 需求中心」、列表页 `/requirements`（版本分组、我的/团队、刷新/同步演示控件）与详情页 `/requirements/:team/:id`（需求级流程 + 多 R 任务）；新增固定假数据模块 `tools/bh-console-api/requirements-mock-data.mjs` 与 API `GET /api/v1/requirements`、`GET /api/v1/requirements/:team/:requirementId`；P674780 固定挂 10 个 R 任务，不接内网、不写真实数据 | 已落地 |
 | 2026-12-15 | 控制台菜单排布还原（`specs/2026-12-15-控制台菜单排布-复刻.md`）：研发组置入需求中心、流程编排（编排模板/编排实例）、研发任务（开题向导/任务列表）、执行调度（原定时任务）；总览新增打开 OC；设置新增日志（运行日志）；任务列表复用 `/pack/topics`，流程编排/开题向导/日志仅还原菜单并落占位页 | 已落地 |
+| 2026-12-15 | 功能合并 skill（`specs/2026-12-15-功能合并skill-设计.md`）：`skills/global/bh-feature-merge/` 提供外网→公司合并引擎 `scripts/sync-merge.mjs`——外网基线快照 + 机械三方合并初稿；输出 `changes.diff`/`company.diff`/`semanticReview`，两边都改过的文件由模型做语义合并并写 `merge-proposal.md` 给用户确认；apply 强制 `--accept-plan`，删除/接口移除/敏感/依赖另有门禁；apply 备份+rollback、测试通过后 finalize 更新基线；支持 full/partial/`--include` 分批；旧基线丢失时可用当前外网重建新起点，或用 `--port` + 功能前/后快照做单功能移植（不更新主基线）；随技能携带 node-diff3，无网络依赖；旧合并包 A/B 流程保留；引擎验收 `test-feature-merge-sync.mjs` 通过 | 已落地 |
+
+## 2026-12-16 UI 主题
+
+`bh-web/src/ui/theme/` 集中三套视觉预设、界面偏好和 Element Plus 适配。控制台、融融及浮窗、流程编排共享全局主题，默认智能工作台。见 [主题配置设计](specs/2026-12-16-UI主题配置-设计.md)。
+
+## 工作流专项验收 · 2026-12-16
+
+Web / 技能 → 本机工作流 API → agentic-workflow/workflow → 任务调度、Pack、会话、本地消息、交付归档。融融可转交需求。详见[验收与交接](specs/2026-12-16-BH工作流编排-验收与交接.md)。
+
+## 统一执行与验收 · 2026-12-18
+
+周期调度按触发时配置补跑。普通任务与工作流共享程序规则，分别管理业务状态。Pack 声明阶段、发起参数和交接来源，模板按节点引用产物。详见[落地核对](specs/2026-12-17-BH统一执行与验收-落地核对.md)。

@@ -1,0 +1,205 @@
+/* Personal agent styles are confined to the feature boundary. */
+.rr-personal {
+  color: var(--personal-text); background: var(--personal-paper); border: 1px solid var(--personal-line); border-radius: var(--bh-radius);
+  display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: hidden;
+  font-family: var(--bh-font); font-size: 14px; line-height: 1.65;
+}
+.rr-personal *, .rr-personal *::before, .rr-personal *::after { box-sizing: border-box; }
+.rr-personal button, .rr-personal input, .rr-personal textarea, .rr-personal select { font: inherit; }
+.rr-personal button { cursor: pointer; }
+.rr-personal button:disabled { opacity: .5; cursor: not-allowed; }
+.rr-personal button:focus-visible, .rr-personal summary:focus-visible { outline: 2px solid var(--personal-accent); outline-offset: 3px; }
+.rr-personal h1, .rr-personal h2, .rr-personal h3, .rr-personal p { margin: 0; }
+.rr-personal .personal-masthead { padding: 20px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; border-bottom: 1px solid var(--personal-line); }
+.rr-personal .personal-brand { display: flex; align-items: center; gap: 13px; }
+.rr-personal .personal-brand > img { width: 46px; height: 46px; border-radius: 16px; object-fit: cover; }
+.rr-personal .personal-brand h1 { font-size: 21px; font-weight: 650; letter-spacing: .04em; line-height: 1.45; }
+.rr-personal .personal-brand h1 span { font-size: 11px; font-weight: 400; letter-spacing: .04em; color: var(--personal-muted); margin-left: 12px; }
+.rr-personal .personal-brand p { font-size: 11px; color: var(--personal-muted); margin-top: 2px; }
+.rr-personal .personal-masthead-actions { display: flex; align-items: center; gap: 20px; }
+.rr-personal .personal-appearance-trigger { background: transparent; border: 1px solid #dce5d8; color: #5b7d65; border-radius: 8px; padding: 5px 11px; font-size: 11px; white-space: nowrap; }
+.rr-personal .personal-appearance-trigger:hover { background: #edf3e8; }
+.rr-personal .personal-appearance-setting { padding: 14px 15px; border-radius: 10px; background: #f0f5eb; display: flex; align-items: center; gap: 10px; justify-content: space-between; margin-bottom: 22px; }
+.rr-personal .personal-appearance-setting strong { font-size: 12px; font-weight: 550; }
+.rr-personal .personal-appearance-setting p { font-size: 10px; color: var(--personal-muted); margin-top: 6px; }
+.rr-personal .personal-rhythm-chip { display: flex; align-items: center; gap: 13px; padding: 5px 0 5px 16px; background: transparent; color: var(--personal-text); border: 0; text-align: left; line-height: 1.3; font-size: 12px; }
+.rr-personal .personal-rhythm-chip small { display: block; font-size: 10px; color: var(--personal-muted); margin-top: 4px; }
+.rr-personal .personal-rhythm-chip > span:last-child { color: var(--personal-muted); font-size: 23px; margin-left: 10px; }
+.rr-personal .personal-moon { font-size: 28px; color: var(--personal-accent); }
+.rr-personal .personal-layout { min-height: 0; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 370px); }
+.rr-personal .personal-chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.rr-personal .personal-chat-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 28px 8px; font-size: 11px; }
+.rr-personal .personal-presence { display: flex; align-items: center; gap: 8px; color: var(--personal-muted); }
+.rr-personal .presence-dot { width: 6px; height: 6px; background: #599a76; border-radius: 50%; }
+.rr-personal .presence-dot.is-thinking { animation: personal-breathe 1.4s ease-in-out infinite; }
+.rr-personal .personal-chat-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 28px; scrollbar-width: thin; }
+.rr-personal .personal-welcome { min-height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px 0 38px; }
+.rr-personal .personal-welcome-avatar { width: 94px; height: 94px; object-fit: cover; border-radius: 32px; margin-bottom: 24px; box-shadow: 0 10px 35px #27796910; }
+.rr-personal .personal-welcome-pet { margin-bottom: 15px; }
+.rr-personal .personal-welcome h1 { font-size: clamp(24px, 2.6vw, 34px); font-weight: 500; letter-spacing: .03em; margin-bottom: 14px; }
+.rr-personal .personal-welcome > p { font-size: 13px; line-height: 1.95; color: var(--personal-muted); }
+.rr-personal .personal-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 30px; width: 100%; max-width: 590px; }
+.rr-personal .personal-starters button { flex: 1 1 145px; text-align: left; min-width: 0; padding: 15px 16px; border: 1px solid var(--personal-line); border-radius: 13px; color: var(--personal-text); background: #ffffffa6; transition: background .2s, border-color .2s; }
+.rr-personal .personal-starters button:hover { background: #eff5ef; border-color: #bbd3c4; }
+.rr-personal .personal-starters strong { display: block; font-size: 13px; font-weight: 550; margin-bottom: 5px; }
+.rr-personal .personal-starters span { font-size: 10px; color: var(--personal-muted); line-height: 1.6; display: block; }
+.rr-personal .personal-chat-bottom { flex: none; padding: 0 25px 12px; }
+.rr-personal .personal-composer { background: var(--personal-white); border: 1px solid #d8e2d9; border-radius: 16px; box-shadow: 0 5px 20px #243c3505; padding: 12px 15px 10px; }
+.rr-personal .personal-composer:focus-within { border-color: #82ad98; box-shadow: 0 0 0 2px #27796909; }
+.rr-personal .personal-composer .el-textarea__inner { box-shadow: none !important; padding: 0; font-size: 14px; color: var(--personal-text); background: transparent; line-height: 1.7; resize: none; }
+.rr-personal .personal-composer .el-textarea__inner::placeholder { color: #8b9790; }
+.rr-personal .personal-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.rr-personal .personal-composer-foot > span { color: #89968e; font-size: 10px; }
+.rr-personal .personal-composer-foot .personal-button { padding: 6px 14px; font-size: 12px; display: flex; align-items: center; gap: 15px; }
+.rr-personal .personal-composer-foot .personal-button > span { font-size: 18px; }
+.rr-personal .personal-chat-note { text-align: center; color: #8a958f; font-size: 10px; margin-top: 8px; }
+.rr-personal .personal-bh-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 13px; margin-bottom: 10px; font-size: 10px; }
+.rr-personal .personal-bh-bar > span { color: #90a08e; font-size: 9px; letter-spacing: .05em; }
+.rr-personal .personal-bh-bar button { border: 0; padding: 2px 0; background: none; color: #6c8070; font-size: 10px; }
+.rr-personal .personal-bh-bar button:hover { color: var(--personal-accent); }
+.rr-personal .personal-bh-bar button:last-child { margin-left: auto; }
+.rr-personal .personal-bh-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; max-height: 230px; overflow-y: auto; }
+.rr-personal .personal-bh-actions button { padding: 10px 12px; border: 1px solid var(--personal-line); border-radius: 9px; background: #fff; text-align: left; color: var(--personal-text); }
+.rr-personal .personal-bh-actions button:hover:not(:disabled) { background: #f0f5ec; }
+.rr-personal .personal-bh-actions strong { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 550; }
+.rr-personal .personal-bh-actions strong span { color: #8da287; }
+.rr-personal .personal-bh-actions small { display: block; margin-top: 4px; color: var(--personal-muted); font-size: 9px; line-height: 1.7; }
+.rr-personal .personal-space { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--personal-line); background: var(--bh-paper); min-width: 0; }
+.rr-personal .personal-tabs { display: flex; align-items: center; gap: 4px; padding: 14px 18px 0; border-bottom: 1px solid var(--personal-line); flex: none; }
+.rr-personal .personal-tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 10px 7px 13px; color: var(--personal-muted); font-size: 12px; position: relative; white-space: nowrap; }
+.rr-personal .personal-tabs button.selected { color: var(--personal-accent); border-bottom-color: var(--personal-accent); font-weight: 600; }
+.rr-personal .personal-badge { font-size: 9px; color: var(--personal-accent); background: #e7f0e8; border-radius: 8px; min-width: 16px; display: inline-block; line-height: 16px; margin-left: 4px; padding: 0 4px; }
+.rr-personal .personal-space-scroll { overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: thin; overscroll-behavior: contain; }
+.rr-personal .personal-panel { padding: 24px 22px; }
+.rr-personal .personal-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 21px; }
+.rr-personal .personal-panel-heading h2 { font-size: 17px; font-weight: 550; line-height: 1.5; }
+.rr-personal .personal-panel-heading p { font-size: 11px; color: var(--personal-muted); margin-top: 6px; }
+.rr-personal .personal-panel h3 { font-size: 13px; font-weight: 550; }
+.rr-personal .personal-link { color: var(--personal-accent); background: transparent; border: 0; padding: 0; font-size: 11px; white-space: nowrap; text-decoration: none; }
+.rr-personal .personal-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rr-personal .personal-link.muted { color: var(--personal-muted); }
+.rr-personal .personal-link.danger { color: #a55749; }
+.rr-personal .personal-button { color: #fff; border: 1px solid var(--personal-accent); background: var(--personal-accent); padding: 8px 16px; border-radius: 9px; font-size: 12px; line-height: 1.6; }
+.rr-personal .personal-button:hover:not(:disabled) { background: var(--personal-accent-deep); }
+.rr-personal .personal-button.secondary { color: var(--personal-accent-deep); background: #eef4ed; border-color: #dfe8de; }
+.rr-personal .personal-button.secondary:hover:not(:disabled) { background: #e3eddf; }
+.rr-personal .personal-button.small { padding: 5px 10px; font-size: 11px; }
+.rr-personal .personal-button.is-stop { background: #f8eeea; border-color: #e8d5cc; color: #925a45; }
+.rr-personal .personal-day-note { background: #eef4e9; border-radius: 13px; padding: 18px; margin-bottom: 25px; }
+.rr-personal .personal-overline { display: block; font-size: 10px; color: #648568; margin-bottom: 7px; }
+.rr-personal .personal-day-note strong { font-size: 14px; font-weight: 550; display: block; }
+.rr-personal .personal-day-note p { font-size: 11px; color: #6c7d68; margin-top: 9px; line-height: 1.8; }
+.rr-personal .personal-day-note small { display: block; margin-top: 10px; font-size: 9px; color: #7a8e77; }
+.rr-personal .personal-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 20px 0 8px; }
+.rr-personal .personal-list-heading h3 span { color: #96a197; font-size: 10px; margin-left: 5px; }
+.rr-personal .personal-check { font-size: 10px; color: var(--personal-muted); display: flex; gap: 5px; align-items: center; }
+.rr-personal input[type="checkbox"] { accent-color: var(--personal-accent); cursor: pointer; }
+.rr-personal .personal-empty { text-align: center; padding: 30px 4px 35px; }
+.rr-personal .personal-empty-mark { display: inline-block; font-size: 29px; line-height: 1; color: #9bad92; margin-bottom: 18px; }
+.rr-personal .personal-empty h3 { font-size: 13px; margin-bottom: 9px; }
+.rr-personal .personal-empty p { color: var(--personal-muted); font-size: 11px; line-height: 1.9; max-width: 265px; margin: 0 auto 17px; }
+.rr-personal .personal-message, .rr-personal .personal-memory, .rr-personal .personal-commitment { padding: 17px 0; border-bottom: 1px solid #edf0e8; overflow-wrap: anywhere; }
+.rr-personal .personal-message-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--personal-muted); font-size: 9px; margin-bottom: 7px; }
+.rr-personal .personal-message summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rr-personal .personal-message summary::-webkit-details-marker { display: none; }
+.rr-personal .personal-message summary strong { font-size: 13px; font-weight: 550; }
+.rr-personal .personal-message details[open] summary { margin-bottom: 10px; }
+.rr-personal .personal-unread-label { color: var(--personal-accent); font-size: 9px; white-space: nowrap; }
+.rr-personal .personal-message-body { font-size: 12px; line-height: 1.8; padding-bottom: 4px; }
+.rr-personal .personal-message-body .md-body { font-size: 12px; }
+.rr-personal .personal-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 12px; }
+.rr-personal .personal-row-actions .personal-meta { margin-right: auto; }
+.rr-personal .personal-meta { font-size: 10px; color: var(--personal-muted); }
+.rr-personal .personal-desk-foot { display: flex; justify-content: space-between; margin-top: 24px; font-size: 9px; color: #99a296; gap: 8px; }
+.rr-personal .personal-form { display: flex; flex-direction: column; gap: 15px; }
+.rr-personal .personal-form-box { padding: 16px; margin-bottom: 20px; border-radius: 12px; border: 1px solid #dbe5d9; background: #f5f8f1; }
+.rr-personal .personal-form label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; }
+.rr-personal .personal-form input:not([type="checkbox"]), .rr-personal .personal-form textarea, .rr-personal .personal-form select { width: 100%; min-width: 0; border: 1px solid #d8e2d7; background: #fff; border-radius: 7px; padding: 8px 9px; color: var(--personal-text); outline: none; font-size: 12px; line-height: 1.5; }
+.rr-personal .personal-form input:focus, .rr-personal .personal-form textarea:focus, .rr-personal .personal-form select:focus, .rr-personal .personal-search:focus { border-color: #70a488; box-shadow: 0 0 0 2px #27796910; }
+.rr-personal .personal-form textarea { resize: vertical; max-height: 300px; }
+.rr-personal .personal-form small { color: var(--personal-muted); font-size: 10px; line-height: 1.75; }
+.rr-personal .personal-form-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rr-personal .personal-segments { display: flex; align-items: center; gap: 15px; margin: 17px 0 4px; }
+.rr-personal .personal-segments button { color: #8a968a; border: 0; padding: 3px 0; background: transparent; font-size: 10px; }
+.rr-personal .personal-segments button.selected { color: var(--personal-accent); font-weight: 600; }
+.rr-personal .personal-status { color: var(--personal-muted); }
+.rr-personal .personal-status.active { color: var(--personal-accent); }
+.rr-personal .personal-commitment h3 { margin-bottom: 6px; }
+.rr-personal .personal-commitment-instruction { color: var(--personal-muted); font-size: 11px; white-space: pre-wrap; margin-bottom: 10px; line-height: 1.8; }
+.rr-personal .personal-panel-note { font-size: 10px; line-height: 1.9; color: #909c8e; margin-top: 24px; }
+.rr-personal .personal-profile { padding: 16px; border-radius: 12px; background: #f1f5ed; margin-bottom: 22px; }
+.rr-personal .personal-profile > p { font-size: 11px; line-height: 1.9; color: var(--personal-muted); margin-top: 9px; white-space: pre-wrap; }
+.rr-personal .personal-profile .personal-form { margin-top: 15px; }
+.rr-personal .personal-memory-category { font-size: 9px; color: #6a8a70; }
+.rr-personal .personal-memory > p { font-size: 12px; line-height: 1.9; margin-top: 6px; white-space: pre-wrap; }
+.rr-personal .personal-search { width: 125px; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--personal-line); background: #fff; outline: none; font-size: 10px; color: var(--personal-text); }
+.rr-personal .personal-form .personal-toggle-row { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--personal-line); }
+.rr-personal .personal-toggle-row strong { font-size: 12px; display: block; font-weight: 550; }
+.rr-personal .personal-toggle-row small { display: block; font-size: 10px; margin-top: 4px; }
+.rr-personal .personal-toggle-row input { width: 18px; height: 18px; flex: none; }
+.rr-personal .personal-form fieldset { margin: 0; padding: 12px 0 0; border: 0; min-width: 0; }
+.rr-personal .personal-form legend { font-size: 12px; font-weight: 550; padding: 0; }
+.rr-personal .personal-form fieldset > p { font-size: 10px; color: var(--personal-muted); margin-bottom: 9px; }
+.rr-personal .personal-time-range { display: flex; gap: 10px; align-items: center; }
+.rr-personal .personal-time-range > label { flex: 1; min-width: 0; }
+.rr-personal .personal-time-range > span { font-size: 10px; margin-top: 22px; color: var(--personal-muted); }
+.rr-personal .personal-runtime-detail, .rr-personal .personal-data-tools { padding-top: 23px; margin-top: 25px; border-top: 1px solid var(--personal-line); }
+.rr-personal .personal-runtime-detail > p:not(.personal-panel-note) { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 10px; color: var(--personal-muted); }
+.rr-personal .personal-data-tools > p { color: var(--personal-muted); font-size: 10px; line-height: 1.9; margin-top: 9px; }
+.rr-personal .personal-success { padding: 10px 20px 0; font-size: 11px; color: var(--personal-accent); }
+.rr-personal .personal-error-box { padding: 14px 18px; margin: 18px 18px 0; border: 1px solid #e9d4bf; border-radius: 10px; color: #8d6041; background: #fbf5ea; }
+.rr-personal .personal-error-box strong { font-size: 12px; font-weight: 550; }
+.rr-personal .personal-error-box p { font-size: 11px; margin: 6px 0 8px; overflow-wrap: anywhere; }
+.rr-personal .personal-error { font-size: 11px; color: #a14d42; }
+.rr-personal .personal-inline-notice { background: #f9f2e6; color: #8a7351; border-radius: 8px; padding: 11px 13px; font-size: 11px; line-height: 1.8; overflow-wrap: anywhere; }
+.rr-personal .personal-chat > .personal-inline-notice, .rr-personal .personal-chat > .personal-error { margin: 10px 27px 0; }
+.rr-personal .personal-inline-notice strong { font-size: 11px; font-weight: 550; }
+.rr-personal .personal-inline-notice small { font-size: 9px; }
+.rr-personal .personal-loading { padding: 25px 23px; color: var(--personal-muted); font-size: 11px; }
+.rr-personal .personal-loading-line { display: block; height: 13px; border-radius: 5px; background: #edf0e9; margin-bottom: 12px; width: 75%; }
+.rr-personal .personal-loading-line:nth-child(2) { width: 48%; }
+.rr-personal .personal-loading > p { margin-top: 20px; }
+.rr-personal .personal-mobile-switch { display: none; }
+.rr-personal .personal-chat .rr-row { max-width: min(100%, 760px); margin-bottom: 22px; }
+.rr-personal .personal-chat .rr-row.is-user { max-width: min(85%, 760px); }
+.rr-personal .personal-chat .rr-bubble { padding: 12px 14px; }
+.rr-personal .personal-chat .is-rr .rr-bubble { padding: 2px 0; border: 0; border-radius: 0; background: transparent; }
+.rr-personal .personal-chat .rr-avatar { box-shadow: none; }
+.rr-personal .personal-chat .rr-who { font-size: 12px; margin-bottom: 7px; }
+.rr-personal .personal-chat .rr-time { font-size: 11px; }
+@keyframes personal-breathe { 50% { opacity: .35; } }
+@media (min-width: 1550px) { .rr-personal .personal-layout { grid-template-columns: minmax(0, 1fr) 400px; } .rr-personal .personal-chat-scroll { padding-left: max(35px, calc((100% - 760px) / 2)); padding-right: max(35px, calc((100% - 760px) / 2)); } .rr-personal .personal-chat-bottom { padding-left: max(35px, calc((100% - 760px) / 2)); padding-right: max(35px, calc((100% - 760px) / 2)); } }
+@media (max-width: 1100px) { .rr-personal .personal-layout { grid-template-columns: minmax(0, 1fr) 320px; } .rr-personal .personal-panel { padding: 20px 18px; } .rr-personal .personal-starters { gap: 8px; } .rr-personal .personal-starters button { flex-basis: 100%; padding: 10px 13px; display: flex; justify-content: space-between; gap: 6px; align-items: center; } .rr-personal .personal-starters strong { margin-bottom: 0; white-space: nowrap; } .rr-personal .personal-starters span { text-align: right; } .rr-personal .personal-welcome-avatar { width: 72px; height: 72px; border-radius: 25px; margin-bottom: 18px; } }
+@media (max-width: 850px) {
+  .rr-personal { border-radius: 13px; }
+  .rr-personal .personal-masthead { padding: 15px 18px; }
+  .rr-personal .personal-masthead-actions { gap: 10px; }
+  .rr-personal .personal-appearance-trigger { font-size: 10px; padding: 4px 8px; }
+  .rr-personal .personal-brand > img { width: 38px; height: 38px; border-radius: 13px; }
+  .rr-personal .personal-brand h1 { font-size: 18px; }
+  .rr-personal .personal-brand h1 span { margin-left: 8px; font-size: 10px; }
+  .rr-personal .personal-rhythm-chip { gap: 7px; font-size: 10px; padding-left: 0; }
+  .rr-personal .personal-rhythm-chip > span:last-child, .rr-personal .personal-rhythm-chip small { display: none; }
+  .rr-personal .personal-moon { font-size: 20px; }
+  .rr-personal .personal-mobile-switch { display: flex; gap: 20px; padding: 0 18px; border-bottom: 1px solid var(--personal-line); flex: none; }
+  .rr-personal .personal-mobile-switch > button { border: 0; border-bottom: 2px solid transparent; background: none; color: var(--personal-muted); font-size: 12px; padding: 12px 0; }
+  .rr-personal .personal-mobile-switch > button.selected { color: var(--personal-accent); border-bottom-color: var(--personal-accent); }
+  .rr-personal .personal-layout { display: flex; flex-direction: column; }
+  .rr-personal .personal-chat-area { flex: 1; }
+  .rr-personal .personal-space { display: none; border-left: 0; flex: 1; }
+  .rr-personal.show-mobile-space .personal-chat-area { display: none; }
+  .rr-personal.show-mobile-space .personal-space { display: flex; }
+  .rr-personal .personal-chat-head { padding: 15px 18px 5px; }
+  .rr-personal .personal-chat-scroll { padding: 16px 18px; }
+  .rr-personal .personal-chat-bottom { padding: 0 13px 10px; }
+  .rr-personal .personal-welcome { padding: 12px 0 20px; }
+  .rr-personal .personal-welcome h1 { font-size: 27px; }
+  .rr-personal .personal-welcome > p { font-size: 12px; }
+  .rr-personal .personal-starters { max-width: 430px; margin-top: 22px; }
+  .rr-personal .personal-panel { max-width: 600px; margin: auto; padding: 23px; }
+  .rr-personal .personal-tabs { justify-content: center; gap: 15px; }
+  .rr-personal .personal-chat .rr-row { max-width: 100%; }
+  .rr-personal .personal-chat > .personal-inline-notice { margin: 10px 16px 0; }
+}
+@media (max-height: 760px) and (min-width: 851px) { .rr-personal .personal-masthead { padding-top: 13px; padding-bottom: 13px; } .rr-personal .personal-welcome { padding-top: 8px; padding-bottom: 15px; } .rr-personal .personal-welcome-avatar { width: 64px; height: 64px; border-radius: 22px; margin-bottom: 15px; } .rr-personal .personal-welcome h1 { font-size: 27px; } .rr-personal .personal-starters { margin-top: 22px; } }
+@media (prefers-reduced-motion: reduce) { .rr-personal *, .rr-personal *::before, .rr-personal *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

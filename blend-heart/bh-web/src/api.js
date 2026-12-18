@@ -315,6 +315,10 @@ export function getRun(id) {
   return api(`/batch/runs/${encodeURIComponent(id)}`);
 }
 
+export function decideBatch(id, token, action) {
+  return api('/batch/runs/'+encodeURIComponent(id)+'/acceptance',{method:'POST',body:JSON.stringify({token,action})})
+}
+
 export function cancelRun(id) {
   return api(`/batch/runs/${encodeURIComponent(id)}/cancel`, { method: "POST", body: "{}" });
 }
@@ -528,12 +532,12 @@ export function patchCompletionAsk(data) {
   return api("/batch/completion-ask", { method: "PATCH", body: JSON.stringify(data) });
 }
 
-export function getBatchExecutionStandards() {
-  return api("/batch/execution-standards");
+export function getBatchExecutionStandards(common=false) {
+  return api("/batch/execution-standards"+(common?"/common":""));
 }
 
-export function putBatchExecutionStandards(content) {
-  return api("/batch/execution-standards", { method: "PUT", body: JSON.stringify({ content }) });
+export function putBatchExecutionStandards(content,common=false) {
+  return api("/batch/execution-standards"+(common?"/common":""), { method: "PUT", body: JSON.stringify({ content }) });
 }
 
 export function chatWithRongrong(message, signal) {
@@ -653,3 +657,29 @@ export function getSystemDoctor() {
 export function getObservabilityDaily(params = {}) { return api('/observability/daily' + queryString(params)); }
 
 export function pushObservabilityTest(payload) { return fetch('http://localhost:8099/api/push', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).then(async r => { const body = await r.json(); if (!r.ok) throw new Error(body.message || '推送失败'); return body; }); }
+
+// ─── superagent（动态流程编排 · 特性开关 SUPERAGENT_ENABLED=1）───
+export function getSuperAgentTemplates() {
+  return api("/superagent/templates");
+}
+export function listSuperAgentMissions() {
+  return api("/superagent/missions");
+}
+export function getSuperAgentMission(id) {
+  return api(`/superagent/missions/${encodeURIComponent(id)}`);
+}
+export function createSuperAgentMission(payload) {
+  return api("/superagent/missions", { method: "POST", body: JSON.stringify(payload) });
+}
+export function tickSuperAgentMission(id, payload = {}) {
+  return api(`/superagent/missions/${encodeURIComponent(id)}/tick`, { method: "POST", body: JSON.stringify(payload) });
+}
+export function superAgentNodeOp(missionId, nodeId, op, payload = {}) {
+  return api(`/superagent/missions/${encodeURIComponent(missionId)}/node/${encodeURIComponent(nodeId)}/${op}`, { method: "POST", body: JSON.stringify(payload) });
+}
+export function deleteSuperAgentMission(id) {
+  return api(`/superagent/missions/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+export function getSuperAgentNodeSession(missionId, nodeId) {
+  return api(`/superagent/missions/${encodeURIComponent(missionId)}/node/${encodeURIComponent(nodeId)}/session`);
+}

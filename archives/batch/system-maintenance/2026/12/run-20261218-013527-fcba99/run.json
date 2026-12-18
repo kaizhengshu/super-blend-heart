@@ -1,0 +1,53 @@
+{
+  "id": "run-20261218-013527-fcba99",
+  "dispatchPolicy": 2,
+  "resources": [],
+  "jobId": "job-jodesv",
+  "jobName": "底座通知测试",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "occurrence": {
+    "at": "2026-12-17T17:35:00.000Z",
+    "version": "55961c074cd2e3fb92ffe43ec3529a50664f3d27831fde1dc225669c428e955c"
+  },
+  "startedAt": "2026-12-17T17:35:27.073Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-12-17T17:35:43.818Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "kind": "prompt",
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_d7aed4280ffeM65vZ2udrJUO5g",
+  "effectBoundary": "session",
+  "diagnostics": {
+    "durationMs": 19429,
+    "messageCount": 3,
+    "inFlightTool": "",
+    "lastTool": "bash:completed",
+    "aborted": null,
+    "noProgressMs": 8196,
+    "stuckInFlightMs": 300000,
+    "permissionRecoveryUsed": false
+  },
+  "publication": {
+    "ready": true
+  },
+  "finishedAt": "2026-12-17T17:35:47.985Z",
+  "outputText": "当前时间：01353320261218（时分秒年月日）\n\n- 实时时钟读数：2026-12-18 01:35:33（本机时间）\n- 无缺项，任务完成。",
+  "loadErrors": null,
+  "executionResult": {
+    "protocol": "native",
+    "outcome": "completed",
+    "summary": "当前时间：01353320261218（时分秒年月日）\n\n- 实时时钟读数：2026-12-18 01:35:33（本机时间）\n- 无缺项，任务完成。"
+  },
+  "deliveryPath": "control/batch/deliveries/job-jodesv/run-20261218-013527-fcba99.txt",
+  "deliveryError": null,
+  "notificationId": null,
+  "notificationError": null,
+  "logPath": "control/batch/runs/run-20261218-013527-fcba99/run.log",
+  "supervisorVerified": null
+}

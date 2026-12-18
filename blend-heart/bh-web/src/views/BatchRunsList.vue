@@ -91,7 +91,7 @@ async function loadRecentTopics() {
 
   try {
 
-    const data = await getTopics({ limit: 5 });
+    const data = await getTopics({ limit: 5, view: 'ordinary' });
 
     recentTopics.value = data.topics || [];
 
@@ -434,9 +434,12 @@ onMounted(async () => {
     <div class="bh-page-head history-view-head">
       <div>
         <h2>{{ maintenanceView ? '系统维护执行历史' : '执行历史' }}</h2>
-        <p class="list-hint">{{ maintenanceView ? '仅展示系统维护类任务的执行记录' : '默认不展示系统维护类任务的执行记录' }} · 已展示 {{ filtered.length }} / {{ total }} 条（最近7天，最多100条）</p>
+        <p class="list-hint">{{ maintenanceView ? '仅展示系统维护类任务的执行记录' : '仅展示普通任务的执行记录' }} · 已展示 {{ filtered.length }} / {{ total }} 条（最近7天，最多100条）</p>
       </div>
-      <el-button type="primary" plain @click="switchHistoryView">{{ maintenanceView ? '返回普通执行历史' : '系统维护执行历史' }}</el-button>
+      <div>
+        <el-button v-if="!maintenanceView" type="primary" link @click="router.push('/flows/instances')">流程执行记录</el-button>
+        <el-button type="primary" plain @click="switchHistoryView">{{ maintenanceView ? '返回普通执行历史' : '系统维护执行历史' }}</el-button>
+      </div>
     </div>
 
 

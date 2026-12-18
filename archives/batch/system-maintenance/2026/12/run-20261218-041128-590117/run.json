@@ -1,0 +1,53 @@
+{
+  "id": "run-20261218-041128-590117",
+  "dispatchPolicy": 2,
+  "resources": [],
+  "jobId": "job-jodesv",
+  "jobName": "底座通知测试",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "occurrence": {
+    "at": "2026-12-17T20:11:00.000Z",
+    "version": "55961c074cd2e3fb92ffe43ec3529a50664f3d27831fde1dc225669c428e955c"
+  },
+  "startedAt": "2026-12-17T20:11:28.020Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-12-17T20:11:47.382Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "kind": "prompt",
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_d7a5e6b0effe46K5aDAMcZIWzJ",
+  "effectBoundary": "session",
+  "diagnostics": {
+    "durationMs": 20770,
+    "messageCount": 3,
+    "inFlightTool": "",
+    "lastTool": "bash:completed",
+    "aborted": null,
+    "noProgressMs": 8198,
+    "stuckInFlightMs": 300000,
+    "permissionRecoveryUsed": false
+  },
+  "publication": {
+    "ready": true
+  },
+  "finishedAt": "2026-12-17T20:11:51.525Z",
+  "outputText": "当前时间：04:11:36 2026-12-18\n\n(No files were created; no Pack topic was opened.)",
+  "loadErrors": null,
+  "executionResult": {
+    "protocol": "native",
+    "outcome": "completed",
+    "summary": "当前时间：04:11:36 2026-12-18\n\n(No files were created; no Pack topic was opened.)"
+  },
+  "deliveryPath": "control/batch/deliveries/job-jodesv/run-20261218-041128-590117.txt",
+  "deliveryError": null,
+  "notificationId": null,
+  "notificationError": null,
+  "logPath": "control/batch/runs/run-20261218-041128-590117/run.log",
+  "supervisorVerified": null
+}

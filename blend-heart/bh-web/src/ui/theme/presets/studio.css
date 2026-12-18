@@ -1,0 +1,31 @@
+[data-bh-theme="studio"] {
+  color-scheme: light;
+  --bh-paper: #f6f7fa;
+  --bh-surface: #ffffff;
+  --bh-surface-raised: #f6f7fa;
+  --bh-card: var(--bh-surface);
+  --bh-ink: #172034;
+  --bh-ink-soft: #54627a;
+  --bh-line: #e2e6ee;
+  --bh-primary: #4f56df;
+  --bh-primary-hover: #3c43b7;
+  --bh-primary-deep: #3c43b7;
+  --bh-primary-soft: #eef0ff;
+  --bh-lilac: #7c83f7;
+  --bh-lilac-soft: rgba(124, 131, 247, 0.1);
+  --bh-heart: #4f56df;
+  --bh-success: #19734a;
+  --bh-warning: #9a6200;
+  --bh-danger: #b42318;
+  --bh-shadow: 0 12px 40px rgba(28, 36, 52, 0.08);
+  --bh-shadow-soft: 0 4px 18px rgba(28, 36, 52, 0.06);
+  --bh-radius: 12px;
+  --bh-radius-sm: 8px;
+  --bh-font: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --bh-font-brand: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --bh-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --bh-page-decoration: none;
+  --bh-focus: var(--bh-primary-deep);
+  --bh-button-shadow: none;
+  --bh-selection: #eef0ff;
+}

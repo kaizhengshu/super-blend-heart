@@ -1,0 +1,345 @@
+/* External demo only. Company deployments keep their own message center and delivery UI. */
+[data-act='inbox'] {
+  position: relative;
+}
+.nt-count {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  padding: 0 4px;
+  min-width: 18px;
+  height: 18px;
+  color: #fff;
+  background: #d43e53;
+  border: 2px solid white;
+  border-radius: 30px;
+  line-height: 14px;
+  font-size: 10px;
+}
+.nt-head,
+.nt-foot,
+.nt-filters,
+.nt-all,
+.nt-filters button,
+.nt-item .nt-target,
+.nt-subject,
+.nt-mark,
+.nt-target small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nt-head,
+.nt-foot {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.nt-head {
+  margin-bottom: 14px;
+}
+.nt-filters {
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 10px;
+  gap: 2px;
+}
+.nt-filters button,
+.nt-all {
+  color: #505d72;
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 8px;
+  min-height: 30px;
+  padding: 0 11px;
+}
+.nt-all {
+  color: var(--brand);
+}
+.nt-all:disabled {
+  color: var(--muted);
+}
+.nt-all:hover:enabled,
+.nt-mark:hover {
+  background: var(--soft);
+  color: var(--brand);
+}
+.nt-filters button[aria-pressed='true'] {
+  background: white;
+  color: var(--brand);
+  box-shadow: 0 1px 5px #28395c20;
+}
+.nt-filters small {
+  font-size: 11px;
+  font-weight: 500;
+  color: inherit;
+}
+.nt-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: min(52dvh, 510px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.nt-empty {
+  display: grid;
+  justify-items: center;
+  padding: 50px 0;
+  color: var(--muted);
+  gap: 10px;
+}
+.nt-item {
+  position: relative;
+}
+.nt-item + .nt-item {
+  border-top: 1px solid var(--line);
+}
+.nt-item.nt-new {
+  background: #f8f9ff;
+}
+.nt-target {
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  padding: 0;
+}
+.nt-item .nt-target {
+  padding: 16px;
+  gap: 13px;
+  width: 100%;
+  align-items: flex-start;
+}
+.nt-item .nt-target:hover {
+  background: #f1f4fb;
+}
+.nt-symbol {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: var(--brand);
+  background: var(--soft);
+}
+.nt-symbol.red {
+  color: var(--red);
+  background: #ffe9ed;
+}
+.nt-symbol.amber {
+  color: #a05d08;
+  background: #fff1d6;
+}
+.nt-symbol.done {
+  color: var(--green);
+  background: #eaf9f4;
+}
+.nt-subject {
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  line-height: 21px;
+}
+.nt-state {
+  font-size: 11px;
+  color: #54647d;
+  line-height: 18px;
+  padding: 0 6px;
+  background: #e9edf5;
+  border-radius: 5px;
+}
+.nt-state.done {
+  color: var(--green);
+  background: #eaf9f4;
+}
+.nt-subject i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.nt-location,
+.nt-detail {
+  font-size: 13px;
+  display: block;
+  margin-top: 4px;
+}
+.nt-detail {
+  font-size: 12px;
+  color: var(--muted);
+}
+.nt-end {
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+  line-height: 21px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.nt-target small {
+  color: var(--brand);
+  font-size: 12px;
+  gap: 3px;
+}
+.nt-new time {
+  padding-right: 25px;
+}
+.nt-mark {
+  position: absolute;
+  right: 11px;
+  top: 14px;
+  width: 25px;
+  height: 25px;
+  justify-content: center;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.nt-foot {
+  margin-top: 17px;
+}
+.nt-foot .grow {
+  flex-basis: 250px;
+  font-size: 13px;
+}
+.nt-foot small,
+.nt-feedback {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 3px;
+}
+.nt-feedback {
+  width: 100%;
+  color: #915b1d;
+  margin: 0;
+}
+.nt-feedback:empty {
+  display: none;
+}
+/* Leave run actions, the side rail and the inspector's right-hand actions clear. */
+#nt-stack {
+  position: fixed;
+  left: calc(var(--rail) + 18px);
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 240;
+  width: min(344px, calc(100vw - 36px));
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  pointer-events: none;
+}
+.nt-float {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 10px 15px 15px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 10px 35px #1b31591c,
+    0 2px 6px #1b315909;
+  border-radius: 14px;
+  pointer-events: auto;
+}
+.nt-float .iconbtn {
+  width: 25px;
+  height: 25px;
+  margin-top: -3px;
+}
+.nt-float .nt-target b {
+  display: block;
+  font-size: 14px;
+}
+.nt-float .nt-target span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  color: #596478;
+  margin: 4px 0 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nt-float {
+    animation: nt-in 0.22s ease-out;
+  }
+  @keyframes nt-in {
+    from {
+      opacity: 0;
+      transform: translate(-8px, 6px);
+    }
+  }
+}
+@media (max-width: 780px), (max-height: 640px) {
+  /* The full set remains in the inbox, even when only one compact card fits. */
+  .nt-float ~ .nt-float {
+    display: none;
+  }
+  .nt-float {
+    padding: 10px;
+    gap: 8px;
+  }
+  .nt-float .nt-target span {
+    -webkit-line-clamp: 1;
+    margin: 2px 0;
+  }
+}
+@media (max-width: 780px) {
+  body:has(.run-stage.has-detail) #nt-stack {
+    top: 8px;
+    bottom: auto;
+  }
+}
+@media (max-width: 620px) {
+  .nt-filters {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .nt-filters button {
+    gap: 3px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .nt-head {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .nt-all {
+    margin-left: auto;
+    padding: 0 3px;
+  }
+  .nt-item .nt-target {
+    position: relative;
+    display: block;
+    padding: 12px 14px;
+  }
+  .nt-subject {
+    padding-right: 18px;
+    gap: 6px;
+  }
+  .nt-item .nt-symbol {
+    display: none;
+  }
+  .nt-end {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+  .nt-mark {
+    top: 10px;
+    right: 7px;
+  }
+  .nt-list {
+    max-height: 41dvh;
+  }
+  .nt-foot {
+    margin-top: 12px;
+    justify-content: flex-start;
+  }
+  .nt-foot .grow {
+    flex-basis: 100%;
+  }
+}

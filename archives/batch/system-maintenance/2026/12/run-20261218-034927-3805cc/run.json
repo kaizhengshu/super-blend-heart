@@ -1,0 +1,53 @@
+{
+  "id": "run-20261218-034927-3805cc",
+  "dispatchPolicy": 2,
+  "resources": [],
+  "jobId": "job-jodesv",
+  "jobName": "底座通知测试",
+  "topicId": null,
+  "status": "success",
+  "trigger": "cron",
+  "occurrence": {
+    "at": "2026-12-17T19:49:00.000Z",
+    "version": "55961c074cd2e3fb92ffe43ec3529a50664f3d27831fde1dc225669c428e955c"
+  },
+  "startedAt": "2026-12-17T19:49:27.899Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-12-17T19:49:47.015Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "kind": "prompt",
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "sessionId": "ses_d7a72902affepZPKyvnFwg7H4K",
+  "effectBoundary": "session",
+  "diagnostics": {
+    "durationMs": 20728,
+    "messageCount": 3,
+    "inFlightTool": "",
+    "lastTool": "bash:completed",
+    "aborted": null,
+    "noProgressMs": 8207,
+    "stuckInFlightMs": 300000,
+    "permissionRecoveryUsed": false
+  },
+  "publication": {
+    "ready": true
+  },
+  "finishedAt": "2026-12-17T19:49:51.181Z",
+  "outputText": "当前时间：03:49:36 2026年12月18日（2026-12-18 03:49:36）",
+  "loadErrors": null,
+  "executionResult": {
+    "protocol": "native",
+    "outcome": "completed",
+    "summary": "当前时间：03:49:36 2026年12月18日（2026-12-18 03:49:36）"
+  },
+  "deliveryPath": "control/batch/deliveries/job-jodesv/run-20261218-034927-3805cc.txt",
+  "deliveryError": null,
+  "notificationId": null,
+  "notificationError": null,
+  "logPath": "control/batch/runs/run-20261218-034927-3805cc/run.log",
+  "supervisorVerified": null
+}

@@ -1,35 +1,45 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch, nextTick } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import { getRuns } from "../api";
+import { readPreferences, savePreferences } from '../features/personal/preferencesApi.js';
 import { useRongrongChat } from "../composables/useRongrongChat.js";
 import { useChatLogScroll } from "../composables/useChatLogScroll.js";
 import ChatTranscript from "./ChatTranscript.vue";
+import RongrongPet from "../features/personal/RongrongPet.vue";
+import { chatMood } from "../features/personal/chatMood.js";
+import { personalApi } from "../features/personal/api.js";
+import PetContextMenu from "../features/personal/PetContextMenu.vue";
+import { openPersonalPanel } from "../features/personal/navigation.js";
 
+import { petVisible, useFloatingPet } from "../features/personal/floatingPet.js";
+import { ElMessage } from "element-plus";
+function hidePet() { petVisible.value = false; ElMessage.info("已隐藏融融，可在融融 → 设置中重新显示"); }
 const SIZE_KEY = "bh-rongrong-fab-size";
 const router = useRouter();
 const open = ref(false);
+const petMenu = ref(null);
 const pulse = ref(false);
+const personalUnread = ref(0);
 const input = ref("");
 const drawerW = ref(360);
 const drawerH = ref(420);
-const { log, thinking: sending, cancelling, send, cancel, hydrate, startWatch, stopWatch } = useRongrongChat();
+const { position, drawer, moving, start, move, finish, toggle } = useFloatingPet(open, drawerW, drawerH);
+let disposed = false;
+const { log, thinking: sending, cancelling, connection, phase, statusText, send, retry, cancel, hydrate, startWatch, stopWatch } = useRongrongChat();
+const petMood = computed(() => chatMood({ thinking: sending.value, connection: connection.value, phase: phase.value }));
 const { logEl, scrollToLatest, onScroll } = useChatLogScroll(log, [open, sending]);
 
 let timer = null;
 
 async function refreshPulse() {
-  try {
-    const res = await getRuns();
-    pulse.value = (res.runs || []).some((r) =>
-      ["pending_supervisor", "needs_user"].includes(String(r.status)),
-    );
-  } catch {
-    pulse.value = false;
-  }
+  const [runs, personal] = await Promise.allSettled([getRuns(), personalApi.get()]);
+  if (personal.status === "fulfilled") personalUnread.value = (personal.value.inbox || []).filter((item) => !item.readAt).length;
+  pulse.value = personalUnread.value > 0 || runs.status === "fulfilled" && (runs.value.runs || []).some((run) => ["pending_supervisor", "needs_user"].includes(String(run.status)));
 }
 
-async function sendChat() {
+async function sendChat(event) {
+  if (event?.isComposing || event?.keyCode === 229) return;
   if (sending.value) return;
   const text = String(input.value || "").trim();
   if (!text) return;
@@ -41,6 +51,9 @@ function goAssistant() {
   open.value = false;
   router.push("/agent/companion");
 }
+function goPanel(panel) { open.value = false; void openPersonalPanel(router, panel); }
+function openPetMenu(event) { petMenu.value?.open(event, event.currentTarget); }
+function petMenuKey(event) { if (event.key === "ContextMenu" || event.key === "F10" && event.shiftKey) openPetMenu(event); }
 
 function clampSize(w, h) {
   const maxW = Math.max(280, window.innerWidth - 48);
@@ -52,14 +65,7 @@ function clampSize(w, h) {
 }
 
 function persistSize() {
-  try {
-    localStorage.setItem(
-      SIZE_KEY,
-      JSON.stringify({ w: drawerW.value, h: drawerH.value }),
-    );
-  } catch {
-    /* ignore */
-  }
+  void savePreferences({fab:{ w:drawerW.value,h:drawerH.value }}).catch(()=>{});
 }
 
 function startResize(e) {
@@ -83,9 +89,14 @@ function startResize(e) {
   window.addEventListener("pointerup", onUp);
 }
 
-onMounted(() => {
+onMounted(async () => {
   try {
-    const saved = JSON.parse(localStorage.getItem(SIZE_KEY) || "null");
+    const preferences = await readPreferences();
+    let saved = preferences.fab;
+    if (!saved) {
+      saved = JSON.parse(localStorage.getItem(SIZE_KEY) || "null");
+      if (saved) { await savePreferences({fab:saved}); localStorage.removeItem(SIZE_KEY); }
+    }
     if (saved?.w && saved?.h) {
       const next = clampSize(Number(saved.w), Number(saved.h));
       drawerW.value = next.w;
@@ -94,6 +105,7 @@ onMounted(() => {
   } catch {
     /* ignore */
   }
+  if (disposed) return;
   refreshPulse();
   hydrate();
   timer = setInterval(refreshPulse, 30000);
@@ -111,6 +123,7 @@ function watchChat(on) {
 }
 
 onUnmounted(() => {
+  disposed = true;
   if (timer) clearInterval(timer);
   watchChat(false);
 });
@@ -128,20 +141,27 @@ watch(open, async (v) => {
 </script>
 
 <template>
-  <div class="rr-fab-wrap">
+  <div class="rr-fab-wrap" :style="position">
     <button
       class="rr-fab"
-      :class="{ pulse }"
+      :class="{ pulse, moving }"
       type="button"
-      title="融融助手"
-      @click="open = !open"
+      title="点击打开融融，拖动调整位置，右键可隐藏"
+      aria-label="打开融融"
+      :aria-expanded="open"
+      @pointerdown="start" @pointermove="move" @pointerup="finish"
+      @pointercancel="finish" @lostpointercapture="finish" @dragstart.prevent
+      @click="toggle"
+      @contextmenu="openPetMenu"
+      @keydown="petMenuKey"
     >
-      <img src="/agent/rongrong-avatar.png" alt="融融" />
+      <RongrongPet :size="72" :state="petMood" />
+      <span v-if="personalUnread" class="rr-fab__unread" :aria-label="`${personalUnread} 条个人消息未读`">{{ personalUnread > 99 ? '99+' : personalUnread }}</span>
     </button>
     <div
       v-if="open"
       class="rr-drawer"
-      :style="{ width: drawerW + 'px', height: drawerH + 'px' }"
+      :style="drawer"
     >
       <button
         class="rr-resize"
@@ -151,17 +171,20 @@ watch(open, async (v) => {
         @pointerdown="startResize"
       />
       <div class="rr-head">
-        <img class="rr-head__avatar" src="/agent/rongrong-avatar.png" alt="" />
+        <RongrongPet :size="34" :state="petMood" />
         <strong>融融</strong>
-        <span v-if="sending" class="rr-head__status">思考中</span>
+        <span v-if="sending" class="rr-head__status" :title="statusText">{{ statusText || '正在处理…' }}</span>
         <el-button link type="primary" @click="goAssistant">助手页</el-button>
+        <el-button link type="primary" @click="goPanel('settings')">设置</el-button>
+        <el-button link aria-label="关闭融融对话" @click="open = false">关闭</el-button>
       </div>
       <div ref="logEl" class="rr-log" @scroll.passive="onScroll">
         <ChatTranscript
           compact
-          empty-text="问融融：底座怎么用、上次跑完没？"
+          empty-text="想聊聊，或者有件事想交给融融？"
           :messages="log"
           :thinking="sending"
+          @retry="retry"
         />
       </div>
       <el-input
@@ -180,27 +203,26 @@ watch(open, async (v) => {
         {{ cancelling ? "取消中…" : sending ? "取消" : "发送" }}
       </el-button>
     </div>
+    <PetContextMenu ref="petMenu" toolbox floating @hide="hidePet" @toolbox="goPanel('toolbox')" />
   </div>
 </template>
 
 <style scoped>
 .rr-fab-wrap {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  width: 72px; height: 72px;
   z-index: 2000;
 }
 .rr-fab {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  background: var(--bh-surface);
-  border-color: var(--bh-cyan);
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  border: 0;
+  background: transparent;
   padding: 0;
-  overflow: hidden;
-  cursor: pointer;
-  box-shadow: var(--bh-shadow);
+  overflow: visible;
+  cursor: grab; touch-action: none; user-select: none;
+  box-shadow: none;
 }
 .rr-fab img {
   width: 118%;
@@ -208,6 +230,7 @@ watch(open, async (v) => {
   margin: -9%;
   object-fit: cover;
 }
+.rr-fab__unread { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #277969; color: #fff; font-size: 10px; line-height: 18px; border: 1px solid #fff; }
 .rr-fab.pulse {
   animation: rr-pulse 1.6s ease-in-out infinite;
 }
@@ -220,14 +243,13 @@ watch(open, async (v) => {
     box-shadow: 0 0 0 10px rgba(14, 138, 150, 0.1), var(--bh-shadow);
   }
 }
+.rr-fab.moving { cursor: grabbing; }
 .rr-drawer {
-  position: absolute;
-  right: 0;
-  bottom: 72px;
+  position: fixed; box-sizing: border-box; z-index: 1; overflow: auto;
   display: flex;
   flex-direction: column;
-  min-width: 280px;
-  min-height: 280px;
+  min-width: min(280px, calc(100vw - 24px));
+  min-height: min(280px, calc(100dvh - 24px));
   background: var(--bh-card);
   border: 1px solid var(--bh-line);
   border-radius: 18px;
@@ -288,8 +310,4 @@ watch(open, async (v) => {
   width: 100%;
 }
 
-@media (max-width: 640px) {
-  .rr-fab-wrap { right: 12px; bottom: 12px; }
-  .rr-drawer { right: -4px; min-width: min(280px, calc(100vw - 24px)); }
-}
 </style>

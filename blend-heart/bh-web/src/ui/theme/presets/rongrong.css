@@ -1,0 +1,31 @@
+[data-bh-theme="rongrong"] {
+  color-scheme: light;
+  --bh-paper: #f9faf6;
+  --bh-surface: #ffffff;
+  --bh-surface-raised: #f9faf6;
+  --bh-card: var(--bh-surface);
+  --bh-ink: #243c35;
+  --bh-ink-soft: #52675d;
+  --bh-line: #e2e9e3;
+  --bh-primary: #277969;
+  --bh-primary-hover: #1e5c50;
+  --bh-primary-deep: #1e5c50;
+  --bh-primary-soft: #eaf2eb;
+  --bh-lilac: #7c83f7;
+  --bh-lilac-soft: rgba(124, 131, 247, 0.1);
+  --bh-heart: #277969;
+  --bh-success: #19734a;
+  --bh-warning: #9a6200;
+  --bh-danger: #b42318;
+  --bh-shadow: 0 12px 40px rgba(28, 36, 52, 0.08);
+  --bh-shadow-soft: 0 4px 18px rgba(28, 36, 52, 0.06);
+  --bh-radius: 20px;
+  --bh-radius-sm: 10px;
+  --bh-font: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --bh-font-brand: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --bh-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --bh-page-decoration: none;
+  --bh-focus: var(--bh-primary-deep);
+  --bh-button-shadow: none;
+  --bh-selection: #eaf2eb;
+}

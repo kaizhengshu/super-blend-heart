@@ -1,0 +1,28 @@
+{
+  "id": "msg-mxrsjafp-10b023",
+  "schemaVersion": 1,
+  "title": "流程待办 · 需求分析",
+  "content": "线性研发流程　等待确认：\n\n1. 本次需求正文只有「423」，补充要求只有「4234」，不构成可分析的业务需求。请提供完整需求：要改的业务对象、当前行为、期望行为、验收标准。\n2. 登记的系统 `mallgoods` 路径 `../test-blend-heart/test-project/mallgoods` 在本机不存在；当前 `test-project` 下只有 `storegoods-test`、`storestock-test`、`storeweb-test`，且仅 `super_back` 备份目录中有旧的 `mallgoods`。请确认目标系统是 `storegoods-test`，还是需要先恢复 `mallgoods` 仓库，或更正 `project_map.md` 中的路径。\n3. 本次是否确实需要改动业务代码（只做需求分析报告，还是后续阶段要落代码）？",
+  "contentFormat": "text",
+  "type": "other",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "workflow",
+    "id": "wf-d8d69ff79984d918e2e09b4abd2c4a39"
+  },
+  "dedupeKey": "workflow:bcbb1eb0648f98c0ec09084786ffa7a76f15a5f494f927861e7cbfe0640d6b28",
+  "createdAt": "2026-12-17T16:45:43.189Z",
+  "readAt": "2026-12-17T16:45:46.215Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "workflow": {
+      "runId": "wf-d8d69ff79984d918e2e09b4abd2c4a39",
+      "nodeId": "requirements",
+      "attempt": 1,
+      "revision": 6
+    }
+  }
+}

@@ -3,6 +3,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { composePersonalContext } from "../../bh-agent/personal/context.mjs";
+import { handlePersonalIntent } from "../../bh-agent/personal/chat-intents.mjs";
+import { handleBHAction, composeBHContext } from "../../bh-agent/personal/bh-actions.mjs";
+import { normalizeChatMessageTimes, mergeChatRows } from "../../bh-agent/personal/chat-history.mjs";
 import {
   readCompanionConfig,
   loadFunctionConfig,
@@ -34,14 +38,14 @@ const RONGRONG_ORPHAN_MS = 90000;
  * @param {string} blendHeartRoot
  */
 export function reportsDir(blendHeartRoot, cfg) {
-  return path.join(blendHeartRoot, String(cfg?.reportsDir || "bh-agent/reports"));
+  return path.join(blendHeartRoot, "config/blend-heart/reports");
 }
 
 /**
  * @param {string} blendHeartRoot
  */
 export function dialoguesDir(blendHeartRoot, cfg) {
-  return path.join(blendHeartRoot, String(cfg?.dialogueDir || "bh-agent/dialogues"));
+  return path.join(blendHeartRoot, "config/blend-heart/dialogues");
 }
 
 /**
@@ -138,7 +142,7 @@ export function classifyDecision(question, context = "", opts = {}) {
 function sessionStatePath(blendHeartRoot, cfg) {
   return path.join(
     blendHeartRoot,
-    String(cfg?.sessionState || "control/agents/rongrong-session.json"),
+    "config/blend-heart/chat/session.json",
   );
 }
 
@@ -166,7 +170,7 @@ export function writeRongrongSession(blendHeartRoot, sessionId, fingerprint = nu
   fs.writeFileSync(
     abs,
     `${JSON.stringify(
-      { sessionId, at: new Date().toISOString(), opencode: fingerprint || null },
+      { ...readRongrongSession(blendHeartRoot), sessionId, at: new Date().toISOString(), opencode: fingerprint || null },
       null,
       2,
     )}\n`,
@@ -199,7 +203,7 @@ async function ocPost(base, sessionId, agentId, text, opts = {}) {
   const prior = await fetchSessionMessages(base, sessionId);
   const before = extractAssistantText(prior);
   const beforeLast = latestCompletedAssistantTurn(prior).text;
-  const posted = await postUserMessage(base, sessionId, agentId, text);
+  const posted = await postUserMessage(base, sessionId, agentId, text, opts.system);
   if (!posted?.ok) {
     throw new Error(
       `postPrompt failed: ${posted?.status} ${String(posted?.raw || "").slice(0, 240)}`,
@@ -887,6 +891,11 @@ export async function answerPendingQuestion(blendHeartRoot, opts) {
 export async function chatWithRongrong(blendHeartRoot, message) {
   const text = String(message || "").trim();
   if (!text) return { reply: "你想问融融什么？", sessionId: null };
+  const local = handlePersonalIntent(blendHeartRoot, text) || handleBHAction(blendHeartRoot, text);
+  if (local) {
+    saveLocalPersonalChat(blendHeartRoot, text, local.reply);
+    return { ...local, status: "done", sessionId: null };
+  }
   const { probeOpencode } = await import("./bh-batch-runner-config-lib.js");
   // 托管 opencode 偶发崩溃/自动重启：probe 本身会触发自愈，这里短时重试，
   // 避免用户消息恰好撞上「实例刚死 / 刚拉起」的重启窗口而立刻失败。
@@ -911,6 +920,7 @@ export async function chatWithRongrong(blendHeartRoot, message) {
   await healOrphanedRongrongSession(base, sid);
   // 聊天场景用更快的轮询/静默确认，缩短「模型已生成但界面还没收到」的等待
   const reply = await ocPost(base, sid, "bh-rongrong", text, {
+    system: composePersonalContext(blendHeartRoot) + composeBHContext(blendHeartRoot, text),
     pollMs: 500,
     quietMs: 1200,
     timeoutMs: 60000,
@@ -969,6 +979,21 @@ async function healOrphanedRongrongSession(base, sid) {
  */
 const activeChats = new Map();
 
+function saveLocalPersonalChat(root, text, reply, requestId = crypto.randomUUID()) {
+  const state = readRongrongSession(root);
+  const time = Date.now();
+  const localChats = [...(state.localChats || []),
+    { id: `local-user-${requestId}`, role: "user", text, time },
+    { id: `local-reply-${requestId}`, role: "rongrong", text: reply, time: time + 1 }].slice(-100);
+  const abs = sessionStatePath(root, readCompanionConfig(root));
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify({ ...state, localChats }, null, 2) + "\n", "utf8");
+}
+
+function withLocalPersonalChat(root, messages = []) {
+  return mergeChatRows(messages, readRongrongSession(root).localChats || []);
+}
+
 function saveChatTurn(root, turn) {
   const state = readRongrongSession(root);
   const terminals = (state.chatTerminals || []).filter((entry) => entry.requestId !== turn.requestId && entry.sessionId === turn.sessionId);
@@ -982,6 +1007,14 @@ export async function streamRongrongChat(root, message, { requestId, signal, onE
   const text = String(message || "").trim();
   if (!text) throw new Error("请输入消息。");
   if (activeChats.has(root)) throw new Error("融融正在回复，请先取消当前生成。");
+  if (readRongrongSession(root).chatTurn?.needsAbortConfirmation) throw Object.assign(new Error("上一次停止尚未确认，请重试停止后再发送。"), { code: "cancel_unconfirmed" });
+  signal.throwIfAborted();
+  const local = handlePersonalIntent(root, text) || handleBHAction(root, text);
+  if (local) {
+    saveLocalPersonalChat(root, text, local.reply, requestId);
+    onEvent("delta", { text: local.reply, requestId });
+    return { ...local, status: "done", sessionId: null };
+  }
   const controller = new AbortController();
   const abort = () => controller.abort(signal.reason);
   if (signal.aborted) abort();
@@ -1000,44 +1033,60 @@ export async function streamRongrongChat(root, message, { requestId, signal, onE
     turn.sessionId = await ensureRongrongSession(root);
     controller.signal.throwIfAborted();
     const base = await resolveOpencodeBaseUrl(root);
+    turn.base = base;
     await healOrphanedRongrongSession(base, turn.sessionId);
     controller.signal.throwIfAborted();
     const { streamOpencodeChat } = await import("../../tools/bh-batch-runner/opencode-chat-stream.mjs");
-    const out = await streamOpencodeChat({ base, sessionId: turn.sessionId, text,
+    const out = await streamOpencodeChat({ base, sessionId: turn.sessionId, text, system: composePersonalContext(root) + composeBHContext(root, text),
       signal: controller.signal,
       onEvent: (type, data) => {
         if (type === "delta") turn.reply = data.text;
+        if (type === "status") turn.phase = data.phase;
         onEvent(type, { ...data, requestId });
       },
     });
     status = "done";
     return out;
   } catch (error) {
+    if (error?.code === "cancel_unconfirmed") {
+      turn.needsAbortConfirmation = true;
+      turn.phase = "cancel_pending";
+      turn.error = String(error.message || error);
+      status = "cancel_pending";
+      errorText = turn.error;
+      throw error;
+    }
     status = controller.signal.aborted ? "cancelled" : "error";
     errorText = status === "error" ? String(error?.message || error) : "";
     if (status === "cancelled") return { status, reply: turn.reply, sessionId: turn.sessionId };
     throw error;
   } finally {
     signal.removeEventListener("abort", abort);
+    turn.terminalStatus = status;
     try { if (turn.sessionId) saveChatTurn(root, {
       requestId, sessionId: turn.sessionId, userText: text, reply: turn.reply,
-      status, error: errorText, startedAt: turn.startedAt,
+      status, error: errorText, startedAt: turn.startedAt, needsAbortConfirmation: Boolean(turn.needsAbortConfirmation),
     }); } finally {
-      if (activeChats.get(root) === turn) activeChats.delete(root);
+      if (activeChats.get(root) === turn && !turn.needsAbortConfirmation) activeChats.delete(root);
       turn.resolveFinished();
     }
   }
 }
 
 export async function readRongrongChat(blendHeartRoot) {
-  const sid = readRongrongSession(blendHeartRoot).sessionId;
+  const saved = readRongrongSession(blendHeartRoot);
+  const sid = saved.sessionId;
+  const active = activeChats.get(blendHeartRoot);
+  const pending = Boolean(active?.needsAbortConfirmation || saved.chatTurn?.needsAbortConfirmation);
+  const current = active || (pending ? saved.chatTurn : null);
+  const metadata = { busy: Boolean(active || pending), requestId: current?.requestId || null, status: pending ? "cancel_pending" : active ? "running" : null, phase: pending ? "cancel_pending" : active?.phase || null, reply: current?.reply || "", code: pending ? "cancel_unconfirmed" : null, startedAt: current?.startedAt || null, userText: active?.text || current?.userText || "" };
   if (!sid || sid === "stub-rongrong-session") {
-    return { sessionId: null, messages: [] };
+    return { sessionId: null, messages: withLocalPersonalChat(blendHeartRoot), ...metadata };
   }
   const { probeOpencode } = await import("./bh-batch-runner-config-lib.js");
   const probe = await probeOpencode(blendHeartRoot);
   if (!probe.ok) {
-    return { sessionId: sid, messages: [], error: "opencode_unavailable" };
+    return { sessionId: sid, messages: withLocalPersonalChat(blendHeartRoot), error: "opencode_unavailable", ...metadata };
   }
   try {
     const base = await resolveOpencodeBaseUrl(blendHeartRoot);
@@ -1045,7 +1094,7 @@ export async function readRongrongChat(blendHeartRoot) {
       "../../tools/bh-batch-runner/opencode.mjs"
     );
     const sess = await fetchSession(base, String(sid));
-    if (!sess) return { sessionId: sid, messages: [], busy: false };
+    if (!sess) return { sessionId: sid, messages: withLocalPersonalChat(blendHeartRoot), ...metadata };
     const {
       sessionMessagesToChatLog,
       hasInFlightAssistant,
@@ -1058,31 +1107,34 @@ export async function readRongrongChat(blendHeartRoot) {
     let busy =
       sessionLooksIdle(sess) === false ||
       hasInFlightAssistant(raw, { orphanMs: RONGRONG_ORPHAN_MS });
-    if (orphanStuck) {
+    if (orphanStuck && !active && !pending) {
       // 后台自愈：孤儿消息卡死会话 → 中止一次，让 OpenCode 把在途消息置终态
       const { abortSession } = await import("../../tools/bh-batch-runner/opencode.mjs");
-      await abortSession(base, String(sid)).catch(() => false);
-      busy = false;
+      const stopped = await abortSession(base, String(sid)).catch(() => false);
+      busy = !stopped;
     }
-    const messages = sessionMessagesToChatLog(raw);
-    const active = activeChats.get(blendHeartRoot);
+    const messages = sessionMessagesToChatLog(normalizeChatMessageTimes(raw));
     const chatState = readRongrongSession(blendHeartRoot);
     const last = chatState.chatTurn;
-    if (!active && last?.sessionId === sid) {
-      busy = false;
-      const terminals = chatState.chatTerminals || (last.status !== "done" ? [last] : []);
-      for (const terminal of terminals) {
-        const userIndex = messages.findIndex((m) => m.role === "user" && m.text === terminal.userText && m.time >= terminal.startedAt - 2000);
+    if (last?.sessionId === sid && !active && !pending) busy = false;
+    {
+      const correlations = [...(chatState.chatTerminals || []), ...(last ? [last] : []), ...(active ? [{ requestId: active.requestId, sessionId: active.sessionId, userText: active.text, reply: active.reply, status: active.needsAbortConfirmation ? "cancel_pending" : "streaming", startedAt: active.startedAt, error: active.error }] : [])];
+      const unique = [...new Map(correlations.filter(x => x.sessionId === sid).map(x => [x.requestId, x])).values()];
+      for (const terminal of unique) {
+        let userIndex = messages.findIndex((m) => m.role === "user" && m.text === terminal.userText && m.time >= terminal.startedAt);
+        if (userIndex < 0) userIndex = messages.findIndex((m) => m.role === "user" && m.text === terminal.userText && m.time >= terminal.startedAt - 2000);
         if (userIndex < 0) continue;
+        messages[userIndex].requestId = terminal.requestId;
         const nextUser = messages.findIndex((m, index) => index > userIndex && m.role === "user");
         const end = nextUser < 0 ? messages.length : nextUser;
-        const row = { role: "rongrong", text: terminal.reply, status: terminal.status, error: terminal.error };
+        const userTime = Number(messages[userIndex].time) || Number(terminal.startedAt) || 0;
+        const row = { role: "rongrong", text: terminal.reply || "", status: terminal.status, error: terminal.error, time: userTime + 1, requestId: terminal.requestId };
         messages.splice(userIndex + 1, end - userIndex - 1, row);
       }
     }
-    return { sessionId: sid, messages, busy: active ? true : busy, requestId: active?.requestId || null };
+    return { sessionId: sid, messages: withLocalPersonalChat(blendHeartRoot, messages), ...metadata, busy: active || pending ? true : busy };
   } catch (e) {
-    return { sessionId: sid, messages: [], error: String(e?.message || e) };
+    return { sessionId: sid, messages: withLocalPersonalChat(blendHeartRoot), error: String(e?.message || e), ...metadata };
   }
 }
 
@@ -1090,9 +1142,31 @@ export async function cancelRongrongChat(blendHeartRoot, requestId) {
   const active = activeChats.get(blendHeartRoot);
   if (active) {
     if (requestId && requestId !== active.requestId) return { ok: true, cancelled: false };
+    if (active.needsAbortConfirmation) {
+      if (active.cancelPromise) return active.cancelPromise;
+      active.cancelPromise = (async () => {
+        const { confirmOpencodeAbort } = await import("../../tools/bh-batch-runner/opencode-chat-stream.mjs");
+        const confirmed = await confirmOpencodeAbort(active.base || await resolveOpencodeBaseUrl(blendHeartRoot), active.sessionId);
+        if (!confirmed) return { ok: false, cancelled: false, busy: true, code: "cancel_unconfirmed", phase: "cancel_pending", requestId: active.requestId, sessionId: active.sessionId, reply: active.reply, message: "停止请求尚未得到 OpenCode 确认，请重试停止。" };
+        saveChatTurn(blendHeartRoot, { requestId: active.requestId, sessionId: active.sessionId, userText: active.text, reply: active.reply, status: "cancelled", error: "", startedAt: active.startedAt, needsAbortConfirmation: false });
+        if (activeChats.get(blendHeartRoot) === active) activeChats.delete(blendHeartRoot);
+        return { ok: true, cancelled: true, busy: false, requestId: active.requestId, sessionId: active.sessionId, reply: active.reply };
+      })();
+      try { return await active.cancelPromise; } finally { active.cancelPromise = null; }
+    }
     active.controller.abort();
     await active.finished;
+    if (active.needsAbortConfirmation) return { ok: false, cancelled: false, busy: true, code: "cancel_unconfirmed", phase: "cancel_pending", requestId: active.requestId, sessionId: active.sessionId, reply: active.reply, message: active.error };
+    if (active.terminalStatus === "done") return { ok: true, cancelled: false, requestId: active.requestId, reply: active.reply };
     return { ok: true, cancelled: true, requestId: active.requestId };
+  }
+  const saved = readRongrongSession(blendHeartRoot);
+  if (saved.chatTurn?.needsAbortConfirmation && (!requestId || requestId === saved.chatTurn.requestId)) {
+    const { confirmOpencodeAbort } = await import("../../tools/bh-batch-runner/opencode-chat-stream.mjs");
+    const confirmed = await confirmOpencodeAbort(await resolveOpencodeBaseUrl(blendHeartRoot), saved.chatTurn.sessionId);
+    if (!confirmed) return { ok: false, cancelled: false, busy: true, code: "cancel_unconfirmed", phase: "cancel_pending", requestId: saved.chatTurn.requestId, message: "停止请求尚未得到 OpenCode 确认，请重试停止。" };
+    saveChatTurn(blendHeartRoot, { ...saved.chatTurn, status: "cancelled", error: "", needsAbortConfirmation: false });
+    return { ok: true, cancelled: true, busy: false, requestId: saved.chatTurn.requestId, sessionId: saved.chatTurn.sessionId, reply: saved.chatTurn.reply };
   }
   // A delayed cancellation must never stop a later turn.
   if (requestId) return { ok: true, cancelled: false };
@@ -1100,9 +1174,9 @@ export async function cancelRongrongChat(blendHeartRoot, requestId) {
   if (!sid || sid === "stub-rongrong-session") return { ok: true, cancelled: false };
   try {
     const base = await resolveOpencodeBaseUrl(blendHeartRoot);
-    const { abortSession } = await import("../../tools/bh-batch-runner/opencode.mjs");
-    const cancelled = await abortSession(base, String(sid));
-    return { ok: true, cancelled: cancelled !== false, sessionId: sid };
+    const { confirmOpencodeAbort } = await import("../../tools/bh-batch-runner/opencode-chat-stream.mjs");
+    const cancelled = await confirmOpencodeAbort(base, String(sid));
+    return { ok: cancelled, cancelled, sessionId: sid, ...(cancelled ? {} : { code: "cancel_unconfirmed", message: "停止请求尚未得到 OpenCode 确认，请重试停止。" }) };
   } catch (e) {
     return { ok: false, cancelled: false, error: String(e?.message || e) };
   }
@@ -1113,6 +1187,7 @@ export async function cancelRongrongChat(blendHeartRoot, requestId) {
  * @param {string} blendHeartRoot
  */
 export function clearRongrongChat(blendHeartRoot) {
+  if (activeChats.has(blendHeartRoot) || readRongrongSession(blendHeartRoot).chatTurn?.needsAbortConfirmation) throw Object.assign(new Error("请先确认当前回复已经停止，再清空聊天记录。"), { status: 409, code: "cancel_unconfirmed" });
   const cfg = readCompanionConfig(blendHeartRoot);
   const abs = sessionStatePath(blendHeartRoot, cfg);
   try {

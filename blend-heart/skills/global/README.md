@@ -14,3 +14,4 @@
 | 目录 | Skill ID | 说明 |
 |------|----------|------|
 | [`bh-skill-global-ping/`](./bh-skill-global-ping/) | `bh-skill-global-ping` | 冒烟：验证 common 挂载；验证后可删 |
+| [`bh-feature-merge/`](./bh-feature-merge/) | `bh-feature-merge` | 外网 super-blend-heart → 公司 blend-heart：基线识别改动、机械合并初稿、模型语义合并、合并提案用户确认、删除/接口移除/依赖门禁、回滚与验收；含旧合并包 A/B 流程 |

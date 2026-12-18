@@ -27,7 +27,7 @@ import {
 } from "../bh-agents-proximity.js";
 import { createCompactionPreserve } from "../bh-compaction-preserve-runtime.js";
 import { notifyUserVisible } from "../bh-user-notify.js";
-import { RUN_DISCIPLINE_BLOCK } from "../../../tools/bh-batch-runner/opencode-completion-lib.mjs";
+import { executionPolicy } from "../../../tools/bh-batch-runner/execution-policy.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -67,18 +67,6 @@ export function createRuntime(input) {
   const { root, client, serverUrl } = input;
 
   /** 任务执行规范真源（维护页编辑；代码注入系统提示词） */
-  const BATCH_EXECUTION_STANDARDS_REL = "control/batch/execution-standards.md";
-
-  /** @returns {string} */
-  function batchExecutionStandardsText() {
-    try {
-      return fs.readFileSync(path.join(root, BATCH_EXECUTION_STANDARDS_REL), "utf8");
-    } catch {
-      return "";
-    }
-  }
-
-  // 按会话解析 Pack 与能力（替换旧全局 active_pack）
   const sessionPack = (sessionID) => resolveSessionPack(root, sessionID);
   const sessionPlatform = (sessionID) =>
     resolvePlatformEffective(root, sessionPack(sessionID) || "");
@@ -303,16 +291,6 @@ export function createRuntime(input) {
         const messages = Array.isArray(output?.messages) ? output.messages : [];
         if (!messages.length) return;
         const marker = "【无人值守约束】";
-        const hasMarker = messages.some((m) =>
-          (Array.isArray(m?.parts) ? m.parts : []).some(
-            (p) => p?.type === "text" && String(p.text || "").includes(marker),
-          ),
-        );
-        if (!hasMarker) return;
-        const rules = [batchExecutionStandardsText().trim(), RUN_DISCIPLINE_BLOCK]
-          .filter(Boolean)
-          .join("\n\n");
-        if (!rules) return;
         const injectedMark = "【bh-batch-execution-standards-injected】";
         // 直接向最新一条 user 文本消息追加规则（不新建消息对象，避免被运行时丢弃）
         for (let i = messages.length - 1; i >= 0; i--) {
@@ -321,6 +299,10 @@ export function createRuntime(input) {
           // 官方 system 通道已生效（runner 发消息时带 system）→ 跳过文本兜底
           if (String(m.info?.system || "").includes(marker)) return;
           const parts = Array.isArray(m.parts) ? m.parts : [];
+          // A marker in an old turn or a quoted reference must not change a node's protocol.
+          if (String(m.info?.system || '').includes('【编排节点约束】') ||
+              !parts.some(p=>p.type==='text' && String(p.text||'').trimStart().startsWith(marker))) return;
+          const rules = executionPolicy(root,'batch').text;
           for (let j = parts.length - 1; j >= 0; j--) {
             const p = parts[j];
             if (p?.type === "text") {

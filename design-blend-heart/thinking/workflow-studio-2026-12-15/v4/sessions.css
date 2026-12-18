@@ -1,0 +1,358 @@
+.bhx {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.bhx > * {
+  min-width: 0;
+}
+.bhx [hidden],
+.modal-foot [data-chat][hidden] {
+  display: none !important;
+}
+.bhx-wrap {
+  flex-wrap: wrap;
+}
+.bhx .btn,
+.bhx .tag {
+  flex: none;
+}
+.bhx-hint,
+.bhx-code,
+.bhx-entry small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bhx-code {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+}
+.bhx-code code {
+  user-select: all;
+  word-break: break-all;
+}
+.bhx-code button {
+  color: inherit;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border: none;
+  cursor: pointer;
+  background: none;
+}
+.bhx-code button:hover {
+  color: var(--brand);
+}
+.bhx-log,
+.bhx-list {
+  min-height: 112px;
+  max-height: min(300px, 33dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.bhx-log {
+  display: flex;
+  flex-direction: column;
+  min-height: min(296px, 35dvh);
+  max-height: min(398px, 43dvh);
+  gap: 15px;
+  padding: 15px;
+}
+.bhx:has(.bhx-log) {
+  gap: 10px;
+}
+.bhx:has(.bhx-log) > .bhx-code {
+  margin-top: -8px;
+}
+.bhx-order {
+  align-self: end;
+  max-width: 90%;
+  text-align: right;
+}
+.bhx-order small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.bhx-order p {
+  margin-top: 4px;
+  background: #e6eaff;
+  color: #343b85;
+  border-radius: 13px 3px 13px 13px;
+  text-align: left;
+}
+.bhx-assistant {
+  width: fit-content;
+  max-width: 91%;
+}
+.bhx-assistant header,
+.bhx-tool summary,
+.bhx-suggestions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bhx-assistant header {
+  color: var(--muted);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.bhx-assistant header svg,
+.bhx-generation {
+  color: var(--brand);
+}
+.bhx-assistant header small {
+  font: inherit;
+}
+.bhx-tool {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 5px 0;
+}
+.bhx-tool summary {
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+}
+.bhx-tool summary svg:nth-child(2) {
+  color: var(--green);
+}
+.bhx-tool[open] summary svg:first-child {
+  transform: rotate(90deg);
+}
+.bhx-tool div {
+  padding: 5px 7px 3px 18px;
+  overflow-wrap: anywhere;
+}
+.bhx-answer {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 3px 13px 13px 13px;
+}
+.bhx-answer.streaming:after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  vertical-align: text-bottom;
+  background: var(--brand);
+  margin-left: 3px;
+  animation: bhx-cursor 0.72s ease-in-out infinite;
+}
+.bhx-suggestions {
+  flex-wrap: wrap;
+}
+.bhx-suggestions .btn {
+  color: var(--muted);
+  font-size: 12px;
+  height: 27px;
+}
+@keyframes bhx-cursor {
+  50% {
+    opacity: 0.28;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bhx-answer.streaming:after {
+    animation: none;
+  }
+}
+.bhx-log > * {
+  flex-shrink: 0;
+}
+.bhx-intro span,
+.bhx-receipt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.bhx-intro span {
+  margin-bottom: 5px;
+}
+.bhx-log p {
+  padding: 10px 13px;
+  white-space: pre-wrap;
+  margin: 0;
+}
+.bhx-intro p {
+  width: fit-content;
+  max-width: 90%;
+  border-radius: 3px 13px 13px;
+  background: white;
+  border: 1px solid var(--line);
+}
+.bhx-sent {
+  align-self: end;
+  max-width: 90%;
+  animation: bhx-in 0.18s ease-out;
+}
+.bhx-sent p {
+  background: var(--brand);
+  color: white;
+  border-radius: 13px 13px 3px;
+}
+.bhx-receipt {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  min-height: 19px;
+}
+.bhx-receipt .btn {
+  font-size: 12px;
+  min-height: 25px;
+  height: 25px;
+  padding: 0 7px;
+}
+.bhx .delivered {
+  color: var(--green);
+}
+.bhx .failed {
+  color: var(--red);
+}
+.bhx .unknown {
+  color: #9a5809;
+}
+.bhx-compose,
+.bhx-search {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.bhx-compose:focus-within,
+.bhx-search:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+.bhx-compose textarea,
+.bhx-search input {
+  width: 100%;
+  font: inherit;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: var(--ink);
+  resize: vertical;
+}
+.bhx-compose textarea:focus,
+.bhx-search input:focus {
+  outline: none;
+  box-shadow: none;
+}
+.bhx-scenario {
+  width: auto;
+  font-size: 12px;
+  background-color: var(--bg);
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.bhx .btn:disabled,
+.modal-foot [data-chat]:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+.bhx-note,
+.bhx-feedback:not(:empty),
+.bhx-target {
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.bhx-note {
+  color: #875117;
+  background: #fff7e5;
+}
+.bhx-feedback:empty {
+  display: none;
+}
+.bhx-feedback:not(:empty),
+.bhx-target {
+  background: var(--bg);
+}
+.bhx-target b {
+  font-size: 15px;
+}
+.bhx-target .bhx-hint {
+  margin-top: 4px;
+}
+.bhx textarea:read-only {
+  background: var(--bg);
+}
+.bhx-list {
+  max-height: 48dvh;
+}
+.bhx-search,
+.bhx-entry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+}
+.bhx-entry {
+  width: 100%;
+  font: inherit;
+  padding: 12px 15px;
+  border: none;
+  background: white;
+  text-align: left;
+  cursor: pointer;
+}
+.bhx-entry b {
+  color: var(--ink);
+}
+.bhx-entry small {
+  display: block;
+  margin-top: 3px;
+}
+.bhx-entry + .bhx-entry {
+  border-top: 1px solid var(--line);
+}
+.bhx-entry:hover {
+  background: var(--soft);
+  color: var(--brand);
+}
+.bhx-empty {
+  padding: 40px 15px;
+  text-align: center;
+  color: var(--muted);
+}
+@keyframes bhx-in {
+  from {
+    opacity: 0.55;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bhx-sent {
+    animation: none;
+  }
+}
+@media (max-width: 500px) {
+  .bhx {
+    gap: 10px;
+  }
+  .bhx .between {
+    flex-wrap: wrap;
+  }
+  .bhx-log {
+    padding: 10px;
+  }
+  .bhx-scenario {
+    max-width: 136px;
+  }
+}

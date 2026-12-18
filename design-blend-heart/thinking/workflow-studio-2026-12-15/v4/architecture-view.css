@@ -1,0 +1,334 @@
+.ar-viewer {
+  --ar-ink: #24354b;
+  --ar-line: #dfe5ef;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #f3f5f9;
+  color: var(--ar-ink);
+  font:
+    14px/1.5 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+}
+.ar-viewer * {
+  box-sizing: border-box;
+}
+.ar-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: white;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--ar-line);
+}
+.ar-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ar-heading b {
+  font-size: 16px;
+}
+.ar-heading span {
+  font-size: 12px;
+  color: #6d778d;
+}
+.ar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ar-actions button,
+.ar-detail button {
+  border: 1px solid #d8dfeb;
+  border-radius: 7px;
+  background: white;
+  color: #354766;
+  cursor: pointer;
+  padding: 7px 11px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ar-actions button:hover,
+.ar-detail button:hover {
+  background: #edf1fd;
+  border-color: #b5c0e6;
+}
+.ar-actions button:focus-visible,
+.ar-detail button:focus-visible {
+  outline: 3px solid #abbafd;
+  outline-offset: 2px;
+}
+.ar-actions button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.ar-scale {
+  min-width: 46px;
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+.ar-content {
+  min-height: 0;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+.ar-viewport {
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  overscroll-behavior: contain;
+  background: radial-gradient(circle, #cdd5e4 0.8px, transparent 0.8px) 0 0/18px 18px;
+  scrollbar-width: thin;
+  padding: 24px;
+  cursor: grab;
+}
+.ar-viewport:active {
+  cursor: grabbing;
+}
+.ar-bounds {
+  position: relative;
+  min-width: 0;
+  margin: auto;
+}
+.ar-sheet {
+  transform-origin: top left;
+  width: 2200px;
+  height: 1340px;
+  background: white;
+  box-shadow: 0 8px 28px #28466e15;
+  user-select: none;
+}
+.ar-sheet svg {
+  display: block;
+}
+.ar-sheet .acard:focus {
+  outline: none;
+}
+.ar-sheet .acard.is-selected .card-frame {
+  stroke-width: 4;
+  filter: drop-shadow(0 2px 4px #283d6918);
+}
+.ar-detail {
+  width: 340px;
+  flex: none;
+  background: white;
+  border-left: 1px solid var(--ar-line);
+  padding: 22px;
+  overflow: auto;
+  box-shadow: -5px 0 20px #263f6410;
+}
+.ar-detail[hidden] {
+  display: none;
+}
+.ar-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ar-detail h2 {
+  font-size: 18px;
+  line-height: 1.5;
+  margin: 4px 0 18px;
+}
+.ar-detail p {
+  font-size: 14px;
+  line-height: 1.85;
+  color: #4a5972;
+  margin: 0 0 22px;
+}
+.ar-detail small {
+  display: block;
+  color: #78869a;
+  margin: 18px 0 8px;
+}
+.ar-detail code {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 8px 10px;
+  background: #f5f7fb;
+  border: 1px solid #e7ebf2;
+  border-radius: 7px;
+  font:
+    12px/1.7 Consolas,
+    monospace;
+  margin-top: 6px;
+}
+.ar-module-type {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #edf2ff;
+  color: #3c5796;
+  font-size: 12px;
+}
+.ar-legend {
+  background: white;
+  border-top: 1px solid var(--ar-line);
+  padding: 10px 20px;
+  font-size: 12px;
+  color: #697b93;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ar-help {
+  color: #617189;
+}
+.ar-dialog {
+  max-width: none !important;
+  width: calc(100vw - 40px) !important;
+  height: calc(100dvh - 40px) !important;
+  max-height: none !important;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.ar-dialog:not([open]) {
+  display: none;
+}
+.ar-dialog > .modal-body {
+  padding: 0 !important;
+  overflow: hidden !important;
+  min-height: 0;
+}
+.ar-dialog > .modal-body > .form-error {
+  position: absolute;
+  bottom: 45px;
+  left: 30px;
+  pointer-events: none;
+}
+.ar-dialog > .modal-title {
+  padding: 12px 20px;
+}
+.ar-dialog #modal-title {
+  font-size: 16px;
+}
+.ar-dialog > .modal-body > .ar-viewer {
+  height: 100%;
+}
+body:has(> #architecture-root) {
+  margin: 0;
+}
+#architecture-root {
+  height: 100dvh;
+  min-height: 420px;
+}
+.ar-note {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: #26364d;
+  color: white;
+  font-size: 13px;
+  box-shadow: 0 4px 18px #18334b20;
+  z-index: 4;
+}
+.ar-note[hidden] {
+  display: none;
+}
+@media (max-width: 720px) {
+  .ar-toolbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .ar-heading span {
+    display: none;
+  }
+  .ar-actions {
+    gap: 4px;
+  }
+  .ar-actions button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .ar-viewport {
+    padding: 12px;
+  }
+  .ar-detail {
+    position: absolute;
+    inset: 30% 0 0;
+    width: auto;
+    box-shadow: 0 -6px 25px #25395225;
+    border: 1px solid var(--ar-line);
+    border-radius: 15px 15px 0 0;
+    padding: 18px;
+    z-index: 3;
+  }
+  .ar-legend {
+    padding: 8px 12px;
+  }
+  .ar-legend span:last-child {
+    display: none;
+  }
+  .ar-dialog {
+    height: calc(100dvh - 16px) !important;
+    width: calc(100vw - 16px) !important;
+  }
+  .ar-dialog > .modal-title {
+    padding: 10px 12px;
+  }
+  .ar-help {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ar-detail:not([hidden]) {
+    animation: ar-enter 0.18s ease-out;
+  }
+  @keyframes ar-enter {
+    from {
+      opacity: 0.25;
+      transform: translateX(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media print {
+  .ar-toolbar,
+  .ar-detail,
+  .ar-legend {
+    display: none;
+  }
+  .ar-viewer,
+  .ar-content,
+  .ar-viewport {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: white;
+    padding: 0;
+  }
+  .ar-sheet {
+    transform: none !important;
+    box-shadow: none;
+  }
+  .ar-bounds {
+    width: 2200px !important;
+    height: 1340px !important;
+  }
+}
+.ar-dialog #architecture-root {
+  height: 100%;
+  min-height: 0;
+}

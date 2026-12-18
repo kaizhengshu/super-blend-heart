@@ -126,9 +126,12 @@ export function writeRun(blendHeartRoot, run, opts = {}) {
     jobName: run.jobName ?? null,
     topicId: run.topicId ?? null,
     status: run.status,
+    ...(run.pendingNotice&&{pendingNotice:true}),
+    ...(run.resources && {resources:run.resources}),
     startedAt: run.startedAt,
     finishedAt: run.finishedAt ?? null,
     trigger: run.trigger,
+    ...(run.workflow && { workflow: { missionId: run.workflow.missionId, nodeId: run.workflow.nodeId } }),
     type: run.type ?? "other",
     sourceTemplateId: run.sourceTemplateId ?? null,
     sourceMessageId: run.sourceMessageId ?? null,
@@ -136,7 +139,12 @@ export function writeRun(blendHeartRoot, run, opts = {}) {
   const i = rows.findIndex((r) => String(/** @type {any} */ (r).id) === id);
   if (i >= 0) rows[i] = summary;
   else rows.unshift(summary);
-  writeRunsIndex(blendHeartRoot, { runs: rows.slice(0, 500) });
+  // Workflow activity must not evict ordinary history or in-flight slots.
+  let ordinary = 0, workflows = 0;
+  const recent = rows.filter((row) =>
+    row.pendingNotice || ["running","pending_supervisor","needs_user"].includes(row.status) || (isWorkflowRun(row) ? ++workflows : ++ordinary) <= 500,
+  );
+  writeRunsIndex(blendHeartRoot, { runs: recent });
   return run;
 }
 
@@ -279,17 +287,22 @@ function allocRunId(_blendHeartRoot) {
 
 /**
  * @param {string} blendHeartRoot
- * @param {{ jobId: string, jobName?: string|null, topicId?: string|null, status: string, trigger?: string, attempt?: number, message?: string, loadErrors?: string[], timeoutMs?: number|null, model?: string|null, packId?: string|null, type?: string|null, sourceTemplateId?: string|null, sourceMessageId?: string|null }} spec
+ * @param {{ jobId: string, jobName?: string|null, topicId?: string|null, status: string, trigger?: string, workflow?: Record<string, unknown>, attempt?: number, message?: string, loadErrors?: string[], timeoutMs?: number|null, model?: string|null, packId?: string|null, type?: string|null, sourceTemplateId?: string|null, sourceMessageId?: string|null }} spec
  */
 export function createRunRecord(blendHeartRoot, spec) {
   const now = new Date().toISOString();
   const run = {
     id: allocRunId(blendHeartRoot),
+    dispatchPolicy:2,
+    ...(spec.triggerId&&{triggerId:spec.triggerId}),
+    ...(spec.resources && {resources:spec.resources}),
     jobId: spec.jobId,
     jobName: spec.jobName ?? null,
     topicId: spec.topicId ?? null,
     status: spec.status,
     trigger: spec.trigger || "manual",
+    ...(spec.occurrence && {occurrence:spec.occurrence}),
+    ...(spec.workflow && { workflow: spec.workflow }),
     startedAt: now,
     attempt: spec.attempt ?? 1,
     lastHeartbeatAt: spec.status === "running" ? now : undefined,
@@ -341,6 +354,7 @@ export function touchHeartbeat(blendHeartRoot, runId) {
  */
 export function requestRunCancel(blendHeartRoot, runId) {
   const run = readRun(blendHeartRoot, runId);
+  if (isWorkflowRun(run)) return { ok: false, code: "workflow_owned" };
   if (!run) return { ok: false, code: "not_found" };
   const status = String(/** @type {any} */ (run).status);
   if (status === "needs_user" || status === "pending_supervisor") {
@@ -548,6 +562,7 @@ export const SKIPPED_RUN_STATUSES = [
  */
 export function deleteRun(blendHeartRoot, runId) {
   const id = String(runId || "");
+  if (isWorkflowRun(readRun(blendHeartRoot, id))) return { ok: false, code: "workflow_owned" };
   const dir = runsDir(blendHeartRoot);
   const jsonAbs = path.join(dir, `${id}.json`);
   const runDirAbs = path.join(dir, id);
@@ -582,8 +597,14 @@ export function deleteRuns(blendHeartRoot, runIds) {
   };
 }
 
+// "workflow" as a job kind may also mean a normal scheduled Pack.
+// Only the explicit trigger/owner signals belong to the workflow module.
+export function isWorkflowRun(record) {
+  return record?.trigger === "workflow" || Boolean(record?.workflow?.missionId);
+}
+
 /**
- * 清空执行历史。传 statuses 只清指定状态；不传则清空全部。
+ * 清空普通执行历史。编排记录由流程负责维护。
  * @param {string} blendHeartRoot
  * @param {{ statuses?: string[] }} [opts]
  */
@@ -596,27 +617,21 @@ export function clearRuns(blendHeartRoot, opts = {}) {
   let removed = 0;
   if (fs.existsSync(dir)) {
     for (const name of fs.readdirSync(dir)) {
-      const p = path.join(dir, name);
-      if (statuses) {
-        try {
-          const j = JSON.parse(fs.readFileSync(p, "utf8"));
-          if (!statuses.has(String(j?.status))) continue;
-        } catch {
-          continue;
-        }
+      if (!name.endsWith(".json")) continue;
+      const id = name.slice(0, -5);
+      const run = readRun(blendHeartRoot, id);
+      if (!run || isWorkflowRun(run) || (statuses && !statuses.has(String(run.status)))) continue;
+      fs.rmSync(path.join(dir, name), { force: true });
+      if (!statuses && /^run-[\w-]+$/.test(id)) {
+        fs.rmSync(path.join(dir, id), { recursive: true, force: true });
       }
-      fs.rmSync(p, { recursive: true, force: true });
       removed++;
     }
   }
-  if (statuses) {
-    const index = readRunsIndex(blendHeartRoot);
-    index.runs = (index.runs || []).filter(
-      (r) => !statuses.has(String(r?.status)),
-    );
-    writeRunsIndex(blendHeartRoot, index);
-  } else {
-    writeRunsIndex(blendHeartRoot, { runs: [] });
-  }
+  const index = readRunsIndex(blendHeartRoot);
+  index.runs = (index.runs || []).filter(
+    (r) => isWorkflowRun(r) || (statuses && !statuses.has(String(r?.status))),
+  );
+  writeRunsIndex(blendHeartRoot, index);
   return { removed };
 }

@@ -1,0 +1,208 @@
+.mi-entry {
+  border: 1px solid #dbe2f0;
+  border-radius: 10px;
+  padding: 13px;
+  background: #fafbff;
+}
+.mi-entry b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.mi-entry p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 7px;
+  line-height: 1.7;
+}
+.mi-entry small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.mi-picker {
+  display: grid;
+  gap: 14px;
+}
+.mi-toolbar {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.mi-import {
+  position: relative;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 13px;
+  background: white;
+  cursor: pointer;
+  overflow: hidden;
+}
+.mi-import:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.mi-import input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.mi-files {
+  max-height: 330px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.mi-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 106px;
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+}
+.mi-row:last-child {
+  border: 0;
+}
+.mi-file {
+  min-width: 0;
+  display: block;
+  text-align: left;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.mi-file b {
+  font-size: 13px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.mi-file small {
+  font-size: 11px;
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.mi-file:hover b {
+  color: var(--brand);
+}
+.mi-row select {
+  padding: 6px;
+  font-size: 12px;
+}
+.mi-notice,
+.mi-selected {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f1f4ff;
+  color: #455689;
+  font-size: 12px;
+}
+.mi-node label {
+  margin-top: 11px;
+}
+.mi-node small,
+.mi-picker > small {
+  display: block;
+  line-height: 1.7;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mi-node input[type='file'] {
+  font-size: 12px;
+  padding: 6px;
+}
+.mi-node input::file-selector-button {
+  border: 0;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--brand);
+  background: var(--soft);
+  margin-right: 8px;
+}
+.mi-run p {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.mi-run small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.mi-preview {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  max-width: min(850px, calc(100vw - 30px));
+  width: 850px;
+  max-height: 85dvh;
+  box-shadow: 0 15px 90px #18314b38;
+  color: var(--ink);
+}
+.mi-preview::backdrop {
+  background: #24354b35;
+  backdrop-filter: blur(2px);
+}
+.mi-preview header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+.mi-preview p {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+.mi-preview pre {
+  font:
+    14px/1.8 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 55dvh;
+  overflow: auto;
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 9px;
+}
+@media (max-width: 510px) {
+  .mi-row {
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 7px;
+    padding: 10px;
+  }
+  .mi-row select {
+    grid-column: 2;
+    width: 100%;
+  }
+  .mi-import {
+    padding: 7px 9px;
+  }
+  .mi-entry .between {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mi-files {
+    max-height: 290px;
+  }
+}

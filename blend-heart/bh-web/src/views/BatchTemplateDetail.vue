@@ -59,13 +59,13 @@ async function copyToMine() {
 }
 
 function kindLabel(tpl) {
-  if (tpl?.kind === "script") return "脚本任务";
-  if (tpl?.kind === "workflow") return "任务包任务";
-  return "提示词任务";
+  if (tpl?.kind === "script") return "脚本";
+  if (tpl?.kind === "workflow") return "任务包（Pack）";
+  return "提示词";
 }
 
 function sessionLabel(mode) {
-  return mode === "bind" ? "绑定 Session" : "每次新建";
+  return mode === "bind" ? batch.fields.sessionBind : batch.fields.sessionNew;
 }
 
 onMounted(load);
@@ -90,26 +90,27 @@ onMounted(load);
         <el-descriptions-item label="来源模板">{{ tpl.sourceTemplateId || "—" }}</el-descriptions-item>
         <el-descriptions-item label="工作分类">{{ typeLabel(tpl.type) }}</el-descriptions-item>
         <el-descriptions-item label="升级包">{{ isCustom ? "不随底座发布" : "随底座发布（任务可选带入）" }}</el-descriptions-item>
-        <el-descriptions-item label="类型">{{ kindLabel(tpl) }}</el-descriptions-item>
+        <el-descriptions-item label="任务类型">{{ kindLabel(tpl) }}</el-descriptions-item>
         <el-descriptions-item label="任务包">{{ tpl.packId || "—" }}</el-descriptions-item>
         <el-descriptions-item v-if="tpl.kind === 'script'" label="脚本路径" :span="2">{{ tpl.scriptPath || "—" }}</el-descriptions-item>
-        <el-descriptions-item v-else label="执行助手">{{ tpl.agentId || tpl.agent || "—" }}</el-descriptions-item>
+        <el-descriptions-item v-else label="执行助手（Agent）">{{ tpl.agentId || tpl.agent || "—" }}</el-descriptions-item>
         <el-descriptions-item label="定时规则">
           {{ tpl.schedule || "—" }}
           <span v-if="tpl.schedule" class="cron-hint">{{ cronHuman(tpl.schedule) }}</span>
         </el-descriptions-item>
-        <el-descriptions-item label="重试">{{ tpl.maxRetries ?? 3 }}</el-descriptions-item>
+        <el-descriptions-item label="失败重试次数">{{ tpl.maxRetries ?? 3 }}</el-descriptions-item>
         <el-descriptions-item label="超时">{{ tpl.timeoutMs ?? "无限制" }}</el-descriptions-item>
-        <el-descriptions-item v-if="tpl.kind !== 'script'" label="会话">{{ sessionLabel(tpl.sessionMode) }}</el-descriptions-item>
-        <el-descriptions-item label="续跑">{{ tpl.continue ? "是" : "否" }}</el-descriptions-item>
-        <el-descriptions-item v-if="tpl.kind !== 'script'" label="技能路径" :span="2">
+        <el-descriptions-item v-if="tpl.kind !== 'script'" label="会话方式">{{ sessionLabel(tpl.sessionMode) }}</el-descriptions-item>
+        <el-descriptions-item label="长期跟进研发任务">{{ tpl.continue ? "是" : "否" }}</el-descriptions-item>
+        <el-descriptions-item v-if="tpl.kind !== 'script'" label="技能目录" :span="2">
           {{ (tpl.skillPaths || []).join(", ") || "—" }}
         </el-descriptions-item>
-        <el-descriptions-item v-if="tpl.kind !== 'script'" label="提示词" :span="2">
+        <el-descriptions-item v-if="tpl.kind !== 'script'" label="任务提示词" :span="2">
           <pre style="white-space: pre-wrap; margin: 0">{{ tpl.prompt }}</pre>
         </el-descriptions-item>
       </el-descriptions>
       <div style="margin-top: 16px">
+        <el-button v-if="tpl.visibility !== 'maintenance' && tpl.kind === 'prompt'" @click="router.push({path:'/flows/templates',query:{task:tpl.source+'-'+tpl.id}})">用于工作流</el-button>
         <el-button type="primary" @click="createJob">从此模板创建任务</el-button>
         <el-button @click="relatedVisible = true">查看关联任务</el-button>
         <el-button v-if="!isCustom" type="warning" plain @click="createBaseJob">创建底座维护任务</el-button>

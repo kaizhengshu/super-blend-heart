@@ -440,15 +440,25 @@ try {
           `LoadResult v1 pack=${pub.selection?.packId ?? "(guide)"} mode=${pub.selection?.mountMode}`,
         );
       }
-      const lrSkills = loadResult.skills?.names || [];
+      // A running job can override the interactive Pack or append skills.
+      // Check each selection against its own mount, including during a cron tick.
+      const interactive = resolveLoadResult(ROOT, {mode:"pack"});
+      const runtimeSkills = loadResult._mount?.skills || [];
+      if (!loadResult.errors.length &&
+          JSON.stringify([...(loadResult.skills?.names || [])].sort()) !== JSON.stringify([...runtimeSkills].sort())) {
+        fail("运行时 LoadResult 与本次实际技能挂载不一致");
+      }
+      const lrSkills = interactive.skills?.names || [];
       const mountSkills = mount.skills || [];
       if (
-        !loadResult.errors.length &&
+        !interactive.errors.length &&
         JSON.stringify([...lrSkills].sort()) !==
           JSON.stringify([...mountSkills].sort())
       ) {
         fail("LoadResult.skills.names !== resolveMount.skills");
-      } else if (!loadResult.errors.length) {
+      } else if (interactive.errors.length) {
+        fail("交互会话无法解析技能挂载");
+      } else {
         ok("LoadResult.skills aligns with resolveMount");
       }
 

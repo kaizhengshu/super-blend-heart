@@ -12,6 +12,7 @@ import {
   buildEnvGate,
   probeLocalEnv,
   applyEnvNudgeToSystemNudge,
+  isLocalEnvConfigured,
   ENV_GATE_BEGIN,
   ENV_GATE_END,
 } from "../../.opencode/lib/bh-local-env-lib.js";
@@ -40,6 +41,12 @@ function tmpRoot() {
   const allMissing = buildEnvGate({ available: [], missing: ["mvn", "java_home", "mysql"] }, "agent");
   assert(allMissing.includes("mvn、JAVA_HOME、本地数据库连接"), "all missing list");
   assert(allMissing.includes("禁止一切"), "all missing prohibit");
+
+  // 未配置（显式 configured=false）不生成门禁块
+  assert(buildEnvGate({ configured: false, available: [], missing: ["mvn"] }, "agent") === "", "unconfigured agent gate empty");
+  assert(buildEnvGate({ configured: false, available: [], missing: ["mvn"] }, "supervisor") === "", "unconfigured supervisor gate empty");
+  assert(isLocalEnvConfigured({ tools: { mvn: { enabled: false }, java_home: { enabled: false }, mysql: { enabled: false } } }) === false, "all disabled is unconfigured");
+  assert(isLocalEnvConfigured({ tools: { mvn: { enabled: true }, java_home: { enabled: false }, mysql: { enabled: false } } }) === true, "any enabled is configured");
 }
 
 // 2. 配置读写往返
@@ -110,6 +117,17 @@ function tmpRoot() {
   });
   assert(mysqlEnabled.available.includes("mysql"), "mysql switch declares capability available");
   assert(mysqlEnabled.details?.mysql?.reason.includes("已声明支持"), "mysql reason explains switch");
+
+  // 全部未启用 → snapshot.configured=false，门禁块为空
+  const unconfigured = await probeLocalEnv(root, {
+    tools: {
+      mvn: { enabled: false, path: "" },
+      java_home: { enabled: false, path: "" },
+      mysql: { enabled: false },
+    },
+  });
+  assert(unconfigured.configured === false, "unconfigured snapshot flag");
+  assert(buildEnvGate(unconfigured, "agent") === "", "unconfigured probe yields empty gate");
 }
 
 // 4. nudge 幂等写入：两次只留一个区间
@@ -130,6 +148,17 @@ function tmpRoot() {
   const b2 = fs.readFileSync(file, "utf8");
   assert(b2.split(ENV_GATE_BEGIN).length - 1 === 1, "one section after second");
   assert(b2.split(ENV_GATE_END).length - 1 === 1, "one end after second");
+
+  // 未配置（空门禁）→ 移除已有门禁块，不留空块
+  const r3 = applyEnvNudgeToSystemNudge(root, "");
+  assert(r3.ok && r3.removed === true, "empty block removes gate");
+  const b3 = fs.readFileSync(file, "utf8");
+  assert(!b3.includes(ENV_GATE_BEGIN) && !b3.includes(ENV_GATE_END), "gate removed");
+  assert(b3.trim() === "base", "base content preserved after removal");
+
+  const r4 = applyEnvNudgeToSystemNudge(root, "");
+  assert(r4.ok && r4.removed === false, "empty block on clean file is no-op");
+  assert(fs.readFileSync(file, "utf8").trim() === "base", "no-op keeps content");
 }
 
 console.log("test-bh-local-env: PASS");

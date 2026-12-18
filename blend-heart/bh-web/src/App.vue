@@ -4,9 +4,11 @@ import { useRoute, useRouter } from "vue-router";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
 import BatchRunnerStatusBar from "./components/batch/BatchRunnerStatusBar.vue";
 import RongrongFab from "./components/RongrongFab.vue";
+import { petVisible } from "./features/personal/floatingPet.js";
 import { useBatchRunnerStatus } from "./composables/useBatchRunnerStatus.js";
 import { getBaseUpdateStatus } from "./api.js";
 import NotificationBell from "./components/NotificationBell.vue";
+import BrandIdentity from "./components/BrandIdentity.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -83,7 +85,13 @@ const {
   disableStub: disableBatchStubClient,
 } = useBatchRunnerStatus(ref(true));
 
+import {listDrafts,unreadDrafts} from './workflows/designer/proposals.js'
+let proposalTimer
+function refreshDraftBadge(){if(!document.hidden)listDrafts().catch(()=>{})}
+onMounted(()=>{refreshDraftBadge();proposalTimer=setInterval(refreshDraftBadge,15000)})
+onBeforeUnmount(()=>clearInterval(proposalTimer))
 const flowNav = [
+  { path: "/flows/smart", title: "智能编排" },
   { path: "/flows/templates", title: "编排模板" },
   { path: "/flows/instances", title: "编排实例" },
 ];
@@ -105,6 +113,7 @@ const scheduleNav = {
 };
 
 const settingsNav = [
+  { title: "个性化", children: [{ path: "/config/personalization", title: "外观与主题" }] },
   {
     title: "工作方式(Pack)",
     children: [
@@ -171,18 +180,13 @@ function go(path) {
   <el-container :class="['shell', { 'shell--editor': isMarkdownEditor }]">
     <el-aside v-if="!isMarkdownEditor" :width="asideHidden ? '0px' : '232px'" :class="['aside', { 'aside--hidden': asideHidden, 'aside--drawer-open': asideOpen }]">
       <div class="brand">
-        <span class="brand-logo" aria-label="blend-heart 融核">
-          <span class="brand-en" role="button" tabindex="0" aria-label="blend-heart" @click="onBrandClick" @keydown.enter.prevent="onBrandClick" @keydown.space.prevent="onBrandClick">
-            <span class="brand-blend">blend</span><span class="brand-sep">-</span><span class="brand-heart">heart</span>
-          </span>
-          <span class="brand-cn">融核</span>
-        </span>
+        <BrandIdentity @activate="onBrandClick" />
       </div>
       <el-menu :default-active="route.path">
-        <el-menu-item index="/agent/companion" :class="{ 'is-active': isActive('/agent/companion') }" @click="go('/agent/companion')">
-          融融助手
-        </el-menu-item>
         <div class="nav-section">总览</div>
+        <el-menu-item index="/agent/companion" :class="{ 'is-active': isActive('/agent/companion') }" @click="go('/agent/companion')">
+          融融
+        </el-menu-item>
         <el-menu-item index="/dashboard" :class="{ 'is-active': isActive('/dashboard') }" @click="go('/dashboard')">Dashboard</el-menu-item>
         <button type="button" class="nav-action" @click="openOpencode">打开 OC</button>
         <div class="nav-section">研发</div>
@@ -196,7 +200,7 @@ function go(path) {
             :class="{ 'is-active': isActive(c.path) }"
             @click="go(c.path)"
           >
-            {{ c.title }}
+            {{ c.title }}<span v-if="c.path==='/flows/smart' && unreadDrafts" style="margin-left:auto;font-weight:700;color:var(--bh-primary)">{{unreadDrafts}}</span>
           </el-menu-item>
         </el-sub-menu>
         <el-sub-menu index="research-task-group">
@@ -261,13 +265,14 @@ function go(path) {
           <div class="header-title">
             <button class="mobile-menu-trigger" type="button" aria-label="打开菜单" @click="openAside">菜单</button>
             <div class="header-title__copy">
-              <span class="header-title__eyebrow">融核控制台</span>
+              <span class="header-title__eyebrow">融核 · 智能工作台</span>
               <h2>{{ pageTitle }}</h2>
             </div>
           </div>
           <div class="header-actions">
             <div class="header-utilities">
               <BatchRunnerStatusBar
+                :workflow-view="route.path.startsWith('/flows/')"
                 :health="batchHealth"
                 :loading="batchHealthLoading"
                 :restarting="batchRestarting"
@@ -287,14 +292,14 @@ function go(path) {
       <el-main class="main" :class="{ 'main--chat': isCompanion, 'main--editor': isMarkdownEditor }">
         <router-view v-slot="{ Component }">
           <Transition name="bh-route" mode="out-in">
-            <component :is="Component" :key="route.fullPath" />
+            <component :is="Component" :key="route.path.startsWith('/flows/') ? route.path : route.fullPath" />
           </Transition>
         </router-view>
       </el-main>
     </el-container>
     <button v-if="!isMarkdownEditor && asideOpen" class="aside-overlay" type="button" aria-label="关闭菜单" @click="closeAside" />
     <button v-if="!isMarkdownEditor" class="aside-toggle" type="button" :aria-label="asideHidden ? '展开菜单' : '收起菜单'" :title="asideHidden ? '展开菜单' : '收起菜单'" @click="toggleAside"><span aria-hidden="true">{{ asideHidden ? '›' : '‹' }}</span></button>
-    <RongrongFab v-if="!isCompanion && !isMarkdownEditor" />
+    <RongrongFab v-if="petVisible && !isCompanion && !isMarkdownEditor" />
   </el-container>
   </el-config-provider>
 </template>
@@ -319,64 +324,12 @@ html, body, #app { height: 100%; margin: 0; }
   pointer-events: none;
 }
 .brand {
-  padding: 20px 16px 18px;
-  border-bottom: 1px solid transparent;
-  position: relative;
-}
-.brand::after {
-  content: "";
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--bh-cyan);
-  opacity: 0.7;
-}
-.brand-logo {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.brand-en {
-  cursor: pointer;
-  user-select: none;
-  font-family: var(--bh-font-brand);
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  text-transform: lowercase;
-}
-.brand-cn {
-  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  background: var(--bh-heart);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.brand-blend {
-  color: var(--bh-cyan);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: var(--bh-cyan);
-}
-.brand-sep {
-  color: #94a3b8;
-  font-weight: 600;
-  margin: 0 1px;
-  opacity: 0.85;
-}
-.brand-heart {
-  color: var(--bh-cyan);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: var(--bh-cyan);
+  align-items: center;
+  min-height: 80px;
+  box-sizing: border-box;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--bh-line);
 }
 .nav-section {
   padding: 16px 20px 6px;

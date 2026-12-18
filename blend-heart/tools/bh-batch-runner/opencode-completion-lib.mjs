@@ -108,7 +108,7 @@ export function composeRunPrompt(prompt, opts = {}) {
     base || "（任务正文为空，请直接按「三、执行要求」收口。）",
     "",
     "## 三、执行要求",
-    "- 本机可执行步骤做完后，按任务约定的 batch_completion JSON 回复收口；因环境缺失工具或未获授权无法执行的步骤写 blocked_reason，不返回 completed=false 干等。",
+    opts.nativeOutput ? "- 按本次任务规定的格式直接交付结果，无法完成时明确说明缺项。" : "- 本机可执行步骤做完后，按任务约定的 batch_completion JSON 回复收口；因环境缺失工具或未获授权无法执行的步骤写 blocked_reason，不返回 completed=false 干等。",
     "- 无人值守任务执行规范与批跑运行纪律已由系统提示词注入（优先级最高，压缩、续跑后依然有效），本条不重复。",
   ];
   if (envGate) {

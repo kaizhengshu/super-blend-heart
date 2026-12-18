@@ -1,0 +1,40 @@
+{
+  "id": "run-20261218-040032-cf3ddd",
+  "dispatchPolicy": 2,
+  "resources": [],
+  "jobId": "job-bh-base-notifications-custom",
+  "jobName": "底座通知 · 每10分钟",
+  "topicId": null,
+  "status": "error",
+  "trigger": "cron",
+  "occurrence": {
+    "at": "2026-12-17T20:00:00.000Z",
+    "version": "9baaee913a4c4fb5f14b37a25809424368f6c786c15b29150446accaaddb7b85"
+  },
+  "startedAt": "2026-12-17T20:00:32.546Z",
+  "attempt": 1,
+  "lastHeartbeatAt": "2026-12-17T20:00:32.554Z",
+  "timeoutMs": null,
+  "model": null,
+  "packId": null,
+  "kind": "script",
+  "type": "system-maintenance",
+  "sourceTemplateId": "bh-pull-base-notifications",
+  "sourceMessageId": null,
+  "effectBoundary": "script",
+  "publication": {
+    "ready": false,
+    "reason": "execution"
+  },
+  "finishedAt": "2026-12-17T20:00:32.972Z",
+  "outputText": "无法连接接口服务，请检查服务地址、服务状态或跨域配置\n",
+  "error": "exit 1",
+  "loadErrors": null,
+  "deliveryPath": "control/batch/deliveries/job-bh-base-notifications-custom/run-20261218-040032-cf3ddd.txt",
+  "deliveryError": null,
+  "notificationId": null,
+  "notificationError": null,
+  "logPath": "control/batch/runs/run-20261218-040032-cf3ddd/run.log",
+  "sessionId": null,
+  "supervisorVerified": null
+}

@@ -1,0 +1,16 @@
+{
+  "id": "04-research",
+  "name": "需求分析",
+  "version": "1.0",
+  "description": "单个模型节点，收集需求依据和验收样例。",
+  "steps": [
+    {
+      "nodes": [
+        {
+          "id": "requirements",
+          "ref": "requirements"
+        }
+      ]
+    }
+  ]
+}

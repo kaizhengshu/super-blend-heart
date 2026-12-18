@@ -1,0 +1,109 @@
+{
+  "id": "01-standard",
+  "name": "标准研发流程",
+  "version": "1.0",
+  "description": "白天确认方案，夜间三路并行开发、联调、限次修复与归档。",
+  "steps": [
+    {
+      "nodes": [
+        {
+          "id": "requirements",
+          "ref": "requirements"
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "design",
+          "ref": "design"
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "confirm",
+          "kind": "human",
+          "name": "方案确认",
+          "prompt": "核对业务范围、接口与验收用例，确认后进入开发。",
+          "expected": "方案确认记录",
+          "acceptance": "会议决定明确",
+          "checklist": [
+            "需求范围与接口已核对",
+            "验收标准可以执行"
+          ]
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "web",
+          "ref": "web",
+          "window": "20:00-08:00",
+          "autonomous": true,
+          "writes": true
+        },
+        {
+          "id": "api",
+          "ref": "api",
+          "window": "20:00-08:00",
+          "autonomous": true,
+          "writes": true
+        },
+        {
+          "id": "cases",
+          "ref": "cases",
+          "window": "20:00-08:00",
+          "autonomous": true
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "integration",
+          "ref": "integration",
+          "window": "20:00-08:00",
+          "autonomous": true
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "repair",
+          "ref": "repair",
+          "window": "20:00-08:00",
+          "autonomous": true,
+          "writes": true,
+          "repairOnly": true
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "qa",
+          "ref": "qa",
+          "window": "20:00-08:00",
+          "autonomous": true,
+          "loop": {
+            "target": "repair",
+            "limit": 3,
+            "mode": "all"
+          }
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "delivery",
+          "ref": "delivery"
+        }
+      ]
+    }
+  ]
+}

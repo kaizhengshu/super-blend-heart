@@ -1,0 +1,14 @@
+format_version: 1
+id: qa-e2e
+version: 0.1.0
+label: "qa-e2e — 验证与测试丰富度（契约/回归/报告，供 Mission 验证节点）"
+category: test
+entry: qa-run
+entry_type: skill
+agent: bh-qa-e2e
+output: ../design-docs/qa-e2e
+usage_note: usage.md
+skills:
+  - skills/pack/qa-e2e
+uploader: ""
+description: ""

@@ -17,7 +17,7 @@ import { formatJobsYaml } from "../../.opencode/lib/bh-batch-jobs-lib.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BASE_ROOT = path.resolve(process.env.BH_BASE_ROOT || path.resolve(__dirname, "../.."));
 const DEFAULT_OUT = path.resolve(BASE_ROOT, "../bh-releases");
-const ALWAYS_EXCLUDES = [".git/", "node_modules/", "$null/", ".bh-base/"];
+const ALWAYS_EXCLUDES = [".git/", "node_modules/", "$null/", ".bh-base/", "control/agents/personal/"];
 
 const BOOTSTRAP_BAT = `@echo off
 setlocal

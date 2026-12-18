@@ -1,0 +1,4 @@
+[2026-12-15 13:21:23] [INFO ] [runner] 开始执行 run-20261215-132122-85ed7f（任务 job-bh-base-notifications-custom）
+[2026-12-15 13:21:24] [INFO ] [runner] spawn D:\super-blend-heart\blend-heart\tools\bh-platform-sim\scripts\pull-platform-messages.mjs cwd=D:\super-blend-heart\blend-heart
+[2026-12-15 13:21:26] [INFO ] [runner] 无法连接接口服务，请检查服务地址、服务状态或跨域配置
+

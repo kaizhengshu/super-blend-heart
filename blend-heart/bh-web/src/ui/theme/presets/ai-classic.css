@@ -1,0 +1,31 @@
+[data-bh-theme="ai-classic"] {
+  color-scheme: light;
+  --bh-paper: #f7f8fc;
+  --bh-surface: #ffffff;
+  --bh-surface-raised: #fbfcff;
+  --bh-card: var(--bh-surface);
+  --bh-ink: #1c2434;
+  --bh-ink-soft: #59657a;
+  --bh-line: rgba(28, 36, 52, 0.09);
+  --bh-primary: #14b8c6;
+  --bh-primary-hover: #096774;
+  --bh-primary-deep: #096774;
+  --bh-primary-soft: rgba(20, 184, 198, 0.1);
+  --bh-lilac: #7c83f7;
+  --bh-lilac-soft: rgba(124, 131, 247, 0.1);
+  --bh-heart: linear-gradient(135deg, #087081 0%, #504eb8 58%, #6940a5 100%);
+  --bh-success: #19734a;
+  --bh-warning: #9a6200;
+  --bh-danger: #b42318;
+  --bh-shadow: 0 12px 40px rgba(28, 36, 52, 0.08);
+  --bh-shadow-soft: 0 4px 18px rgba(28, 36, 52, 0.06);
+  --bh-radius: 16px;
+  --bh-radius-sm: 10px;
+  --bh-font: "Sora", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --bh-font-brand: "Orbitron", "Sora", sans-serif;
+  --bh-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --bh-page-decoration: radial-gradient(1200px 480px at 8% -10%, rgba(34,211,238,.1), transparent 55%), radial-gradient(900px 420px at 100% 0%, rgba(129,140,248,.11), transparent 50%);
+  --bh-focus: var(--bh-primary-deep);
+  --bh-button-shadow: 0 8px 18px rgba(14,138,150,.18);
+  --bh-selection: linear-gradient(90deg, rgba(20,184,198,.14), rgba(124,131,247,.12));
+}

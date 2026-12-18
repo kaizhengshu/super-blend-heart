@@ -39,6 +39,8 @@
     "control/notifications/messages.json",
     "control/notifications/source-state.json",
     "control/agents/rongrong-session.json",
+    "control/agents/personal/",
+    "config/blend-heart/",
     ".opencode/bh-pack-mount-armed",
     ".opencode/bh-session-load.json",
     ".opencode/bh-welcome-session.json",

@@ -120,6 +120,96 @@
   margin-top: 4px;
 }
 
+/* ─── “?” 帮助入口与浮层 ─── */
+.bh-help-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  padding: 0;
+  border: 1px solid var(--el-border-color);
+  border-radius: 50%;
+  background: var(--bh-surface);
+  color: var(--el-text-color-secondary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.bh-help-trigger:hover {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary-light-5);
+  background: var(--el-color-primary-light-9);
+}
+.bh-help-trigger:focus-visible {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(14, 138, 150, 0.18);
+}
+/* 视觉 18px，热区扩到 26px，触屏/鼠标都更好点 */
+.bh-help-trigger::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+.bh-help-popper.el-popper {
+  padding: 14px 16px !important;
+  border-radius: 12px;
+  box-shadow: 0 14px 38px rgba(28, 36, 52, 0.16);
+}
+.bh-help-content {
+  max-height: min(50vh, 380px);
+  overflow-y: auto;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--el-text-color-regular);
+  overflow-wrap: anywhere;
+}
+.bh-help-content p {
+  margin: 0 0 8px;
+}
+.bh-help-content p:last-child {
+  margin-bottom: 0;
+}
+.bh-help-content .bh-help-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--el-text-color-primary);
+}
+.bh-help-content strong {
+  color: var(--el-text-color-primary);
+  font-weight: 600;
+}
+.bh-help-content code {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  padding: 1px 4px;
+  background: var(--el-fill-color-light);
+  border-radius: 3px;
+}
+.bh-help-content ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+.bh-help-content li {
+  margin: 3px 0;
+}
+.bh-help-content a {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .help-glossary {
   margin: 12px 0;
 }

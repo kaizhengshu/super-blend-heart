@@ -1,0 +1,10 @@
+{
+  "id": "delivery",
+  "name": "交付归档",
+  "version": "1",
+  "kind": "script",
+  "prompt": "按当前实例核对已通过的产物、人工沿用依据和版本。",
+  "expected": "交付清单.md",
+  "acceptance": "每份有效交付可定位到节点、尝试和摘要。",
+  "scriptId": "delivery"
+}

@@ -1,0 +1,31 @@
+{
+  "source": "workflow",
+  "runId": "wf-facf5f425824b4ebbf1bebeca96c8571",
+  "jobs": [
+    {
+      "id": "wake-58287f6b6a87970129aa9be4fcbf",
+      "nodeId": "web",
+      "window": "20:00-08:00"
+    },
+    {
+      "id": "wake-c52b9e3b45fce3f07b2e8e805822",
+      "nodeId": "api",
+      "window": "20:00-08:00"
+    },
+    {
+      "id": "wake-0e3913f1b01cf6758bbe78d0fad3",
+      "nodeId": "cases",
+      "window": "20:00-08:00"
+    },
+    {
+      "id": "wake-bdda6eaf3fcb7ca4ce71b738468d",
+      "nodeId": "integration",
+      "window": "20:00-08:00"
+    },
+    {
+      "id": "wake-ebbc4e8fad0e48d3ab2c97bf59fb",
+      "nodeId": "qa",
+      "window": "20:00-08:00"
+    }
+  ]
+}

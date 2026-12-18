@@ -1,0 +1,28 @@
+{
+  "id": "msg-mxpk5wv8-21e7ae",
+  "schemaVersion": 1,
+  "title": "流程待办 · 需求分析",
+  "content": "标准研发流程　会话已空闲但未交回本轮结果，请核对工作区后重新派工",
+  "contentFormat": "text",
+  "type": "other",
+  "level": "warning",
+  "priority": 2,
+  "source": {
+    "kind": "workflow",
+    "id": "wf-facf5f425824b4ebbf1bebeca96c8571"
+  },
+  "dedupeKey": "workflow:ef4ecea61b5117227e916226b1bab4f45542fd31ae66eb9831f8ef6341adf44e",
+  "createdAt": "2026-12-16T03:15:49.796Z",
+  "readAt": "2026-12-16T03:16:19.647Z",
+  "deletedAt": null,
+  "expiresAt": null,
+  "actions": [],
+  "metadata": {
+    "workflow": {
+      "runId": "wf-facf5f425824b4ebbf1bebeca96c8571",
+      "nodeId": "requirements",
+      "attempt": 2,
+      "revision": 13
+    }
+  }
+}
