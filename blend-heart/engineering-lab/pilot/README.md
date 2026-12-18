@@ -18,6 +18,8 @@ node blend-heart/engineering-lab/pilot/run.mjs --runtime /your/safe/local/pilot-
 - 用户下载验收包时仅交付公开源码和脱敏证据；不包括模型 home、会话配置、进程令牌、真实公司数据。
 - 完整六例结束后，可以**不启动任何服务**离线核对原运行目录：`node blend-heart/engineering-lab/pilot/verify-archive.mjs <运行目录> dynamic`；用 `--fixed` 跑的那批在核对时传 `fixed`。工具重新计算源码包、每份接收文件、CI/部署/QA/放行正文的摘要，检查 B 的文件与 A 发布、部署原意图与受理、QA Trace 与最后放行都来自这一版；还会回读按源码版本保存的 CI 原始输出，核对通过数、失败/跳过数及三项覆盖率。输出不含地址、运行标识或凭据。只用于本试点生成的可信归档；不能证明有正式人员签署或生产放行，也不是归档的防篡改签名。
 
+- 可用 `node blend-heart/engineering-lab/pilot/report-archive.mjs <运行目录> dynamic` 重新验包并在标准输出生成脱敏中文 Markdown；固定交接改用 `fixed`。损坏或模式错误退出非零且 stdout 为空。先保存到临时文件，命令成功后再发布或替换已有汇报；同一份冻结源码的 CI 不重复计数。
+
 ## 节点和证据
 
 ```mermaid

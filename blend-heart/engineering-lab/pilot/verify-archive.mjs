@@ -37,7 +37,7 @@ function verifyCiLog(evidence,quality,id){
   assert.deepEqual(row.slice(1,4).map(Number),['lines','branches','functions'].map(key=>quality.coverage?.[key]),label)
 }
 
-export function verifyArchive(root,{dynamic=false}={}){
+export function verifyArchive(root,{dynamic=false,includeQuality=false}={}){
   const evidence=join(root,'evidence')
   assert.ok(!existsSync(join(evidence,'pilot-failure.json')),'试点已有失败记录')
   const m=read(join(evidence,'pilot-evidence.json'))
@@ -46,6 +46,7 @@ export function verifyArchive(root,{dynamic=false}={}){
   assert.deepEqual(sorted(m.cases.map(c=>c.id)),baseCases,'场景有遗漏或重复')
   assert.equal(new Set(m.cases.map(c=>c.runId)).size,baseCases.length,'重复使用同一实例')
   let frozenPackages=0
+  const qualityBySource=new Map()
   const cases=[...m.cases].sort((a,b)=>compare(a.id,b.id)).map(c=>{
     const {id,runId,rounds}=c
     const need=(condition,label)=>assert.ok(condition,id+' · '+label)
@@ -62,9 +63,11 @@ export function verifyArchive(root,{dynamic=false}={}){
     need(archive.id===runId&&bound?.inputs?.length&&accept,'缺少本实例交接档案')
     assert.deepEqual(accept.handoffSnapshot,bound,id+' · B 的在线记录与档案绑定不符')
     const files=bound.inputs.flatMap(x=>x.files.map(f=>[x.key,f.name,f.digest]))
-    const expected=1+(dynamic?dynamicExtras[id]||0:0)
+    const optionalCount=dynamic?dynamicExtras[id]||0:0
+    const expected=1+optionalCount
     need(files.length===expected&&files.filter(([key])=>key==='design.technical').length===1&&
       tuples(files).length===new Set(tuples(files)).size,id+' · 正式交接文件数不符')
+    need(files.filter(([key])=>key==='design.bundle').length===optionalCount,'扩展交接标识不符')
     assert.deepEqual(tuples(files),tuples(c.handoff.map(f=>[f.key,f.file,f.sha256])),id+' · B 的绑定与摘要不符')
     assert.deepEqual(tuples(files),tuples(design.registeredArtifacts.map(f=>[f.key,f.name,f.digest])),id+' · 送达与设计发布不符')
     const drafts=design.operatorArchiveInventory.filter(f=>f.name==='review-draft.md')
@@ -97,6 +100,15 @@ export function verifyArchive(root,{dynamic=false}={}){
         stage.deploymentId===deploy.deploymentId&&!!deploy.deploymentId&&deploy.target==='isolated-staging','部署意图与版本台回执不符')
       need(quality.ok===true&&quality.testsPassed>0&&quality.sourceFingerprint===sha(JSON.stringify(manifest.sources)),'CI 未绑定冻结源码')
       verifyCiLog(evidence,quality,id)
+      if(includeQuality){
+        const {testsPassed,coverage,sourceFingerprint}=quality
+        const verified={testsPassed,coverage:Object.fromEntries(['lines','branches','functions'].map(k=>[k,coverage[k]]))}
+        const previous=qualityBySource.get(sourceFingerprint)
+        if(previous){
+          assert.deepEqual(previous.verified,verified,id+' · 同一份源码的 CI 指标不一致')
+          previous.packages++
+        }else qualityBySource.set(sourceFingerprint,{verified,packages:1})
+      }
       need(qa.pass===(round===rounds)&&qa.candidateApp.build===build&&qa.response.traceId&&qa.response.traceId===qa.log.traceId,'QA 结论或 Trace 不符')
       for(const evidence of [deploy,quality,qa])artifact(delivery,evidence.reportDigest,id+' · QA/部署/CI 的档案正文不符')
     }
@@ -108,6 +120,7 @@ export function verifyArchive(root,{dynamic=false}={}){
     return {id,filesAtB:expected,qaRounds:rounds,simulatedGates:signed.length}
   })
   return {mode:dynamic?'dynamic':'fixed',openCode:m.openCodeVersion,frozenPackages,cases,
+    ...(includeQuality&&{qualitySources:[...qualityBySource.values()].map(({verified,packages})=>({...verified,packages}))}),
     scope:'隔离真实制品和证据；模型与外层签字为替身，不作为公司生产验收。'}
 }
 
