@@ -11,6 +11,7 @@ import {
   inferPackIdFromPath,
   loadPackOutputs,
   parseFrontmatterFile,
+  workflowOwner,
 } from "./bh-topic-contract-lib.js";
 import {
   TOPIC_PROGRESS_FILE,
@@ -73,6 +74,7 @@ export function resolveTopicContext(blendHeartRoot, opts = {}) {
     : meta.system_id
       ? [String(meta.system_id)]
       : [];
+  const workflow = workflowOwner(meta);
 
   return {
     ok: true,
@@ -88,7 +90,23 @@ export function resolveTopicContext(blendHeartRoot, opts = {}) {
     systemId: systemIds[0] || "",
     taskTopicPath: taskTopicPath.replace(/\\/g, "/"),
     topicProgressPath: topicProgressPath.replace(/\\/g, "/"),
+    workflow,
+    workflowOwnerPending: !workflow &&
+      (Object.hasOwn(meta, "workflow_id") || Object.hasOwn(meta, "workflow_node")),
   };
+}
+
+export const WORKFLOW_OWNED_TOPIC = "该研发题由流程编排管理，请从所属流程处理，不允许用普通定时续跑。";
+
+export const WORKFLOW_OWNER_PENDING = "该研发题的流程归属待核实，暂不允许普通定时或派工。";
+
+export function batchTopicOwner(blendHeartRoot, topicId, packId) {
+  if (!topicId) return null;
+  // A standalone scheduler root may have no installed Pack registry.
+  if (!fs.existsSync(path.join(blendHeartRoot, "registry", "packs.yaml"))) return null;
+  const ctx = resolveTopicContext(blendHeartRoot, { topicId, packId });
+  if (ctx.workflow) return { workflow: ctx.workflow, message: WORKFLOW_OWNED_TOPIC };
+  return ctx.workflowOwnerPending ? { message: WORKFLOW_OWNER_PENDING } : null;
 }
 
 /**

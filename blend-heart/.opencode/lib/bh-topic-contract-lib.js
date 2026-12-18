@@ -348,10 +348,12 @@ export function deleteTopics(blendHeartRoot, topicOrIds) {
 }
 // Persist ownership on the topic. Titles and the rolling run index cannot
 // identify a flow after a rename, restart or run history cleanup.
-function workflowOwner(meta) {
+export function workflowOwner(meta) {
   const missionId = meta?.workflow_id;
   const nodeId = meta?.workflow_node;
-  if (/^wf-[a-f0-9]{32}$/.test(missionId) && typeof nodeId === "string" && nodeId) {
+  if (typeof missionId === "string" && /^wf-[a-f0-9]{32}$/.test(missionId) &&
+      typeof nodeId === "string" && /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(nodeId) &&
+      !Object.hasOwn(Object.prototype, nodeId) && nodeId !== "prototype") {
     return { missionId, nodeId };
   }
   return null;

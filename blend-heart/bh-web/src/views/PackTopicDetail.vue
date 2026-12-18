@@ -9,6 +9,7 @@ import {
   jobScheduleLabel,
 } from "../composables/useBatchTopic.js";
 import TopicFileTree from "../components/TopicFileTree.vue";
+import { packTopicOwnership } from "../composables/packTopicOwnership.js";
 import { topic as topicCopy } from "../copy/consoleHelp.js";
 
 const route = useRoute();
@@ -20,16 +21,27 @@ const runs = ref([]);
 const fileTreeRef = ref(null);
 
 const enrolledJob = computed(() => jobForTopic(jobs.value, route.params.id));
+const ownership = computed(() => packTopicOwnership(topic.value));
+const canEnroll = computed(() => !loading.value && topic.value?.id === route.params.id && ownership.value.kind === "ordinary");
+let loadVersion = 0;
 const showHistory = computed(() => topicShowRunHistory(jobs.value, runs.value, route.params.id));
 
 async function load() {
+  const id = route.params.id;
+  const version = ++loadVersion;
   loading.value = true;
+  if (topic.value?.id !== id) {
+    topic.value = null;
+    jobs.value = [];
+    runs.value = [];
+  }
   try {
     const [t, j, r] = await Promise.all([
-      getTopic(route.params.id),
+      getTopic(id),
       getJobs(),
-      getRuns({ topicId: route.params.id }),
+      getRuns({ topicId: id }),
     ]);
+    if (version !== loadVersion || route.params.id !== id) return;
     topic.value = {
       ...t,
       // API（enrichTopic）返回 camelCase：contractOk / contractMissing / contractErrors；
@@ -45,10 +57,11 @@ async function load() {
     jobs.value = j.jobs || [];
     runs.value = r.runs || [];
   } catch (e) {
+    if (version !== loadVersion || route.params.id !== id) return;
     ElMessage.error(e.message);
     topic.value = null;
   } finally {
-    loading.value = false;
+    if (version === loadVersion) loading.value = false;
   }
 }
 
@@ -63,6 +76,7 @@ const contractErrorsText = computed(() => {
 });
 
 function goEnroll() {
+  if (!canEnroll.value) return;
   router.push({
     path: "/batch/jobs/new",
     query: { enrollTopic: route.params.id },
@@ -70,7 +84,7 @@ function goEnroll() {
 }
 
 function goViewJob() {
-  if (enrolledJob.value?.id) {
+  if (canEnroll.value && enrolledJob.value?.id) {
     router.push(`/batch/jobs/${encodeURIComponent(enrolledJob.value.id)}/edit`);
   }
 }
@@ -97,12 +111,17 @@ watch(() => route.params.id, load);
         </div>
         <div class="topic-hero-actions">
           <el-button @click="router.push('/pack/topics')">← 返回列表</el-button>
-          <template v-if="enrolledJob">
+          <template v-if="ownership.kind === 'workflow'">
+            <el-tag type="info">流程管理</el-tag>
+            <RouterLink :to="ownership.target" class="topic-flow-link">查看所属实例</RouterLink>
+          </template>
+          <el-tag v-else-if="ownership.kind === 'uncertain'" type="warning">归属待核实</el-tag>
+          <template v-else-if="enrolledJob">
             <el-tag type="success">已配置续跑</el-tag>
             <span v-if="enrolledJob.schedule" class="cron-hint">{{ jobScheduleLabel(enrolledJob) }}</span>
-            <el-button type="primary" plain @click="goViewJob">查看定时</el-button>
+            <el-button type="primary" plain :disabled="!canEnroll" @click="goViewJob">查看定时</el-button>
           </template>
-          <el-button v-else type="primary" @click="goEnroll">加入定时</el-button>
+          <el-button v-else type="primary" :disabled="!canEnroll" @click="goEnroll">加入定时</el-button>
           <el-button v-if="showHistory" plain @click="goRunHistory">本题执行历史</el-button>
         </div>
       </div>
@@ -148,6 +167,8 @@ watch(() => route.params.id, load);
 .topic-detail-title { margin: 0 0 8px; font-size: 22px; font-weight: 600; }
 .topic-detail-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: #666; }
 .topic-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.topic-flow-link { display:inline-flex;align-items:center;min-height:32px;color:var(--el-color-primary);text-decoration:underline;text-underline-offset:3px;font-size:14px;white-space:nowrap; }
+.topic-flow-link:focus-visible { outline:2px solid var(--el-color-primary);outline-offset:3px;border-radius:4px; }
 .cron-hint { font-size: 12px; color: #888; }
 .callout { margin-bottom: 16px; }
 .topic-files-card :deep(.el-card__body) { padding: 12px; }

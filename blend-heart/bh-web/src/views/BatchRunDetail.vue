@@ -82,7 +82,7 @@ const canCancel = computed(() =>
 
 const isFailed = computed(() => {
   const s = run.value?.status;
-  return s && !["success", "running", "pending_supervisor", "needs_user"].includes(s);
+  return s && !["success", "running", "pending_supervisor", "needs_user", "workflow_owned"].includes(s);
 });
 
 const isRunning = computed(() =>
@@ -401,6 +401,10 @@ onUnmounted(() => {
     <el-alert v-else-if="run?.status === 'needs_user'" type="warning" :closable="false" show-icon style="margin-bottom: 12px">
       {{ run.acceptance?.reason || batch.runDetail.needsUser }}
     </el-alert>
+    <el-alert v-else-if="run?.status === 'workflow_owned'" type="warning" :closable="false" show-icon style="margin-bottom: 12px">
+      {{ run.message || '本次普通定时没有派工。请在研发任务中核对流程归属，再处理旧计划。' }}
+      <RouterLink v-if="run.topicId" :to="'/pack/topics/' + encodeURIComponent(run.topicId)">查看研发任务</RouterLink>
+    </el-alert>
     <el-alert v-else-if="isRunning" type="info" :closable="false" show-icon style="margin-bottom: 12px">
       {{ batch.runDetail.running }}
     </el-alert>
@@ -423,7 +427,7 @@ onUnmounted(() => {
       </template>
     </el-card>
     <el-alert
-      v-if="run && !isRunning && !hasDelivery"
+      v-if="run && !isRunning && !hasDelivery && run.status !== 'workflow_owned'"
       type="warning"
       :closable="false"
       show-icon

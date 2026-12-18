@@ -30,7 +30,7 @@ import {
   readTriggerDispatch, writeTriggerDispatch,
 } from "./bh-batch-trigger-lib.js";
 import { batchLoadResultOk, resolveBatchLoadResult } from "./bh-batch-load-result-lib.js";
-import { buildWorkflowBootstrap } from "./bh-batch-topic-lib.js";
+import { buildWorkflowBootstrap, batchTopicOwner } from "./bh-batch-topic-lib.js";
 import { checkBatchRunnerGate, openOpencodeForRun } from "./bh-batch-runner-config-lib.js";
 import { cronMatches as libCronMatches } from "./bh-cron-lib.js";
 
@@ -158,14 +158,14 @@ function cronAlreadyFired(blendHeartRoot, jobId, date) {
  * @param {Record<string, unknown>} job
  * @param {Record<string, unknown>} spec
  */
-function createJobRun(blendHeartRoot, job, spec) {
+function createJobRun(blendHeartRoot, job, spec, workflow) {
   return createRunRecord(blendHeartRoot, {
     ...spec,
     resources: resourcesFor(job),
     ...(spec.trigger==="cron" && job.occurrence ? {occurrence:job.occurrence} : {}),
     // Preserve the caller’s durable binding on the very first write.
     // Admission still follows the ordinary scheduler rules above this layer.
-    ...(job.workflow?.bindingKey ? { workflow: job.workflow, trigger: "workflow" } : {}),
+    ...(workflow?.bindingKey ? { workflow, trigger: "workflow" } : {}),
     kind: spec.kind ?? String(job.kind || "prompt"),
     type: spec.type ?? String(job.type || "other"),
     sourceTemplateId: spec.sourceTemplateId ?? (job.sourceTemplateId ? String(job.sourceTemplateId) : null),
@@ -182,14 +182,45 @@ function createJobRun(blendHeartRoot, job, spec) {
  * @param {{ triggerId?: string }} [identity]
  */
 export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg, identity = {}) {
+  return startRun(blendHeartRoot, job, topicId, trigger, cfg, identity.triggerId);
+}
+
+// Only the in-process workflow adapter uses this entry. Neither the public
+// job form, manually supplied topic IDs nor persisted queue snapshots can
+// become trusted by adding a "workflow" property.
+export function attemptStartWorkflowRun(blendHeartRoot, job, topicId, cfg) {
+  const workflow = job.workflow;
+  if (!workflow || !/^wf-[a-f0-9]{32}$/.test(workflow.missionId) ||
+      !/^[a-f0-9]{64}$/.test(workflow.bindingKey) ||
+      String(job.id) !== 'wf-task-' + workflow.bindingKey)
+    throw Error('工作流派工身份无效');
+  return startRun(blendHeartRoot, job, topicId, "cron", cfg, undefined, workflow);
+}
+
+function startRun(blendHeartRoot, job, topicId, trigger, cfg, triggerId, workflow) {
   const createAttemptRun = spec => createJobRun(blendHeartRoot, job, {
     ...spec,
-    ...(identity.triggerId && { triggerId: identity.triggerId }),
-  });
+    ...(triggerId && { triggerId }),
+  }, workflow);
   const jobId = String(job.id);
-  if (job.enabled === false) {
-    return { started: false, reason: "disabled" };
+  const owned = batchTopicOwner(blendHeartRoot, topicId, job.packId);
+  if (owned && (!workflow || workflow.missionId !== owned.workflow?.missionId || workflow.nodeId !== owned.workflow?.nodeId)) {
+    const base = { started: false, reason: "workflow_owned", ...owned };
+    // An old cron occurrence gets an explicit non-started record. A queued
+    // request remains in the queue with its existing identity and reason.
+    if (trigger === "cron" && !workflow && job.enabled !== false) {
+      const slot = job.occurrence;
+      const prior = slot && listRuns(blendHeartRoot, {jobId, limit:Infinity}).find(run =>
+        run.topicId === topicId && run.status === "workflow_owned" &&
+        run.occurrence?.at === slot.at && run.occurrence?.version === slot.version);
+      if (prior) return base;
+      const run = createAttemptRun({ jobId, topicId, status: "workflow_owned", trigger, message: owned.message });
+      return { ...base, run };
+    }
+    return base;
   }
+  if (job.enabled === false) return { started: false, reason: "disabled" };
+  if (workflow && topicId && !owned) return { started:false, reason:"workflow_topic_unverified" };
 
   if (trigger === "cron") {
     const reason = periodConflict(job, topicId, listRuns(blendHeartRoot, {summaryOnly:true, limit:Infinity}))
@@ -366,6 +397,7 @@ function markedQueueRun(blendHeartRoot, marker) {
 // Retry is a new execution, not a reason to bypass the ordinary worker and
 // workspace limits. A busy candidate keeps its original retry budget.
 function retryReady(blendHeartRoot, run, job, cfg) {
+  if (batchTopicOwner(blendHeartRoot, run.topicId ?? job.topicId, job.packId)) return false;
   if (hasRunningForJob(blendHeartRoot, String(job.id), Number(job.maxConcurrent || 1))) return false;
   if (countRunningAgentRuns(blendHeartRoot) >= Number(cfg.globalMaxRunning || 2)) return false;
   const packId = job.packId || run.packId;
@@ -592,6 +624,10 @@ async function runTick(blendHeartRoot,opts,assertCurrent) {
         cfg,
         { triggerId },
       );
+      if (attempt.reason === "workflow_owned") {
+        block("workflow_owned", { workflow: attempt.workflow, message: attempt.message });
+        continue;
+      }
       if (attempt.reason === "global_busy_queue") {
         consumed = false;
         break;

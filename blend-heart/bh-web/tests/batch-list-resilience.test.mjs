@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createLatestListRead,topicTimerStatus} from '../src/composables/useBatchTopic.js'
+import {createLatestListRead,topicTimerStatus,runStatusLabel,statusTagType} from '../src/composables/useBatchTopic.js'
 
 const deferred=()=>Promise.withResolvers()
 const topic={id:'demo'}
@@ -11,6 +11,11 @@ test('disabled schedule is not active, and a disabled entry cannot shadow an act
  const disabled={...enrolled,enabled:false}
  assert.equal(topicTimerStatus(topic,[disabled],[]).label,'已停用')
  assert.equal(topicTimerStatus(topic,[disabled,enrolled],[]).label,'已配置')
+})
+
+test('a legacy cron blocked by workflow ownership is not classified as execution failure or completion',()=>{
+ assert.equal(runStatusLabel('workflow_owned'),'已拦截（未派工）')
+ assert.equal(statusTagType('workflow_owned'),'warning')
 })
 
 test('unknown schedule does not appear unconfigured or erase independently known history',()=>{

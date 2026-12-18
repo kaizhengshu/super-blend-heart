@@ -45,6 +45,7 @@
  *   PATCH/DELETE /api/v1/config/systems/:id
  *   GET/PUT /api/v1/config/agents-md  { file: root|base, content? }
  */
+import { batchTopicOwner } from '../../.opencode/lib/bh-batch-topic-lib.js';
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -324,6 +325,17 @@ async function dispatchSchedulerTick() {
   return tickResult;
 }
 
+function rejectOrdinaryOwnedTopics(res,topicIds,packId) {
+  for (const topicId of new Set(topicIds.filter(Boolean))) {
+    const ownership=batchTopicOwner(ROOT,topicId,packId);
+    if (ownership) {
+      json(res,409,{error:"workflow_owned",...ownership,topicId});
+      return true;
+    }
+  }
+  return false;
+}
+
 function formatTickRuns(tickResult) {
   const started = (tickResult?.startedRuns || []).map((r) => ({
     id: r.id,
@@ -338,7 +350,9 @@ function formatTickRuns(tickResult) {
     status: r.status,
     message: r.message,
   }));
-  return { startedRuns: started, skippedRuns: skipped, opencodeBlocked: tickResult?.opencodeBlocked === true, autoOpened: tickResult?.autoOpened === true };
+  const triggerBlocks=(tickResult?.triggerBlocks || []).filter(x=>x.reason==='workflow_owned')
+    .map(({jobId,topicId,reason,workflow,message})=>({jobId,topicId,reason,workflow,message}));
+  return { startedRuns: started, skippedRuns: skipped, ...(triggerBlocks.length&&{triggerBlocks}), opencodeBlocked: tickResult?.opencodeBlocked === true, autoOpened: tickResult?.autoOpened === true };
 }
 
 /** 把一次 tick 的结果写进控制台日志（有起跑/跳过/阻塞时才记，避免每分钟刷屏） */
@@ -1710,7 +1724,8 @@ async function handle(req, res) {
     const taskId = decodeURIComponent(topicEnrollMatch[1]);
     const configLib = await import(pathToFileURL(path.join(LIB, "bh-console-config-lib.js")).href);
     const job = configLib.findEnrollJobForTopic(ROOT, taskId);
-    return json(res, 200, { enrolled: !!job, job: job || null });
+    const ownership = batchTopicOwner(ROOT, taskId);
+    return json(res, 200, { enrolled: !!job, job: job || null, canEnroll: !ownership, ...(ownership || {}) });
   }
 
   const topicMatch = pathname.match(/^\/api\/v1\/pack\/topics\/([^/]+)(\/progress)?$/);
@@ -2269,7 +2284,6 @@ async function handle(req, res) {
   }
 
   if (pathname === "/api/v1/batch/run" && req.method === "POST") {
-    if (await rejectIfOpencodeDown(res)) return;
     let payload;
     try {
       payload = await readBody(req);
@@ -2290,6 +2304,7 @@ async function handle(req, res) {
       if (!resolved.ok) return json(res, 404, { error: "template_not_found", templateId });
       const snapshot = /** @type {Record<string, unknown>} */ ({ ...resolved.snapshot });
       if (topicIds.length === 1 && snapshot.continue) snapshot.topicId = topicIds[0];
+      if (rejectOrdinaryOwnedTopics(res,topicIds,snapshot.packId) || await rejectIfOpencodeDown(res)) return;
       const item = triggerLib.enqueueTrigger(ROOT, {
         jobSnapshot: snapshot,
         templateId: String(templateId),
@@ -2322,6 +2337,7 @@ async function handle(req, res) {
     const mergedTopics = [...topicIds];
     const boundTopic = batchJobs.coerceScalarId(/** @type {any} */ (job).topicId);
     if (boundTopic) mergedTopics.unshift(boundTopic);
+    if (rejectOrdinaryOwnedTopics(res,mergedTopics,job.packId) || await rejectIfOpencodeDown(res)) return;
     const item = triggerLib.enqueueTrigger(ROOT, {
       jobId,
       topicIds: [...new Set(mergedTopics.filter(Boolean))],
@@ -2408,9 +2424,8 @@ async function handle(req, res) {
     if (incoming.scope == null) incoming.scope = "user";
     const result = batchJobs.upsertJob(ROOT, incoming);
     if (!result.ok) {
-      const code = result.errors?.some((e) => e.code === "topic_already_enrolled")
-        ? "topic_already_enrolled"
-        : "validation_failed";
+      const code = ["workflow_owned","topic_already_enrolled"].find(code=>result.errors?.some(e=>e.code===code))
+        || "validation_failed";
       return json(res, 422, { error: code, details: result.errors });
     }
     return json(res, 201, result.job);
@@ -2782,9 +2797,8 @@ async function handle(req, res) {
       );
       if (result.code === "not_found") return json(res, 404, { error: "job_not_found", jobId });
       if (!result.ok) {
-        const code = result.errors?.some((e) => e.code === "topic_already_enrolled")
-          ? "topic_already_enrolled"
-          : "validation_failed";
+        const code = ["workflow_owned","topic_already_enrolled"].find(code=>result.errors?.some(e=>e.code===code))
+          || "validation_failed";
         return json(res, 422, { error: code, details: result.errors });
       }
       return json(res, 200, result.job);
@@ -2812,7 +2826,6 @@ async function handle(req, res) {
       if (/** @type {any} */ (job).enabled === false) {
         return json(res, 409, { error: "job_disabled", jobId });
       }
-      if (await rejectIfOpencodeDown(res)) return;
       let payload = {};
       try {
         payload = await readBody(req);
@@ -2824,6 +2837,9 @@ async function handle(req, res) {
       if (boundTopic) {
         topicIds.unshift(boundTopic);
       }
+      // Check the complete selection before submitting any item, including
+      // older saved jobs and ad hoc multi-topic choices.
+      if (rejectOrdinaryOwnedTopics(res,topicIds,job.packId) || await rejectIfOpencodeDown(res)) return;
       const queued = batchRuns.triggerJobRun(ROOT, jobId, {
         topicIds: [...new Set(topicIds.filter(Boolean))],
       });

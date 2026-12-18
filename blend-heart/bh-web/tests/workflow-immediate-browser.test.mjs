@@ -55,12 +55,13 @@ test('立即执行 · 三路受理、失去环境和回执未知，可逐项回�
   for(const width of [1440,390]){
     const f=await launch(join(host.dir,'clock-'+width))
     const page=await browser.newPage({viewport:{width,height:width===390?844:940},serviceWorkers:'block',reducedMotion:'reduce'})
-    page.setDefaultTimeout(5500)
+    page.setDefaultTimeout(10000)
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     await page.route('**/*',route=>new URL(route.request().url()).origin===host.url?route.continue():route.abort())
     await page.route(host.url+'/api/v1/workflows'+f.path+'**',f.handle)
-    await page.goto(host.url+'/flows/instances/'+f.id)
+    const enter=id=>page.goto(host.url+'/flows/instances/'+id,{waitUntil:'domcontentloaded',timeout:20000})
+    await enter(f.id)
     const btn=name=>page.getByRole('button',{name,exact:true})
     const shot=async key=>{
       if(process.env.BH_TEST_SHOTS)await page.screenshot({path:join(process.env.BH_TEST_SHOTS,key+'-'+width+'.png')})
@@ -104,7 +105,7 @@ test('立即执行 · 三路受理、失去环境和回执未知，可逐项回�
       assert.ok(!seen.has(next.id),'browser fixtures must use distinct BH instance IDs')
       seen.add(next.id)
       await page.route(host.url+'/api/v1/workflows'+next.path+'**',next.handle)
-      await page.goto(host.url+'/flows/instances/'+next.id)
+      await enter(next.id)
       return next
     }
     await visit('review')

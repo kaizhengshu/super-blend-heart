@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { statSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { attemptStartRun,readSchedulerConfig } from '../../../.opencode/lib/bh-batch-scheduler-lib.js'
+import { attemptStartWorkflowRun,readSchedulerConfig } from '../../../.opencode/lib/bh-batch-scheduler-lib.js'
 import { listRuns,readRun,patchRun } from '../../../.opencode/lib/bh-batch-runs-lib.js'
 import { initTopic,listTopicsNewestFirst } from '../../../.opencode/lib/bh-topic-contract-lib.js'
 import { ensure } from '../../../agentic-workflow/workflow/data.mjs'
@@ -116,7 +116,7 @@ export function createBhAdapter(root,provider=createProvider(root)){
         summary:'关联流程 '+run.id+' · '+node.id,system_ids:systems.map(r=>r.id)}).task_id
       job.topicId=topic
     }
-    const result=attemptStartRun(root,job,job.topicId,'cron',readSchedulerConfig(root))
+    const result=attemptStartWorkflowRun(root,job,job.topicId,readSchedulerConfig(root))
     if(!result.started&&busy[result.reason])return {defer:busy[result.reason],topicId:job.topicId}
     ensure(result.run?.id,'派工未被受理 '+(result.reason||''))
     const runId=result.run.id

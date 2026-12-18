@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { loadPackConfig, parsePackYaml, resolveSkillPath } from "./bh-pack-mount-lib.js";
-import { syncWorkflowPackFromTopic, resolveTopicContext } from "./bh-batch-topic-lib.js";
+import { syncWorkflowPackFromTopic, resolveTopicContext, WORKFLOW_OWNED_TOPIC, WORKFLOW_OWNER_PENDING } from "./bh-batch-topic-lib.js";
 import { hasRunningForJob } from "./bh-batch-runs-lib.js";
 import { initTopic } from "./bh-topic-contract-lib.js";
 import { validateCron } from "./bh-cron-lib.js";
@@ -390,6 +390,9 @@ export function validateJob(job, opts = {}) {
       const ctx = resolveTopicContext(opts.blendHeartRoot, { topicId: wfTopicId });
       if (!ctx.ok) {
         errors.push({ code: "J12", message: `研发Id 不存在：${wfTopicId}` });
+      } else if ((ctx.workflow || ctx.workflowOwnerPending) && !(job.enabled === false && opts.disableOwnedTopic === wfTopicId)) {
+        errors.push({ code: "workflow_owned", message: ctx.workflow ? WORKFLOW_OWNED_TOPIC : WORKFLOW_OWNER_PENDING,
+          ...(ctx.workflow && { workflow: ctx.workflow }) });
       } else if (String(job.packId || "") !== ctx.packId) {
         errors.push({
           code: "J13",
@@ -513,6 +516,7 @@ export function getJob(blendHeartRoot, id) {
  */
 export function upsertJob(blendHeartRoot, job, opts = {}) {
   let draft = { ...job };
+  delete draft.workflow; // persisted ordinary jobs cannot supply the controller binding
   /** 自动开题创建的目录；后续任一环节失败时回滚，避免孤儿题堆积 */
   let createdTopicDir = null;
   const rollbackCreatedTopic = () => {
@@ -658,7 +662,10 @@ export function patchJob(blendHeartRoot, id, patchFn, opts = {}) {
     auditReason = String(opts.reason || "").trim() || "恢复底座维护任务";
     merged.disableAudit = { at: new Date().toISOString(), reason: auditReason, action: auditAction };
   }
-  const result = upsertJob(blendHeartRoot, merged);
+  // Permit cleanup of an already attached legacy job, never a new binding.
+  const disableOwnedTopic = merged.enabled === false && existing.kind === "workflow" && merged.kind === "workflow" &&
+    coerceScalarId(existing.topicId) === coerceScalarId(merged.topicId) ? coerceScalarId(existing.topicId) : undefined;
+  const result = upsertJob(blendHeartRoot, merged, { disableOwnedTopic });
   if (result.ok && auditAction) appendMaintenanceAudit(blendHeartRoot, result.job || merged, auditAction, auditReason);
   return result;
 }

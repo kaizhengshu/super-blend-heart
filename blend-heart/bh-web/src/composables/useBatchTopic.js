@@ -159,7 +159,7 @@ export function displayJobTopicId(job) {
 export function statusTagType(status) {
   if (status === "running" || status === "pending_supervisor") return "warning";
   if (status === "success") return "success";
-  if (status === "needs_user" || status === "incomplete") return "warning";
+  if (status === "needs_user" || status === "incomplete" || status === "workflow_owned") return "warning";
   if (status === "question_blocked") return "danger";
   if (
     status === "queued" ||
@@ -186,6 +186,7 @@ export function runStatusLabel(v, batchCopy) {
   if (v === "pending_supervisor") return b.statusPendingSupervisor || "待融融验收";
   if (v === "needs_user") return b.statusNeedsUser || "待你确认";
   if (v === "question_blocked") return "已拦截（禁止提问）";
+  if (v === "workflow_owned") return "已拦截（未派工）";
   if (v === "supervisor_rejected") return b.statusSupervisorRejected || "验收未通过";
   if (v === "supervisor_exhausted") return b.statusSupervisorExhausted || "验收轮次用尽";
   if (v === "skipped_overlap") return "已跳过（重复执行）";
