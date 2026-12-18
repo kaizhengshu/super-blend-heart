@@ -22,6 +22,21 @@ const artifact=(root,d,label)=>{
   assert.equal(sha(readFileSync(join(root,'artifacts',d+'.md'))),d,label)
 }
 
+function verifyCiLog(evidence,quality,id){
+  const label=id+' · CI 原始日志没有证明所报告的测试和覆盖率'
+  const file='node-ci-'+quality.sourceFingerprint+'.txt'
+  // Recognize only the pilot's two filenames, never a path supplied by a report.
+  const legacy=quality.log==='/quality/node-ci-coverage.txt'
+  assert.ok(legacy||quality.log==='/quality/'+file,label)
+  const log=readFileSync(join(evidence,'quality',legacy?'node-ci-coverage.txt':file),'utf8')
+  assert.equal(sha(log),quality.sha256,label)
+  assert.ok(digestPattern.test(quality.sha256),label)
+  const count=name=>Number(log.match(new RegExp('^(?:#|ℹ) '+name+' (\\d+)\\s*$','m'))?.[1]??NaN)
+  const row=log.match(/^(?:#|ℹ)\s+all files\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)/m)
+  assert.ok(count('pass')===quality.testsPassed&&count('fail')===0&&count('skipped')===0&&row,label)
+  assert.deepEqual(row.slice(1,4).map(Number),['lines','branches','functions'].map(key=>quality.coverage?.[key]),label)
+}
+
 export function verifyArchive(root,{dynamic=false}={}){
   const evidence=join(root,'evidence')
   assert.ok(!existsSync(join(evidence,'pilot-failure.json')),'试点已有失败记录')
@@ -81,6 +96,7 @@ export function verifyArchive(root,{dynamic=false}={}){
       need(digestPattern.test(intent.requestKey)&&intent.requestKey===stage.requestKey&&intent.requestKey===deploy.requestKey&&
         stage.deploymentId===deploy.deploymentId&&!!deploy.deploymentId&&deploy.target==='isolated-staging','部署意图与版本台回执不符')
       need(quality.ok===true&&quality.testsPassed>0&&quality.sourceFingerprint===sha(JSON.stringify(manifest.sources)),'CI 未绑定冻结源码')
+      verifyCiLog(evidence,quality,id)
       need(qa.pass===(round===rounds)&&qa.candidateApp.build===build&&qa.response.traceId&&qa.response.traceId===qa.log.traceId,'QA 结论或 Trace 不符')
       for(const evidence of [deploy,quality,qa])artifact(delivery,evidence.reportDigest,id+' · QA/部署/CI 的档案正文不符')
     }

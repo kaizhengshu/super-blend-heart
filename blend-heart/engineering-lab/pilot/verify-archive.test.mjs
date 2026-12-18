@@ -11,6 +11,7 @@ const hash=x=>createHash('sha256').update(x).digest('hex')
 const json=(path,value)=>put(path,JSON.stringify(value))
 const put=(path,value)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,value)}
 const read=path=>JSON.parse(readFileSync(path,'utf8'))
+const output='ℹ pass 52\nℹ fail 0\nℹ skipped 0\nℹ all files | 98.06 | 87.39 | 99.03 |\n'
 function fixture(t){
  const root=mkdtempSync(join(tmpdir(),'bh-archive-test-'))
  t.after(()=>rmSync(root,{recursive:true,force:true}))
@@ -39,7 +40,10 @@ function fixture(t){
    json(join(dir,'deploy-intent-'+round+'.json'),{...shared,requestKey})
    json(join(dir,'stage-'+round+'.json'),delegation)
    json(join(dir,'deploy-'+round+'.json'),{...delegation,target:'isolated-staging',reportDigest:text(id+' deployed '+round)})
-   json(join(dir,'quality-'+round+'.json'),{...shared,ok:true,testsPassed:52,sourceFingerprint:hash(JSON.stringify(sources)),reportDigest:text(id+' quality '+round)})
+   const sourceFingerprint=hash(JSON.stringify(sources)), log='node-ci-'+sourceFingerprint+'.txt'
+   put(join(evidence,'quality',log),output)
+   json(join(dir,'quality-'+round+'.json'),{...shared,ok:true,testsPassed:52,sourceFingerprint,
+     reportDigest:text(id+' quality '+round),log:'/quality/'+log,sha256:hash(output),coverage:{lines:98.06,branches:87.39,functions:99.03}})
    json(join(dir,'qa-'+round+'.json'),{...shared,candidateApp:{build},response:{traceId},log:{traceId},pass:round===rounds,
      reportDigest:text(id+' QA '+round)})
   }
@@ -80,4 +84,19 @@ test('rejects mismatched snapshots, deploy intent, QA Trace, final release and o
  assert.throws(()=>verifyArchive(root),/冻结源包摘要或轮次不符/)
  put(path,original)
  assert.equal(verifyArchive(root).frozenPackages,7)
+})
+
+test('rejects swapped CI stdout, a fabricated percentage, and unexpected logfile paths',t=>{
+ const {root,dir}=fixture(t), qualityPath=join(dir,'quality-1.json')
+ const original=read(qualityPath), path=join(root,'evidence','quality','node-ci-'+original.sourceFingerprint+'.txt')
+ put(path,output.replace('pass 52','pass 51'))
+ assert.throws(()=>verifyArchive(root),/CI 原始日志/)
+ put(path,output)
+ original.coverage.lines=100
+ json(qualityPath,original)
+ assert.throws(()=>verifyArchive(root),/CI 原始日志/)
+ original.coverage.lines=98.06
+ original.log='/quality/old-test.txt'
+ json(qualityPath,original)
+ assert.throws(()=>verifyArchive(root),/CI 原始日志/)
 })

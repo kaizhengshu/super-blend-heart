@@ -95,13 +95,14 @@ try{
         await command(process.execPath,['--check',dst],{cwd:isolatedCI,env:shell,timeout:8000})
       }
       const {stdout}=await command(process.execPath,['--test','--experimental-test-coverage',...targetTests],{cwd:isolatedCI,env:shell,timeout:50000,maxBuffer:1048576})
-      await writeFile(join(qaWork,'node-ci-coverage.txt'),stdout)
       const pass=Number(stdout.match(/(?:^|\n)(?:#|ℹ) pass (\d+)/)?.[1]||0)
       const all=stdout.match(/all files\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)/)
       assert.ok(pass>0&&all&&Number(all[1])>=75,'实际覆盖率或用例数未达试点门槛')
+      const logName='node-ci-'+sourceFingerprint+'.txt'
+      await writeFile(join(qaWork,logName),stdout,{flag:'wx',mode:0o600})
       return {ok:true,sourceFingerprint,testsPassed:pass,coverage:{lines:Number(all[1]),branches:Number(all[2]),functions:Number(all[3])},
         reviewScope:'CI 从冻结候选解包的源码执行。仍须人工 CR，不是公司 CRCA 结论。',
-        log:'/quality/node-ci-coverage.txt',sha256:fileHash(stdout)}
+        log:'/quality/'+logName,sha256:fileHash(stdout)}
     })())
     return qualityBySource.get(sourceFingerprint)
   }
