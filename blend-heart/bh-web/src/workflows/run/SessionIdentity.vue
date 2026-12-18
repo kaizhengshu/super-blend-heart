@@ -1,13 +1,12 @@
 <script setup>
 import {computed,onBeforeUnmount,ref,watch} from 'vue'
-import {CopyDocument,Refresh} from '@element-plus/icons-vue'
+import {CopyDocument,MoreFilled,Refresh} from '@element-plus/icons-vue'
 import {workflowApi,messageOf} from '../client.js'
-import {dateOf} from '../present.js'
 import {sessionLocator,sessionIdentityQuery} from './sessionIdentity.js'
 
 const props=defineProps({runId:{type:String,required:true},nodeId:{type:String,required:true},
- execution:Object,attempt:Number,liveIdentity:Object,missing:Boolean,compact:Boolean})
-const live=ref(null),verifying=ref(false),feedback=ref(''),failure=ref(''),notFound=ref(false)
+ execution:Object,attempt:Number,liveIdentity:Object,missing:Boolean})
+const live=ref(null),verifying=ref(false),feedback=ref(''),failure=ref(''),notFound=ref(false),advanced=ref(false)
 const locator=computed(()=>sessionLocator(props.execution,live.value||props.liveIdentity))
 const unavailable=computed(()=>notFound.value||(props.missing&&!live.value))
 let pending
@@ -22,6 +21,7 @@ watch(()=>[props.runId,props.nodeId,props.execution?.sessionId,props.attempt],()
  feedback.value=''
  failure.value=''
  notFound.value=false
+ advanced.value=false
 },{flush:'sync'})
 watch(()=>props.liveIdentity,identity=>{
  if(identity?.id===locator.value?.id){
@@ -56,6 +56,12 @@ async function verify(){
 }
 async function copy(key){
  const id=locator.value?.id
+ if(!id||verifying.value)return
+ if(key==='title'&&(!locator.value.title||unavailable.value)){
+   await verify()
+   if(locator.value?.id!==id)return
+   if(!locator.value.title||unavailable.value){advanced.value=true;return}
+ }
  const value=locator.value?.[key]
  if(!value||unavailable.value)return
  const label=key==='id'?'Session ID':'会话名称'
@@ -64,42 +70,42 @@ async function copy(key){
    await navigator.clipboard.writeText(value)
    message='已复制'+label
  }catch{
-   message='自动复制失败，请手动选择下方原文复制。'
+   message='复制失败，请手动复制。'
+   if(locator.value?.id===id)advanced.value=true
  }
  if(locator.value?.id===id)feedback.value=message
 }
 </script>
 <template>
- <section v-if="locator" class="session-identity wf-stack" :class="{compact}" aria-label="OpenCode 会话定位">
-  <div class="wf-row details">
-   <b>OpenCode 会话定位</b>
-   <button v-if="!locator.live||notFound||missing" type="button" class="wf-btn small link" :disabled="verifying"
-    @click="verify"><Refresh/>{{verifying?'正在核实…':'核实会话名称'}}</button>
+ <div v-if="locator" class="session-identity" aria-label="OpenCode 会话操作">
+  <button type="button" class="wf-btn small link" :disabled="verifying" @click="copy('title')">
+   <CopyDocument/>{{verifying?'正在读取…':'复制会话名'}}
+  </button>
+  <button type="button" class="wf-btn icon small link" aria-label="更多会话操作"
+   :aria-expanded="advanced" @click="advanced=!advanced"><MoreFilled/></button>
+  <small v-if="feedback&&!advanced" role="status">{{feedback}}</small>
+  <div v-if="advanced" class="session-extra wf-stack" @keydown.esc.stop="advanced=false">
+   <code v-if="locator.title&&!unavailable">{{locator.title}}</code>
+   <small v-else-if="unavailable">找不到这次会话。</small>
+   <small v-else>会话名称尚未核实。</small>
+   <div v-if="!unavailable" class="wf-row identity-row">
+    <code>{{locator.id}}</code>
+    <button type="button" class="wf-btn small link" @click="copy('id')">复制 Session ID</button>
+   </div>
+   <div class="wf-row identity-actions">
+    <button type="button" class="wf-btn small link" :disabled="verifying" @click="verify"><Refresh/>核实名称</button>
+    <slot/>
+   </div>
+   <small v-if="failure" role="alert">{{failure}}</small>
+   <small v-if="feedback" role="status">{{feedback}}</small>
   </div>
-  <p v-if="unavailable" class="wf-note warn">OpenCode 暂无这次会话。请先重新核实，不会用其他跑次替代。</p>
-  <template v-else>
-   <div v-if="locator.title" class="identity-row">
-    <span><small>{{locator.live?'OpenCode 当前名称':'最近核实的名称'}}<template v-if="!locator.live&&locator.verifiedAt"> · {{dateOf(locator.verifiedAt)}}</template></small><code>{{locator.title}}</code></span>
-    <button type="button" class="wf-btn small link" @click="copy('title')"><CopyDocument/>复制名称</button>
-   </div>
-   <small v-else>尚无已核实的 OpenCode 名称，可用已绑定的 Session ID 定位。</small>
-   <div class="identity-row">
-    <span><small>Session ID</small><code>{{locator.id}}</code></span>
-    <button type="button" class="wf-btn small link" @click="copy('id')"><CopyDocument/>复制 Session ID</button>
-   </div>
-  </template>
-  <small v-if="failure" role="alert">{{failure}}</small>
-  <small v-if="feedback" role="status">{{feedback}}</small>
- </section>
+ </div>
 </template>
 <style scoped>
-.session-identity{min-width:0;border:1px solid var(--bh-line);border-radius:var(--bh-radius-sm);padding:7px 9px;gap:4px;font-size:12px}
-.details{justify-content:space-between}
-.identity-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.identity-row span{min-width:0}
-.identity-row code{display:block;overflow-wrap:anywhere;white-space:pre-wrap}
-.identity-row small{color:var(--wf-muted)}
-.compact .wf-btn{min-height:24px;padding:3px 5px}
-.session-identity .wf-note{padding:5px 7px}
-@media(max-width:450px){.identity-row{flex-wrap:wrap}.identity-row .wf-btn{min-height:34px}}
+.session-identity{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;font-size:12px}
+.session-identity>.wf-btn{min-height:32px;padding-block:3px;white-space:nowrap}
+.session-extra{flex:1 0 100%;min-width:0;padding:8px 10px;border:1px solid var(--bh-line);border-radius:var(--bh-radius-sm);gap:5px}
+.session-extra code{overflow-wrap:anywhere;white-space:pre-wrap}
+.identity-row,.identity-actions{flex-wrap:wrap;gap:5px}
+.identity-row .wf-btn{margin-inline-start:auto}
 </style>

@@ -150,7 +150,7 @@ async function launch(){
       <span class="wf-pill" data-tone="primary"><Lock v-if="template.source==='team'"/>{{sourceOf(template)}}</span>
      </div>
      <div class="wf-row wf-meta identity"><span>v{{template.version}}</span><code>{{template.id}}</code></div>
-     <details class="wf-fold hash"><summary>内容摘要 · {{template.digest?.slice(0,12)}}</summary><code>{{template.digest}}</code></details>
+     <details v-if="preview" class="wf-fold hash"><summary>模板版本详情</summary><code>{{template.digest}}</code></details>
     </div>
     <p v-if="modelOffline" class="wf-note warn">模型执行器未启用。可先核对计划，模型节点需等执行器可用后才能运行。</p>
     <p v-if="unavailable.length" class="wf-note warn">目录暂不可用 · {{unavailable.join('、')}}。请核对系统登记中的路径。</p>

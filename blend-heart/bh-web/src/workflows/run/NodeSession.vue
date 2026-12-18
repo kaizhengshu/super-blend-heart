@@ -97,14 +97,14 @@ onBeforeUnmount(()=>{
 </script>
 <template>
  <section class="conversation">
-   <header class="wf-row">
-    <span v-if="historical" class="wf-pill">第 {{state.attempt}} 次 · 历史只读</span>
-    <small v-else-if="data" :title="sessionId">{{labels[data.status]||'会话已绑定'}}</small>
-    <small v-if="data?.openReason&&!historical&&!data.canOpen" class="wf-right">{{data.openReason}}</small>
-    <button v-if="data?.canOpen&&!historical" type="button" class="wf-btn small wf-right" :disabled="view.pending||uncertain||!!error" @click="confirm('open')"><Monitor/>在 Git Bash 打开</button>
-    <button type="button" class="wf-btn icon small" :disabled="loading" title="刷新会话" aria-label="刷新会话" @click="refresh"><Refresh/></button>
+   <header class="wf-row session-bar">
+    <SessionIdentity :run-id="runId" :node-id="nodeId" :attempt="attempt??undefined" :execution="state.execution" :live-identity="data?.sessionIdentity" :missing="error?.status===404">
+     <button v-if="data?.canOpen&&!historical" type="button" class="wf-btn small link" :disabled="view.pending||uncertain||!!error" @click="confirm('open')"><Monitor/>在 Git Bash 打开</button>
+     <button type="button" class="wf-btn small link" :disabled="loading" @click="refresh"><Refresh/>刷新会话</button>
+    </SessionIdentity>
+    <small v-if="historical" class="wf-right">历史 · 第 {{state.attempt}} 次</small>
+    <small v-else-if="data?.status&&data.status!=='idle'" class="wf-right">{{labels[data.status]||''}}</small>
    </header>
-   <SessionIdentity class="conversation-identity" :run-id="runId" :node-id="nodeId" :attempt="attempt??undefined" :execution="state.execution" :live-identity="data?.sessionIdentity" :missing="error?.status===404" compact/>
    <LoadNotice v-if="error" :error="error" :compact="!!view.messages.length" @retry="refresh"/>
    <ConversationTranscript ref="transcript" :messages="view.messages" :open-activities="view.openActivities"
     :status="data?.status" :readonly="historical" :loading="!data&&!error"
@@ -117,7 +117,7 @@ onBeforeUnmount(()=>{
     </template>
    </ConversationTranscript>
    <div v-if="view.unread" class="earlier"><button type="button" class="wf-btn small link" @click="bottom"><Bottom/>有新消息</button></div>
-   <footer class="wf-stack">
+   <footer v-if="view.feedback||(data?.canSend&&!historical)||data?.sendReason" class="wf-stack">
     <div v-if="view.feedback" class="wf-note" :class="feedback[view.feedback.status][1]" role="status">
      <strong>{{feedback[view.feedback.status][0]}}</strong> {{view.feedback.message}}
      <button v-if="uncertain" type="button" class="wf-btn small" @click="view.feedback=null">我已核对</button>
@@ -129,7 +129,7 @@ onBeforeUnmount(()=>{
       <button type="button" class="wf-btn primary" :disabled="view.pending||!view.draft.trim()||uncertain||!!error" @click="confirm('send')"><Promotion/>{{view.pending?'处理中…':'发送消息'}}</button>
      </div>
     </template>
-    <small v-else-if="data">{{data.sendReason||'此会话当前仅可查看。'}}</small>
+    <small v-else-if="data?.sendReason">{{data.sendReason}}</small>
    </footer>
    <FlowDialog v-if="dialog" :title="dialog.type==='send'?'发送到节点会话':'在 Git Bash 打开会话'" @close="dialog=null">
      <div class="wf-stack">
@@ -146,10 +146,9 @@ onBeforeUnmount(()=>{
  </section>
 </template>
 <style scoped>
-.conversation-identity{margin:5px 14px;flex-shrink:0}
 .conversation{min-height:0;display:flex;flex-direction:column;height:100%}
 header,footer{padding:11px 14px}
-header{border-bottom:1px solid var(--bh-line)}
+header.session-bar{padding:3px 10px;gap:4px;border-bottom:1px solid var(--bh-line);flex-wrap:wrap;flex-shrink:0}
 footer.wf-stack{gap:9px;border-top:1px solid var(--bh-line)}
 .earlier{text-align:center}
 .draft{background:var(--bh-surface-raised);padding:12px;border-radius:var(--bh-radius-sm)}

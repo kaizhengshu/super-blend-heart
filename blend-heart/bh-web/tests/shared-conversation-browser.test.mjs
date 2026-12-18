@@ -21,12 +21,15 @@ test('scheduled transcript and workflow node share real browser message/Markdown
    inputs:{requirement:'对话联调',systemIds:[]},status:'done',nodes:{
     qa:{id:'qa',attempt:1,status:'done',history:[],execution:{sessionId:'ses_workflow'}}
    },controls:{actions:[],nodes:{}},events:[],conflicts:[],schedules:[]}
+ const nativeTitle='BH 航旅 · 验收 · 第 1 次'
+ const sessionIdentity={id:'ses_workflow',title:nativeTitle,verifiedAt:'2026-12-18T08:40:00.000Z'}
  const messages=[{id:'prompt',role:'user',text:'请核对'},{id:'tool',role:'assistant',activity:true,text:'查阅文件完成'},
    {id:'reply',role:'assistant',text:'## 已核对'}]
  for(const width of [1440,390]){
    const running=width===1440
    const page=await browser.newPage({viewport:{width,height:880},serviceWorkers:'block',reducedMotion:'reduce'})
    page.setDefaultTimeout(6500)
+   await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin:host.url})
    const errors=[],writes=[]
    page.on('pageerror',error=>errors.push(error.message))
    await page.route('**/*',route=>new URL(route.request().url()).origin===host.url?route.continue():route.abort())
@@ -39,7 +42,7 @@ test('scheduled transcript and workflow node share real browser message/Markdown
      if(p.endsWith('/agent/reports/'+batchId))return route.fulfill({json:{dialogue:{markdown:raw}}})
      if(p.endsWith('/batch/runs/'+batchId+'/agent-messages'))return route.fulfill({contentType:'text/event-stream',body:sse})
      if(p.endsWith('/workflows/runs/'+flowId))return route.fulfill({json:{run:flow}})
-     if(p.endsWith('/workflows/runs/'+flowId+'/sessions/qa'))return route.fulfill({json:{messages,status:'idle',canSend:false,canOpen:false}})
+     if(p.endsWith('/workflows/runs/'+flowId+'/sessions/qa'))return route.fulfill({json:{messages,status:'idle',canSend:false,canOpen:false,sessionIdentity}})
      return route.fallback()
    })
    await page.goto(host.url+'/batch/runs/'+batchId)
@@ -63,6 +66,23 @@ test('scheduled transcript and workflow node share real browser message/Markdown
    await page.goto(host.url+'/flows/instances/'+flowId+'?tab=list&node=qa&inspect=session')
    const workflow=page.locator('[data-node-inspector] [data-conversation-transcript]')
    await workflow.getByRole('heading',{name:'已核对'}).waitFor()
+   const panel=page.locator('[data-node-inspector]')
+   const copy=panel.getByRole('button',{name:'复制会话名'})
+   assert.equal(await panel.getByText(nativeTitle,{exact:true}).count(),0)
+   assert.equal(await panel.getByText('ses_workflow',{exact:true}).count(),0)
+   assert.ok((await panel.locator('.session-bar').boundingBox()).height<=46)
+   await copy.click()
+   await panel.getByText('已复制会话名称',{exact:true}).waitFor()
+   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),nativeTitle)
+   const more=panel.getByRole('button',{name:'更多会话操作'})
+   await more.click()
+   await panel.getByText('ses_workflow',{exact:true}).waitFor()
+   await panel.getByRole('button',{name:'复制 Session ID'}).click()
+   await panel.getByText('已复制Session ID',{exact:true}).waitFor()
+   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'ses_workflow')
+   await more.click()
+   assert.equal(await panel.getByText('ses_workflow',{exact:true}).count(),0)
+   if(width===390&&process.env.BH_TEST_SHOTS)await panel.screenshot({path:join(process.env.BH_TEST_SHOTS,'融核-精简后的会话页.jpg'),type:'jpeg',quality:83,animations:'disabled'})
    await workflow.locator('summary').filter({hasText:'工具处理记录'}).click()
    await workflow.getByText('查阅文件完成',{exact:true}).waitFor()
    assert.deepEqual(errors,[])

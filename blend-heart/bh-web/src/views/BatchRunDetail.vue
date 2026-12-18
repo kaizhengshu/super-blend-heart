@@ -513,7 +513,7 @@ onUnmounted(() => {
       @close="closeLive"
     >
       <div class="live-hint">
-        <span>只读 · {{ batch.runDetail.liveRepliesHint }} 工具区只显示状态，不展示调用参数和原始输出。</span>
+        <small>只读</small>
         <el-tag v-if="liveConnected" size="small" type="success">{{ batch.runDetail.liveConnected }}</el-tag>
         <el-tag v-else-if="liveEnded" size="small" type="info">本次读取已结束</el-tag>
       </div>
