@@ -14,6 +14,7 @@ import { createMaterials } from './materials.mjs'
 import { createRepository } from './repository.mjs'
 import { ensure, digest,id, required, text, stringList, WorkflowError } from './data.mjs'
 import {reschedule} from './scheduling.mjs'
+import {terminal} from './domain/snapshot.mjs'
 import {validatedHandoffSnapshot} from './domain/handoff-snapshot.mjs'
 import {createRun,controls,affected,nodeDependencies} from './domain/index.mjs'
 
@@ -58,7 +59,8 @@ export function createWorkflow({
   function view(run,details=true){
     const {signature,normalizedSignature,notified,noticeCursor,executionPolicy,...result}=run
     if(executionPolicy)result.policyVersion=executionPolicy.version
-    const available=controls(run,context(run))
+    // Closed records need reconciliation state, not today's workspace or lease probes.
+    const available=controls(run,terminal(run)?{now:clock()}:context(run))
     if(run.delivery?.status==='pending'){
       available.actions=[]
       for(const id of Object.keys(available.nodes))available.nodes[id]=[]

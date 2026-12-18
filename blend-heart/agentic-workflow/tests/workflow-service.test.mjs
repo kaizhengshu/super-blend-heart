@@ -650,3 +650,42 @@ test('模型离线或返回格式无效时仍能发起，不使用错误正文�
   await new Promise(setImmediate)
   assert.equal((await app.request('GET','/runs/'+run.id)).run.title,undefined)
 })
+
+test('closed history never probes current working trees, while archive corruption and outstanding reconciliation remain visible',async t=>{
+ const {adapter,finish}=controlled()
+ const checked=[]
+ const start=adapter.start
+ adapter.checks=run=>{checked.push(run.id);return {}}
+ adapter.start=data=>{
+  const record=start(data)
+  if(data.run.inputs.requirement==='隔离丢回执')throw Error('synthetic reply loss')
+  return record
+ }
+ const {app,create,output}=fixture(t,{adapter})
+ let archived=await own(app,[[write]],{requestId:'archived-snapshot'},'archive-read')
+ finish(1)
+ archived=await tick(app,archived)
+ assert.equal(archived.status,'done')
+ assert.equal(archived.delivery.status,'published')
+ const unknown=await own(app,[[write]],{requirement:'隔离丢回执'},'stopped-read')
+ const stopped=(await app.request('POST','/runs/'+unknown.id+'/commands',{type:'stop',revision:unknown.revision})).run
+ assert.equal(stopped.status,'stopped')
+ assert.ok(stopped.controls.nodes.write.includes('reconcile'))
+ const active=await own(app,[[{...write,writes:false}]],{requirement:'等只读模型运行'},'active-read')
+ assert.equal(active.status,'running')
+ checked.length=0
+ const restored=create()
+ const history=await restored.request('GET','/runs/'+archived.id)
+ assert.equal(history.run.status,'done')
+ const old=await restored.request('GET','/runs/'+stopped.id)
+ assert.ok(old.run.controls.nodes.write.includes('reconcile'),'stopped is not proof of previous process exit')
+ const digest=archived.nodes.write.receipt.artifacts[0].digest
+ writeFileSync(join(output,archived.inputs.requestId,'runs',archived.id,'artifacts',digest+'.md'),'本地档案损坏')
+ const {runs}=await restored.request('GET','/runs')
+ const damaged=runs.find(item=>item.id===archived.id)
+ assert.equal(damaged.status,'blocked')
+ assert.equal(damaged.evidenceIssue.nodeId,'write')
+ assert.deepEqual(damaged.controls.actions,[])
+ assert.ok(runs.find(item=>item.id===stopped.id).controls.nodes.write.includes('reconcile'))
+ assert.deepEqual(checked,[active.id],'only an active run projects present-day environment and lease conditions')
+})
