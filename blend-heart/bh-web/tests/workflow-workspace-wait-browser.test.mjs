@@ -46,7 +46,11 @@ test('blocked node distinguishes GET refresh from POST retry; uncertain historic
   await post
   assert.equal(reqs.filter(([method])=>method==='POST').length,1)
   reason=unknown
-  const read=page.waitForRequest(r=>r.method()==='GET'&&r.url().endsWith('/runs/'+id))
+  const read=page.waitForRequest(r=>{
+   const url=new URL(r.url())
+   return r.method()==='GET'&&url.origin===host.url&&url.pathname==='/api/v1/workflows/runs/'+id&&
+    url.searchParams.get('view')==='detail'
+  })
   await refresh.click()
   await read
   await dialog.getByText(unknown,{exact:true}).waitFor()

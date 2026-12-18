@@ -38,11 +38,13 @@ const part = encodeURIComponent
 const runPath=(id)=>"/runs/"+part(id)
 const sessionPath=(runId,nodeId)=>runPath(runId)+"/sessions/"+part(nodeId)
 const read=(path,signal)=>request(path,undefined,{signal})
+const conditional=(view,known)=>"?"+new URLSearchParams({view,...(known&&{known})})
 export const workflowApi={
   catalog:signal=>read("/catalog",signal),
   runs:signal=>read("/runs",signal),
-  runList:(signal,known)=>read("/runs?"+new URLSearchParams({view:"list",...(known&&{known})}),signal),
+  runList:(signal,known)=>read("/runs"+conditional("list",known),signal),
   run:(id,signal)=>read(runPath(id),signal),
+  runView:(id,signal,known)=>read(runPath(id)+conditional("detail",known),signal),
   material:(digest,signal)=>read("/materials/"+part(digest),signal),
   upload:(body,signal)=>request("/materials",body,{signal}),
   suggestTopics:(body,signal)=>request("/topics/suggest",body,{signal}),

@@ -21,6 +21,10 @@ import {createRun,controls,affected,nodeDependencies} from './domain/index.mjs'
 
 import {createProposalJobs} from './assistant/jobs.mjs'
 const nowIso=()=>new Date().toISOString()
+function conditionalView(value,known){
+  const version=sha(JSON.stringify(value))
+  return known===version?{unchanged:true,version}:{...value,version}
+}
 function runTitle(value){
   const title=text(value,80,'需求标题')
   ensure(!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(title),'需求标题只能填写一行')
@@ -259,8 +263,7 @@ export function createWorkflow({
           runs.push(view(row,false,true))
         }
         const overview={runs:sortRecords(runs),...(unavailable.length&&{unavailable:unavailable.sort()})}
-        const version=sha(JSON.stringify(overview))
-        return query.get('known')===version?{unchanged:true,version}:{...overview,version}
+        return conditionalView(overview,query.get('known'))
       }
     }
     const m=/^\/runs\/(wf-[a-f0-9]{32})(?:\/(.+))?$/.exec(path)
@@ -280,7 +283,10 @@ export function createWorkflow({
       if(draft&&method==='POST')return repo.exclusive(key,()=>({draft:artifactDrafts.save(repo.load(key),draft[1],body.selection,body)}))
       if(method==='GET'){
         const run=repo.load(key)
-        if(!op)return {run:view(run)}
+        if(!op){
+          const data={run:view(run)}
+          return query.get('view')==='detail'?conditionalView(data,query.get('known')):data
+        }
         if(op==='report')return {content:reportOf(view(run))}
         const received=/^nodes\/([A-Za-z0-9][A-Za-z0-9_-]{0,95})\/handoff\/([a-f0-9]{64})$/.exec(op)
         if(received){

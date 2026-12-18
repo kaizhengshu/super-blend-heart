@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createWorkflow } from '../workflow/index.mjs'
@@ -781,4 +781,35 @@ test('overview version yields a tiny unchanged response, and changes when visibl
  assert.deepEqual(await list(third.version),{unchanged:true,version:third.version})
  const rich=await app.request('GET','/runs/'+run.id)
  assert.equal(rich.run.nodes.write.status,'done')
+})
+
+test('versioned workspace detail preserves the legacy shape and detects damaged evidence without a revision change',async t=>{
+ const {adapter,finish}=controlled()
+ const {app,output}=fixture(t,{adapter})
+ let run=await own(app,[[write]],{title:'现场读取版本',requestId:'detail-state-version'},'detail-conditional')
+ const path='/runs/'+run.id
+ const detail=known=>app.request('GET',path,{},new URLSearchParams({view:'detail',...(known&&{known})}))
+ const active=await detail()
+ assert.equal(active.run.status,'running')
+ assert.match(active.version,/^[a-f0-9]{64}$/)
+ assert.deepEqual(await detail(active.version),{unchanged:true,version:active.version})
+ assert.deepEqual(Object.keys(await app.request('GET',path)),['run'])
+ finish(1)
+ run=await tick(app,run)
+ const done=await detail(active.version)
+ assert.notEqual(done.version,active.version)
+ assert.equal(done.run.status,'done')
+ const dir=join(output,run.inputs.requestId,'runs',run.id,'artifacts')
+ const saved=join(dir,run.nodes.write.receipt.artifacts[0].digest+'.md')
+ const bytes=readFileSync(saved)
+ writeFileSync(saved,'证据档案损坏')
+ const blocked=await detail(done.version)
+ assert.equal(blocked.run.status,'blocked')
+ assert.equal(blocked.run.revision,done.run.revision)
+ assert.notEqual(blocked.version,done.version)
+ assert.deepEqual(blocked.run.controls.actions,[])
+ writeFileSync(saved,bytes)
+ const restored=await detail(blocked.version)
+ assert.equal(restored.version,done.version)
+ assert.equal(restored.run.status,'done')
 })

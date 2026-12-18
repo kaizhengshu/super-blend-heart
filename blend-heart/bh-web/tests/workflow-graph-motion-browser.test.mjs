@@ -28,7 +28,7 @@ test('流程实例画布的可见动效与执行证据对应，并尊重减少�
   setActive('running','running')
   snapshot.nodes.n2.status='pending'
   const url=host.url+'/flows/instances/'+run.id
-  await page.route(host.url+'/api/v1/workflows/runs/'+run.id,route=>route.fulfill({json:{run:snapshot}}))
+  await page.route(url=>url.origin===host.url&&url.pathname==='/api/v1/workflows/runs/'+run.id,route=>route.fulfill({json:{run:snapshot}}))
   await page.goto(url)
   const node=id=>page.locator('[data-node-card="'+id+'"]')
   const edge=id=>page.locator('path[data-edge-to="'+id+'"]')

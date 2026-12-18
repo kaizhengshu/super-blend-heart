@@ -3,6 +3,7 @@ import {immediateReceipt} from './immediate.js'
 import {sameQuestion} from './nextAction.js'
 import {workflowApi,messageOf} from '../client.js'
 import {useResource} from '../shared/useResource.js'
+import {createConditionalReader} from '../shared/conditionalReader.js'
 
 const completed={
  approve:'已记录本次确认',reject:'退回意见已记录',answer:'答复已提交',verify:'已记录沿用决定',
@@ -14,11 +15,15 @@ const completed={
 
 export function useRun(id){
  const modal=shallowRef(null),busy=ref(false),failure=ref(''),stale=ref(false),notice=ref(null)
- const {value:run,error,loading,refresh,set}=useResource(async signal=>{
-   const {run}=await workflowApi.run(id,signal)
-   if(!run||run.id!==id)throw new Error('未取得对应流程，请刷新后重试。')
-   return run
- },{interval:5000,enabled:()=>!modal.value&&!busy.value})
+ const read=createConditionalReader((signal,known)=>workflowApi.runView(id,signal,known),{
+   valid:response=>response?.run?.id===id,
+   invalid:'未取得对应流程，请刷新后重试。',
+   changed:'无法核对流程详情版本，请重新刷新。'
+ })
+ const {value:run,error,loading,refresh,set}=useResource(
+   async signal=>(await read(signal))?.run,
+   {interval:5000,enabled:()=>!modal.value&&!busy.value}
+ )
  const dirty=computed(()=>!!error.value||stale.value)
  function close(){
    if(busy.value)return
