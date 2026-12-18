@@ -35,8 +35,8 @@ function statusLabel(){
  if(run.status==='review')return deciding?stateText(state(deciding)):'待处理'
  return stateText(run)
 }
-const approved=run.status==='done'&&!problem
-const archived=approved&&run.delivery?.status==='published'
+const completed=run.status==='done'&&!problem
+const archived=completed&&run.delivery?.status==='published'
 const latest=[...run.template.steps].reverse().map(step=>step.nodes.filter(n=>
  n.scriptId!=='delivery'&&state(n).receipt?.summary&&state(n).status!=='skipped'
 )).find(list=>list.length)||[]
@@ -98,6 +98,26 @@ history.sort((a,b)=>String(b.past.at||'').localeCompare(String(a.past.at||'')))
 const projects=[...workspaces.values(),...Array.from(systems,systemId=>({systemId}))]
 const uncommitted=projects.some(g=>g.dirty===true)
 const summary=latest.filter(n=>!waiting.includes(n)&&n.id!==issue?.nodeId)
+function verifiedAcceptance(node){
+ const s=state(node), receipt=s.receipt, program=receipt?.program
+ if(!completed||s.status!=='done'||receipt?.outcome!=='pass'||receipt.verificationIssue)return false
+ // A script success or another node's sign-off is not evidence that this
+ // submission passed a business gate. Only current, matching gate receipts
+ // can give the positive review label; independent decisions stay below.
+ const sameRule=node.documentRule&&program?.rule===node.documentRule
+ const sameMinimum=node.minCases&&program?.minimum===node.minCases
+ if(program?.status==='passed'&&(sameRule||sameMinimum))return true
+ return node.loop?.judge==='program'&&s.loopDecision?.by==='program'&&s.loopDecision.passed===true&&
+   receipt.loopCheck?.status==='passed'&&receipt.loopCheck.minimum===node.loop.minimum
+}
+const reviewStates=new Map(summary.map(node=>[node.id,Boolean(verifiedAcceptance(node))]))
+const allSummariesVerified=summary.length>0&&[...reviewStates.values()].every(Boolean)
+function reviewLabel(node){
+ if(!completed)return ''
+ if(reviewStates.get(node.id))return ''
+ return node.documentRule||node.minCases||node.loop?.judge||node.manual||node.peerReview||node.designGate
+   ?'本次没有可核实的程序验收通过证据':'未配置业务验收'
+}
 const outstanding=nodes.filter(n=>state(n).decision||['running','waiting'].includes(state(n).status))
 </script>
 <template>
@@ -125,21 +145,22 @@ const outstanding=nodes.filter(n=>state(n).decision||['running','waiting'].inclu
        <button type="button" class="wf-btn small" @click="$emit('select',n.id)">{{n.name}}<ArrowRight/></button>
      </div>
    </section>
-   <section v-else-if="!approved&&outstanding.length&&run.status!=='stopped'" class="report-block">
+   <section v-else-if="!completed&&outstanding.length&&run.status!=='stopped'" class="report-block">
      <h4>当前进度</h4>
      <div v-for="n of outstanding" :key="n.id" class="report-row">
        <p>{{stateText(state(n))}} · {{excerpt(state(n).reason||n.name)}}</p>
        <button type="button" class="wf-btn small" @click="$emit('select',n.id)">{{n.name}}<ArrowRight/></button>
      </div>
    </section>
-   <section v-if="summary.length" class="report-block" :class="{accepted:approved}">
+   <section v-if="summary.length" class="report-block" :class="{accepted:allSummariesVerified}">
      <div v-for="n of summary" :key="n.id">
        <div class="result">
-         <h4><Check v-if="approved" class="wf-icon"/>{{approved?'验收摘要':'最近提交'}}</h4>
+         <h4><Check v-if="reviewStates.get(n.id)" class="wf-icon"/>{{reviewStates.get(n.id)?'验收摘要':completed?'执行摘要':'最近提交'}}</h4>
          <button type="button" class="jump" @click="$emit('select',n.id)">{{n.name}}<ArrowRight/></button>
          <small v-if="state(n).round">第 {{state(n).round}} 轮</small>
          <small v-else-if="state(n).attempt>1">第 {{state(n).attempt}} 次执行</small>
-         <small v-if="!approved">{{stateText(state(n))}}</small>
+         <small v-if="!completed">{{stateText(state(n))}}</small>
+         <small v-else-if="reviewLabel(n)">{{reviewLabel(n)}}</small>
        </div>
        <p>{{expanded.has(n.id)?state(n).receipt.summary:excerpt(state(n).receipt.summary,120)}}
          <button v-if="state(n).receipt.summary.length>120" class="jump" type="button" :aria-expanded="expanded.has(n.id)"
