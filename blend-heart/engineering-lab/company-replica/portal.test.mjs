@@ -63,7 +63,7 @@ const visible=el=>[el.textContent,...el.children.flatMap(visible)].join(' ')
 
 test('release separates deploy and human confirmation; uses the active build from matching run and attempt',async()=>{
  const ui=browser('release',[{body:{pending,versions:[pending],active:{...active,attempt:1}}},
-   {body:active},{body:{...active,confirmed:true}}])
+   {body:active},{body:{...active,confirmed:true,confirmedAt:'2026-12-18T16:00:01.123Z'}}])
  await flush()
  assert.equal(ui.$('confirm-submit').disabled,true)
  assert.equal(ui.$('deploy-submit').disabled,false)
@@ -77,6 +77,7 @@ test('release separates deploy and human confirmation; uses the active build fro
  assert.equal(ui.$('confirm-submit').disabled,false)
  await ui.submit('confirm','confirm-submit',{build:active.build})
  assert.match(ui.$('overview-state').textContent,/已确认/)
+ assert.match(visible(ui.$('overview-facts')),/确认时间（北京时间） 2026-12-19 00:00:01\.123/)
  assert.equal(ui.$('confirm-submit').disabled,true)
  assert.deepEqual(ui.calls.map(call=>call.path),['api/versions','api/deploy','api/confirm'])
 })
@@ -116,7 +117,8 @@ test('QA renders server scenario and actual failure versus expectation, with an 
 })
 
 test('log paste does not run automatically, then queries the exact two values and preserves JSON',async()=>{
- const ui=browser('log',[{body:{traceId,build:active.build,events:[{kind:'http',event:'quote',status:200}]}}])
+ const at='2026-12-18T20:42:42.742Z'
+ const ui=browser('log',[{body:{traceId,build:active.build,events:[{at,kind:'http',event:'quote',status:200}]}}])
  await ui.submit('paste',null,{query:new URLSearchParams({traceId,build:active.build}).toString()})
  assert.equal(ui.calls.length,0)
  assert.equal(ui.$('trace-id').value,traceId)
@@ -124,7 +126,26 @@ test('log paste does not run automatically, then queries the exact two values an
  await ui.submit('search',null,{traceId,build:active.build})
  assert.equal(ui.calls[0].path,'api/logs?'+new URLSearchParams({traceId,build:active.build}))
  assert.match(visible(ui.$('review-result')),/quote/)
+ assert.match(visible(ui.$('review-result')),/2026-12-19 · 北京时间/)
+ assert.match(visible(ui.$('review-result')),/04:42:42\.742/)
+ assert.doesNotMatch(visible(ui.$('review-result')),/T20:42/)
+ assert.ok(ui.$('result').textContent.includes(at), 'raw receipt keeps the wire timestamp')
  assert.match(ui.$('result').textContent,/"status": 200/)
+})
+
+test('events spanning midnight display both local dates and leave invalid timestamps marked unknown',async()=>{
+ const events=[
+  {at:'2026-12-18T15:59:59.123Z',event:'before',kind:'sql'},
+  {at:'2026-12-18T16:00:00.123Z',event:'after',kind:'business'},
+  {at:'2026-02-30T16:00:00.123Z',event:'bad-utc',kind:'sql'}
+ ]
+ const ui=browser('log',[{body:{traceId,build:active.build,events}}])
+ await ui.submit('search',null,{traceId,build:active.build})
+ const view=visible(ui.$('review-result'))
+ assert.match(view,/2026-12-18 23:59:59\.123/)
+ assert.match(view,/2026-12-19 00:00:00\.123/)
+ assert.match(view,/时间待核实/)
+ assert.ok(ui.$('result').textContent.includes(events[2].at))
 })
 
 test('log result that mismatches the query is not presented as an authoritative event',async()=>{

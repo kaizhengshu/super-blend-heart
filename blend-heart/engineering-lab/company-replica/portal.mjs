@@ -93,6 +93,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;p
 .review-result .fact-code{font: .82rem/1.4 ui-monospace,monospace}
 .review-result .copy{display:flex;gap:8px;flex-wrap:wrap;margin:11px 0 6px}
 .review-result .log-events{display:grid;padding-left:20px;gap:6px;font-size:.9rem;overflow-wrap:anywhere}
+.review-result .log-events time{font-variant-numeric:tabular-nums;color:#40566e;margin-right:.5em}
 .audit{border-top:1px solid #d7e2ee;padding-top:11px;margin-top:12px}
 .audit summary{font-weight:650;cursor:pointer}
 .actions{display:grid;gap:14px;min-width:0}
@@ -121,7 +122,18 @@ pre{margin:12px 0 0;min-height:6em;max-height:65vh;overflow:auto;background:#122
 @media(max-width:340px){.pair{grid-template-columns:1fr}}
 `
 
+// Platform evidence stays in UTC. Only the operator-facing presentation uses
+// the portal's fixed UTC+08:00 business clock. Never infer a zone for bad data.
+function beijingPortalTime(at){
+  if(typeof at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(at))return null
+  const original=new Date(at)
+  if(!Number.isFinite(original.valueOf())||original.toISOString()!==at.replace(/(:\d{2})Z$/, '$1.000Z'))return null
+  const [day,clock]=new Date(original.valueOf()+28800000).toISOString().slice(0,-1).split('T')
+  return {day,clock,full:day+' '+clock}
+}
+
 const client = String.raw`
+${beijingPortalTime.toString()}
 const role=document.body.dataset.role
 const $=id=>document.getElementById(id)
 const result=$('result'), status=$('status'), details=$('review-result')
@@ -152,7 +164,8 @@ function overview(title,next,entries=[],tone='wait'){
 }
 function publishedFacts(record){
   return [['版本',record?.version],['流程实例',record?.runId,true],['流程尝试',record?.attempt],
-    ['制品 SHA-256',record?.build,true],['源版本摘要',record?.commit,true],['测试环境',record?.environment],['确认时间',record?.confirmedAt]]
+    ['制品 SHA-256',record?.build,true],['源版本摘要',record?.commit,true],['测试环境',record?.environment],
+    ['确认时间（北京时间）',beijingPortalTime(record?.confirmedAt)?.full]]
 }
 function hideDetails(){details.hidden=true;details.replaceChildren()}
 function detailsCard(title,tone='wait'){
@@ -491,9 +504,26 @@ if(role==='log'){
       [['Trace ID',traceId,true],['构建 SHA-256',build,true]],events.length?'pass':'wait')
     if(events.length){
       const card=detailsCard('事件记录 · '+events.length)
+      const times=events.map(item=>beijingPortalTime(item?.at))
+      const date=times[0]?.day
+      const sameDay=Boolean(date&&times.every(time=>time?.day===date))
+      card.append(showText('p',sameDay?date+' · 北京时间 (UTC+8)':'北京时间 (UTC+8)'))
       const rows=document.createElement('ol')
       rows.className='log-events'
-      for(const item of events)rows.append(showText('li',[item?.at,item?.event,item?.kind,item?.status].filter(usable).join(' · ')||'详见原始回执'))
+      for(const [index,item] of events.entries()){
+        const row=document.createElement('li')
+        const timestamp=times[index]
+        if(timestamp){
+          const clock=showText('time',sameDay?timestamp.clock:timestamp.full)
+          clock.dateTime=item.at
+          clock.title=item.at
+          clock.setAttribute('aria-label',timestamp.full+' 北京时间')
+          row.append(clock)
+        }else row.append(showText('span','时间待核实 · '))
+        const kind=item?.kind==='sql'?'SQL':item?.kind==='business'?'业务':item?.kind
+        row.append(showText('span',[item?.event,kind,item?.status].filter(usable).join(' · ')||'详见原始回执'))
+        rows.append(row)
+      }
       card.append(rows)
     }
     receipt(events.length?'日志查询成功。':'查询成功，无匹配日志。',data)
