@@ -1,0 +1,19 @@
+{
+  "id": "mall",
+  "name": "商城结算",
+  "feature": "结算报价支持满 50 元减 10%，折扣最多 15 元的优惠券；过期、未达门槛与非法数量一律拒绝。金额单位为分，折扣向下取整；忽略客户端价格。 空白优惠码等同不使用优惠券。",
+  "path": "/api/checkout/quote",
+  "operation": "quote",
+  "successFields": [
+    "currency",
+    "subtotalCents",
+    "discountCents",
+    "totalCents"
+  ],
+  "responses": [
+    200,
+    400,
+    422,
+    415
+  ]
+}

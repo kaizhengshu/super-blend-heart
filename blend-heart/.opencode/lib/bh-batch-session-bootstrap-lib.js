@@ -43,6 +43,7 @@ export function persistBatchRoutedSession(blendHeartRoot, sessionId, opts) {
         : prev.topic_rel || null,
     source: "batch",
     skill_paths: Array.isArray(opts.skillPaths) ? opts.skillPaths.map(String) : [],
+    ...(Array.isArray(opts.skillPins)&&opts.skillPins.length?{skill_pins:opts.skillPins}:{}),
     at: new Date().toISOString(),
   };
   try {
@@ -72,6 +73,7 @@ export function bootstrapRoutedSession(blendHeartRoot, sessionId, opts) {
     pack: opts.packId ?? null,
     topicRel,
     skillPaths: opts.skillPaths,
+    skillPins: opts.skillPins,
   });
   opts.log?.(
     `会话已就绪：${opts.agentId}${opts.packId ? ` · Pack ${opts.packId}` : ""}${topicRel ? ` · 题 ${topicRel}` : ""}`,

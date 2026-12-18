@@ -1,0 +1,38 @@
+[
+  {
+    "id": "FUL-01",
+    "title": "本地首公斤",
+    "body": {
+      "grams": 1000,
+      "region": "local"
+    },
+    "status": 200,
+    "expected": {
+      "shippingCents": 600
+    }
+  },
+  {
+    "id": "FUL-02",
+    "title": "远程超过一公斤即进位",
+    "body": {
+      "grams": 1001,
+      "region": "remote"
+    },
+    "status": 200,
+    "expected": {
+      "shippingCents": 1400
+    }
+  },
+  {
+    "id": "FUL-03",
+    "title": "超重",
+    "body": {
+      "grams": 35000,
+      "region": "local"
+    },
+    "status": 400,
+    "expected": {
+      "code": "INVALID_SHIPMENT"
+    }
+  }
+]

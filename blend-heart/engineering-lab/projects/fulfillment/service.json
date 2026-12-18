@@ -1,0 +1,15 @@
+{
+  "id": "fulfillment",
+  "name": "履约运费",
+  "feature": "按区域和重量给出运费报价；首公斤基础价，超重按公斤向上取整。",
+  "path": "/api/fulfillment/rate",
+  "operation": "rate",
+  "successFields": [
+    "currency",
+    "shippingCents"
+  ],
+  "responses": [
+    200,
+    400
+  ]
+}

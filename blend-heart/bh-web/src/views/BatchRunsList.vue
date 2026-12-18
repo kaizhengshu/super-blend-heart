@@ -1,13 +1,13 @@
 <script setup>
 
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { useRoute, useRouter } from "vue-router";
 
 import { deleteRun, deleteRuns, getJobs, getRuns, getTopic, getTopics, getWorkTypeTree } from "../api";
 import { CopyDocument } from "@element-plus/icons-vue";
 
-import { statusTagType, runStatusLabel } from "../composables/useBatchTopic.js";
+import { createLatestListRead, statusTagType, runStatusLabel } from "../composables/useBatchTopic.js";
 
 import { useWorkTypeFilter } from "../composables/useWorkTypeFilter.js";
 
@@ -25,6 +25,14 @@ const loading = ref(true);
 
 const runs = ref([]);
 const total = ref(0);
+const loadError = ref("");
+const jobsError = ref(false);
+const hasSnapshot = ref(false);
+const reads = createLatestListRead();
+let targetKey = null;
+let displayedKey = null;
+let viewRevision = 0;
+const canDelete = computed(() => !loading.value && !loadError.value && hasSnapshot.value);
 const maintenanceView = computed(() => route.query.view === "maintenance");
 const viewQuery = computed(() => maintenanceView.value ? { view: "maintenance" } : {});
 
@@ -45,6 +53,7 @@ const recentTopics = ref([]);
 const topicInput = ref("");
 
 const selected = ref([]);
+const table = ref();
 
 function onSelectionChange(rows) {
 
@@ -74,18 +83,13 @@ function statusLabel(v) {
 
 const jobMap = computed(() => new Map(jobs.value.map((j) => [j.id, j])));
 
-const { workTypeOptions, typeMatches } = useWorkTypeFilter(workTypes);
-
-const filtered = computed(() => {
-  let rows = runs.value;
-  if (typeFilter.value.length) rows = rows.filter((r) => typeFilter.value.some((type) => typeMatches(jobMap.value.get(r.jobId)?.type || r.type || "other", type)));
-  return rows.map((r) => ({
-    ...r,
-    jobDescription: jobMap.value.get(r.jobId)?.name || "",
-  }));
-});
-
-
+const { workTypeOptions } = useWorkTypeFilter(workTypes);
+// The server already filters by work type. The auxiliary job list enriches
+// labels only; it must not change filtering or the scope of destructive actions.
+const filtered = computed(() => runs.value.map(r => ({
+  ...r,
+  jobDescription: jobMap.value.get(r.jobId)?.name || "",
+})));
 
 async function loadRecentTopics() {
 
@@ -194,57 +198,45 @@ function onTopicFilterBlur() {
 
 
 async function load() {
-
+  const params = { view: maintenanceView.value ? "maintenance" : "ordinary" };
+  if (jobFilter.value) params.jobId = jobFilter.value;
+  if (topicFilter.value) params.topicId = topicFilter.value;
+  if (route.query.type) params.type = String(route.query.type);
+  const key = JSON.stringify(params);
+  targetKey = key;
+  viewRevision++;
   loading.value = true;
-
-  try {
-
-    const params = { view: maintenanceView.value ? "maintenance" : "ordinary" };
-
-    if (jobFilter.value) params.jobId = jobFilter.value;
-
-    if (topicFilter.value) params.topicId = topicFilter.value;
-
-    if (typeFilter.value.length) params.type = typeFilter.value.join(",");
-
-    const [r, j] = await Promise.all([getRuns(params), getJobs({ includeBase: true })]);
-
-    runs.value = r.runs || [];
-    total.value = r.total ?? runs.value.length;
-
-    jobs.value = j.jobs || [];
-
-    topicInput.value = topicFilter.value;
-
-    if (topicFilter.value) {
-
-      try {
-
-        const t = await getTopic(topicFilter.value);
-
-        topicTitle.value = t.title || topicFilter.value;
-
-      } catch {
-
-        topicTitle.value = topicFilter.value;
-
-      }
-
-    } else {
-
-      topicTitle.value = "";
-
-    }
-
-  } finally {
-
-    loading.value = false;
-
+  loadError.value = "";
+  jobsError.value = false;
+  topicInput.value = params.topicId || "";
+  topicTitle.value = params.topicId || "";
+  selected.value = [];
+  table.value?.clearSelection();
+  if (displayedKey !== key) {
+    runs.value = [];
+    total.value = 0;
+    hasSnapshot.value = false;
   }
-
+  await reads.load({
+    runs: () => getRuns(params),
+    jobs: () => getJobs({ includeBase: true }),
+    ...(params.topicId ? { topic: () => getTopic(params.topicId) } : {}),
+  }, (name, result) => {
+    if (key !== targetKey) return;
+    if (name === "runs") {
+      loading.value = false;
+      if (result.ok) {
+        runs.value = result.value.runs || [];
+        total.value = result.value.total ?? runs.value.length;
+        displayedKey = key;
+        hasSnapshot.value = true;
+      } else loadError.value = result.error?.message || "无法加载执行记录";
+    } else if (name === "jobs") {
+      jobs.value = result.ok ? result.value.jobs || [] : [];
+      jobsError.value = !result.ok;
+    } else if (result.ok) topicTitle.value = result.value.title || params.topicId;
+  });
 }
-
-
 
 function syncFiltersFromRoute() {
   // 通用语义：URL 未指定工作类型则不选 = 全查。
@@ -260,7 +252,8 @@ function applyListFilters() {
   delete query.q;
   if (typeFilter.value.length) query.type = typeFilter.value.join(",");
   else delete query.type;
-  router.push({ path: "/batch/runs", query });
+  if (router.resolve({ path: "/batch/runs", query }).fullPath === route.fullPath) load();
+  else router.push({ path: "/batch/runs", query });
 }
 
 function goRun(id) {
@@ -320,6 +313,8 @@ function restoreDefaultFilters() {
 
 
 async function doClear(only) {
+  if (!canDelete.value) return;
+  const revision = viewRevision;
   const rows = filtered.value.filter((r) => !only || ["skipped_overlap", "skipped_topic_busy", "skipped_global_busy", "skipped_pack_busy", "no_match"].includes(r.status));
   if (!rows.length) return ElMessage.info("当前列表没有可清空的记录");
   const msg = only
@@ -331,6 +326,7 @@ async function doClear(only) {
     return;
   }
   try {
+    if (!canDelete.value || revision !== viewRevision) return;
     const r = await deleteRuns(rows.map((row) => row.id));
     if (r.removed === rows.length) ElMessage.success(`已清空 ${r.removed} 条记录`);
     else ElMessage.warning(`已清空 ${r.removed}/${rows.length} 条记录，运行中记录保留`);
@@ -349,6 +345,8 @@ function clearSkipped() {
 }
 
 async function removeRun(row) {
+  if (!canDelete.value) return;
+  const revision = viewRevision;
   try {
     await ElMessageBox.confirm(
       `确定删除执行记录 ${row.id}？其日志与报告将一并删除，不可恢复。`,
@@ -359,6 +357,7 @@ async function removeRun(row) {
     return;
   }
   try {
+    if (!canDelete.value || revision !== viewRevision) return;
     await deleteRun(row.id);
     ElMessage.success("已删除");
     await load();
@@ -368,6 +367,8 @@ async function removeRun(row) {
 }
 
 async function removeMany() {
+  if (!canDelete.value) return;
+  const revision = viewRevision;
   const ids = selected.value.map((r) => r.id);
   if (!ids.length) return;
   try {
@@ -380,6 +381,7 @@ async function removeMany() {
     return;
   }
   try {
+    if (!canDelete.value || revision !== viewRevision) return;
     const r = await deleteRuns(ids);
     if (r.removed === ids.length) {
       ElMessage.success(`已删除 ${r.removed} 条执行记录`);
@@ -405,21 +407,13 @@ async function removeMany() {
   }
 }
 watch(() => route.query, () => { syncFiltersFromRoute(); load(); }, { deep: true });
+onBeforeUnmount(() => reads.invalidate());
 
-onMounted(async () => {
+onMounted(() => {
   syncFiltersFromRoute();
-
-  // 最近研发Id 与工作类型树并发拉取，减少进入页面时的串行往返。
-  const [, tree] = await Promise.all([
-    loadRecentTopics(),
-    getWorkTypeTree()
-      .then((x) => x.tree || [])
-      .catch(() => []),
-  ]);
-
-  workTypes.value = tree;
-  await load();
-
+  load();
+  loadRecentTopics();
+  getWorkTypeTree().then(x => { workTypes.value = x.tree || []; }).catch(() => {});
 });
 
 </script>
@@ -434,7 +428,7 @@ onMounted(async () => {
     <div class="bh-page-head history-view-head">
       <div>
         <h2>{{ maintenanceView ? '系统维护执行历史' : '执行历史' }}</h2>
-        <p class="list-hint">{{ maintenanceView ? '仅展示系统维护类任务的执行记录' : '仅展示普通任务的执行记录' }} · 已展示 {{ filtered.length }} / {{ total }} 条（最近7天，最多100条）</p>
+        <p class="list-hint">{{ maintenanceView ? '仅展示系统维护类任务的执行记录' : '仅展示普通任务的执行记录' }}<template v-if="hasSnapshot"> · 已展示 {{ filtered.length }} / {{ total }} 条（最近7天，最多100条）</template></p>
       </div>
       <div>
         <el-button v-if="!maintenanceView" type="primary" link @click="router.push('/flows/instances')">流程执行记录</el-button>
@@ -486,6 +480,14 @@ onMounted(async () => {
 
 
 
+    <el-alert v-if="loadError" type="error" :closable="false" show-icon class="list-notice" title="执行历史加载失败">
+      {{ loadError }}{{ hasSnapshot ? "。下方保留当前筛选条件下的上次结果，暂不能删除。" : "" }}
+      <el-button link type="primary" @click="load">重试</el-button>
+    </el-alert>
+    <el-alert v-if="jobsError" type="warning" :closable="false" show-icon class="list-notice" title="任务名称暂不可用">
+      不影响执行记录查询；未能显示名称时使用任务编号。
+      <el-button link type="primary" @click="load">重新读取</el-button>
+    </el-alert>
     <div class="bh-toolbar">
       <span style="font-size: 13px; color: var(--el-text-color-secondary); white-space: nowrap">研发Id</span>
 
@@ -540,18 +542,18 @@ onMounted(async () => {
       <el-button link type="primary" @click="restoreDefaultFilters">清空条件</el-button>
 
       <el-button v-if="jobFilter || topicFilter" link type="primary" @click="clearFilters">清除筛选</el-button>
-      <el-button type="danger" :disabled="!selected.length" @click="removeMany">
+      <el-button type="danger" :disabled="!canDelete || !selected.length" @click="removeMany">
         批量删除{{ selected.length ? `（${selected.length}）` : "" }}
       </el-button>
-      <el-button type="danger" link @click="clearSkipped">清空当前已跳过记录</el-button>
-      <el-button type="danger" link @click="clearAll">清空当前列表</el-button>
+      <el-button type="danger" link :disabled="!canDelete" @click="clearSkipped">清空当前已跳过记录</el-button>
+      <el-button type="danger" link :disabled="!canDelete" @click="clearAll">清空当前列表</el-button>
 
     </div>
 
 
 
     <div class="bh-table-wrap">
-      <el-table :data="filtered" size="small" @selection-change="onSelectionChange" @row-click="onRowClick">
+      <el-table ref="table" :data="filtered" size="small" @selection-change="onSelectionChange" @row-click="onRowClick">
 
       <el-table-column type="selection" width="40" />
 
@@ -604,14 +606,14 @@ onMounted(async () => {
       <el-table-column label="操作" width="100" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click.stop="goRun(row.id)">详情</el-button>
-          <el-button link type="danger" @click.stop="removeRun(row)">删除</el-button>
+          <el-button link type="danger" :disabled="!canDelete" @click.stop="removeRun(row)">删除</el-button>
         </template>
       </el-table-column>
 
       </el-table>
     </div>
 
-    <el-empty v-if="!loading && !filtered.length" :description="batch.runs.empty" />
+    <el-empty v-if="!loading && !loadError && hasSnapshot && !filtered.length" :description="batch.runs.empty" />
 
   </div>
 
@@ -620,6 +622,7 @@ onMounted(async () => {
 
 
 <style scoped>
+.list-notice { margin-bottom: 12px; }
 .history-view-head { gap: 12px; flex-wrap: wrap; }
 
 .list-hint {

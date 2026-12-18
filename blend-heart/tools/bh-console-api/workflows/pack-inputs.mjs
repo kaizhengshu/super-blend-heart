@@ -23,7 +23,7 @@ export function resolveInputs(node,inputs,profile){
   const values=[]
   for(const spec of profile.inputs||[]){
     if(['file','field'].includes(spec.source)){
-      const matches=(node.inputRefs||[]).filter(r=>r.type===spec.source&&r.key===spec.binding)
+      const matches=(node.inputRefs||[]).filter(r=>(r.type===spec.source||spec.source==='file'&&r.type==='artifact')&&r.key===spec.binding)
       ensure(matches.length<=1&&(!spec.required||matches.length===1),'请为「'+node.name+'」指定唯一上游来源：'+spec.label)
       if(matches.length)values.push({...spec,value:matches[0]})
       continue
@@ -53,7 +53,7 @@ export function stageDependencies(node,phase,items){
       return !refs.length||refs.some(x=>!x.stage||x.stage===phase)
     }
     const fields=Object.fromEntries(Object.entries(item.fields||{}).filter(([key])=>allowed('field',key)))
-    const artifacts=(item.artifacts||[]).filter(f=>!f.relativePath||allowed('file',f.relativePath))
+    const artifacts=(item.artifacts||[]).filter(f=>{const key=f.artifactKey||f.relativePath;return !key||allowed('file',key)})
     if(!artifacts.length&&!Object.keys(fields).length&&!item.summary)return []
     return [{...item,fields,artifacts}]
   })

@@ -1,0 +1,15 @@
+{
+  "id": "inventory",
+  "name": "库存可售",
+  "feature": "查询可售库存和能否预留；不可把已预留数量计入可售。",
+  "path": "/api/inventory/availability",
+  "operation": "availability",
+  "successFields": [
+    "available",
+    "canReserve"
+  ],
+  "responses": [
+    200,
+    400
+  ]
+}

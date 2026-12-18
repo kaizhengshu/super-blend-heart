@@ -6,6 +6,7 @@ import {canRedispatch} from './bh-retry-policy.js';
  */
 import {cronDebt,cronVersion} from "./bh-cron-backlog.js";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { parsePackYaml } from "./bh-pack-mount-lib.js";
 import { listJobs, patchJob } from "./bh-batch-jobs-lib.js";
@@ -13,16 +14,21 @@ import {
   countRunningAgentRuns,
   createRunRecord,
   listRuns,
+  listAllRunsFull,
   hasRunningForJob,
   hasRunningForTopic,
   hasRunningDifferentPack,
   patchRun,
+  readRun,
   recycleOrphanRuns,
   recycleTimedOutRuns,
   applyPendingCancellations,
 } from "./bh-batch-runs-lib.js";
 import { getJob } from "./bh-batch-jobs-lib.js";
-import { consumeTrigger, listTriggers } from "./bh-batch-trigger-lib.js";
+import {
+  consumeTrigger, listTriggers, QUEUE_ITEM_PREFIX,
+  readTriggerDispatch, writeTriggerDispatch,
+} from "./bh-batch-trigger-lib.js";
 import { batchLoadResultOk, resolveBatchLoadResult } from "./bh-batch-load-result-lib.js";
 import { buildWorkflowBootstrap } from "./bh-batch-topic-lib.js";
 import { checkBatchRunnerGate, openOpencodeForRun } from "./bh-batch-runner-config-lib.js";
@@ -173,8 +179,13 @@ function createJobRun(blendHeartRoot, job, spec) {
  * @param {string|null|undefined} topicId
  * @param {string} trigger
  * @param {ReturnType<typeof readSchedulerConfig>} cfg
+ * @param {{ triggerId?: string }} [identity]
  */
-export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
+export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg, identity = {}) {
+  const createAttemptRun = spec => createJobRun(blendHeartRoot, job, {
+    ...spec,
+    ...(identity.triggerId && { triggerId: identity.triggerId }),
+  });
   const jobId = String(job.id);
   if (job.enabled === false) {
     return { started: false, reason: "disabled" };
@@ -187,7 +198,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     if (trigger === "cron") {
       return { started: false, reason: "skipped_overlap" };
     }
-    const run = createJobRun(blendHeartRoot, job, {
+    const run = createAttemptRun({
       jobId,
       topicId: topicId || null,
       status: "skipped_overlap",
@@ -202,7 +213,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     if (trigger === "cron") {
       return { started: false, reason: "skipped_topic_busy" };
     }
-    const run = createJobRun(blendHeartRoot, job, {
+    const run = createAttemptRun({
       jobId,
       topicId: topic,
       status: "skipped_topic_busy",
@@ -217,7 +228,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
       if (trigger === "cron") {
         return { started: false, reason: "skipped_global_busy" };
       }
-      const run = createJobRun(blendHeartRoot, job, {
+      const run = createAttemptRun({
         jobId,
         topicId: topic,
         status: "skipped_global_busy",
@@ -234,7 +245,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     if (trigger === "cron") {
       return { started: false, reason: "skipped_pack_busy" };
     }
-    const run = createJobRun(blendHeartRoot, job, {
+    const run = createAttemptRun({
       jobId,
       topicId: topic,
       status: "skipped_pack_busy",
@@ -250,7 +261,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
   if (kind === "workflow" && trigger === "cron") {
     const cronTopic = job.topicId ? String(job.topicId) : topic ? String(topic) : null;
     if (!cronTopic) {
-      const run = createJobRun(blendHeartRoot, job, {
+      const run = createAttemptRun({
         jobId,
         topicId: null,
         status: "no_match",
@@ -268,7 +279,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
   if (kind === "workflow" && topic) {
     const bootstrap = buildWorkflowBootstrap(blendHeartRoot, job, topic);
     if (!bootstrap.topicContext) {
-      const run = createJobRun(blendHeartRoot, job, {
+      const run = createAttemptRun({
         jobId,
         topicId: topic,
         status: "error",
@@ -288,7 +299,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
       agentId: kind === "workflow" ? undefined : String(job.agentId || "build"),
     });
     if (!batchLoadResultOk(loadResult)) {
-      const run = createJobRun(blendHeartRoot, job, {
+      const run = createAttemptRun({
         jobId,
         topicId: topic,
         status: "error",
@@ -300,7 +311,7 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
     }
   }
 
-  const run = createJobRun(blendHeartRoot, job, {
+  const run = createAttemptRun({
     jobId,
     jobName: job?.name || null,
     topicId: topic,
@@ -313,6 +324,55 @@ export function attemptStartRun(blendHeartRoot, job, topicId, trigger, cfg) {
   return { started: true, run, loadResult };
 }
 
+
+// The first saved run links a queue entry to its dispatch. Never repeat a
+// dispatch just because consuming the queue file didn't happen before exit.
+const unresolvedDispatch = new Set(["running", "queued", "orphan_failed", "timeout"]);
+const settledDispatch = new Set([
+  "success", "error", "failed", "cancelled", "needs_user", "pending_supervisor",
+  "supervisor_rejected", "supervisor_exhausted", "opencode_disconnected",
+  "skipped_overlap", "skipped_topic_busy", "skipped_global_busy", "skipped_pack_busy",
+  "skipped_opencode", "no_match", "question_blocked",
+]);
+function queueItemId(file, index) {
+  return QUEUE_ITEM_PREFIX + createHash("sha256").update(JSON.stringify([file, index])).digest("hex");
+}
+function queueDispatchRecords(blendHeartRoot) {
+  const linked = new Map();
+  for (const run of listAllRunsFull(blendHeartRoot)) {
+    if (!run.triggerId?.startsWith?.(QUEUE_ITEM_PREFIX)) continue;
+    const existing = linked.get(run.triggerId);
+    if (!existing || Number(run.attempt || 1) > Number(existing.attempt || 1)) {
+      linked.set(run.triggerId, run);
+    } else if (Number(run.attempt || 1) === Number(existing.attempt || 1)) {
+      linked.set(run.triggerId, { ...existing, conflictingRunIds: [
+        ...(existing.conflictingRunIds || [existing.id]), run.id,
+      ] });
+    }
+  }
+  return linked;
+}
+
+function matchesQueueBinding(value, triggerId, jobId, topicId) {
+  return value?.triggerId === triggerId && value.jobId === jobId && (value.topicId || null) === (topicId || null);
+}
+
+function markedQueueRun(blendHeartRoot, marker) {
+  const run = readRun(blendHeartRoot, marker.runId);
+  return run?.id === marker.runId && matchesQueueBinding(run, marker.triggerId, marker.jobId, marker.topicId)
+    ? run : null;
+}
+
+// Retry is a new execution, not a reason to bypass the ordinary worker and
+// workspace limits. A busy candidate keeps its original retry budget.
+function retryReady(blendHeartRoot, run, job, cfg) {
+  if (hasRunningForJob(blendHeartRoot, String(job.id), Number(job.maxConcurrent || 1))) return false;
+  if (countRunningAgentRuns(blendHeartRoot) >= Number(cfg.globalMaxRunning || 2)) return false;
+  const packId = job.packId || run.packId;
+  if (packId && hasRunningDifferentPack(blendHeartRoot, String(packId))) return false;
+  const active = listRuns(blendHeartRoot, { summaryOnly: true, limit: Infinity });
+  return !periodConflict(job, run.topicId ? String(run.topicId) : null, active);
+}
 
 /**
  * 只读收集本轮可按退避重试的失败跑次（无副作用；供自动开链接判定与重试执行共用）。
@@ -330,15 +390,24 @@ function collectRetryCandidates(blendHeartRoot, cfg, jobsById, nowMs) {
   for (const run of runs) {
     const job = jobsById.get(String(/** @type {any} */ (run).jobId || ""));
     if (!canRedispatch(run,job) || (run.occurrence && run.occurrence.version!==cronVersion(job))) continue;
+    // A linked queue dispatch with uncertain execution cannot be silently
+    // released through the automatic retry lane either.
+    if (run.triggerId?.startsWith?.(QUEUE_ITEM_PREFIX)) {
+      if (unresolvedDispatch.has(run.status)) continue;
+      const known = readTriggerDispatch(blendHeartRoot, run.triggerId);
+      if (known.state === "unreadable" || (known.state === "stored" && !markedQueueRun(blendHeartRoot, known.marker))) {
+        continue;
+      }
+    }
     const maxRetries = Number(job.maxRetries || 0);
     if (!(maxRetries > 0)) continue;
     const attempt = Number(/** @type {any} */ (run).attempt || 1);
     if (attempt > maxRetries) continue;
-    if (hasRunningForJob(blendHeartRoot, String(job.id), Number(job.maxConcurrent || 1))) continue;
     const finishedAtMs = /** @type {any} */ (run).finishedAt
       ? new Date(String(/** @type {any} */ (run).finishedAt)).getTime()
       : 0;
     if (nowMs - finishedAtMs < baseDelayMs * attempt) continue;
+    if (!retryReady(blendHeartRoot, run, job, cfg)) continue;
     candidates.push({ run, job });
   }
   return candidates;
@@ -356,7 +425,12 @@ function maybeRetryFailedRuns(blendHeartRoot, cfg, jobsById, nowMs) {
   const retries = [];
   for (const { run, job } of collectRetryCandidates(blendHeartRoot, cfg, jobsById, nowMs)) {
     const attempt = Number(/** @type {any} */ (run).attempt || 1);
-    if(hasRunningForJob(blendHeartRoot,String(job.id),Number(job.maxConcurrent||1)))continue;
+    if (!retryReady(blendHeartRoot, run, job, cfg)) continue;
+    if (run.triggerId?.startsWith?.(QUEUE_ITEM_PREFIX)) {
+      const known = readTriggerDispatch(blendHeartRoot, run.triggerId);
+      if (known.state === "absent") writeTriggerDispatch(blendHeartRoot, run);
+      else if (known.state === "unreadable" || !markedQueueRun(blendHeartRoot, known.marker)) continue;
+    }
     const retry = createJobRun(blendHeartRoot, job, {
       jobId: String(job.id),
       jobName: job.name ? String(job.name) : null,
@@ -365,6 +439,9 @@ function maybeRetryFailedRuns(blendHeartRoot, cfg, jobsById, nowMs) {
       trigger: "retry",
       triggerId:run.triggerId||run.id,
       occurrence:run.occurrence,
+      timeoutMs: job.timeoutMs != null ? Number(job.timeoutMs) : null,
+      model: job.model ? String(job.model) : null,
+      packId: (job.packId || run.packId) ? String(job.packId || run.packId) : null,
       attempt: attempt + 1,
       message: `retry attempt ${attempt + 1}（上次 ${String(/** @type {any} */ (run).status)}）`,
     });
@@ -447,7 +524,10 @@ async function runTick(blendHeartRoot,opts,assertCurrent) {
     }
   }
 
-  for (const trig of listTriggers(blendHeartRoot)) {
+  const triggerBlocks = [];
+  const triggers = listTriggers(blendHeartRoot);
+  const linked = triggers.length ? queueDispatchRecords(blendHeartRoot) : new Map();
+  for (const trig of triggers) {
     const job =
       (trig.jobId ? jobById.get(String(trig.jobId)) : null) ||
       (trig.jobSnapshot ? /** @type {Record<string, unknown>} */ (trig.jobSnapshot) : null);
@@ -460,20 +540,66 @@ async function runTick(blendHeartRoot,opts,assertCurrent) {
       ? trig.topicIds.map(String)
       : [job.topicId ? String(job.topicId) : null];
     let consumed = true;
-    for (const topicId of topicIds) {
+    for (const [index, topicId] of topicIds.entries()) {
       assertCurrent()
+      const triggerId = queueItemId(trig.file, index);
+      const block = (reason, details = {}) => {
+        triggerBlocks.push({ file: trig.file, jobId, topicId, triggerId, ...details, reason });
+        consumed = false;
+      };
+      const known = readTriggerDispatch(blendHeartRoot, triggerId);
+      if (known.state === "unreadable") {
+        block("dispatch_marker_unreadable");
+        break;
+      }
+      let previous = linked.get(triggerId);
+      if (known.state === "stored") {
+        const { marker } = known;
+        if (!matchesQueueBinding(marker, triggerId, jobId, topicId)) {
+          block("dispatch_binding_mismatch", { runId: marker.runId });
+          break;
+        }
+        const anchored = markedQueueRun(blendHeartRoot, marker);
+        if (!anchored) {
+          block("dispatch_run_unavailable", { runId: marker.runId });
+          break;
+        }
+        previous ||= anchored;
+      }
+      if (previous) {
+        const matches = matchesQueueBinding(previous, triggerId, jobId, topicId);
+        const details = { runId: previous.id, status: previous.status };
+        if (previous.conflictingRunIds) {
+          block("duplicate_dispatch_binding", { ...details, conflictingRunIds: previous.conflictingRunIds });
+          break;
+        }
+        if (!matches) {
+          block("dispatch_binding_mismatch", details);
+          break;
+        }
+        // An intact run may have been saved just before the process stopped
+        // publishing its marker, or originate from the prior scheduler.
+        if (known.state === "absent") writeTriggerDispatch(blendHeartRoot, previous);
+        if (settledDispatch.has(previous.status)) continue;
+        block("dispatch_unconfirmed", details);
+        break;
+      }
       const attempt = attemptStartRun(
         blendHeartRoot,
         { ...job, id: jobId },
         topicId,
         String(trig.trigger || "manual"),
         cfg,
+        { triggerId },
       );
       if (attempt.reason === "global_busy_queue") {
         consumed = false;
         break;
       }
       if (attempt.run) {
+        assertCurrent();
+        writeTriggerDispatch(blendHeartRoot, attempt.run);
+        linked.set(triggerId, attempt.run);
         if (attempt.started) startedRuns.push(attempt.run);
         else skippedRuns.push(attempt.run);
       }
@@ -530,7 +656,7 @@ async function runTick(blendHeartRoot,opts,assertCurrent) {
     }
   }
 
-  return { orphans, timedOut, cancelled, startedRuns, skippedRuns, retried, cfg, autoOpened };
+  return { orphans, timedOut, cancelled, startedRuns, skippedRuns, retried, cfg, autoOpened, triggerBlocks };
 }
 
 /**

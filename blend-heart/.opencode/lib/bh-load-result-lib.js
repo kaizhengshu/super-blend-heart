@@ -141,27 +141,42 @@ function buildSkills(mount) {
  * @param {string} blendHeartRoot
  * @param {string[]} [extraSkillPaths]
  */
-function mergeSkillPaths(mount, blendHeartRoot, extraSkillPaths) {
+export function mergeSkillPaths(mount, blendHeartRoot, extraSkillPaths) {
   if (!extraSkillPaths?.length) return mount;
   const paths = [...mount.paths];
   const paths_abs = [...mount.paths_abs];
   const seen = new Set(paths.map((p) => p.replace(/\\/g, "/")));
+  const skillNames = new Set(mount.skills);
+  // Keep Pack allow/deny rules. Re-scanning all base directories here would
+  // silently allow a Pack skill simply because a different skill was appended.
+  const skill_permission = { ...mount.skill_permission };
   for (const rel of extraSkillPaths) {
     const norm = String(rel).replace(/\\/g, "/").replace(/\/+$/, "");
-    if (!norm || seen.has(norm)) continue;
-    seen.add(norm);
+    if (!norm) continue;
     const abs = resolveSkillPath(blendHeartRoot, norm);
-    paths.push(norm);
-    paths_abs.push(abs);
-  }
-  const skillNames = new Set(mount.skills);
-  for (const abs of paths_abs) {
-    if (!fs.existsSync(abs)) continue;
-    for (const name of listSkillNamesUnder(abs)) skillNames.add(name);
+    if (!fs.existsSync(abs)) throw Error("追加技能目录不可用：" + norm);
+    const names = listSkillNamesUnder(abs);
+    if (!names.length) throw Error("追加技能目录没有有效技能：" + norm);
+    const actual = fs.realpathSync(abs);
+    for (const name of names) {
+      for (const existing of paths_abs) {
+        if (!fs.existsSync(existing)) continue;
+        const previous = fs.realpathSync(existing);
+        const relative = path.relative(previous, actual);
+        const sameOrWithin = !relative || (!relative.startsWith(".." + path.sep) && relative !== ".." && !path.isAbsolute(relative));
+        if (!sameOrWithin && listSkillNamesUnder(existing).includes(name))
+          throw Error("追加技能与已挂载技能同名，请先选定唯一来源：" + name);
+      }
+      skillNames.add(name);
+      skill_permission[name] = "allow";
+    }
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      paths.push(norm);
+      paths_abs.push(abs);
+    }
   }
   const skills = [...skillNames].sort();
-  const skill_permission = { "*": "deny" };
-  for (const name of skills) skill_permission[name] = "allow";
   return {
     ...mount,
     paths,

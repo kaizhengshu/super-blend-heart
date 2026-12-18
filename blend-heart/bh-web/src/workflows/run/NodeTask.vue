@@ -2,7 +2,7 @@
 import {computed} from 'vue'
 import WorkspaceEvidence from './WorkspaceEvidence.vue'
 import {Timer} from '@element-plus/icons-vue'
-import {dateOf,loopModes,loopTargets,phases,topicPath,batchPath} from '../present.js'
+import {dateOf,loopModes,loopTargets,phases,topicPath,batchPath,loopProgressLabel} from '../present.js'
 import {decisionName} from './commands.js'
 import NodeFiles from './NodeFiles.vue'
 import Materials from '../shared/Materials.vue'
@@ -41,7 +41,7 @@ const more=computed(()=>props.node.ref||props.node.requires?.length||props.node.
     <router-link v-if="state.execution?.runId" :to="batchPath(state.execution.runId)">查看执行记录 ↗</router-link>
   </section>
   <section v-if="node.loop" class="wf-note">
-   <h4>验收 · 第 {{state.round||1}} / {{state.limit||node.loop.limit}} 轮</h4>
+   <h4>{{loopProgressLabel(state,node)}}</h4>
    <p>未通过时返回{{targets.length>1?'并行组':''}}
     <button v-for="target in targets" :key="target.id" type="button" class="wf-btn small link" @click="$emit('select',target.id)">{{target.name}} ↗</button>
    </p>

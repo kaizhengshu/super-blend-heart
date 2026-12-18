@@ -1,7 +1,7 @@
 <script setup>
 import {computed,ref} from 'vue'
 import {ArrowRight,RefreshLeft} from '@element-plus/icons-vue'
-import {kindOf,loopModes,loopDestination,dateOf} from '../present.js'
+import {kindOf,loopModes,loopDestination,dateOf,loopProgressLabel} from '../present.js'
 import {useReadingPosition} from '../shared/useReadingPosition.js'
 import FlowStatus from '../shared/FlowStatus.vue'
 import FlowSearch from '../shared/FlowSearch.vue'
@@ -36,7 +36,7 @@ useReadingPosition(holder,()=>props.run.id+':nodes')
       <span class="wf-flex">
        <b>{{node.name}}</b>
        <small>{{[kindOf(node),node.systemId,node.window,state.receipt?.branch||state.execution?.branch].filter(Boolean).join(' · ')}}</small>
-       <small v-if="node.loop"><RefreshLeft class="wf-icon"/> 未通过返回{{loopDestination(run.template,node)}} · {{loopModes[node.loop.mode]}} · {{state.round||1}} / {{state.limit||node.loop.limit}} 轮</small>
+       <small v-if="node.loop"><RefreshLeft class="wf-icon"/> 未通过返回{{loopDestination(run.template,node)}} · {{loopModes[node.loop.mode]}} · {{loopProgressLabel(state,node)}}</small>
        <small v-else-if="state.dueAt">{{dateOf(state.dueAt)}} 可开始</small>
        <small v-if="state.reason" class="wf-cut">{{state.reason}}</small>
       </span>

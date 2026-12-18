@@ -92,11 +92,11 @@ export function sessionClient(root){
     }
     return running.get(path)
   }
-  async function start({sessionId,title,agentId='build',packId,topicDir,skillPaths}){
+  async function start({sessionId,title,agentId='build',packId,topicDir,skillPaths,skillPins}){
     if(sessionId)await verify(sessionId)
     const id=sessionId||await createSession(await base(),{title})
     route(id)
-    bootstrapRoutedSession(root,id,{agentId,packId,topicDir,skillPaths})
+    bootstrapRoutedSession(root,id,{agentId,packId,topicDir,skillPaths,skillPins})
     return id
   }
   function messageId(){

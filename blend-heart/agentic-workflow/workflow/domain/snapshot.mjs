@@ -1,3 +1,4 @@
+import { buildArtifactPublication } from './artifact-protocol.mjs'
 import { createHash } from 'node:crypto'
 import { assert, nodeOf } from './template.mjs'
 
@@ -42,8 +43,19 @@ export function setState(state,status,reason='') {
 }
 
 export function complete(run,ctx,state) {
-  setState(state,'done')
   const node=nodeOf(run,state.id)
+  if(node?.artifactOutputs?.length){
+    const result=buildArtifactPublication(node,state)
+    delete state.publishedArtifacts
+    if(result.issue){
+      setState(state,'failed',result.issue)
+      event(run,ctx,'failure',state,state.reason)
+      return
+    }
+    state.publishedArtifacts=result.items
+    event(run,ctx,'artifact-publication',state,'已发布 '+result.items.length+' 项交接产物',{keys:result.items.map(x=>x.artifactKey)})
+  }
+  setState(state,'done')
   const unchecked=node?.kind!=='human'&&!node?.manual&&!node?.documentRule&&!node?.minCases&&!node?.peerReview&&!node?.loop
   event(run,ctx,'complete',state,unchecked?'执行完成，未开启业务验收':'已通过')
 }

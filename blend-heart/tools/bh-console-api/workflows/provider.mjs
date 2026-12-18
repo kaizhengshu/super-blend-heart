@@ -16,6 +16,7 @@ import {observeAttempt} from './execution-observer.mjs'
 import {sessionClient} from './session-client.mjs'
 import {taskPrompt,usesNativeOutput} from './model-contract.mjs'
 import {ensure} from '../../../agentic-workflow/workflow/data.mjs'
+import {assertRunSkillPins} from '../../../.opencode/lib/bh-node-skill-pin-lib.js'
 
 function result(root,runId,patch){
   const current=readRun(root,runId)
@@ -51,7 +52,8 @@ export function createProvider(root){
   async function execute(data){
     const {job,runId,loadResult}=data
     const agentId=job.kind==='workflow'?loadResult?.coreSlot?.agent||'build':'build'
-    const skillPaths=data.node.skillPaths
+    const skillPaths=data.node.skillPaths,skillPins=data.node.skillPins
+    if(skillPins?.length)assertRunSkillPins(root,skillPins)
     if(skillPaths?.length){
       const available=new Set(nodeSkills(root).map(s=>s.id))
       ensure(skillPaths.every(path=>available.has(path)),'节点技能已不可用，请核对技能目录')
@@ -61,7 +63,7 @@ export function createProvider(root){
     const topicDir=topicContext?.topicDir
     ensure(!job.topicId||topicDir,'研发任务与工作流绑定不一致')
     const initialFiles=job.topicId&&data.run.executionPolicy?.outputVersion===2?topicBaseline(root,job.topicId):undefined
-    const sid=await client.start({sessionId:job.sessionId,agentId,title:job.name+' · '+runId,packId:job.packId,topicDir,skillPaths})
+    const sid=await client.start({sessionId:job.sessionId,agentId,title:job.name+' · '+runId,packId:job.packId,topicDir,skillPaths,skillPins})
     const id=client.messageId()
     const saved=patchRun(root,runId,{initialFiles,sessionId:sid,agentId,initialMessageId:id,submittedAt:new Date().toISOString()})
     ensure(saved?.status==='running','跑次已结束')
@@ -73,9 +75,11 @@ export function createProvider(root){
   }
   async function observe(record,data){
     const {sessionId:sid,id}=record
+    const strictPaths=(data.node.artifactOutputs||[]).filter(o=>o.kind==='topic').map(o=>o.relativePath)
+    const collect=()=>topicChanges(root,record.topicId,record.initialFiles,data.retainAttachment,strictPaths)
     let next=await observeAttempt(record,data,client)
     if(next.silentStop&&record.initialFiles&&record.topicId){
-      next=await silentDelivery(record,data,client,()=>topicChanges(root,record.topicId,record.initialFiles,data.retainAttachment))||next
+      next=await silentDelivery(record,data,client,collect)||next
       if(next.fileProbe){
         if(next.fileProbe!==record.fileProbe)patchRun(root,id,{fileProbe:next.fileProbe})
         return
@@ -90,9 +94,10 @@ export function createProvider(root){
     }
     if(next.status==='success'&&record.initialFiles&&record.topicId&&next.workflowReport?.documents&&!next.workflowReport.topicDocuments){
       try{
-        const {entries,omitted}=topicChanges(root,record.topicId,record.initialFiles,data.retainAttachment)
+        const {entries,omitted,observed}=collect()
         next.workflowReport.topicDocuments=entries
         next.workflowReport.omitted=omitted
+        if(strictPaths.length)next.workflowReport.observedTopicFiles=observed
       }catch{
         return uncertain(id,'执行已结束，题目文件未能稳定采集，请核实原件')
       }

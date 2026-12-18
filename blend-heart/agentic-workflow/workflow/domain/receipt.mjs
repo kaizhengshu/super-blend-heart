@@ -18,7 +18,7 @@ export function receive(run,{nodeId,receipt},ctx) {
   }
   const node=nodeOf(run,nodeId)
   if(receipt.program)event(run,ctx,'program',state,receipt.program.reason,{program:receipt.program})
-  const issue=receiptIssue(node,receipt)
+  const issue=receiptIssue(node,receipt,state)
   state.receipt=structuredClone(receipt)
   if(!issue&&receipt.outcome==='question'){
     state.review='question'

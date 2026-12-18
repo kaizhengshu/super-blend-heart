@@ -16,7 +16,7 @@ export { writeScope, heldSystems, preflight } from './admission.mjs'
 export function createRun({id,template,inputs,now}) {
   assert(safeId(id),'流程实例标识无效')
   validTime(now)
-  validateTemplate(template)
+  validateTemplate(template,{runtime:true})
   const run=structuredClone({
     id,template,inputs,revision:1,status:'pending',createdAt:now,updatedAt:now,
     paused:false,events:[],conflicts:[],

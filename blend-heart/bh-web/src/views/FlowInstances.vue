@@ -14,6 +14,7 @@ const LegacyInstances=defineAsyncComponent(()=>import('../workflows/legacy/Insta
 const route=useRoute()
 const tabs={runs:'运行记录',outputs:'产物中心',jobs:'定时任务',topics:'研发任务',legacy:'旧版实例'}
 const current=computed(()=>Object.hasOwn(tabs,route.query.tab)?route.query.tab:'runs')
+const switchTo=key=>({path:route.path,query:{...route.query,tab:key==='runs'?undefined:key}})
 const {value:data,loading,error,refresh}=useResource(workflowApi.runs,{interval:15000,enabled:()=>current.value!=='legacy'})
 </script>
 <template>
@@ -25,8 +26,8 @@ const {value:data,loading,error,refresh}=useResource(workflowApi.runs,{interval:
      <router-link to="/flows/templates" class="wf-btn primary"><Plus/>从模板发起</router-link>
     </div>
   </header>
-  <nav v-if="current!=='runs'&&current!=='legacy'" class="wf-tabs" aria-label="编排实例视图">
-   <router-link v-for="(name,key) in {runs:'返回实例列表',[current]:tabs[current]}" :key="key" :aria-current="current===key?'page':null" :to="{path:route.path,query:{tab:key==='runs'?undefined:key}}">{{name}}</router-link>
+  <nav class="wf-tabs instance-views" aria-label="编排实例视图">
+   <router-link v-for="(name,key) in tabs" :key="key" :aria-current="current===key?'page':null" :to="switchTo(key)">{{name}}</router-link>
   </nav>
   <LegacyInstances v-if="current==='legacy'"/>
   <LoadNotice v-else-if="!data" :loading="loading" :error="error" disabled-on404 @retry="refresh"/>
@@ -38,3 +39,7 @@ const {value:data,loading,error,refresh}=useResource(workflowApi.runs,{interval:
   </template>
  </section>
 </template>
+
+<style scoped>
+.wf .instance-views{flex-wrap:wrap;row-gap:4px}
+</style>

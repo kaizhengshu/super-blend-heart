@@ -1,34 +1,24 @@
 <template>
-  <div class="topic-markdown-editor-page">
-    <header class="tme-header">
-      <div class="tme-title">
-        <el-button class="tme-back" @click="goBack">← 返回任务详情</el-button>
-        <div>
-          <h1>{{ fileName }}</h1>
-          <p v-if="filePath && filePath !== fileName" class="tme-subpath">{{ filePath }}</p>
-        </div>
-      </div>
-      <div class="tme-actions">
-        <el-button v-if="mode === 'read' && isMarkdown" @click="setMode('edit')" type="primary">编辑</el-button>
-        <el-button v-if="mode === 'read'" type="warning" plain @click="toggleFullscreenWorkspace">
-          {{ isFullscreenMode ? "恢复布局" : "全屏" }}
-        </el-button>
-        <template v-else>
-          <el-button @click="setMode('read', { cursor: lastSourceCursor, previewScrollRatio: lastSourceScrollRatio })">完成编辑</el-button>
-          <el-button type="primary" :loading="saving" @click="saveFile">保存</el-button>
-          <el-button type="warning" plain @click="toggleFullscreenWorkspace">
-            {{ isFullscreenMode ? "恢复布局" : "全屏" }}
-          </el-button>
-        </template>
-        <el-button v-if="modifiedAt !== null" link :type="fileConflict ? 'danger' : 'default'" disabled>
-          {{ fileConflict ? "存在外部修改风险" : `上次版本: ${String(modifiedAt).slice(0, 12)}...` }}
-        </el-button>
-      </div>
-    </header>
-
+  <DocumentWorkbench class="topic-markdown-editor-page" :title="fileName" :hint="filePath !== fileName ? filePath : ''" :dirty="dirty" :focus="focused">
+    <template #back><el-button size="small" @click="goBack">返回任务</el-button></template>
+    <template #actions>
+      <el-button v-if="!focused" size="small" :aria-pressed="fileTreeVisible" @click="toggleFileTree">文件</el-button>
+      <el-button v-if="isMarkdown && !focused" size="small" :aria-pressed="tocVisible" @click="toggleToc">目录</el-button>
+      <el-button v-if="mode === 'read' && isMarkdown" size="small" :aria-pressed="showSource" @click="showSource = !showSource">{{showSource ? '看预览' : '看源码'}}</el-button>
+      <el-button v-if="mode === 'read' && canEdit" size="small" type="primary" @click="setMode('edit')">编辑</el-button>
+      <template v-if="mode === 'edit'">
+        <el-button size="small" :disabled="saving" @click="finishEdit">结束编辑</el-button>
+        <el-button size="small" type="primary" :loading="saving" :disabled="!dirty || fileConflict" @click="saveFile">保存到源文件</el-button>
+      </template>
+      <el-button size="small" @click="toggleFullscreenWorkspace">{{ focused ? '退出全屏' : '全屏' }}</el-button>
+    </template>
+    <DocumentConflict v-if="fileConflict" :latest="latestVersion" :busy="checkingVersion"
+      label="磁盘上的最新版本" @compare="compareVersion" @use-version="useLatestVersion" />
+    <div v-if="saveError" class="tme-save-status" role="alert">{{saveError}}</div>
+    <div v-else-if="saveNotice" class="tme-save-status good" role="status">{{saveNotice}}</div>
     <el-alert v-if="loadError" type="error" :title="loadError" :closable="false" show-icon style="margin-bottom: 12px" />
 
-    <div class="tme-topbar" v-if="mode === 'edit'">
+    <div class="tme-topbar" v-if="mode === 'edit' && isMarkdown">
       <el-button size="small" @mousedown.prevent @click="undo">↶</el-button>
       <el-button size="small" @mousedown.prevent @click="redo">↷</el-button>
       <el-divider direction="vertical" />
@@ -54,9 +44,9 @@
       <el-button size="small" @mousedown.prevent @click="insertMermaid">Mermaid</el-button>
     </div>
 
-    <div :class="['tme-layout', mode === 'edit' ? 'is-edit' : 'is-read', tocVisible ? 'toc-on' : 'toc-off', fileTreeVisible ? 'tree-on' : 'tree-off', isFullscreenMode ? 'is-fullscreen' : '']">
-      <aside :class="['tme-file-tree', fileTreeVisible ? 'is-open' : 'is-collapsed']">
-        <template v-if="fileTreeVisible">
+    <div :class="['tme-layout', mode === 'edit' ? 'is-edit' : 'is-read', showToc ? 'toc-on' : 'toc-off', showTree ? 'tree-on' : 'tree-off', focused ? 'is-fullscreen' : '']">
+      <aside :class="['tme-file-tree', showTree ? 'is-open' : 'is-collapsed']">
+        <template v-if="showTree">
           <div class="tme-tree-title">
             <span>文件</span>
             <el-button link size="small" @click="toggleFileTree">◀</el-button>
@@ -98,28 +88,28 @@
         </template>
           </div>
         </template>
-        <template v-else>
-          <button class="tme-tree-open-btn" @click="toggleFileTree" aria-label="展开文件树">▶</button>
-        </template>
       </aside>
-      <section class="tme-editor-pane">
-        <template v-if="mode === 'read'">
-          <iframe v-if="isHtml" class="tme-html-preview" :srcdoc="source" sandbox="allow-scripts" :title="`${fileName} HTML 预览`" />
+      <section class="tme-editor-pane" :class="{'single-pane':!isMarkdown}">
+        <div v-if="loading" class="tme-save-status" role="status">正在读取文件…</div>
+        <template v-else-if="mode === 'read' && sourceMeta">
+          <pre v-if="isMarkdown && showSource" class="tme-preview tme-raw"><code>{{source}}</code></pre>
+          <DocumentCanvas v-else-if="!isMarkdown" :key="filePath" :name="fileName" :content="source" :binary="sourceMeta.binary" />
           <div v-else ref="previewRef" class="tme-preview" v-html="renderedHtml" @click="handlePreviewClick" @keydown="handleDiagramKeydown" @dblclick="handlePreviewDoubleClick" />
         </template>
-        <template v-else>
+        <template v-else-if="mode === 'edit'">
             <textarea
             ref="sourceRef"
             class="tme-source"
             v-model="source"
             spellcheck="false"
+            aria-label="研发任务文件正文"
             @select="captureSourceState"
             @click="captureSourceState"
             @keyup="captureSourceState"
             @input="onSourceInput"
             @scroll.passive="syncSourceScrollToPreview"
           />
-          <div class="tme-editor-preview">
+          <div v-if="isMarkdown" class="tme-editor-preview">
             <div class="tme-preview-title">实时预览</div>
             <div
               ref="previewRef"
@@ -132,8 +122,8 @@
           </div>
         </template>
       </section>
-      <aside class="tme-toc" :class="tocVisible ? 'is-open' : 'is-collapsed'">
-        <template v-if="tocVisible">
+      <aside class="tme-toc" :class="showToc ? 'is-open' : 'is-collapsed'">
+        <template v-if="showToc">
           <div class="tme-toc-title">
             <span>目录</span>
             <el-button link size="small" @click="toggleToc">▶</el-button>
@@ -144,14 +134,10 @@
               v-for="item in tocItems"
               :key="item.id"
               :style="{ paddingLeft: (item.level - 1) * 12 + 'px' }"
-              @click="jumpToToc(item.id)"
             >
-              <span>{{ item.text }}</span>
+              <button type="button" @click="jumpToToc(item.id)">{{ item.text }}</button>
             </li>
           </ul>
-        </template>
-        <template v-else>
-          <button class="tme-toc-open-btn" @click="toggleToc" aria-label="展开目录">◀</button>
         </template>
       </aside>
     </div>
@@ -169,12 +155,18 @@
         <img :src="diagramUrl" alt="Mermaid 放大图" draggable="false" :style="{ width: `${diagramWidth * diagramZoom}px` }" />
       </div>
     </el-dialog>
-  </div>
+  </DocumentWorkbench>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
+import DOMPurify from "dompurify";
+import DocumentWorkbench from "../components/documents/DocumentWorkbench.vue";
+import DocumentCanvas from "../components/documents/DocumentCanvas.vue";
+import DocumentConflict from "../components/documents/DocumentConflict.vue";
+import { confirmDocumentNavigation, writeDocumentSnapshot } from "../components/documents/documentSave.mjs";
+import { useDocumentFullscreen } from "../components/documents/useDocumentFullscreen.js";
 import { marked } from "marked";
 import { getTopicFileContent, getTopicFiles, saveTopicFileContent } from "../api.js";
 
@@ -186,9 +178,9 @@ const topicId = computed(() => String(route.params.id || ""));
 const filePath = computed(() => normalizeEditorPath(String(route.query.path || ""), { topicId: topicId.value }));
 const fileRoot = computed(() => (route.query.root === "output" ? "output" : "topic"));
 const fileName = computed(() => {
-  if (!filePath.value) return "Markdown 编辑器";
+  if (!filePath.value) return "文档工作台";
   const parts = filePath.value.split("/");
-  return parts[parts.length - 1] || "Markdown 编辑器";
+  return parts[parts.length - 1] || "文档工作台";
 });
 const sourceRef = ref(null);
 const previewRef = ref(null);
@@ -199,10 +191,10 @@ const lastSourceCursor = ref(0);
 const lastSourceScrollRatio = ref(0);
 const editReturnScrollRatio = ref(0);
 const tocItems = ref([]);
-const tocVisible = ref(true);
+const tocVisible = ref(!matchMedia("(max-width: 1100px)").matches);
+const showSource = ref(false);
 const mode = ref("read");
 const loading = ref(false);
-const saveBusy = ref(false);
 const loadError = ref("");
 const modifiedAt = ref(null);
 const saving = ref(false);
@@ -210,14 +202,16 @@ const history = ref([]);
 const redoHistory = ref([]);
 const mermaidCache = ref(new Map());
 const fileConflict = ref(false);
-const fileTreeVisible = ref(true);
+const fileTreeVisible = ref(!matchMedia("(max-width: 800px)").matches);
+const {focused, toggle:toggleFullscreenWorkspace} = useDocumentFullscreen();
+const latestVersion = ref(null);
+const checkingVersion = ref(false);
+const saveError = ref("");
+const saveNotice = ref("");
+const dirty = computed(() => !!sourceMeta.value && source.value !== String(sourceMeta.value.content ?? ""));
+let navigating = false;
 const fileTreeLoading = ref(false);
 const fileTreeError = ref("");
-const isFullscreenMode = ref(false);
-const fullscreenLayout = ref({
-  fileTreeVisible: true,
-  tocVisible: true,
-});
 const topicFiles = ref([]);
 const outputFiles = ref([]);
 const outputTree = ref([]);
@@ -268,36 +262,8 @@ const skipHistory = ref(false);
 const editReturnCursor = ref(0);
 const pendingSaveReturnCursor = ref(0);
 
-function toggleFileTree() {
-  if (isFullscreenMode.value) {
-    isFullscreenMode.value = false;
-  }
-  fileTreeVisible.value = !fileTreeVisible.value;
-}
-
-function toggleToc() {
-  if (isFullscreenMode.value) {
-    isFullscreenMode.value = false;
-  }
-  tocVisible.value = !tocVisible.value;
-}
-
-function toggleFullscreenWorkspace() {
-  if (isFullscreenMode.value) {
-    fileTreeVisible.value = fullscreenLayout.value.fileTreeVisible;
-    tocVisible.value = fullscreenLayout.value.tocVisible;
-    isFullscreenMode.value = false;
-    return;
-  }
-
-  fullscreenLayout.value = {
-    fileTreeVisible: fileTreeVisible.value,
-    tocVisible: tocVisible.value,
-  };
-  fileTreeVisible.value = false;
-  tocVisible.value = false;
-  isFullscreenMode.value = true;
-}
+function toggleFileTree() { fileTreeVisible.value = !fileTreeVisible.value; }
+function toggleToc() { tocVisible.value = !tocVisible.value; }
 
 function escapeHtml(raw) {
   const s = String(raw || "");
@@ -357,7 +323,9 @@ function getMermaidRenderCandidates(rawSource) {
 }
 
 const isMarkdown = computed(() => Boolean(sourceMeta.value?.isMarkdown ?? sourceMeta.value?.markdown));
-const isHtml = computed(() => Boolean(sourceMeta.value?.isHtml));
+const canEdit = computed(() => !loading.value && sourceMeta.value?.binary !== true && typeof sourceMeta.value?.content === "string" && modifiedAt.value != null);
+const showTree = computed(() => fileTreeVisible.value && !focused.value);
+const showToc = computed(() => isMarkdown.value && (mode.value === "edit" || !showSource.value) && tocVisible.value && !focused.value);
 
 renderer.code = function (code, lang = "", escaped = false) {
   const isObj = code && typeof code === "object";
@@ -599,10 +567,7 @@ function setMode(nextMode, options = {}) {
     nextTick(() => movePreviewToCursor(editReturnCursor.value, editReturnScrollRatio.value));
     return;
   }
-  if (!isMarkdown.value) {
-    ElMessage.warning("当前文件不是 Markdown，无法进入编辑模式");
-    return;
-  }
+  if (!canEdit.value || saving.value) return;
   mode.value = "edit";
   const targetPos = Number.isFinite(pendingSaveReturnCursor.value)
     ? pendingSaveReturnCursor.value
@@ -922,7 +887,7 @@ function buildToc(raw) {
 function renderMarkdown(mdText) {
   const headings = buildToc(mdText);
   const html = marked.parse(mdText || "", { gfm: true, breaks: true, renderer });
-  renderedHtml.value = html;
+  renderedHtml.value = DOMPurify.sanitize(html, { USE_PROFILES:{html:true} });
   nextTick(() => syncTocAndMermaid(headings));
 }
 
@@ -1135,7 +1100,9 @@ function handlePreviewClick(event) {
   event.preventDefault();
 }
 
+let fileRead = 0;
 async function loadFile() {
+  const read = ++fileRead;
   if (!topicId.value || !filePath.value) {
     loadError.value = "请从详情页选择一个 markdown 文件打开";
     return;
@@ -1144,12 +1111,19 @@ async function loadFile() {
   editReturnCursor.value = 0;
   editReturnScrollRatio.value = 0;
   loading.value = true;
+  mode.value = "read";
+  showSource.value = false;
   fileConflict.value = false;
+  latestVersion.value = null;
+  saveError.value = "";
+  saveNotice.value = "";
   loadError.value = "";
+  sourceMeta.value = null;
+  source.value = "";
   try {
     const data = await getTopicFileContent(topicId.value, filePath.value, fileRoot.value);
+    if (read !== fileRead) return;
     sourceMeta.value = data;
-    if (data.isHtml) tocVisible.value = false;
     source.value = data.content || "";
     modifiedAt.value = data.modifiedAt || data.mtime || null;
     mermaidCache.value = new Map();
@@ -1165,13 +1139,14 @@ async function loadFile() {
     }
     if (mode.value === "read") nextTick(() => movePreviewToCursor(editReturnCursor.value || 0));
   } catch (e) {
+    if (read !== fileRead) return;
     loadError.value = e.message;
     sourceMeta.value = null;
     source.value = "";
     renderedHtml.value = "";
     tocItems.value = [];
   } finally {
-    loading.value = false;
+    if (read === fileRead) loading.value = false;
   }
 }
 
@@ -1212,64 +1187,105 @@ async function loadFileTree() {
 
 function isSelectedFile(file, root) { return filePath.value === file.path && fileRoot.value === root; }
 async function selectFile(file, root) {
-  if (!file?.path || isSelectedFile(file, root)) return;
-  if (mode.value === "edit" && source.value !== String(sourceMeta.value?.content || "")) {
-    try {
-      await ElMessageBox.confirm("当前文件有未保存修改，是否先保存？", "切换文件", { confirmButtonText: "保存并切换", cancelButtonText: "放弃修改", distinguishCancelAndClose: true });
-      await saveFile();
-    } catch (e) {
-      if (e === "cancel") { /* discard */ } else return;
-    }
-  }
-  mode.value = "read";
-  router.push({ query: { ...route.query, path: normalizeEditorPath(file.path, { topicId: topicId.value }), root } });
+  if (!file?.path || isSelectedFile(file, root) || loading.value) return;
+  const path = normalizeEditorPath(file.path, { topicId: topicId.value });
+  if (!path) return;
+  await router.push({ query: { ...route.query, path, root } });
 }
 
-async function saveFile(forceOverwrite = false) {
-  if (!filePath.value || saving.value) return;
-  if (!isMarkdown.value) {
-    ElMessage.warning("当前文件不是 Markdown，不支持保存");
-    return;
+async function askUnsaved() {
+  try {
+    await ElMessageBox.confirm("有未保存的修改。保存成功后才会离开当前编辑。", "未保存的修改", {
+      confirmButtonText:"保存并继续", cancelButtonText:"放弃修改",
+      distinguishCancelAndClose:true, closeOnClickModal:false, type:"warning",
+    });
+    return "save";
+  } catch (error) { return error === "cancel" ? "discard" : "stay"; }
+}
+
+async function confirmNavigation() {
+  if (navigating) return false;
+  navigating = true;
+  try {
+    return await confirmDocumentNavigation({ busy:saving.value || checkingVersion.value,
+      dirty:dirty.value, confirm:askUnsaved, save:saveFile, isDirty:()=>dirty.value });
+  } finally { navigating = false; }
+}
+
+onBeforeRouteLeave(confirmNavigation);
+onBeforeRouteUpdate((to,from) => {
+  const identity = r => {
+    const id = String(r.params.id || "");
+    return [id, normalizeEditorPath(String(r.query.path || ""), { topicId:id }), r.query.root === "output"];
+  };
+  return identity(to).every((v,i) => v === identity(from)[i]) || confirmNavigation();
+});
+
+function beforeUnload(event) {
+  if (dirty.value || saving.value) { event.preventDefault(); event.returnValue = ""; }
+}
+
+async function finishEdit() {
+  if (!await confirmNavigation()) return;
+  if (dirty.value) {
+    source.value = String(sourceMeta.value?.content ?? "");
+    clearHistories();
+  }
+  setMode("read", { cursor:lastSourceCursor.value, previewScrollRatio:lastSourceScrollRatio.value });
+}
+
+async function saveFile() {
+  if (!dirty.value || !canEdit.value || saving.value || fileConflict.value) return {status:"blocked"};
+  if (new TextEncoder().encode(source.value).length > 512 * 1024) {
+    saveError.value = "当前正文超过 512 KB 的编辑上限，未写入源文件。";
+    return {status:"blocked"};
   }
   saving.value = true;
+  saveError.value = ""; saveNotice.value = "";
   try {
-      const result = await saveTopicFileContent(
-        topicId.value,
-        filePath.value,
-        source.value,
-        fileRoot.value,
-        forceOverwrite ? null : modifiedAt.value,
-      );
-      sourceMeta.value = { ...(sourceMeta.value || {}), ...result, content: source.value, isMarkdown: true };
-      modifiedAt.value = result.modifiedAt || result.mtime || modifiedAt.value;
-      fileConflict.value = false;
-      ElMessage.success("已保存文件");
-      clearHistories();
-      captureSourceState();
-      pendingSaveReturnCursor.value = lastSourceCursor.value;
-      setMode("read", {
-        cursor: lastSourceCursor.value,
-        previewScrollRatio: lastSourceScrollRatio.value,
-      });
-    } catch (e) {
-    if (e?.body?.code === "file_conflict" || e.status === 409) {
+    const outcome = await writeDocumentSnapshot({
+      content:source.value, version:modifiedAt.value,
+      write:(content,version)=>saveTopicFileContent(topicId.value,filePath.value,content,fileRoot.value,version),
+    });
+    if (outcome.status === "saved") {
+      const result = outcome.value;
+      sourceMeta.value = { ...sourceMeta.value, ...result, content:outcome.content };
+      modifiedAt.value = result.modifiedAt ?? result.mtime ?? null;
+      saveNotice.value = dirty.value ? "前一版已保存，之后输入的内容还未保存。" : "已保存到源文件。";
+    } else if (outcome.status === "conflict") {
       fileConflict.value = true;
-      try {
-        await ElMessageBox.confirm("该文件已被外部修改，是否覆盖？", "文件冲突", {
-          confirmButtonText: "覆盖保存",
-          cancelButtonText: "先刷新",
-          type: "warning",
-          dangerouslyUseHTMLString: false,
-        });
-        await saveFile(true);
-      } catch {
-        loadFile();
-      }
-      return;
+      latestVersion.value = null;
+    } else {
+      saveError.value = "保存未确认，当前编辑已保留。请重试。";
     }
-    ElMessage.error(e.message || "保存失败");
-  } finally {
-    saving.value = false;
+    return outcome;
+  } finally { saving.value = false; }
+}
+
+async function compareVersion() {
+  if (checkingVersion.value || saving.value) return;
+  checkingVersion.value = true;
+  latestVersion.value = null;
+  saveError.value = "";
+  try {
+    const version = await getTopicFileContent(topicId.value,filePath.value,fileRoot.value);
+    if (typeof version.content !== "string" || (version.modifiedAt ?? version.mtime) == null) throw new Error("no revision");
+    latestVersion.value = version;
+  } catch { saveError.value = "无法读取最新版本，你的编辑仍保留。"; }
+  finally { checkingVersion.value = false; }
+}
+
+function useLatestVersion() {
+  if (!latestVersion.value || checkingVersion.value) return;
+  sourceMeta.value = latestVersion.value;
+  modifiedAt.value = latestVersion.value.modifiedAt ?? latestVersion.value.mtime;
+  latestVersion.value = null;
+  fileConflict.value = false;
+  saveNotice.value = "已更新保存基准，编辑区的文字没有被覆盖。";
+}
+function handleSaveShortcut(event) {
+  if (mode.value === "edit" && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+    event.preventDefault(); void saveFile();
   }
 }
 
@@ -1306,21 +1322,23 @@ watch(mode, () => {
   });
 });
 
+watch(topicId, loadFileTree);
+watch(showSource, (value) => {
+  if (!value && isMarkdown.value) nextTick(() => syncTocAndMermaid(tocItems.value));
+});
 onMounted(() => {
   loadFileTree();
-  if (!loading.value && topicId.value && filePath.value) loadFile();
+  window.addEventListener("beforeunload",beforeUnload);
+  window.addEventListener("keydown",handleSaveShortcut);
+});
+onBeforeUnmount(() => {
+  ++fileRead;
+  window.removeEventListener("beforeunload",beforeUnload);
+  window.removeEventListener("keydown",handleSaveShortcut);
 });
 </script>
 
 <style scoped>
-.tme-html-preview {
-  width: 100%;
-  height: 100%;
-  min-height: 480px;
-  border: 0;
-  background: white;
-}
-
 .tme-preview :deep(.md-mermaid[role="button"]) { cursor: zoom-in; }
 .tme-preview :deep(.md-mermaid:focus-visible) { outline: 2px solid var(--el-color-primary); }
 .tme-diagram-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -1328,60 +1346,10 @@ onMounted(() => {
 .tme-diagram-viewport.is-dragging { cursor: grabbing; }
 .tme-diagram-viewport img { display: block; max-width: none; height: auto; }
 
-.topic-markdown-editor-page {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  height: 100%;
-  min-height: 100vh;
-  box-sizing: border-box;
-  padding: 20px 28px 28px;
-  background: #f6f8fb;
-}
-
-.tme-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 2px 0;
-  gap: 12px;
-}
-
-.tme-title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: center;
-}
-
-.tme-subpath {
-  margin: 4px 0 0;
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-}
-
-.tme-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.tme-title h1 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 26px;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
-.tme-actions :deep(.el-button),
-.tme-back :deep(.el-button) {
-  min-height: 34px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
+ .tme-save-status{padding:5px 10px;margin:5px 10px 0;border-radius:6px;background:#fff0eb;color:#842514;font-size:13px}
+.tme-save-status.good{background:#e9f7ed;color:#1b6030}
+.tme-raw{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto}
+.tme-toc-list button{background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .tme-topbar {
   display: flex;
   flex-wrap: wrap;
@@ -1403,69 +1371,20 @@ onMounted(() => {
   font-weight: 600;
 }
 
-.tme-layout {
-  position: relative;
-  flex: 1;
-  display: grid;
-  gap: 12px;
-  min-height: 0;
-  overflow: hidden;
-  grid-template-columns: 240px minmax(0, 1fr) 230px;
+ .tme-layout {
+  --tree:clamp(144px,17vw,222px);--toc:clamp(130px,15vw,204px);
+  position:relative;flex:1;display:grid;gap:8px;min-height:0;overflow:hidden;padding:8px;
+  grid-template-columns:var(--tree) minmax(0,1fr) var(--toc);
 }
-
-.tme-layout.is-fullscreen,
-.tme-layout.tree-off,
-.tme-layout.toc-off {
-  gap: 6px;
-}
-
-.tme-layout.is-read {
-  grid-template-columns: 240px minmax(0, 1fr) 230px;
-}
-
-.tme-layout.is-read.toc-off {
-  grid-template-columns: 240px minmax(0, 1fr) 0px;
-}
-
-.tme-layout.is-read.tree-off {
-  grid-template-columns: 0px minmax(0, 1fr) 230px;
-}
-
-.tme-layout.is-read.tree-off.toc-off {
-  grid-template-columns: 0px minmax(0, 1fr) 0px;
-}
-
-.tme-layout.is-edit {
-  grid-template-columns: 240px minmax(340px, 1.25fr) 230px;
-}
-
-.tme-layout.is-edit.toc-off {
-  grid-template-columns: 240px minmax(560px, 1fr) 0px;
-}
-
-.tme-layout.is-edit.tree-off {
-  grid-template-columns: 0px minmax(0, 1fr) 230px;
-}
-
-.tme-layout.is-edit.tree-off.toc-off {
-  grid-template-columns: 0px minmax(0, 1fr) 0px;
-}
-
-.tme-layout.is-edit .tme-editor-pane {
-  display: grid;
-  grid-template-columns: minmax(340px, 1fr) minmax(360px, 1fr);
-  gap: 12px;
-  min-width: 0;
-}
-
-.tme-layout.is-read .tme-editor-pane {
-  display: block;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: auto;
-}
-
+.tme-layout.tree-off{--tree:0px}
+.tme-layout.toc-off{--toc:0px}
+.tme-layout .tme-editor-pane{grid-column:2;grid-row:1}
+.tme-layout .tme-toc{grid-column:3;grid-row:1}
+.tme-layout .tme-file-tree{grid-column:1;grid-row:1}
+.tme-layout .is-collapsed{display:none}
+.tme-layout.is-edit .tme-editor-pane{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tme-layout.is-edit .tme-editor-pane.single-pane{grid-template-columns:minmax(0,1fr)}
+.tme-layout.is-read .tme-editor-pane{display:block;overflow:auto;overscroll-behavior:contain}
 .tme-editor-pane {
   min-width: 0;
   min-height: 0;
@@ -1581,8 +1500,8 @@ onMounted(() => {
 }
 
 .tme-toc {
-  width: 230px;
-  max-width: 230px;
+  width: 100%;
+  min-width: 0;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 12px;
   box-sizing: border-box;
@@ -1692,9 +1611,8 @@ onMounted(() => {
 }
 
 .tme-file-tree {
-  width: 240px;
-  min-width: 240px;
-  max-width: 260px;
+  width: 100%;
+  min-width: 0;
   background: #fff;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 12px;
@@ -1845,36 +1763,11 @@ onMounted(() => {
   color: var(--el-text-color-secondary);
 }
 
-@media (max-width: 1200px) {
-  .tme-layout,
-  .tme-layout.is-read,
-  .tme-layout.is-read.toc-off,
-  .tme-layout.is-edit,
-  .tme-layout.is-edit.toc-off,
-  .tme-layout.is-read.tree-off,
-  .tme-layout.is-edit.tree-off,
-  .tme-layout.is-read.tree-off.toc-off,
-  .tme-layout.is-edit.tree-off.toc-off {
-    grid-template-columns: 1fr;
-  }
-
-  .tme-toc.is-open {
-    max-width: none;
-    width: 100%;
-    border-left: none;
-    border-top: 1px solid var(--el-border-color-lighter);
-    padding-left: 0;
-    padding-top: 10px;
-  }
-
-  .tme-toc.is-collapsed {
-    width: 0px;
-    min-width: 0px;
-    max-width: 0px;
-    padding: 0;
-    border: 1px solid transparent;
-    background: transparent;
-    border-radius: 0;
-  }
+@media(max-width:800px){
+ .tme-layout{display:flex;flex-direction:column;overflow:auto}
+ .tme-layout .tme-file-tree.is-open,.tme-layout .tme-toc.is-open{max-height:22dvh;max-width:none;width:100%;min-height:64px;overflow:auto;flex:none}
+ .tme-editor-pane{flex:1;min-height:230px}
+ .tme-layout.is-edit .tme-editor-pane{grid-template-columns:minmax(0,1fr);grid-template-rows: minmax(140px,3fr) minmax(90px,2fr)}
+ .tme-layout.is-edit .tme-editor-pane.single-pane{grid-template-rows:1fr}
 }
 </style>

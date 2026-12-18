@@ -50,7 +50,7 @@ export function reportOf(run,{archive=false}={}){
   }
   section('交付结果')
   lines.push('| 节点 | 结论 | 依据 |','| --- | --- | --- |')
-  const work=[],signoffs=[],summaries=[]
+  const work=[],signoffs=[],summaries=[],handoffs=[]
   for(const node of nodes){
     const s=run.nodes[node.id],r=s.receipt
     const history=(s.phaseSources||[]).map(a=>s.history.find(h=>h.attempt===a)).filter(Boolean)
@@ -73,8 +73,14 @@ export function reportOf(run,{archive=false}={}){
     }
     if(s.reuse)signoffs.push('- '+label(node.id)+' · '+verdict(s)+'。'+display(s.reuse.note))
     if(r?.summary)summaries.push('### '+label(s.id)+' · '+info(s),'',display(r.summary),'')
+    if(s.status==='done')for(const file of s.publishedArtifacts||[])
+      handoffs.push('- '+label(s.id)+' 发布 `'+display(file.artifactKey)+'` · '+files(file)+' · 原件第 '+file.sourceAttempt+' 次')
+    for(const dep of s.boundInputs||[])if(dep.role==='upstream')
+      for(const file of dep.artifacts||[])if(file.artifactKey)
+        handoffs.push('- '+label(s.id)+' 绑定 '+label(dep.nodeId)+' 的 `'+display(file.artifactKey)+'` · '+files(file)+' · 原件第 '+file.sourceAttempt+' 次')
   }
   lines.push('')
+  if(handoffs.length){section('节点间正式交接');lines.push(...handoffs,'')}
   if(signoffs.length){section('审批与沿用');lines.push(...signoffs,'')}
   if(work.length){
     section('代码交接')

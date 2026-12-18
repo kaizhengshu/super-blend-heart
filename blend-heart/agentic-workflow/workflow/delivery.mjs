@@ -63,7 +63,8 @@ export function createDelivery(root,files){
     ensure(report&&report.bindingKey===binding.key,'报告不属于当前节点尝试')
     const summary=required(report.summary,8000,'结果说明')
     const outcome=report.outcome
-    if(outcome==='question'||outcome==='fail')return {binding,outcome,summary}
+    if(outcome==='question'||outcome==='fail')return {binding,outcome,summary,
+      ...(outcome==='question'&&report.reasonCode==='evidence_pending'&&{reasonCode:report.reasonCode})}
     ensure(['pass','reject'].includes(outcome),'缺少验收结论')
     ensure(report.completed===true&&!report.openQuestion&&!report.blockedReason,'执行器仍有未决问题或未完成工作')
     ensure(Array.isArray(report.documents)&&report.documents.length>0&&report.documents.length<=12,'缺少可核对的产物')
@@ -85,10 +86,19 @@ export function createDelivery(root,files){
         artifacts.push({...save(run,file),origin:'topic',relativePath:file.name,...pick(file,['byteDigest','byteSize'])})
       }
     }
+    let observedTopicFiles
+    if(definition.artifactOutputs?.some(slot=>slot.kind==='topic')){
+      const observed=report.observedTopicFiles
+      observedTopicFiles=Object.fromEntries(definition.artifactOutputs.filter(slot=>slot.kind==='topic').map(slot=>{
+        const value=observed&&Object.hasOwn(observed,slot.relativePath)?observed[slot.relativePath]:null
+        ensure(value==null||typeof value==='string'&&/^[a-f0-9]{64}$/.test(value),'交接文件观察摘要无效')
+        return [slot.relativePath,value??null]
+      }))
+    }
     const primary=expected?report.documents.find(d=>d.name===expected):report.documents[0]
     const program=definition.documentRule?checkDocument(primary.content,definition.documentRule,definition.sections):definition.minCases?checkCases(primary.content,definition.minCases):undefined
     const loopCheck=definition.loop?.judge==='program'?checkCases(primary.content,definition.loop.minimum):undefined
-    return {binding,outcome,summary,fields,artifacts,...(loopCheck&&{loopCheck}),...(report.omitted?.length&&{omitted:report.omitted}),...(program&&{program}),completed:true,...verificationIssue&&{verificationIssue},...pick(result,['branch','commit','git'])}
+    return {binding,outcome,summary,fields,artifacts,...(observedTopicFiles&&{observedTopicFiles}),...(loopCheck&&{loopCheck}),...(report.omitted?.length&&{omitted:report.omitted}),...(program&&{program}),completed:true,...verificationIssue&&{verificationIssue},...pick(result,['branch','commit','git'])}
   }
   function retainMinutes(run,minutes){
     const {digest,size}=minutes
@@ -167,7 +177,7 @@ export function createDelivery(root,files){
         }
       }
       return {id:node.id,name:node.name,...pick(s,['status','attempt','phase','round','execution','reuse','approval','peer']),
-        summary:s.receipt?.summary,git:s.receipt?.git,artifacts,phases,decisions:actions,attempts:attempts(s)}
+        summary:s.receipt?.summary,git:s.receipt?.git,...(s.status==='done'&&s.publishedArtifacts&&{publishedArtifacts:s.publishedArtifacts}),artifacts,phases,decisions:actions,attempts:attempts(s)}
     })
     saveJson(join(folder,'snapshot.json'),{template:run.template,inputs:run.inputs,origin:run.origin,events:run.events})
     atomic(join(folder,'overview.md'),reportOf(run,{archive:true}))

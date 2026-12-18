@@ -2,7 +2,7 @@
 import {computed,nextTick,onBeforeUnmount,onMounted,ref,useId,watch} from 'vue'
 import {ZoomIn,ZoomOut,FullScreen,Aim,RefreshLeft} from '@element-plus/icons-vue'
 import {layout} from './layout.js'
-import {kindOf,nextStep,nodeById,toneOf,loopModes,loopDestination} from '../present.js'
+import {kindOf,nextStep,nodeById,toneOf,loopModes,loopDestination,loopProgressLabel} from '../present.js'
 import NodeIcon from '../shared/NodeIcon.vue'
 import FlowStatus from '../shared/FlowStatus.vue'
 
@@ -39,7 +39,7 @@ function edgeTone(edge){
 function hint(node) {
  const s=state(node)
  if(node.kind==='human'&&(s.approval?.via==='ai'||s.decision?.kind==='approval'))return 'AI 代批'
- if(node.loop)return '验收 '+(s.round||1)+' / '+(s.limit||node.loop.limit)+' 轮'
+ if(node.loop)return loopProgressLabel(s,node)
  if(node.repairOnly)return '未通过时修复'
  const systems=s.receipt?.git||s.execution?.git
  if(systems?.length>1)return systems.length+' 个系统'

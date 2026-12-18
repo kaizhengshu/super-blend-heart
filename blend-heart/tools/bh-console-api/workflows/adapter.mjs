@@ -108,8 +108,10 @@ export function createBhAdapter(root,provider=createProvider(root)){
     if(result.started){
       try{
         if(script){
-          const report=executeScript(data)
-          finish('success',{outputText:report.summary,workflowReport:report})
+          const submitted=executeScript(data)
+          const accept=report=>finish('success',{outputText:report.summary,workflowReport:report})
+          if(submitted?.then)submitted.then(accept).catch(failed)
+          else accept(submitted)
         }else{
           const input={...data,root,job,runId,loadResult:result.loadResult,systems}
           Promise.resolve(provider.execute(input)).catch(failed)

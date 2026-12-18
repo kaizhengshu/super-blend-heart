@@ -14,6 +14,14 @@ export function loopDestination(template,node){
  const names=targets.map(n=>n.name).join('、')
  return targets.length>1?'并行组「'+names+'」':'「'+names+'」'
 }
+// While repair or redeployment is running, nextRound is scheduled but
+// the QA node has not actually started that round yet.
+export function loopProgressLabel(state,node){
+ const current=state?.round||1, limit=state?.limit||node?.loop?.limit
+ return state?.nextRound>current
+  ? '待复验 '+state.nextRound+' / '+limit+' 轮'
+  : '验收 '+current+' / '+limit+' 轮'
+}
 export const loopModes={all:"整段重跑",ai:"AI 判断影响",manual:"人工选择"}
 const reviews={human:"待确认",approval:"待验收",peer:"待复核",design:"待确认设计",question:"待回答",limit:"已达上限",selection:"选择返工范围"}
 const decisionText={peer:"AI 复核中",approval:"AI 代批中",impact:"AI 判断影响中"}
@@ -44,6 +52,7 @@ function dispatchLabel(state){
 export function stateText(state,def){
   const dispatch=dispatchLabel(state)
   if(dispatch)return dispatch
+  if(state?.status==="review"&&state.review==="question"&&state.receipt?.reasonCode==="evidence_pending")return "证据待核对"
   if(state?.status==="review")return state.decision?decisionText[state.decision.kind]||"复核中":reviews[state.review]||"待确认"
   if(state?.status==="skipped" && def?.repairOnly)return "无需修复"
   if(state?.status==="pending"&&def?.repairOnly)return "按需执行"

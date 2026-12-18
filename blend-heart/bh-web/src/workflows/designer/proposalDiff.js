@@ -7,7 +7,9 @@ const fields = {
   packId: '研发 Pack',
   scriptId: '执行脚本',
   prompt: '节点指令',
-  expected: '预期产物',
+  expected: '回执正文名称',
+  artifactOutputs: '标准交接产物',
+  inputRefs: '接收上游产物',
   acceptance: '验收条件',
   window: '启动时段',
   skillPaths: '追加技能',
@@ -48,6 +50,10 @@ function display(key, node, map) {
       value.limit +
       ' 轮'
     )
+  if (key === 'artifactOutputs' && value)
+    return value.map(x=>[x.key,x.phase,x.kind,x.relativePath].filter(Boolean).join(' · ')).join('、')
+  if (key === 'inputRefs' && value)
+    return value.map(x=>(map.get(x.nodeId)?.node.name||x.nodeId)+' · '+x.type+' · '+x.key).join('、')
   if (key === 'materials' && value)
     return value
       .map(

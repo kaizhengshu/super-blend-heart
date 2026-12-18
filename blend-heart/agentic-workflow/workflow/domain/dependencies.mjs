@@ -1,3 +1,4 @@
+import { acceptedPhaseArtifacts } from './artifact-protocol.mjs'
 import { stepOf, nodeOf } from './template.mjs'
 import { settled } from './snapshot.mjs'
 
@@ -13,6 +14,10 @@ function handoff(node,state,role) {
     summary:receipt?.summary||state.approval?.note||'已确认',
     fields,artifacts:(receipt?.artifacts||[]).filter(file=>file.origin!=='topic'||node.sharedFiles?.includes(file.relativePath)),
   }
+  if(role==='phase'&&node.artifactOutputs?.length){
+    const slots=acceptedPhaseArtifacts(node,state)
+    result.artifacts=[...result.artifacts.filter(file=>!slots.some(slot=>slot.digest===file.digest&&slot.name===file.name)),...slots]
+  }
   for(const key of ['branch','commit']) if(receipt?.[key])result[key]=receipt[key]
   for(const key of ['phase','round','approval','reuse'])if(state[key])result[key]=state[key]
   return result
@@ -24,6 +29,13 @@ export function selectedInputs(run,node){
     const state=run.nodes[ref.nodeId],source=nodeOf(run,ref.nodeId)
     const missing={issue:'等待「'+source.name+'」交付 '+ref.key}
     if(state?.status!=='done')return missing
+    if(ref.type==='artifact'){
+      const file=state.publishedArtifacts?.find(f=>f.artifactKey===ref.key)
+      if(!file?.digest)return missing
+      items.push({role:'upstream',nodeId:source.id,name:source.name,attempt:file.sourceAttempt,
+        ...(file.sourcePhase&&{phase:file.sourcePhase}),fields:{},artifacts:[file]})
+      continue
+    }
     const files=state.receipt?.artifacts||[]
     const item={role:'upstream',nodeId:source.id,name:source.name,attempt:state.attempt,fields:{},artifacts:[]}
     if(ref.type==='field'){
@@ -44,17 +56,19 @@ export function selectedInputs(run,node){
 export function nodeDependencies(run,nodeId) {
   const index=stepOf(run,nodeId)
   const deps=[]
+  const sink=nodeOf(run,nodeId)
+  const strict=sink.inputRefs?.some(ref=>ref.type==='artifact')
   for(let i=index-1;i>=0;i--) {
     const previous=run.template.steps[i].nodes
     if(run.conflicts.some(c=>c.entries.some(e=>previous.some(n=>n.id===e.nodeId))))return []
     if(!previous.every(n=>settled(run.nodes[n.id])))return []
     const active=previous.filter(n=>run.nodes[n.id].status==='done')
-    deps.unshift(...active.map(n=>handoff(n,run.nodes[n.id],'upstream')))
+    if(!strict)deps.unshift(...active.filter(n=>!n.artifactOutputs?.length).map(n=>handoff(n,run.nodes[n.id],'upstream')))
     // A confirmation or an inactive conditional repair does not replace an input.
     if(active.some(n=>n.kind!=='human')) break
   }
   const current=run.nodes[nodeId]
-  const extra=selectedInputs(run,nodeOf(run,nodeId))
+  const extra=selectedInputs(run,sink)
   if(extra.issue)return []
   // An explicit selection narrows even the immediately preceding handoff.
   const selected=new Set(extra.items.map(d=>d.nodeId))

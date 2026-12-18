@@ -17,16 +17,45 @@ export function topicHasRunHistory(runs, topicId) {
   return runs.some((r) => String(r.topicId || "") === String(topicId || ""));
 }
 
-export function topicTimerStatus(topic, jobs, runs) {
-  const enrolled = jobForTopic(jobs, topic.id);
-  if (enrolled) {
-    const cron = enrolled.schedule ? String(enrolled.schedule) : "";
-    return { kind: "enrolled", label: "已配置", hint: cron || enrolled.name || "" };
+// An unavailable lookup is not evidence that there is no schedule or no history.
+export function topicTimerStatus(topic, jobs, runs, availability = {}) {
+  const jobsKnown = availability.jobs !== false;
+  const historyKnown = availability.runs !== false;
+  const related = jobsKnown ? jobs.filter(j =>
+    j.kind === "workflow" && j.continue === true &&
+    String(j.topicId || "") === String(topic.id || "")) : [];
+  const enabled = related.find(j => j.enabled !== false);
+  if (enabled) {
+    return { kind: "enrolled", label: "已配置", hint: enabled.schedule || enabled.name || "" };
   }
-  if (topicHasRunHistory(runs, topic.id)) {
-    return { kind: "has_runs", label: "有跑批记录", hint: "" };
+  if (related.length) {
+    return { kind: "disabled", label: "已停用", hint: related[0].schedule || related[0].name || "" };
   }
-  return { kind: "none", label: "未配置", hint: "" };
+  const hasRuns = historyKnown && topicHasRunHistory(runs, topic.id);
+  if (!jobsKnown) {
+    return { kind: "unknown", label: "配置未知", hint: hasRuns ? "有跑批记录" : "" };
+  }
+  if (hasRuns) return { kind: "has_runs", label: "有跑批记录", hint: "" };
+  return { kind: "none", label: "未配置", hint: historyKnown ? "" : "历史暂不可用" };
+}
+
+// Publish independent read results immediately, but only to the request that
+// still owns the view. A late success, failure or completion cannot update it.
+export function createLatestListRead() {
+  let version = 0;
+  return {
+    invalidate() { version++; },
+    async load(reads, publish, finish) {
+      const id = ++version;
+      await Promise.all(Object.entries(reads).map(async ([name, read]) => {
+        let result;
+        try { result = { ok: true, value: await read() }; }
+        catch (error) { result = { ok: false, error }; }
+        if (id === version) publish(name, result);
+      }));
+      if (id === version) finish?.();
+    },
+  };
 }
 
 export function topicShowRunHistory(jobs, runs, topicId) {

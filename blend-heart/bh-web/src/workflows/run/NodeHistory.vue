@@ -1,4 +1,5 @@
 <script setup>
+import DocumentOpenLink from '../shared/DocumentOpenLink.vue'
 import {computed} from 'vue'
 import {batchPath,topicPath,dateOf,phases,hasCurrentAttempt} from '../present.js'
 import {decisionName} from './commands.js'
@@ -40,7 +41,7 @@ const approvals=computed(()=>(props.run.events||[]).filter(e=>e.nodeId===props.n
       <router-link v-if="a.execution?.topicId" :to="topicPath(a.execution.topicId)">查看开题 ↗</router-link>
       <router-link v-if="a.execution?.runId" :to="batchPath(a.execution.runId)">查看执行记录 ↗</router-link>
      </div>
-     <button v-for="item in outputs.filter(item=>item.attempt.attempt===a.attempt)" :key="item.key" type="button" class="wf-btn small" @click="$emit('output',item.key)">{{item.name}} ↗</button>
+     <div v-for="item in outputs.filter(item=>item.attempt.attempt===a.attempt)" :key="item.key" class="wf-row"><button type="button" class="wf-btn small" @click="$emit('output',item.key)">{{item.name}} ↗</button><DocumentOpenLink :item="item" compact/></div>
     </div>
    </details>
   </template>

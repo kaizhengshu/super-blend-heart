@@ -60,7 +60,7 @@ function finishAccepted(run,state,ctx){
 }
 
 function afterPeer(run,state,ctx){
-  if(state.keepApproval)state.approval=state.keepApproval
+  if(state.keepApproval&&!nodeOf(run,state.id).artifactOutputs?.length)state.approval=state.keepApproval
   else if(nodeOf(run,state.id).manual)return requestReview(run,state,ctx,'approval')
   finishAccepted(run,state,ctx)
 }
@@ -68,7 +68,7 @@ function afterPeer(run,state,ctx){
 export function acceptResult(run,state,ctx) {
   const node=nodeOf(run,state.id)
   if(state.phase==='design'&&node.designGate){
-    if(!state.keepDesign)return requestReview(run,state,ctx,'design')
+    if(!state.keepDesign||node.artifactOutputs?.length)return requestReview(run,state,ctx,'design')
     state.approval=state.keepDesign
   }
   if(state.phase&&state.phase!=='test')return advancePhase(run,state,ctx)

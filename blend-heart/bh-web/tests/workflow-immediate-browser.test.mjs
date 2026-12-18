@@ -83,9 +83,10 @@ test('立即执行 · 三路受理、失去环境和回执未知，可逐项回�
     }
     await btn('关闭执行结果').click()
     await receipt.waitFor({state:'detached'})
-    await page.getByRole('button',{name:/暂不能提前.*库存测试环境/}).waitFor()
+    const nextActions=page.getByRole('region',{name:'下一步处理'})
+    await nextActions.getByText(/库存测试环境/).waitFor()
     await shot('zero')
-    await page.getByRole('button',{name:/暂不能提前.*库存测试环境/}).click()
+    await nextActions.getByRole('button',{name:/查看节点|暂不能提前.*库存测试环境/}).click()
     await page.waitForURL(url=>url.searchParams.get('node')==='stock')
     assert.equal(f.commands.length,1)
     const visit=async mode=>{
@@ -95,10 +96,10 @@ test('立即执行 · 三路受理、失去环境和回执未知，可逐项回�
       return next
     }
     await visit('review')
-    await page.getByRole('button',{name:/暂不能提前.*方案评审.*确认/}).click()
+    await nextActions.getByRole('button',{name:/查看确认事项|查看节点|暂不能提前.*方案评审.*确认/}).click()
     await page.waitForURL(url=>url.searchParams.get('node')==='review')
     await visit('sync')
-    await page.getByText(/暂不能提前.*定时设置与当前计划不一致/).waitFor()
+    await nextActions.getByText('定时设置与当前计划不一致',{exact:false}).waitFor()
     assert.ok(await btn('核对两处时段').isEnabled())
     const single=await visit('single')
     await page.locator('[data-node-card="api"]').click()

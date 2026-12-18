@@ -93,9 +93,9 @@ useReadingPosition(holder,()=>[props.run.id,props.node.id,current.value].join(':
    <NodeHistory v-else :run="run" :node="node" :state="state" @output="$emit('output',$event)" @session="$emit('inspect','session',$event)"/>
   </div>
   <footer v-if="current!=='session'&&(primary.length||secondary.length&&current==='task')" class="wf-row">
-   <button v-for="(key,i) in primary" :key="key" type="button" class="wf-btn" :class="{primary:i===0,danger:key==='reject'}" :disabled="busy" @click="$emit('action',key)">{{actionTitle(key,state)}}</button>
+   <button v-for="(key,i) in primary" :key="key" type="button" class="wf-btn" :class="{primary:i===0,danger:key==='reject'}" :disabled="busy" @click="$emit('action',key)">{{actionTitle(key,state,run.paused)}}</button>
    <div v-if="secondary.length&&current==='task'" class="wf-row secondary">
-    <button v-for="key in secondary" :key="key" type="button" class="wf-btn small link" :disabled="busy" @click="$emit('action',key)">{{actionTitle(key,state)}}</button>
+    <button v-for="key in secondary" :key="key" type="button" class="wf-btn small link" :disabled="busy" @click="$emit('action',key)">{{actionTitle(key,state,run.paused)}}</button>
    </div>
   </footer>
  </dialog>

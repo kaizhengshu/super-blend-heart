@@ -10,6 +10,7 @@ import { ensure } from '../../../agentic-workflow/workflow/data.mjs'
 import { allNodes,definition } from '../../../agentic-workflow/workflow/definition.mjs'
 
 import { scripts } from './scripts.mjs'
+import {pinRunSkill} from '../../../.opencode/lib/bh-node-skill-pin-lib.js'
 export function hasJdk(env=process.env,minimum=0){
   const dirs=[...(env.JAVA_HOME?[join(env.JAVA_HOME,'bin')]:[]),...(env.PATH||env.Path||'').split(delimiter)]
   const dir=dirs.find(dir=>dir&&isAbsolute(dir)&&['java','javac'].every(name=>{
@@ -115,6 +116,9 @@ export function resources(root,provider){
         const profile=validPacks.get(n.packId)
         ensure(profile,'Pack 不可用 '+n.packId)
         ensure(!n.designGate||profile.stages.includes('design'),'Pack 未声明设计阶段')
+        for(const slot of n.artifactOutputs||[])ensure(profile.stages.length?profile.stages.includes(slot.phase):!slot.phase,
+          '交接产物 '+slot.key+' 的阶段不在已登记 Pack 流程内')
+
         if(inputs)n.packProfile={stages:profile.stages,...(profile.details&&{details:profile.details}),revision:profile.revision,values:resolveInputs(n,inputs,profile)}
       }
       if(n.kind==='script')ensure(scripts.some(s=>s.id===n.scriptId),'未登记的脚本')
@@ -127,6 +131,14 @@ export function resources(root,provider){
   }
   return {
     selected,validate,packs,
+    resolveRunSkillPins(ids){
+      if(!ids.length)return []
+      const available=new Set(nodeSkills(root).map(s=>s.id))
+      return ids.map(id=>{
+        ensure(available.has(id),'节点技能不可用 '+id)
+        try{return pinRunSkill(root,id)}catch{ensure(false,'节点技能说明不可用或超过 512 KB '+id)}
+      })
+    },
     checks(run){
       const rows=selected(run),model=provider.available()
       const versionChecks=Object.fromEntries([17,21].map(v=>['jdk'+v,allNodes(run.template).some(n=>n.requires?.includes('jdk'+v))&&hasJdk(process.env,v)]))

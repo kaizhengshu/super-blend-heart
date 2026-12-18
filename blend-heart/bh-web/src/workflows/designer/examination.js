@@ -1,4 +1,5 @@
 import { structureIssue, kinds } from './editing.js'
+import {artifactKey,artifactPath} from '../../../../agentic-workflow/workflow/domain/artifact-protocol.mjs'
 
 export function draftProblem(draft, catalog) {
   if (!draft.name.trim()) return { message: '请填写模板名称。' }
@@ -23,6 +24,28 @@ export function draftProblem(draft, catalog) {
         return at('公共节点已更新或不可用，请重新核对。')
       if (n.kind === 'pack' && !exists(catalog.packs, n.packId)) return at('请选择可用的研发 Pack。')
       if (n.kind === 'script' && !exists(catalog.scripts, n.scriptId)) return at('请选择已登记的脚本。')
+      if(n.artifactOutputs?.length) {
+        if(n.sharedFiles?.length)return at('请先清空旧版交接文件清单。')
+        const keys=new Set()
+        const stages=n.kind==='pack'?catalog.packs?.find(x=>x.id===n.packId)?.stages||[]:[]
+        for(const slot of n.artifactOutputs){
+          if(!artifactKey(slot.key)||keys.has(slot.key))return at('交接标识无效或重复；请用英文字母开头，例如 design.spec。')
+          keys.add(slot.key)
+          if(!artifactPath(slot.relativePath)||slot.kind==='report'&&slot.relativePath.includes('/'))
+            return at('请填写「'+slot.key+'」的准确文本文件路径或回执文件名。')
+          if(stages.length?!stages.includes(slot.phase):slot.phase!==undefined)
+            return at('请为「'+slot.key+'」选择有效的产出阶段。')
+        }
+      }
+      if(n.inputRefs?.some(ref=>ref.type==='artifact')) {
+        if(n.inputRefs.some(ref=>ref.type!=='artifact'))return at('不能混用标准交接和旧版输入。')
+        const available=draft.steps.slice(0,i).flatMap(s=>s.nodes)
+        for(const ref of n.inputRefs){
+          const from=available.find(x=>x.id===ref.nodeId&&!x.repairOnly)
+          if(!from?.artifactOutputs?.some(x=>x.key===ref.key&&(!ref.kind||x.kind===ref.kind)))
+            return at('上游交接「'+ref.key+'」已失效，请重新选择。')
+        }
+      }
       if (['prompt', 'pack'].includes(n.kind) && !n.prompt?.trim()) return at('请填写节点指令。')
       if (n.designGate && !catalog.capabilities?.designGate)
         return at('当前不支持详细设计后暂停，请关闭此项后再试。')

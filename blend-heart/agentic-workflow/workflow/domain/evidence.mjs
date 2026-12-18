@@ -1,3 +1,4 @@
+import { buildArtifactPublication, localArtifactIssue } from './artifact-protocol.mjs'
 import { feedback } from './feedback.mjs'
 import { hash } from './snapshot.mjs'
 import { nodeDependencies } from './dependencies.mjs'
@@ -6,7 +7,9 @@ import { nonempty } from './template.mjs'
 // Used only for conservative AI reuse. Attempt numbers and run ids may
 // change on an identical redo. The actual consumed content must not change.
 export function inputBasis(run,node){
-  const file=({name,digest,size,role})=>({name,digest,size,role})
+  const file=({name,digest,size,role,artifactKey,sourceAttempt,sourcePhase,sourceBindingKey,sourceApproval,releaseAttempt,releaseBindingKey,releaseApproval,releasePeer,releaseLoopDecision})=>({
+    name,digest,size,role,...(artifactKey&&{artifactKey,sourceAttempt,sourcePhase,sourceBindingKey,sourceApproval,releaseAttempt,releaseBindingKey,releaseApproval,releasePeer,releaseLoopDecision})
+  })
   const upstream=nodeDependencies(run,node.id)
     .filter(d=>d.role==='upstream')
     .map(({nodeId,summary,fields,artifacts,branch,commit,approval,reuse})=>({
@@ -29,7 +32,7 @@ export function inputBasis(run,node){
 export function bind(run,node,state) {
   state.inputBasis=inputBasis(run,node)
   const dependencies=nodeDependencies(run,node.id)
-  if(dependencies.length)state.boundInputs=structuredClone(dependencies)
+  if(dependencies.length||node.inputRefs?.some(r=>r.type==='artifact'))state.boundInputs=structuredClone(dependencies)
   const inputDigest=hash({node,phase:state.phase,inputs:run.inputs,...feedback(state),dependencies})
   const identity={missionId:run.id,nodeId:node.id,attempt:state.attempt,inputDigest,...(state.phase&&{phase:state.phase})}
   state.binding={...identity,key:hash({...identity,revision:run.revision})}
@@ -47,7 +50,7 @@ function matchesBinding(state,receipt){
 
 // The adapter has checked the files and linked the actual job/run. We still
 // check the signed task outcome and require proof even for business rejection.
-export function receiptIssue(node,receipt) {
+export function receiptIssue(node,receipt,state) {
   if(!nonempty(receipt.summary)) return '执行器未提交本次结果说明'
   if(node.documentRule&&receipt.outcome==='pass'&&
     (receipt.program?.rule!==node.documentRule||receipt.program.status!=='passed'))
@@ -66,6 +69,16 @@ export function receiptIssue(node,receipt) {
     !nonempty(f?.name)||!Number.isSafeInteger(f.size)||f.size<=0||
     typeof f.digest!=='string'||!/^[\da-f]{64}$/i.test(f.digest)
   )) return '未收到具有有效摘要和内容的产物凭据'
+  if(receipt.outcome==='pass'&&node.artifactOutputs?.length){
+    const local=localArtifactIssue(node,receipt)
+    if(local)return local
+    const last=!receipt.binding.phase||
+      receipt.binding.phase===(node.packProfile?.stages||['design','implement','test']).at(-1)
+    if(last&&state){
+      const result=buildArtifactPublication(node,{...state,receipt})
+      if(result.issue)return result.issue
+    }
+  }
   if(receipt.outcome==='pass'&&(!receipt.binding.phase||receipt.binding.phase==='test')){
     const absent=node.sharedFiles?.filter(path=>!files.some(f=>f.origin==='topic'&&f.relativePath===path))
     if(absent?.length)return '缺少本轮 Pack 文件：'+absent.join('、')
@@ -79,5 +92,5 @@ export function reusable(node,state,ctx) {
   const invalid=ctx.invalidEvidence
   const missing=invalid instanceof Set?invalid.has(node.id):invalid?.includes(node.id)
   return !missing&&state.receipt?.outcome==='pass'&&matchesBinding(state, state.receipt)
-    &&!receiptIssue(node,state.receipt)
+    &&!receiptIssue(node,state.receipt,state)
 }

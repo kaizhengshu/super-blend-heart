@@ -1,4 +1,5 @@
 <script setup>
+import DocumentOpenLink from '../shared/DocumentOpenLink.vue'
 import {computed,ref,watch} from 'vue'
 import {RouterLink} from 'vue-router'
 import OutputComparison from './OutputComparison.vue'
@@ -61,8 +62,9 @@ const rows=computed(()=>all.value.filter(item=>{
  </div>
  <OutputComparison v-if="reading&&selected.length>1" :items="selected" @close="reading=false"/>
  <section v-if="rows.length" class="wf-card list">
-   <component v-for="item in rows" :is="choosing?'button':RouterLink"
-     :key="outputIdentity(item)" :data-output="item.key" :data-source-run="item.run.id" class="output"
+   <div v-for="item in rows" :key="outputIdentity(item)" class="output-row">
+   <component :is="choosing?'button':RouterLink"
+     :data-output="item.key" :data-source-run="item.run.id" class="output"
      v-bind="choosing?{type:'button',disabled:!eligible(item),'aria-pressed':picked(item),onClick:()=>toggle(item)}:{to:{path:detailPath(item.run.id),query:{tab:'outputs',file:item.key}}}">
      <span v-if="choosing" class="choose" aria-hidden="true"><Check v-if="picked(item)"/></span>
      <Document v-else class="wf-icon large"/>
@@ -78,6 +80,8 @@ const rows=computed(()=>all.value.filter(item=>{
      <small class="date">{{dateOf(item.attempt.at||item.run.updatedAt)}}</small>
      <ArrowRight v-if="!choosing" class="wf-icon"/>
    </component>
+   <DocumentOpenLink v-if="!choosing" :item="item" compact/>
+   </div>
  </section>
  <section v-else class="wf-card wf-blank">
   <FolderOpened class="wf-icon"/><b>暂无符合条件的产物</b>
@@ -97,7 +101,9 @@ button.output:disabled{opacity:.5;background:none}
 .choose svg{width:14px;height:14px}
 button[aria-pressed=true] .choose{border-color:var(--wf-brand);background:var(--wf-brand);color:white}
 .output{display:grid;align-items:center;grid-template-columns:auto minmax(0,1.5fr) minmax(0,1fr) 110px 96px auto;gap:14px;padding:14px 19px;color:var(--bh-ink)}
-.list .output+.output{border-top:1px solid var(--bh-line)}
+.output-row{display:flex;align-items:center;gap:4px;padding-right:8px}
+.output-row>.output{flex:1;min-width:0}
+.output-row+.output-row{border-top:1px solid var(--bh-line)}
 .output:hover{background:var(--wf-sky);text-decoration:none}
 .output .wf-icon{color:var(--wf-accent)}
 .info,.source{min-width:0}

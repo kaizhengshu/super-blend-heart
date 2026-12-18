@@ -4,10 +4,12 @@ import { ensure } from './data.mjs'
 // Workflows store text snapshots, never interpret an output name as a path.
 export function expectedFile(node){
   const label=node.expected?.trim()
-  return label&&label.length<=240&&/^[^\\/\r\n，；：:]+[.](?:md|txt|markdown|csv|json|html|ya?ml)$/i.test(label)?label:null
+  return label&&label.length<=240&&/^[^\\/\r\n，；：:]+[.](?:md|txt|markdown|csv|jsonl?|html?|ya?ml|xml|sql)$/i.test(label)?label:null
 }
 
-export function documentName(node){
+export function documentName(node,phase){
+  const slot=node.artifactOutputs?.find(o=>o.kind==='report'&&o.phase===phase)
+  if(slot)return slot.relativePath
   const value=node.expected?.trim()
   return expectedFile(node)||(value&&value.length<=240?value:'工作记录.md')
 }

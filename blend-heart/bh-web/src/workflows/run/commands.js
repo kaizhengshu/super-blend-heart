@@ -5,7 +5,9 @@ export const actionNames={
  change:'修改节点',rewind:'从这里重跑',reschedule:'修改时段',tick:'重新检查条件',
 }
 export const requiresNote=new Set(['answer','reject','resolve','manualPass','reconcile'])
-export function actionTitle(type,state){
+export function actionTitle(type,state,paused=false){
+ if(type==='answer'&&state?.receipt?.reasonCode==='evidence_pending')return paused?'保存复查说明':'复查日志证据'
+ if(type==='answer'&&paused)return '保存答复'
  if(state?.review==='loop'&&type==='reject')return '返回前序步骤'
  if(state?.review==='loop'&&type==='approve')return '通过并退出循环'
  return type==='retry'&&state?.status==='unverified'?'补跑此节点':actionNames[type]
@@ -19,7 +21,7 @@ export function guidance(type,node,state,run){
   stop:'终止后不再派工，保留全部历史。已发出的任务可能仍在执行，已写入的代码、数据或发布不会自动撤销。',
   approve:'由发起人在本机确认，记录本次结论和依据。确认后将继续检查后续步骤。',
   reject:node?.kind==='human'?(upstream?'退回到「'+upstream+'」，重做时会带上你的意见。':'本次只退回这项确认，节点将标为失败。请处理后重试，上游不会自动重跑。'):'将意见交给此节点重新执行。原有记录会保留。',
-  answer:'答复将交给此节点继续执行，并记录到本次流程。',
+  answer:state?.receipt?.reasonCode==='evidence_pending'?'填写核对说明后，使用原制品和同一次请求复查，不重新部署或请求业务接口。':'答复将交给此节点继续执行，并记录到本次流程。',
   retry:node?.kind==='human'?'重新发起本次确认。':'保留原执行记录，使用本次锁定版本再次执行。重试前请核对已有代码、数据和外部操作，避免重复。',
   verify:'核实当前需求、输入和验收条件后，沿用原有报告。沿用依据会记入交付记录。',
   recheck:'对原成果重新请求 AI 验收，不重跑节点，不消耗追加派工额度。',

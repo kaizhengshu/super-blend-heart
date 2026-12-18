@@ -17,7 +17,7 @@ export function controls(run,ctx){
   if(terminal(run))return {actions,nodes,advance}
   for(const node of frontier(run)?.nodes||[]){
     const s=run.nodes[node.id]
-    if(node.kind==='prompt'&&!node.documentRule&&!node.minCases&&!node.writes&&!node.requires?.length&&!node.agreements?.length&&!node.loop&&
+    if(node.kind==='prompt'&&!node.documentRule&&!node.minCases&&!node.writes&&!node.requires?.length&&!node.agreements?.length&&!node.artifactOutputs?.length&&!node.loop&&
        s.execution?.manualCheck&&s.execution.runId&&s.binding?.key===s.execution.key&&
        (needsReconciliation(s)||(s.status==='failed'&&s.execution.stage==='reconciled')))
       nodes[node.id].push('manualPass')
@@ -37,6 +37,15 @@ export function controls(run,ctx){
       }
     }
     laterBlocked ||= blocked
+  }
+  // Pausing means no new dispatch, not that a known question must go unanswered.
+  // Accept only the current bound question; all other approval/rewind/retry
+  // permissions keep their existing rules. A conflict still gates the group.
+  if(run.paused&&!run.conflicts.length){
+    for(const node of frontier(run)?.nodes||[]){
+      const s=run.nodes[node.id]
+      if(s.status==='review'&&s.review==='question'&&!s.decision&&s.receipt?.outcome==='question')nodes[node.id].push('answer')
+    }
   }
   if(!run.paused){
     const current=eligible(run,ctx)

@@ -1,4 +1,5 @@
 <script setup>
+import DocumentOpenLink from '../shared/DocumentOpenLink.vue'
 import {ref} from 'vue'
 import {ArrowRight,Check,Document,Warning} from '@element-plus/icons-vue'
 import {attention,dateOf,nodesOf,pendingIssue,phases,stateText,titleOf,toneOf} from '../present.js'
@@ -176,7 +177,7 @@ const outstanding=nodes.filter(n=>state(n).decision||['running','waiting'].inclu
       <h4>本次产物 <small>{{current.length}}</small></h4>
       <p v-if="!current.length" class="hint">本次还没有可阅读的文件。</p>
       <ul>
-       <li v-for="f in current" :key="f.key">
+       <li v-for="f in current" :key="f.key" class="report-file-actions">
         <button type="button" class="file" @click="$emit('output',f.key)">
           <Document class="wf-icon"/>
           <span><b>{{f.name}}</b><small>{{f.node.name}}<template v-if="f.attempt.phase"> · {{phases[f.attempt.phase]}}</template><template v-if="f.group==='confirmed'&&f.state.reuse"> · {{f.label}}</template><template v-else-if="f.attempt.round>1"> · 第 {{f.attempt.round}} 轮</template></small></span>
@@ -184,6 +185,7 @@ const outstanding=nodes.filter(n=>state(n).decision||['running','waiting'].inclu
           <small v-else-if="f.group!=='confirmed'" class="wf-pill" :data-tone="groups[f.group].tone">{{f.label}}</small>
           <ArrowRight class="wf-icon"/>
         </button>
+        <DocumentOpenLink :item="f" compact/>
        </li>
       </ul>
     </section>
@@ -201,7 +203,7 @@ const outstanding=nodes.filter(n=>state(n).decision||['running','waiting'].inclu
       </div>
       <p>{{excerpt(h.note,250)}}</p>
       <p v-if="h.feedback&&h.feedback!==h.note">{{h.result==='提问'?'答复':'后续意见'}} · {{excerpt(h.feedback,200)}}</p>
-      <button v-for="f in h.artifacts" :key="f.key" type="button" class="jump" @click="$emit('output',f.key)"><Document/>{{f.name}}<ArrowRight/></button>
+      <div v-for="f in h.artifacts" :key="f.key" class="wf-row"><button type="button" class="jump" @click="$emit('output',f.key)"><Document/>{{f.name}}<ArrowRight/></button><DocumentOpenLink :item="f" compact/></div>
     </div>
    </details>
    <details class="report-fold">
@@ -273,6 +275,7 @@ li+li{border-top:1px solid var(--bh-line)}
 .projects code{color:var(--wf-muted)}
 .git-note{display:block;margin-top:5px}
 .report-files{padding-left:22px;border-left:1px solid var(--bh-line)}
+.report-file-actions{display:flex;gap:4px;align-items:center}.report-file-actions>.file{flex:1;min-width:0}
 .file{gap:11px;width:100%;padding:9px 6px;border-radius:var(--bh-radius-sm);overflow-wrap:anywhere}
 .file:hover{background:var(--wf-sky)}
 .file>span{flex:1;min-width:0}

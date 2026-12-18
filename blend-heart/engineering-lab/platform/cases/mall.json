@@ -1,0 +1,186 @@
+[
+  {
+    "id": "MALL-01",
+    "title": "满额并按分取整",
+    "body": {
+      "items": [
+        {
+          "sku": "mug",
+          "quantity": 2,
+          "price": 1
+        }
+      ],
+      "coupon": " save10 "
+    },
+    "status": 200,
+    "expected": {
+      "subtotalCents": 5198,
+      "discountCents": 519,
+      "totalCents": 4679
+    }
+  },
+  {
+    "id": "MALL-02",
+    "title": "折扣封顶",
+    "body": {
+      "items": [
+        {
+          "sku": "keyboard",
+          "quantity": 2
+        }
+      ],
+      "coupon": "SAVE10"
+    },
+    "status": 200,
+    "expected": {
+      "discountCents": 1500,
+      "totalCents": 24498
+    }
+  },
+  {
+    "id": "MALL-03",
+    "title": "未达门槛",
+    "body": {
+      "items": [
+        {
+          "sku": "mug",
+          "quantity": 1
+        }
+      ],
+      "coupon": "SAVE10"
+    },
+    "status": 422,
+    "expected": {
+      "code": "COUPON_MINIMUM",
+      "minimumCents": 5000
+    }
+  },
+  {
+    "id": "MALL-04",
+    "title": "过期",
+    "body": {
+      "items": [
+        {
+          "sku": "mug",
+          "quantity": 2
+        }
+      ],
+      "coupon": "ENDED"
+    },
+    "status": 422,
+    "expected": {
+      "code": "COUPON_EXPIRED"
+    }
+  },
+  {
+    "id": "MALL-05",
+    "title": "重复行不得绕过单品限购",
+    "body": {
+      "items": [
+        {
+          "sku": "mug",
+          "quantity": 15
+        },
+        {
+          "sku": "mug",
+          "quantity": 6
+        }
+      ]
+    },
+    "status": 400,
+    "expected": {
+      "code": "QUANTITY_LIMIT"
+    }
+  },
+  {
+    "id": "MALL-06",
+    "title": "不使用优惠券",
+    "body": {
+      "items": [
+        {
+          "sku": "mug",
+          "quantity": 1
+        }
+      ]
+    },
+    "status": 200,
+    "expected": {
+      "discountCents": 0,
+      "totalCents": 2599
+    }
+  },
+  {
+    "id": "MALL-07",
+    "title": "未知券码",
+    "body": {
+      "items": [
+        {
+          "sku": "mug",
+          "quantity": 2
+        }
+      ],
+      "coupon": "NOPE"
+    },
+    "status": 422,
+    "expected": {
+      "code": "COUPON_UNKNOWN"
+    }
+  },
+  {
+    "id": "MALL-08",
+    "title": "未知商品",
+    "body": {
+      "items": [
+        {
+          "sku": "pants",
+          "quantity": 2
+        }
+      ]
+    },
+    "status": 400,
+    "expected": {
+      "code": "INVALID_ITEM"
+    }
+  },
+  {
+    "id": "MALL-09",
+    "title": "数组 SKU 不能绕过类型或限购校验",
+    "body": {
+      "items": [
+        {
+          "sku": [
+            "mug"
+          ],
+          "quantity": 20
+        },
+        {
+          "sku": [
+            "mug"
+          ],
+          "quantity": 20
+        }
+      ]
+    },
+    "status": 400,
+    "expected": {
+      "code": "INVALID_ITEM"
+    }
+  },
+  {
+    "id": "MALL-10",
+    "title": "不接受伪造 JSON 媒体类型",
+    "body": {
+      "items": [
+        {
+          "sku": "mug",
+          "quantity": 2
+        }
+      ]
+    },
+    "contentType": "application/jsonx",
+    "status": 415,
+    "expected": {
+      "code": "JSON_REQUIRED"
+    }
+  }
+]

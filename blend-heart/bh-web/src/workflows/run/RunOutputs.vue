@@ -1,17 +1,23 @@
 <script setup>
 import {computed,ref,watch} from 'vue'
-import {Document,ArrowLeft,FolderOpened} from '@element-plus/icons-vue'
-import {outputsOf,filterOutput} from '../shared/artifacts.js'
+import {Document,ArrowLeft,FolderOpened,Operation} from '@element-plus/icons-vue'
+import {outputsOf,filterOutput,publishedHandoffs} from '../shared/artifacts.js'
 import FlowSearch from '../shared/FlowSearch.vue'
 import {useQuery} from '../shared/useQuery.js'
 import {useReadingPosition} from '../shared/useReadingPosition.js'
 import OutputReader from './OutputReader.vue'
+import {phases} from '../present.js'
 
 const props=defineProps({run:{type:Object,required:true}})
 defineEmits(['select','report'])
-const query=ref(''),holder=ref()
+const query=ref(''),holder=ref(),directoryClosed=ref(false),view=ref('all')
 const file=useQuery('file')
 const all=computed(()=>outputsOf(props.run))
+const handoffs=computed(()=>publishedHandoffs(props.run,all.value))
+const filteredHandoffs=computed(()=>{
+ const q=query.value.trim().toLowerCase()
+ return handoffs.value.filter(item=>!q||[item.node.name,item.slot.key,item.source?.name,item.slot.relativePath,...item.consumers.map(n=>n.name)].join(' ').toLowerCase().includes(q))
+})
 const sets=computed(()=>{
  const q=query.value.trim().toLowerCase()
  const byNode=new Map()
@@ -27,6 +33,7 @@ const sets=computed(()=>{
 const initialKey=ref('')
 const selection=computed(()=>{
  if(file.value)return all.value.find(x=>x.key===file.value)
+ if(view.value==='handoff')return filteredHandoffs.value.find(item=>item.source)?.source
  return sets.value.flatMap(s=>s.items).find(x=>x.key===initialKey.value)||sets.value.flatMap(s=>s.items).find(i=>i.file&&!i.historical)||sets.value[0]?.items[0]
 })
 watch(selection,item=>{if(item&&!file.value)initialKey.value=item.key},{immediate:true})
@@ -34,10 +41,31 @@ const related=computed(()=>all.value.filter(x=>x.key!==selection.value?.key&&x.n
 useReadingPosition(holder,()=>props.run.id+':directory')
 </script>
 <template>
- <section class="wf-card outputs" :class="{reading:!!file}">
-  <aside>
-   <div class="search"><FlowSearch v-model="query" placeholder="查找文件、节点或分支"/></div>
+ <section class="wf-card outputs" :class="{reading:!!file||directoryClosed,'directory-closed':directoryClosed}">
+  <aside v-show="!directoryClosed">
+   <div class="search">
+    <nav v-if="handoffs.length" aria-label="产物目录范围" class="output-switch">
+     <button type="button" class="wf-btn small" :aria-pressed="view==='all'" @click="view='all';file=''">全部产出</button>
+     <button type="button" class="wf-btn small" :aria-pressed="view==='handoff'" @click="view='handoff';file=''">标准交接 · {{handoffs.length}}</button>
+    </nav>
+    <FlowSearch v-model="query" :placeholder="view==='all'?'查找文件、节点或分支':'查找交接标识、文件或节点'"/>
+   </div>
    <div ref="holder" class="directory">
+    <template v-if="view==='handoff'">
+     <div v-for="item in filteredHandoffs" :key="item.node.id+':'+item.slot.key" class="handoff-entry">
+      <button v-if="item.source" type="button" :aria-pressed="selection?.key===item.source.key" @click="file=item.source.key">
+       <Document class="wf-icon"/>
+       <span class="wf-flex"><b>{{item.slot.key}}</b><small>{{item.source.name}} · 第 {{item.ref.sourceAttempt}} 次</small></span>
+      </button>
+      <b v-else>{{item.slot.key}}</b>
+      <small>{{item.label}} · {{item.node.name}}<template v-if="item.slot.phase"> · {{phases[item.slot.phase]||item.slot.phase}}</template></small>
+      <small>{{item.recipients.length?'接收：'+item.recipients.map(n=>n.name+'（'+n.status+'）').join('、'):'没有下游订阅'}}</small>
+      <small v-if="item.issue">{{item.issue}}</small>
+      <small v-else-if="!item.source">约定文件：{{item.slot.relativePath}}</small>
+     </div>
+     <div v-if="!filteredHandoffs.length" class="wf-blank">没有匹配的交接项</div>
+    </template>
+    <template v-else>
     <details v-for="g in sets" :key="g.key" :open="g.items.includes(selection)||!!query">
      <summary><span>{{g.label}}</span><small>{{g.items.filter(i=>i.file).length||'待交'}}</small></summary>
      <button v-for="item in g.items" :key="item.key" type="button" :data-file-key="item.key" :aria-pressed="selection?.key===item.key" @click="file=item.key">
@@ -49,12 +77,15 @@ useReadingPosition(holder,()=>props.run.id+':directory')
      </button>
     </details>
     <div v-if="!sets.length" class="wf-blank">{{query?'没有匹配的文件':'没有文件记录'}}</div>
+    </template>
    </div>
    <div class="report"><button type="button" class="wf-btn" @click="$emit('report')">查看流程报告</button></div>
   </aside>
   <div class="reader">
-   <button type="button" class="wf-btn small link back" @click="file=''"><ArrowLeft/>返回产物目录</button>
-   <OutputReader v-if="selection" :key="selection.key" :item="selection" :versions="related" @select="$emit('select',$event)" @file="file=$event"/>
+   <button type="button" class="wf-btn small link back" @click="directoryClosed=false;file=''"><ArrowLeft/>返回产物目录</button>
+   <OutputReader v-if="selection" :key="selection.key" :item="selection" :versions="related" @select="$emit('select',$event)" @file="file=$event">
+    <template #before-title><button type="button" class="wf-btn small icon directory-button" :aria-expanded="!directoryClosed" :aria-label="directoryClosed?'展开产物目录':'收起产物目录'" :title="directoryClosed?'展开产物目录':'收起产物目录'" @click="directoryClosed=!directoryClosed"><Operation/></button></template>
+   </OutputReader>
    <div v-else class="wf-blank">
     <FolderOpened class="wf-icon"/>
     <b>{{file?'未找到这份产物':'暂无可阅读的产物'}}</b>
@@ -65,10 +96,14 @@ useReadingPosition(holder,()=>props.run.id+':directory')
  </section>
 </template>
 <style scoped>
-.outputs{height:100%;min-height:0;display:grid;grid-template-columns:clamp(230px,26%,330px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;container-type:inline-size}
+.outputs{height:100%;min-height:0;display:grid;grid-template-columns:clamp(185px,21%,275px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;container-type:inline-size}
+.outputs.directory-closed{grid-template-columns:minmax(0,1fr)}
+.outputs.directory-closed .reader{grid-column:1/-1}
 aside{min-height:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-right:1px solid var(--bh-line)}
 .search{padding:12px 12px 4px}
 .search .wf-search{width:100%}
+.output-switch{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}.output-switch [aria-pressed=true]{background:var(--bh-primary-soft);color:var(--wf-accent)}
+.handoff-entry{border-bottom:1px solid var(--bh-line);padding:7px 4px;overflow-wrap:anywhere}.handoff-entry>small,.handoff-entry>b{display:block;padding:0 8px}
 .report{border-top:1px solid var(--bh-line);padding:10px 12px}
 .report .wf-btn{width:100%}
 .directory{overflow:auto;padding:6px 8px 20px}
@@ -89,6 +124,7 @@ aside{min-height:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0
 @container(max-width:680px){
  aside,.reader{grid-column:1/-1;border:none}
  .outputs.reading aside,.outputs:not(.reading) .reader{display:none}
+ .reader :deep(.directory-button){display:none}
  .reader .back{display:inline-flex;align-self:flex-start;margin:5px 8px}
 }
 </style>

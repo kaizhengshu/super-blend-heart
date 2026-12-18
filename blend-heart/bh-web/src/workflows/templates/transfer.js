@@ -1,7 +1,7 @@
 import {draftOf,referenced} from '../designer/editing.js'
 const format='bh.workflow/1'
 export const maxBytes=8*1024*1024
-const fields='id name kind ref systemId window packId scriptId prompt expected acceptance sections documentRule minCases repairLimit inputRefs sharedFiles checklist agreements environmentPrompt skillPaths requires loop manual aiApproval peerReview manualTakeover autonomous writes designGate repairOnly'.split(' ')
+const fields='id name kind ref systemId window packId scriptId prompt expected acceptance sections documentRule minCases repairLimit inputRefs artifactOutputs sharedFiles checklist agreements environmentPrompt skillPaths requires loop manual aiApproval peerReview manualTakeover autonomous writes designGate repairOnly'.split(' ')
 function check(value,keys){
   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!keys.includes(k)))
     throw Error('模板结构或字段不受支持，请使用 BH 导出的单个模板。')
@@ -38,7 +38,15 @@ export function decode(text,catalog){
       check(n,fields)
       if(n.inputRefs!=null){
         if(!Array.isArray(n.inputRefs))throw Error('上游输入格式无效')
-        for(const ref of n.inputRefs)check(ref,['nodeId','type','key'])
+        for(const ref of n.inputRefs)check(ref,ref?.type==='artifact'?['nodeId','type','key','kind']:['nodeId','type','key'])
+      }
+      if(n.artifactOutputs!=null){
+        if(!Array.isArray(n.artifactOutputs)||n.artifactOutputs.length>24)throw Error('标准交接产物格式无效')
+        for(const slot of n.artifactOutputs)check(slot,['key','kind','phase','relativePath'])
+      }
+      if(n.skillPaths!=null){
+        if(!Array.isArray(n.skillPaths)||n.skillPaths.some(id=>typeof id!=='string'||!id))throw Error('节点技能列表格式无效')
+        for(const id of n.skillPaths)requireId(catalog.nodeSkills,id,'节点技能')
       }
       if(n.loop)check(n.loop,['target','mode','limit','judge','condition','minimum'])
       if(n.ref&&referenced.some(k=>k in n))throw Error('公共节点引用不能夹带执行正文。')

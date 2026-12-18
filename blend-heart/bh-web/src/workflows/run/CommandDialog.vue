@@ -9,7 +9,7 @@ const props=defineProps({run:{type:Object,required:true},node:Object,type:{type:
 const emit=defineEmits(['close','submit','refresh','output'])
 const {run,node,type}=props
 const state=node&&run.nodes[node.id]
-const title=actionTitle(type,state)
+const title=actionTitle(type,state,run.paused)
 const note=ref(''),checked=ref([]),minutes=ref([]),confirmed=ref(false),fresh=ref(false)
 const content=ref('')
 const reasons=ref({})
@@ -17,7 +17,8 @@ const selected=ref([...(state?.candidates||[])])
 const checklist=type==='approve'&&state.review!=='loop'?node.checklist||[]:[]
 const approval=type==='approve'||type==='reject'
 const requireConfirmation=['manualPass','reconcile','stop','verify'].includes(type)
-const noteLabel=({manualPass:'结果摘要与核实依据',approve:'确认意见',reject:'退回意见',answer:'你的答复',retry:'补充执行要求',select:'返工意见',resolve:'采用理由与修正要求',verify:'沿用依据',reconcile:'核实经过与已发生的操作'})[type]
+const evidencePending=type==='answer'&&state?.receipt?.reasonCode==='evidence_pending'
+const noteLabel=evidencePending?'日志核对说明':({manualPass:'结果摘要与核实依据',approve:'确认意见',reject:'退回意见',answer:'你的答复',retry:'补充执行要求',select:'返工意见',resolve:'采用理由与修正要求',verify:'沿用依据',reconcile:'核实经过与已发生的操作'})[type]
 const canRestart=type==='retry'&&state.phase&&node.kind==='pack'
 const valid=computed(()=>(type!=='manualPass'||content.value.trim())&&!props.stale&&!props.busy&&(!requiresNote.has(type)||note.value.trim())&&checklist.every(c=>checked.value.includes(c))&&(!requireConfirmation||confirmed.value))
 function submit(){
@@ -40,7 +41,9 @@ function submit(){
     <h3>{{node?.name||titleOf(run)}}</h3>
     <small>{{run.id}} · 修订 {{run.revision}}<span v-if="state?.attempt"> · 第 {{state.attempt}} 次执行</span></small>
    </div>
-   <div class="wf-note" :class="['reject','stop','reconcile'].includes(type)?'warn':'info'">{{guidance(type,node,state,run)}}</div>
+   <div v-if="!evidencePending||run.paused" class="wf-note" :class="['reject','stop','reconcile'].includes(type)?'warn':'info'">
+    {{type==='answer'&&run.paused?'答复会记录到本次节点，流程保持暂停。只有你选择继续派工后，节点才会接着运行。':guidance(type,node,state,run)}}
+   </div>
    <template v-if="approval||type==='verify'">
     <div v-if="node.prompt&&node.kind==='human'"><b>确认事项</b><p class="wf-prose">{{node.prompt}}</p></div>
     <p v-if="node.acceptance" class="wf-prose"><b>验收条件</b><br/>{{node.acceptance}}</p>
@@ -68,7 +71,7 @@ function submit(){
    </div>
    <label v-if="type==='manualPass'" class="wf-field">本次产物正文<textarea v-model="content" class="wf-input" rows="7" required :disabled="busy"/></label>
    <label v-if="noteLabel" class="wf-field">{{noteLabel}}{{requiresNote.has(type)?'':'（可选）'}}
-    <textarea v-model="note" :disabled="busy" class="wf-input" :aria-label="noteLabel" rows="3" :required="requiresNote.has(type)"/>
+    <textarea v-model="note" :disabled="busy" class="wf-input" :aria-label="noteLabel" rows="3" :placeholder="evidencePending?'例如：已按本轮制品和 Trace 核对日志':undefined" :required="requiresNote.has(type)"/>
    </label>
    <div v-if="approval" class="wf-stack checklist">
     <b>会议纪要（可选，限一份）</b>

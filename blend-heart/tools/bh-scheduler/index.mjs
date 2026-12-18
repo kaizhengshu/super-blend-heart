@@ -41,6 +41,7 @@ async function tick() {
         cancelled: result.cancelled?.length ?? 0,
         started: result.startedRuns.length,
         skipped: result.skippedRuns.length,
+        triggerBlocks: result.triggerBlocks ?? [],
       },
       null,
       2,

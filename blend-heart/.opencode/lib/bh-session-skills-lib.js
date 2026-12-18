@@ -4,6 +4,7 @@ import path from 'node:path';
 import { parse } from 'yaml';
 import { resolveSessionPack } from './bh-pack-mount-lib.js';
 import { resolveLoadResult } from './bh-load-result-lib.js';
+import {assertRunSkillPins} from './bh-node-skill-pin-lib.js';
 
 export async function resolveSessionSkillLoad(root, sessionID, getSession) {
   let sessions = {};
@@ -14,10 +15,13 @@ export async function resolveSessionSkillLoad(root, sessionID, getSession) {
     visited.add(id);
     const pack = resolveSessionPack(root, id);
     const meta = sessions[id];
-    if (pack || meta) return resolveLoadResult(root, {
+    if (pack || meta) {
+      if(meta?.source==='batch'&&Array.isArray(meta.skill_pins))assertRunSkillPins(root,meta.skill_pins)
+      return resolveLoadResult(root, {
       mode: pack ? 'pack' : 'guide', packIdOverride: pack || undefined,
       skillPathsOverride: meta?.source === 'batch' && Array.isArray(meta.skill_paths) ? meta.skill_paths : undefined,
     });
+    }
     if (!getSession) break;
     try { const response = await getSession(id); id = (response?.data || response)?.parentID; } catch { break; }
   }

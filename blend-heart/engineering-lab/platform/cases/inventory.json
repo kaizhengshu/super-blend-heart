@@ -1,0 +1,43 @@
+[
+  {
+    "id": "INV-01",
+    "title": "恰好有货",
+    "body": {
+      "onHand": 8,
+      "reserved": 3,
+      "requested": 5
+    },
+    "status": 200,
+    "expected": {
+      "available": 5,
+      "canReserve": true
+    }
+  },
+  {
+    "id": "INV-02",
+    "title": "未预留库存不足",
+    "body": {
+      "onHand": 8,
+      "reserved": 3,
+      "requested": 6
+    },
+    "status": 200,
+    "expected": {
+      "available": 5,
+      "canReserve": false
+    }
+  },
+  {
+    "id": "INV-03",
+    "title": "非法库存",
+    "body": {
+      "onHand": 8,
+      "reserved": 9,
+      "requested": 1
+    },
+    "status": 400,
+    "expected": {
+      "code": "INVALID_QUANTITY"
+    }
+  }
+]

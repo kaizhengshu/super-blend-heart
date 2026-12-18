@@ -7,6 +7,8 @@ import NodeIcon from '../shared/NodeIcon.vue'
 import Materials from '../shared/Materials.vue'
 import LoopSettings from './LoopSettings.vue'
 import LineField from './LineField.vue'
+import HandoffSettings from './HandoffSettings.vue'
+import {phases} from '../present.js'
 import { detached, clone, contentKeys, kinds } from './editing.js'
 const n = defineModel({ type: Object, required: true })
 const props = defineProps({ catalog: Object, steps: Array, index: Number, pair: Boolean, standalone:Boolean })
@@ -32,13 +34,15 @@ function changeKind(event){
   event.target.value=node.kind
   if(kind===node.kind)return
   const remove=['ref','version','scriptId','packId','designGate','checklist','manualTakeover','aiApproval','manual']
-  if(!['prompt','pack'].includes(kind))remove.push('inputRefs')
+  if(kind==='human'||kind==='script'&&node.inputRefs?.some(ref=>ref.type!=='artifact'))remove.push('inputRefs')
   if(kind!=='pack')remove.push('sharedFiles')
+  if(kind==='human'||(node.kind==='pack'&&kind!=='pack'))remove.push('artifactOutputs')
+  if(kind!=='pack'&&node.artifactOutputs?.some(slot=>slot.kind==='topic'))remove.push('artifactOutputs')
   if(kind==='human'||(kind==='script'&&node.documentRule!=='markdown'))remove.push('documentRule','sections')
   if(kind!=='prompt')remove.push('minCases','repairLimit')
   if(kind==='human')remove.push('systemId','window','writes','agreements','requires','peerReview')
   if(['human','script'].includes(kind))remove.push('skillPaths','environmentPrompt','autonomous')
-  const labels={documentRule:'交付格式',manualTakeover:'人工接管',repairLimit:'返工上限',sharedFiles:'交接文件',minCases:'程序验收',ref:'公共引用',scriptId:'脚本',packId:'Pack',designGate:'设计确认',checklist:'核对清单',aiApproval:'代批',manual:'人工确认',systemId:'系统',window:'时段',writes:'写入权限',agreements:'交接字段',requires:'环境条件',peerReview:'复核',skillPaths:'技能',environmentPrompt:'环境提示',autonomous:'自主执行'}
+  const labels={documentRule:'交付格式',manualTakeover:'人工接管',repairLimit:'返工上限',sharedFiles:'旧版交接文件',artifactOutputs:'标准交接产物',minCases:'程序验收',ref:'公共引用',scriptId:'脚本',packId:'Pack',designGate:'设计确认',checklist:'核对清单',aiApproval:'代批',manual:'人工确认',systemId:'系统',window:'时段',writes:'写入权限',agreements:'交接字段',requires:'环境条件',peerReview:'复核',skillPaths:'技能',environmentPrompt:'环境提示',autonomous:'自主执行'}
   const lost=remove.filter(k=>node[k]&&labels[k]).map(k=>labels[k])
   if(lost.length&&!window.confirm('切换到'+kinds[kind]+'将移除'+lost.join('、')+'。继续吗？'))return
   for(const key of remove)delete node[key]
@@ -46,16 +50,21 @@ function changeKind(event){
   node.kind=kind
 }
 const refId=r=>JSON.stringify([r.nodeId,r.type,r.key])
+const inputMode=computed(()=>!n.value.inputRefs?.length?'':n.value.inputRefs.some(ref=>ref.type==='artifact')?'artifact':'legacy')
+const canSelect=option=>!inputMode.value||(option.ref?.type==='artifact'?'artifact':'legacy')===inputMode.value
 const inputChoices=computed(()=>{
   const choices=new Map()
   for(const step of (props.steps||[]).slice(0,props.index)){
     for(const from of step.nodes){
       if(from.kind==='human'||from.repairOnly)continue
-      function add(type,key,label){
-        const ref={nodeId:from.id,type,key}
+      function add(type,key,label,kind){
+        const ref={nodeId:from.id,type,key,...(kind&&{kind})}
         choices.set(refId(ref),{ref,label:from.name+' · '+label+' · '+key})
       }
-      add('report',from.expected||'工作记录.md','正文')
+      for(const item of from.artifactOutputs||[])if(item.key)
+        add('artifact',item.key,'标准交接'+(item.phase?' · '+(props.catalog?.packs?.find(p=>p.id===from.packId)?.details?.[item.phase]?.label||phases[item.phase]||item.phase):''),item.kind)
+      if(from.artifactOutputs?.length||n.value.kind==='script')continue
+      add('report',from.expected||'工作记录.md','旧版正文')
       const folders=new Map()
       for(const k of from.sharedFiles||[]){
         add('file',k,'文件')
@@ -80,7 +89,7 @@ function updateRefs(ids){
   if(ids.length){
     const refs=ids.flatMap(id=>{
       const choice=inputChoices.value.get(id)
-      return choice.files||[choice.ref]
+      return choice?(choice.files||[choice.ref]):[]
     })
     n.value.inputRefs=[...new Map(refs.map(ref=>[refId(ref),ref])).values()]
   }
@@ -88,7 +97,8 @@ function updateRefs(ids){
 }
 const human = computed(() => n.value.kind === 'human')
 const model = computed(() => ['prompt', 'pack'].includes(n.value.kind))
-const stages = computed(() => props.catalog.packs?.find(p=>p.id===n.value.packId)?.stages||[])
+const packProfile=computed(()=>n.value.kind==='pack'?(props.catalog?.packs?.find(p=>p.id===n.value.packId)||n.value.packProfile):null)
+const stages=computed(()=>packProfile.value?.stages||[])
 const parallel = computed(() => props.steps[props.index]?.nodes?.length > 1)
 const base = computed(() => props.catalog.publicNodes?.find((b) => b.id === n.value.ref))
 const stale = computed(
@@ -216,10 +226,11 @@ function syncTool(id) {
         </option>
       </select>
     </label>
-    <details v-if="n.kind==='pack'" class="wf-fold" :open="Boolean(n.sharedFiles?.length)">
-      <summary>交给下游的文件 · {{ n.sharedFiles?.length || 0 }}</summary>
+    <HandoffSettings v-if="!human&&!n.repairOnly" v-model="n" :stages="stages" :phase-labels="packProfile?.details" :steps="steps" />
+    <details v-if="n.kind==='pack' && (!n.artifactOutputs?.length || n.sharedFiles?.length)" class="wf-fold" :open="Boolean(n.sharedFiles?.length)">
+      <summary>旧版交接文件 · {{ n.sharedFiles?.length || 0 }}</summary>
       <LineField v-model="n.sharedFiles" label="必交文本文件" hint="每行一个题内相对路径，例如 设计/接口.md" />
-      <small>仅指定的快照会随节点正文传给下一步。每份不超过 1 MiB，支持 Markdown、TXT、CSV、JSON。</small>
+      <small>仅用于兼容旧模板。新流程请用「标准交接产物」声明并显式订阅。</small>
     </details>
     <label class="wf-field"
       >{{ human ? '确认事项' : model ? '节点指令' : '执行说明（可选）' }}
@@ -236,14 +247,15 @@ function syncTool(id) {
     </label>
     <template v-if="!human">
       <label class="wf-field"
-        >预期产物
+        >回执正文名称
         <input
           class="wf-input"
           v-model="n.expected"
           maxlength="4000"
           aria-label="预期产物"
-          placeholder="如接口说明、测试报告"
+          placeholder="如 接口说明.md"
         />
+        <small>用于命名节点回执，不代表必须提交同名的 Pack 文件。</small>
       </label>
       <label class="wf-field"
         >验收条件
@@ -332,17 +344,18 @@ function syncTool(id) {
           </div>
         </div>
       </details>
-      <label v-if="model && catalog.nodeSkills" class="wf-field">追加技能
+      <label v-if="model && catalog.nodeSkills" class="wf-field">本节点追加技能
         <el-select multiple filterable :model-value="n.skillPaths || []" @update:model-value="n.skillPaths=$event" placeholder="搜索本机技能，可多选">
           <el-option v-for="skill in catalog.nodeSkills" :key="skill.id" :label="skill.name" :value="skill.id" :title="skill.id"/>
         </el-select>
+        <small>只给此节点的执行会话追加已安装技能。不改 Pack，不增加权限，也不自动传给下游。</small>
       </label>
-      <label v-if="!standalone && ['prompt','pack'].includes(n.kind) && inputChoices.size" class="wf-field">
-        追加上游输入
-        <el-select multiple filterable :model-value="(n.inputRefs||[]).map(refId)" @update:model-value="updateRefs" placeholder="选择前面步骤的正文、文件或字段">
-          <el-option v-for="[id,option] in inputChoices" :key="id" :value="id" :label="option.label"/>
+      <label v-if="!standalone && ['prompt','pack','script'].includes(n.kind) && inputChoices.size" class="wf-field">
+        接收上游产物
+        <el-select multiple filterable :model-value="(n.inputRefs||[]).map(refId)" @update:model-value="updateRefs" placeholder="选择标准交接产物或旧版输入">
+          <el-option v-for="[id,option] in inputChoices" :key="id" :value="id" :label="option.label" :disabled="!canSelect(option)"/>
         </el-select>
-        <small>上一步默认自动交接。指定来源后，该来源仅传所选项。选择目录会展开为当前已声明的文件。</small>
+        <small>标准交接只传显式订阅的版本。旧版来源仍按原规则交接。要更换模式，请先清空已选择的输入。</small>
       </label>
       <details class="wf-fold" :open="Boolean(n.materials?.length)">
         <summary>预设资料{{ n.materials?.length ? ' · ' + n.materials.length : '' }}</summary>

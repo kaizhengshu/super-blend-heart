@@ -68,9 +68,10 @@
           <code class="preview-path">{{ preview?.absolutePath || selectedPath }}</code>
           <span class="preview-actions">
             <el-button size="small" @click="openSelectedFolder">打开文件夹</el-button>
-            <el-button v-if="preview?.isMarkdown || preview?.markdown" size="small" type="primary" @click="openEditor">
-              大窗查看编辑
-            </el-button>
+            <router-link v-if="editorTarget" :to="editorTarget" target="_blank" rel="noopener"
+              class="el-button el-button--primary el-button--small">
+              {{preview.binary ? '大窗查看' : '大窗查看编辑'}}
+            </router-link>
           </span>
         </header>
 
@@ -81,16 +82,8 @@
           <el-alert type="warning" :title="previewError" show-icon :closable="false" />
         </template>
         <template v-else-if="preview">
-          <iframe
-            v-if="preview.isHtml"
-            class="html-preview"
-            :srcdoc="preview.content || ''"
-            sandbox
-            referrerpolicy="no-referrer"
-            title="HTML 文件预览"
-          ></iframe>
-          <div v-else-if="preview.isMarkdown || preview.markdown" ref="previewPanel" class="md-preview" v-html="renderedHtml"></div>
-          <pre v-else class="text-preview">{{ preview.content }}</pre>
+          <div v-if="preview.isMarkdown || preview.markdown" ref="previewPanel" class="md-preview" v-html="renderedHtml"></div>
+          <DocumentCanvas v-else :key="selectedPath" :name="selectedPath" :content="preview.content ?? ''" :binary="preview.binary"/>
         </template>
         <el-empty v-else description="点击左侧文件预览" :image-size="80" />
       </main>
@@ -101,7 +94,8 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from "vue";
 import { marked } from "marked";
-import { useRouter } from "vue-router";
+import DOMPurify from "dompurify";
+import DocumentCanvas from "./documents/DocumentCanvas.vue";
 import { getTopicFiles, getTopicFileContent, openTopicFileFolder } from "../api.js";
 
 const SEED_PATHS = new Set(["task-topic.md", "topic-progress.md"]);
@@ -142,7 +136,10 @@ const previewLoading = ref(false);
 const previewError = ref("");
 const treeRef = ref(null);
 const previewPanel = ref(null);
-const router = useRouter();
+const editorTarget = computed(() => preview.value && selectedPath.value ? {
+  path: `/pack/topics/${encodeURIComponent(props.topicId)}/editor`,
+  query: {path:selectedPath.value,root:selectedRoot.value},
+} : null);
 const mermaidRenderCache = ref(new Map());
 const markdownRenderer = new marked.Renderer();
 
@@ -210,7 +207,7 @@ const previewZone = computed(() =>
 
 const renderedHtml = computed(() => {
   if (!(preview.value?.isMarkdown || preview.value?.markdown)) return "";
-  return marked.parse(preview.value.content || "", { gfm: true, breaks: true, renderer });
+  return DOMPurify.sanitize(marked.parse(preview.value.content || "", { gfm: true, breaks: true, renderer }), { USE_PROFILES:{html:true} });
 });
 
 async function renderMermaid() {
@@ -343,22 +340,26 @@ async function loadTrees() {
   }
 }
 
+let previewRead = 0;
 async function loadPreview(path, root = selectedRoot.value) {
   if (!path) return;
+  const read = ++previewRead;
   previewLoading.value = true;
   previewError.value = "";
   preview.value = null;
   mermaidRenderCache.value.clear();
   try {
-    preview.value = await getTopicFileContent(props.topicId, path, root);
+    const data = await getTopicFileContent(props.topicId, path, root);
+    if (read !== previewRead) return;
+    preview.value = data;
     // v-if 在 loading 期间不会挂载预览节点；先结束 loading 再等 DOM 更新。
     previewLoading.value = false;
     await nextTick();
     await renderMermaid();
   } catch (e) {
-    previewError.value = e.message;
+    if (read === previewRead) previewError.value = e.message;
   } finally {
-    previewLoading.value = false;
+    if (read === previewRead) previewLoading.value = false;
   }
 }
 
@@ -367,7 +368,7 @@ async function selectFile(path, root = "topic") {
   selectedRoot.value = root;
   await loadPreview(path, root);
   await nextTick();
-  if (!SEED_PATHS.has(path)) treeRef.value?.setCurrentKey(path);
+  if (selectedPath.value === path && selectedRoot.value === root && !SEED_PATHS.has(path)) treeRef.value?.setCurrentKey(path);
 }
 
 function onTreeClick(data) {
@@ -390,24 +391,13 @@ function openSelectedFolder() {
     });
 }
 
-function openEditor() {
-  if (!(preview.value?.isMarkdown || preview.value?.markdown) || !selectedPath.value) return;
-  const target = router.resolve({
-    path: `/pack/topics/${encodeURIComponent(props.topicId)}/editor`,
-    query: { path: selectedPath.value, root: selectedRoot.value },
-  });
-  const popup = window.open(target.href, "_blank");
-  if (!popup) {
-    window.location.href = target.href;
-  }
-}
-
 const defaultExpandedKeys = computed(() => collectFolderPaths(artifactTree.value));
 
 
 watch(
   () => props.topicId,
   () => {
+    ++previewRead;
     selectedPath.value = "";
     preview.value = null;
     selectedRoot.value = "topic";
@@ -618,23 +608,6 @@ defineExpose({ selectFile });
 .preview-loading {
   color: var(--el-text-color-secondary);
   font-size: 13px;
-}
-
-.text-preview {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.html-preview {
-  display: block;
-  width: 100%;
-  min-height: 520px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 6px;
-  background: #fff;
 }
 
 .md-preview {

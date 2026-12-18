@@ -37,7 +37,8 @@ function closeAside() {
 
 const pageTitle = computed(() => route.meta.title || "控制台");
 const isCompanion = computed(() => route.path.startsWith("/agent/companion"));
-const isMarkdownEditor = computed(() => route.path.startsWith("/pack/topics/") && route.path.endsWith("/editor"));
+const isCanvas = computed(() => route.meta.shell === "canvas" || (route.path.startsWith("/pack/topics/") && route.path.endsWith("/editor")));
+const isWorkbench = computed(() => route.meta.shell === "workbench" && String(route.params.id||"").startsWith("wf-"));
 
 // 底座版本变化自动强制刷新（升级后用户/同事打开的控制台都能看到新代码）
 let verTimer = null;
@@ -177,8 +178,8 @@ function go(path) {
 
 <template>
   <el-config-provider :locale="zhCn">
-  <el-container :class="['shell', { 'shell--editor': isMarkdownEditor }]">
-    <el-aside v-if="!isMarkdownEditor" :width="asideHidden ? '0px' : '232px'" :class="['aside', { 'aside--hidden': asideHidden, 'aside--drawer-open': asideOpen }]">
+  <el-container :class="['shell', { 'shell--editor': isCanvas }]">
+    <el-aside v-if="!isCanvas" :width="asideHidden ? '0px' : '232px'" :class="['aside', { 'aside--hidden': asideHidden, 'aside--drawer-open': asideOpen }]">
       <div class="brand">
         <BrandIdentity @activate="onBrandClick" />
       </div>
@@ -260,11 +261,11 @@ function go(path) {
       </el-menu>
     </el-aside>
     <el-container>
-      <el-header v-if="!isMarkdownEditor" class="header">
+      <el-header v-if="!isCanvas" :class="['header', {'header--workbench': isWorkbench}]">
         <div class="header-row">
           <div class="header-title">
             <button class="mobile-menu-trigger" type="button" aria-label="打开菜单" @click="openAside">菜单</button>
-            <div class="header-title__copy">
+            <div v-if="!isWorkbench" class="header-title__copy">
               <span class="header-title__eyebrow">融核 · 智能工作台</span>
               <h2>{{ pageTitle }}</h2>
             </div>
@@ -289,7 +290,7 @@ function go(path) {
           </div>
         </div>
       </el-header>
-      <el-main class="main" :class="{ 'main--chat': isCompanion, 'main--editor': isMarkdownEditor }">
+      <el-main class="main" :class="{ 'main--chat': isCompanion, 'main--editor': isCanvas, 'main--workbench': isWorkbench }">
         <router-view v-slot="{ Component }">
           <Transition name="bh-route" mode="out-in">
             <component :is="Component" :key="route.path.startsWith('/flows/') ? route.path : route.fullPath" />
@@ -297,9 +298,9 @@ function go(path) {
         </router-view>
       </el-main>
     </el-container>
-    <button v-if="!isMarkdownEditor && asideOpen" class="aside-overlay" type="button" aria-label="关闭菜单" @click="closeAside" />
-    <button v-if="!isMarkdownEditor" class="aside-toggle" type="button" :aria-label="asideHidden ? '展开菜单' : '收起菜单'" :title="asideHidden ? '展开菜单' : '收起菜单'" @click="toggleAside"><span aria-hidden="true">{{ asideHidden ? '›' : '‹' }}</span></button>
-    <RongrongFab v-if="petVisible && !isCompanion && !isMarkdownEditor" />
+    <button v-if="!isCanvas && asideOpen" class="aside-overlay" type="button" aria-label="关闭菜单" @click="closeAside" />
+    <button v-if="!isCanvas" class="aside-toggle" type="button" :aria-label="asideHidden ? '展开菜单' : '收起菜单'" :title="asideHidden ? '展开菜单' : '收起菜单'" @click="toggleAside"><span aria-hidden="true">{{ asideHidden ? '›' : '‹' }}</span></button>
+    <RongrongFab v-if="petVisible && !isCompanion && !isCanvas" />
   </el-container>
   </el-config-provider>
 </template>
@@ -376,6 +377,11 @@ html, body, #app { height: 100%; margin: 0; }
   height: auto !important;
   padding: 10px 28px;
 }
+.header.header--workbench{min-height:40px;padding:2px 16px}
+.header--workbench .header-row{display:flex;justify-content:space-between;gap:4px}
+.header--workbench .header-actions{margin-left:auto}
+.main.main--workbench{padding:8px 14px 6px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.main--workbench > *{flex:1;min-height:0;width:100%}
 .header-row {
   display: flex;
   align-items: center;

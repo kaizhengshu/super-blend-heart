@@ -7,16 +7,17 @@ import {groups} from '../shared/artifacts.js'
 import RevealFile from '../shared/RevealFile.vue'
 import {useReadingPosition} from '../shared/useReadingPosition.js'
 import LoadNotice from '../shared/LoadNotice.vue'
-import MarkdownBody from '../../components/MarkdownBody.vue'
+import DocumentCanvas from '../../components/documents/DocumentCanvas.vue'
+import DocumentOpenLink from '../shared/DocumentOpenLink.vue'
 import RunEvents from './RunEvents.vue'
 import WorkspaceEvidence from './WorkspaceEvidence.vue'
 
 const props=defineProps({item:{type:Object,required:true},versions:{type:Array,required:true}})
 defineEmits(['select','file'])
-const holder=ref(),raw=ref(false),tab=ref('text')
+const holder=ref(),tab=ref('text')
 const tabs={text:'正文',review:'验收与复核',source:'来源与历史'}
 const {run,file,key}=props.item
-const {document,md,loading,error,refresh}=useArtifactBody(()=>props.item)
+const {document,loading,error,refresh}=useArtifactBody(()=>props.item)
 
 const origin=computed(()=>props.item.attempt.execution||{})
 const receipt=computed(()=>props.item.attempt.receipt)
@@ -27,8 +28,10 @@ watch(document,(data,previous)=>{if(data&&!previous&&tab.value==='text')restore(
  <article class="file">
   <header class="wf-stack">
    <div class="wf-row">
-    <h2 class="wf-flex">{{item.name}}</h2>
+    <slot name="before-title"/>
+    <h2 class="wf-flex wf-cut" :title="item.name">{{item.name}}</h2>
     <span class="wf-pill" :data-tone="groups[item.group].tone">{{item.label}}</span>
+    <DocumentOpenLink :item="item"/>
     <button v-if="file" type="button" class="wf-btn icon small" :disabled="loading" title="重新核对正文" aria-label="重新核对正文" @click="refresh"><Refresh/></button>
     <RevealFile v-if="document&&file" :id="run.id" :digest="file.digest" :selection="key" :verify="refresh" :disabled="loading"/>
    </div>
@@ -40,7 +43,7 @@ watch(document,(data,previous)=>{if(data&&!previous&&tab.value==='text')restore(
    </div>
    <div class="wf-tabs" role="group" aria-label="阅读视图">
      <button v-for="(name,id) in tabs" :key="id" type="button" :aria-pressed="tab===id" @click="tab=id">{{name}}</button>
-     <label v-if="md&&document&&tab==='text'" class="wf-check wf-right"><input v-model="raw" type="checkbox"/>原文</label>
+
    </div>
   </header>
   <div ref="holder" class="content">
@@ -48,10 +51,18 @@ watch(document,(data,previous)=>{if(data&&!previous&&tab.value==='text')restore(
    <div v-else-if="item.historical" class="wf-note warn notice">历史产物，仅供追溯。</div>
    <div v-else-if="item.group==='unverified'" class="wf-note warn notice">{{item.run.evidenceIssue?.nodeId===item.node.id?item.run.evidenceIssue.message:'尚待核实。请在节点中确认沿用或补跑。'}}</div>
    <template v-if="tab==='text'">
-    <div v-if="!file" class="wf-note">尚未收到「{{item.node.expected}}」的有效文件。{{item.state.reason}}</div>
+    <section v-if="!file" class="output-empty">
+     <span class="wf-pill" :data-tone="item.attempt.receipt?.outcome==='question'?'amber':'muted'">{{item.attempt.receipt?.outcome==='question'?'待补充':'尚未生成'}}</span>
+     <h3>{{item.attempt.receipt?.outcome==='question'?'需要补充信息后才能生成产物':'这份产物还未生成'}}</h3>
+     <p>预期文件：{{item.name}}。这里现在没有可阅读的正文。</p>
+     <button type="button" class="wf-btn small primary" @click="$emit('select',item.node.id)">{{item.attempt.receipt?.outcome==='question'?'去节点补充信息':'查看节点状态'}}</button>
+     <details v-if="item.state.reason||item.attempt.receipt?.summary" class="wf-fold">
+      <summary>查看原始执行说明</summary>
+      <p class="wf-prose">{{item.attempt.receipt?.summary||item.state.reason}}</p>
+     </details>
+    </section>
     <LoadNotice v-else-if="!document" :loading="loading" :error="error" @retry="refresh"/>
-    <MarkdownBody v-else-if="md&&!raw" :text="document.content"/>
-    <pre v-else class="wf-prose">{{document.content}}</pre>
+    <DocumentCanvas v-else :name="file.relativePath||file.name||item.name" :content="document.content" :binary="!!file.byteDigest"/>
    </template>
    <div v-else-if="tab==='review'" class="wf-stack">
     <div><h3>验收条件</h3><p class="wf-prose">{{item.node.acceptance||'未设置额外条件'}}</p></div>
@@ -84,19 +95,14 @@ watch(document,(data,previous)=>{if(data&&!previous&&tab.value==='text')restore(
 </template>
 <style scoped>
 .file{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0}
-header.wf-stack{gap:3px;padding:20px 24px 0;min-width:0}
+header.wf-stack{gap:0;padding:8px 14px 0;min-width:0}
 header .meta{margin-left:-7px}
 header .wf-tabs{margin-top:5px}
 header .wf-check{white-space:nowrap}
-.content{overflow:auto;overscroll-behavior:contain;padding:19px 24px 30px;scrollbar-gutter:stable}
+.content{overflow:auto;overscroll-behavior:contain;padding:10px 14px 24px;scrollbar-gutter:stable}
 .content{background:var(--bh-paper)}
-.content .md-body,.content>pre{line-height:1.9;font-size:15px;max-width:840px;margin:0 auto;background:var(--bh-card);border:1px solid var(--bh-line);padding:clamp(15px,3cqw,36px);border-radius:12px}
-.content .md-body :deep(h1){font-size:22px;line-height:1.45;margin:0 0 22px}
-.content .md-body :deep(h2){border-top:1px solid var(--bh-line);padding:22px 0 0;margin:28px 0 12px;font-size:18px}
-.content .md-body :deep(h3){font-size:16px;margin:21px 0 9px;color:var(--wf-accent)}
-.content .md-body :deep(p){margin:10px 0 16px}
-.content .md-body :deep(th){background:var(--wf-sky);white-space:nowrap}
-.content .md-body :deep(td),.content .md-body :deep(th){padding:9px 12px}
+.output-empty{width:min(100%,720px);margin:16px auto;padding:20px;border:1px solid var(--bh-line);border-radius:12px;background:var(--bh-surface);display:grid;gap:10px;justify-items:start}
+.output-empty h3{font-size:19px}.output-empty p{color:var(--wf-muted)}
 .content .wf-stack>div:not(.wf-note){background:var(--bh-card);padding:16px;border:1px solid var(--bh-line);border-radius:10px}
 .content h3{margin-bottom:5px}
 .notice{margin-bottom:15px}

@@ -75,3 +75,12 @@ test('JDK version is checked without spawning the tool',t=>{
  assert.equal(hasJdk({JAVA_HOME:dir},17),true)
  assert.equal(hasJdk({JAVA_HOME:dir},21),false)
 })
+
+test('具名协议文件按到期阶段传入，不按物理文件名提前泄漏',()=>{
+  const profile={inputs:[{key:'spec',label:'设计',source:'file',binding:'design.spec',stage:'test',required:true}]}
+  const node={name:'consumer',inputRefs:[{nodeId:'matt',type:'artifact',key:'design.spec'}]}
+  node.packProfile={values:resolveInputs(node,{},profile)}
+  const deps=[{nodeId:'matt',role:'upstream',fields:{},artifacts:[{artifactKey:'design.spec',relativePath:'spec.md'}]}]
+  assert.deepEqual(stageDependencies(node,'design',deps),[])
+  assert.deepEqual(stageDependencies(node,'test',deps),deps)
+})

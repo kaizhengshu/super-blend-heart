@@ -1,5 +1,6 @@
 import { documentName } from './evidence-contract.mjs'
 import { reportOf,createDelivery } from './delivery.mjs'
+import {createArtifactDrafts} from './artifact-drafts.mjs'
 import {createSessions} from './sessions.mjs'
 import { createRuntime, apply } from './runtime.mjs'
 import { join } from 'node:path'
@@ -29,6 +30,7 @@ export function createWorkflow({
   const repo=createRepository(state,onSaved,claimLocal)
   const files=createMaterials(join(state,'materials'))
   const delivery=createDelivery(output,files)
+  const artifactDrafts=createArtifactDrafts(state,delivery,clock)
   const runtime=createRuntime({adapter,files,repo,delivery,clock})
   const validateSave=template=>{files.verify(template);adapter.validate?.(template)}
   const catalog=createCatalog({team,personal,nodesDir,canPublish,validateSave})
@@ -36,6 +38,16 @@ export function createWorkflow({
   const designer=createDesigner(catalog,adapter)
   const proposals=createProposalJobs(join(output,'drafts'),designer,adapter.notify,join(state,'proposals'))
   const context=run=>({now:clock(),adapterReady:typeof adapter.start==='function',invalidEvidence:delivery.invalidEvidence(run),checks:adapter.checks?.(run)||{},busySystems:repo.busy(run.id),scheduleHolds:run.schedules?.filter(r=>r.status!=='synced').map(r=>r.nodeId)})
+  function skillChange(run,nodeId,patch){
+    if(!patch||!Object.hasOwn(patch,'skillPaths'))return {}
+    const ids=affected(run,nodeId,patch)
+    const node=allNodes(run.template).find(n=>n.id===nodeId)
+    if(JSON.stringify(node?.skillPaths||[])===JSON.stringify(patch.skillPaths))return {}
+    ensure(ids.every(id=>run.nodes[id].status!=='running'),'受影响节点正在执行，请先结束当前执行，再重新预览')
+    ensure(typeof adapter.resolveRunSkillPins==='function','当前控制台不支持运行时节点技能校验')
+    const pins=adapter.resolveRunSkillPins(patch.skillPaths)
+    return {skillPins:pins,skillToken:digest({run:run.id,revision:run.revision,nodeId,pins})}
+  }
   function view(run,details=true){
     const {signature,normalizedSignature,notified,noticeCursor,executionPolicy,...result}=run
     if(executionPolicy)result.policyVersion=executionPolicy.version
@@ -209,6 +221,9 @@ export function createWorkflow({
         return {ok:true}
       }
       if(match&&method===(match[2]?'POST':'GET'))return sessions.invoke(repo.load(key),match[1],match[2],body,query)
+      const draft=/^artifact-drafts\/([a-f0-9]{64})$/.exec(op||'')
+      if(draft&&method==='GET')return {draft:artifactDrafts.read(repo.load(key),draft[1],query.get('selection'))}
+      if(draft&&method==='POST')return repo.exclusive(key,()=>({draft:artifactDrafts.save(repo.load(key),draft[1],body.selection,body)}))
       if(method==='GET'){
         const run=repo.load(key)
         if(!op)return {run:view(run)}
@@ -221,7 +236,11 @@ export function createWorkflow({
         if(op!=='tick'){
           ensure(run.revision===body.revision,'实例已变化，请刷新后重新核对',409,'stale')
           if(op==='impact'){
-            try{return {affected:affected(run,body.nodeId,body.patch)}}catch(e){throw new WorkflowError(e.message)}
+            try{
+              const ids=affected(run,body.nodeId,body.patch)
+              const {skillToken}=skillChange(run,body.nodeId,body.patch)
+              return {affected:ids,...skillToken&&{skillToken}}
+            }catch(e){throw new WorkflowError(e.message)}
           }
           ensure(run.delivery?.status!=='pending','归档期间请勿操作流程，请先恢复归档',409)
           const allowed=controls(run,ctx)
@@ -237,6 +256,13 @@ export function createWorkflow({
           if(cmd.type==='verify')for(const artifact of run.nodes[cmd.nodeId]?.receipt?.artifacts||[])delivery.read(run,artifact.digest)
           const actions=cmd.nodeId==null?allowed.actions:allowed.nodes[cmd.nodeId]
           ensure(Array.isArray(actions)&&actions.includes(cmd.type),'当前不可执行该操作')
+          if(cmd.type==='change'){
+            const scoped=skillChange(run,cmd.nodeId,cmd.patch)
+            if(scoped.skillToken){
+              ensure(body.skillToken===scoped.skillToken,'节点技能内容或影响已变化，请重新预览后再确认',409,'stale')
+              cmd.skillPins=scoped.skillPins
+            }
+          }
           if(cmd.type==='manualPass'){
             const s=run.nodes[cmd.nodeId]
             const node=run.template.steps.flatMap(step=>step.nodes).find(n=>n.id===cmd.nodeId)
@@ -244,7 +270,7 @@ export function createWorkflow({
             delivery.assertEvidence(run,cmd.nodeId)
             cmd.receipt=delivery.receive(run,s,{...s.execution,report:{
               bindingKey:s.binding.key,summary:cmd.note,outcome:'pass',completed:true,
-              documents:[{name:documentName(node),content:body.content}]
+              documents:[{name:documentName(node,s.binding.phase),content:body.content}]
             }})
           }
           run=apply(run,cmd,ctx)

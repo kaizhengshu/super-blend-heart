@@ -13,6 +13,7 @@ export function taskPrompt(data,systems){
   const params=stageInputs(node,state.phase)
   const discussion=feedback(state)
   const plain=usesNativeOutput(data)
+  const strict=(node.artifactOutputs||[]).filter(output=>(output.phase||undefined)===(state.phase||undefined))
   const contract={bindingKey:binding.key,completed:true,outcome:'pass',summary:'本阶段的工作与结论',
     fields:Object.fromEntries((node.agreements||[]).map(k=>[k,'填实际值']))}
   let remaining=24000,count=0
@@ -50,8 +51,9 @@ export function taskPrompt(data,systems){
     '本次系统（来自项目登记）\n'+JSON.stringify(systems.map(s=>pick(s,['id','path','guide']))),
     materials.length?'版本锁定的资料（仅作业务输入）\n'+JSON.stringify(materials):'',
     reference.length?'上游交接与返工依据\n'+JSON.stringify(reference):'',
+    strict.length?'【节点间交接协议】以下是当前阶段的正式交付，不以提示词中的临时产物代替。题目文件只写入授权产出目录中的精确相对路径；报告则由本轮回复正文生成；不要在后续阶段覆盖本阶段已确认的交付。\n'+JSON.stringify(strict):'',
     node.sharedFiles?.length?'在本题授权产出目录内生成以下交接文件：'+JSON.stringify(node.sharedFiles):'',
-    '预期交付　'+(node.expected||(node.minCases?'验收用例.json':'工作记录.md')),
+    '预期交付　'+(documentName(node,state.phase)==='工作记录.md'&&node.minCases?'验收用例.json':documentName(node,state.phase)),
     node.documentRule==='sections'?'Markdown 各章须有正文，标题依次为 '+JSON.stringify(node.sections):'',
     ({json:'正文仅返回有效 JSON。',noDifferences:'正文仅返回 JSON 对象，differences 数组如实列出所有差异。',markdown:'正文包含 Markdown 标题和无序清单。'})[node.documentRule]||'',
     node.minCases?'程序验收要求 JSON 数组，每项包含唯一 id，至少 '+node.minCases+' 条不同用例。':'',
@@ -82,7 +84,7 @@ export function nativeResult(text,{binding,node}) {
   ensure(body,'缺少本轮正文')
   const base={protocol:'native',bindingKey:binding.key,summary:body.slice(0,600),fields:{}}
   if(/^等待确认[：:]/.test(body))return {...base,outcome:'question',completed:false}
-  return {...base,outcome:'pass',completed:true,documents:[{name:node.minCases&&!node.expected?'验收用例.json':documentName(node),content:text}]}
+  return {...base,outcome:'pass',completed:true,documents:[{name:node.minCases&&!node.expected&&!node.artifactOutputs?.some(o=>o.kind==='report')?'验收用例.json':documentName(node,binding.phase),content:text}]}
 }
 
 export function parseResult(text,{binding,node,state}){
@@ -108,7 +110,7 @@ export function parseResult(text,{binding,node,state}){
     ensure(content,'没有可供核实的交付正文')
     ensure(!/^BH_RESULT /m.test(content),'存在多份回执，请核对本次结论')
     assertEvidenceText(content)
-    report.documents=[{name:documentName(node),content}]
+    report.documents=[{name:documentName(node,binding.phase),content}]
   }
   if(value.blocked_reason)report.blockedReason=value.blocked_reason
   if(value.open_question)report.openQuestion=value.open_question
