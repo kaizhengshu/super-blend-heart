@@ -40,6 +40,8 @@ const pageTitle = computed(() => route.meta.title || "控制台");
 const isCompanion = computed(() => route.path.startsWith("/agent/companion"));
 const isCanvas = computed(() => route.meta.shell === "canvas" || (route.path.startsWith("/pack/topics/") && route.path.endsWith("/editor")));
 const isWorkbench = computed(() => route.meta.shell === "workbench" && String(route.params.id||"").startsWith("wf-"));
+// The instance workspaces and the instance list already have their own page title.
+const compactHeader = computed(() => isWorkbench.value || route.meta.compactHeader === true);
 
 // 底座版本变化自动强制刷新（升级后用户/同事打开的控制台都能看到新代码）
 let verTimer = null;
@@ -270,11 +272,11 @@ function go(path) {
       </el-menu>
     </el-aside>
     <el-container>
-      <el-header v-if="!isCanvas" :class="['header', {'header--workbench': isWorkbench}]">
+      <el-header v-if="!isCanvas" :class="['header', {'header--workbench': compactHeader}]">
         <div class="header-row">
           <div class="header-title">
             <button class="mobile-menu-trigger" type="button" aria-label="打开菜单" @click="openAside">菜单</button>
-            <div v-if="!isWorkbench" class="header-title__copy">
+            <div v-if="!compactHeader" class="header-title__copy">
               <span class="header-title__eyebrow">融核 · 智能工作台</span>
               <h2>{{ pageTitle }}</h2>
             </div>
