@@ -49,10 +49,14 @@ async function checkBaseVersion() {
     const sig = `${s.currentVersion}|${s.installedVersion}`;
     if (verSig && verSig !== sig) {
       const last = Number(sessionStorage.getItem("bh-ver-reload") || 0);
-      if (Date.now() - last > 15000) {
-        sessionStorage.setItem("bh-ver-reload", String(Date.now()));
-        const sep = window.location.href.includes("?") ? "&" : "?";
-        window.location.href = `${window.location.href.split("?")[0]}${sep}_t=${Date.now()}`;
+      const now = Date.now();
+      if (now - last > 15000) {
+        sessionStorage.setItem("bh-ver-reload", String(now));
+        // Keep the exact open file, run/attempt and anchor. Those are part of
+        // the current workbench route, not disposable cache parameters.
+        const target = new URL(window.location.href);
+        target.searchParams.set("_t", String(now));
+        window.location.replace(target.href);
         return;
       }
     }
