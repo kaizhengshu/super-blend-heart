@@ -87,6 +87,7 @@ async function exercise(page, host, width) {
   const dialog = page.locator('dialog.wf-dialog').last()
   const inspector = page.locator('[data-node-inspector]')
   const nodeSettings = page.locator('.node-settings')
+  const settingsBlock = (name) => nodeSettings.getByRole('region', { name, exact: true })
   const section = (text) => nodeSettings.locator('summary').filter({ hasText: text }).click()
   const shot = async (key) => {
     if (shots)
@@ -103,13 +104,18 @@ async function exercise(page, host, width) {
   async function add(name, instruction, action = '后面加一步', systemId) {
     await button(action).click()
     await dialog.getByRole('button', { name: instruction ? /模型任务/ : /人工确认/ }).click()
-    await label('节点名称').fill(name)
-    if (!instruction) return
-    await label('节点指令').fill(instruction)
-    await label('预期产物').fill(name + '.md')
+    await label('节点名称', settingsBlock('执行方式')).fill(name)
+    if (!instruction) {
+      assert.equal(await settingsBlock('输入与资料').count(), 0)
+      assert.equal(await settingsBlock('产出与交接').count(), 0)
+      return
+    }
+    await label('节点指令', settingsBlock('执行方式')).fill(instruction)
+    await label('预期产物', settingsBlock('产出与交接')).fill(name + '.md')
+    assert.equal(await settingsBlock('验收与确认').getByLabel('验收条件').count(), 1)
     if (systemId) {
       await section('启动条件')
-      await label('业务系统').selectOption(systemId)
+      await label('业务系统',settingsBlock('运行条件')).selectOption(systemId)
     }
   }
   async function attach(scope, name, content) {
@@ -162,7 +168,8 @@ async function exercise(page, host, width) {
     await label('模板名称').fill(name)
     await add('库存接口', '校验出库与退货流水', '添加步骤', 'stock-api')
     await section('预设资料')
-    await attach(nodeSettings, '单位换算.md', '合同规定每箱十二件')
+    await attach(settingsBlock('输入与资料'), '单位换算.md', '合同规定每箱十二件')
+    await settingsBlock('输入与资料').getByText('1 份资料', {exact:true}).waitFor()
     await add('门店界面', '保留门店仓库选择器', '增加并行分支', 'store-web')
     await add('跨系统联调', '核对库存调整后的门店流水')
     await add('业务复验', '校验整箱调拨与退货记录')
@@ -175,7 +182,7 @@ async function exercise(page, host, width) {
     await shot('loop')
     await add('交付确认')
     await label('确认事项').fill('确认调拨与退货的验收结论')
-    await label('核对清单').fill(checklist.join('\n'))
+    await label('核对清单',settingsBlock('验收与确认')).fill(checklist.join('\n'))
     await label('允许 AI 代批').check()
     await button('关闭节点设置').click()
     await button('校验').click()
@@ -252,7 +259,8 @@ async function exercise(page, host, width) {
       await attach(box, '会议纪要.md', approved)
       await shot('review')
     })
-    await closeNode()
+    // Final approval closes the completed inspector to reveal the next action.
+    await inspector.waitFor({ state: 'detached' })
     const done = await waitRun((r) => r.status === 'done' && r.delivery?.status === 'published')
     await button('查看流程报告').click()
     await dialog.locator('.run-report').waitFor()

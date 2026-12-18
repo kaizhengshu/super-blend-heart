@@ -15,7 +15,8 @@ import { batch } from "../copy/consoleHelp.js";
 import { isOpencodeRunError, isStubRunOutput } from "../composables/useBatchRunnerStatus.js";
 import { formatBeijingTime, rewriteIsoToBeijing } from "../utils/beijingTime.js";
 import { runStatusLabel } from "../composables/useBatchTopic.js";
-import DialogueClipList from "../components/DialogueClipList.vue";
+import ConversationTranscript from "../components/ConversationTranscript.vue";
+import { archivedDialogue, mergeScheduledRows, scheduledMessages } from "../components/scheduledConversation.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -38,6 +39,7 @@ const logTail = ref("");
 const deliveryContent = ref("");
 const agentReport = ref("");
 const agentDialogue = ref("");
+const dialogueArchive = computed(() => archivedDialogue(agentDialogue.value));
 const cancelling = ref(false);
 const sseConnected = ref(false);
 const logEl = ref(null);
@@ -46,7 +48,12 @@ const liveDialogVisible = ref(false);
 const liveRows = ref([]);
 const liveError = ref("");
 const liveConnected = ref(false);
-const liveBoxEl = ref(null);
+const liveTranscript = ref(null);
+const liveLoading = ref(false);
+const liveEnded = ref(false);
+const liveMessages = computed(() => scheduledMessages(liveRows.value));
+const scheduledRoles = { user: batch.runDetail.liveRoleUser, agent: batch.runDetail.liveRoleAgent };
+let followConversation = true;
 
 /** @type {EventSource | null} */
 let eventSource = null;
@@ -187,29 +194,19 @@ function startPoll() {
   }, 5000);
 }
 
-function scrollLiveToEnd() {
-  nextTick(() => {
-    const el = liveBoxEl.value;
-    if (el) el.scrollTop = el.scrollHeight;
-  });
+function followLiveScroll() {
+  const box = liveTranscript.value?.getViewport();
+  if (box) followConversation = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
 }
 
 function appendLiveRows(rows) {
-  let changed = false;
-  for (const r of rows || []) {
-    if (!r || !r.id) continue;
-    const row = {
-      id: r.id,
-      role: r.role === "user" ? "user" : "agent",
-      text: String(r.text || ""),
-      tools: String(r.tools || ""),
-    };
-    const index = liveRows.value.findIndex((existing) => existing.id === r.id);
-    if (index >= 0) liveRows.value[index] = row;
-    else liveRows.value.push(row);
-    changed = true;
-  }
-  if (changed) scrollLiveToEnd();
+  const updated = mergeScheduledRows(liveRows.value, rows);
+  if (updated === liveRows.value) return;
+  liveRows.value = updated;
+  nextTick(() => {
+    const box = liveTranscript.value?.getViewport();
+    if (box && followConversation) box.scrollTop = box.scrollHeight;
+  });
 }
 
 function closeLive() {
@@ -218,44 +215,59 @@ function closeLive() {
     liveEventSource = null;
   }
   liveConnected.value = false;
+  liveLoading.value = false;
+}
+
+function streamError(code) {
+  if (code === "no_session") return batch.runDetail.liveNoSession;
+  if (code === "opencode_unreachable") return "无法连接 OpenCode，会话暂不可读取。";
+  if (code === "run_not_found") return "找不到对应执行记录，会话读取已结束。";
+  return typeof code === "string" ? code : "";
 }
 
 function openLive() {
   closeLive();
   liveRows.value = [];
   liveError.value = "";
-  liveConnected.value = false;
+  liveEnded.value = false;
+  followConversation = true;
   if (!run.value?.sessionId) {
     liveError.value = batch.runDetail.liveNoSession;
     return;
   }
-  liveEventSource = new EventSource(agentMessagesStreamUrl(runId.value));
-  liveEventSource.onopen = () => {
+  liveLoading.value = true;
+  const source = new EventSource(agentMessagesStreamUrl(runId.value));
+  liveEventSource = source;
+  source.onopen = () => {
+    if (source !== liveEventSource) return;
     liveConnected.value = true;
+    liveLoading.value = false;
   };
-  liveEventSource.onmessage = (ev) => {
+  source.onmessage = (ev) => {
+    if (source !== liveEventSource) return;
     try {
       const data = JSON.parse(ev.data);
       if (data.rows) appendLiveRows(data.rows);
-      if (data.error) liveError.value = data.error;
+      if (data.error) liveError.value = streamError(data.error);
     } catch {
-      /* ignore */
+      /* Ignore malformed transit data without corrupting the rendered record. */
     }
   };
-  liveEventSource.addEventListener("end", (ev) => {
-    closeLive();
+  source.addEventListener("end", (ev) => {
+    if (source !== liveEventSource) return;
     try {
-      const data = JSON.parse(/** @type {MessageEvent} */ (ev).data);
-      if (data.error) liveError.value = data.error;
+      const data = JSON.parse(ev.data);
+      if (data.error) liveError.value = streamError(data.error);
     } catch {
-      /* ignore */
+      /* Older servers may not attach an end reason. */
     }
+    closeLive();
+    liveEnded.value = !liveError.value;
   });
-  liveEventSource.onerror = () => {
-    // 旧控制台没有该接口（404/SPA 回退）或连接断开：别无限空转，给出明确提示
-    if (!liveRows.value.length && !liveError.value) {
-      liveError.value = batch.runDetail.liveStreamUnavailable;
-    }
+  source.onerror = () => {
+    if (source !== liveEventSource) return;
+    if (!liveError.value) liveError.value = liveRows.value.length ?
+      "会话连接已断开，已保留已收到的内容。" : batch.runDetail.liveStreamUnavailable;
     closeLive();
   };
 }
@@ -360,8 +372,8 @@ onUnmounted(() => {
     <div class="rd-top">
       <el-button link type="primary" @click="router.push('/batch/runs')">← 执行历史</el-button>
       <div>
-        <el-button type="primary" plain @click="liveDialogVisible = true">
-          {{ batch.runDetail.liveReplies }}
+        <el-button v-if="run?.sessionId" type="primary" plain @click="liveDialogVisible = true">
+          {{ isRunning ? batch.runDetail.liveReplies : "查看 OpenCode 会话" }}
         </el-button>
         <el-button v-if="jobEditPath" type="primary" @click="router.push(jobEditPath)">
           {{ run?.workflow?.missionId ? '查看编排节点' : batch.runDetail.jobDetail }}
@@ -473,12 +485,18 @@ onUnmounted(() => {
     <pre v-if="agentReport.trim()" class="rd-block">{{ rewriteIsoToBeijing(agentReport) }}</pre>
     <p v-else-if="!run?.executionResult" class="rd-empty">{{ batch.runDetail.empty }}</p>
 
-    <h3 class="rd-h">{{ batch.runDetail.labelDialogue }}</h3>
-    <DialogueClipList
-      v-if="agentDialogue.trim()"
-      :markdown="agentDialogue"
-      :empty-text="batch.runDetail.empty"
-    />
+    <h3 class="rd-h">验收对话存档</h3>
+    <template v-if="dialogueArchive.raw.trim()">
+      <p class="rd-path">只读 · 督办和验收的历史记录，可能仅保存摘录，不等同于完整 OpenCode 会话。</p>
+      <ConversationTranscript
+        class="archived-conversation" :messages="dialogueArchive.messages"
+        empty-text="此存档格式无法可靠拆成消息，请查看原文。" readonly framed
+      />
+      <details class="raw-dialogue" :open="!dialogueArchive.messages.length">
+        <summary>查看原始存档</summary>
+        <pre class="rd-block" tabindex="0" aria-label="原始对话存档">{{ dialogueArchive.raw }}</pre>
+      </details>
+    </template>
     <p v-else class="rd-empty">{{ batch.runDetail.empty }}</p>
 
     <h3 class="rd-h">{{ batch.runDetail.labelDelivery }}</h3>
@@ -488,38 +506,23 @@ onUnmounted(() => {
     <!-- 路由 Transition 要求单个元素根节点，弹窗须保留在页面根容器内。 -->
     <el-dialog
       v-model="liveDialogVisible"
-      :title="batch.runDetail.liveReplies"
-      width="760px"
+      :title="isRunning ? batch.runDetail.liveReplies : 'OpenCode 会话记录'"
+      width="min(760px, 94vw)"
       destroy-on-close
       @open="openLive"
-      @closed="closeLive"
+      @close="closeLive"
     >
       <div class="live-hint">
-        <span>{{ batch.runDetail.liveRepliesHint }}</span>
-        <el-tag v-if="liveConnected" size="small" type="success" style="margin-left: 8px">
-          {{ batch.runDetail.liveConnected }}
-        </el-tag>
+        <span>只读 · {{ batch.runDetail.liveRepliesHint }} 工具区只显示状态，不展示调用参数和原始输出。</span>
+        <el-tag v-if="liveConnected" size="small" type="success">{{ batch.runDetail.liveConnected }}</el-tag>
+        <el-tag v-else-if="liveEnded" size="small" type="info">本次读取已结束</el-tag>
       </div>
-      <div ref="liveBoxEl" class="live-box">
-        <div v-if="!liveRows.length && !liveError" class="live-empty">
-          {{ batch.runDetail.liveEmpty }}
-        </div>
-        <div
-          v-for="row in liveRows"
-          :key="row.id"
-          class="live-row"
-          :class="row.role === 'user' ? 'live-user' : 'live-agent'"
-        >
-          <div class="live-role">
-            {{ row.role === "user" ? batch.runDetail.liveRoleUser : batch.runDetail.liveRoleAgent }}
-          </div>
-          <div class="live-text">{{ row.text || "…" }}</div>
-          <div v-if="row.tools" class="live-tools">
-            {{ batch.runDetail.liveTools }}：{{ row.tools }}
-          </div>
-        </div>
-        <div v-if="liveError" class="live-error">{{ liveError }}</div>
-      </div>
+      <ConversationTranscript ref="liveTranscript" class="live-conversation"
+        :messages="liveMessages" :role-labels="scheduledRoles" :readonly="!liveConnected||!isRunning"
+        :status="liveConnected&&isRunning?'running':undefined" :loading="liveLoading"
+        :error-text="liveError" :empty-text="isRunning ? batch.runDetail.liveEmpty : '这次会话暂无可显示的消息。'"
+        loading-text="正在读取 OpenCode 会话…" framed @scroll="followLiveScroll"
+      />
     </el-dialog>
   </div>
 </template>
@@ -569,52 +572,17 @@ onUnmounted(() => {
   color: var(--bh-ink-soft, #64748b);
 }
 .live-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 9px;
   margin-bottom: 10px;
   font-size: 12px;
   color: var(--bh-ink-soft, #6b7280);
 }
-.live-box {
-  height: 420px;
-  overflow: auto;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--bh-line, #e5e7eb);
-  background: #161b27;
-  color: #e8eef6;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.live-empty {
-  color: #8b93a5;
-  text-align: center;
-  padding: 40px 0;
-}
-.live-error {
-  color: #f56c6c;
-  padding: 8px 0;
-  white-space: pre-wrap;
-}
-.live-row {
-  margin-bottom: 10px;
-}
-.live-role {
-  font-size: 11px;
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-.live-user .live-role {
-  color: #60a5fa;
-}
-.live-agent .live-role {
-  color: #34d399;
-}
-.live-text {
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.live-tools {
-  margin-top: 2px;
-  font-size: 11px;
-  color: #9aa4b8;
-}
+.live-conversation { height: min(56dvh, 420px); }
+.archived-conversation { max-height: min(55dvh, 330px); }
+.raw-dialogue { margin-top: 8px; font-size: 13px; }
+.raw-dialogue summary { margin-bottom: 6px; width: fit-content; cursor: pointer; }
+.raw-dialogue .rd-block { white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>

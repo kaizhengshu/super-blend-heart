@@ -17,6 +17,7 @@ const payload=reactive({
  systemIds:[...(props.seed?.systemIds||[])], materials:[...(props.seed?.materials||[])],
  manualApprovals:[...(props.seed?.manualApprovals||[])],
 })
+const constraintsExpanded=ref(!!payload.instructions.trim())
 const parameters=reactive({...props.seed?.parameters})
 const launchFields=computed(()=>{
  const fields=new Map()
@@ -161,9 +162,13 @@ async function launch(){
      <label class="wf-field">需求
       <textarea v-model="payload.requirement" class="wf-input" rows="4" aria-label="需求" autofocus placeholder="要解决什么问题？也可以导入一份主需求文件。" :disabled="busy"/>
      </label>
-     <label class="wf-field">本次执行要求（可选）
-      <textarea v-model="payload.instructions" class="wf-input" rows="2" aria-label="本次执行要求" placeholder="例如保留旧接口，不引入新依赖" :disabled="busy"/>
-     </label>
+     <details class="wf-fold association" :open="constraintsExpanded" @toggle="constraintsExpanded=$event.target.open">
+      <summary><span>补充执行约束（可选）</span><small v-if="payload.instructions.trim()">已填写</small></summary>
+      <label class="wf-field">本次额外约束
+       <textarea v-model="payload.instructions" class="wf-input" rows="2" aria-label="本次额外约束" placeholder="例如只改后端，保留旧接口兼容" :disabled="busy"/>
+      </label>
+      <small>写给本次流程的模型节点和 AI 复核。需求里已写就不用重复；这里不会新增自动验收规则。</small>
+     </details>
      <label v-for="field in launchFields" :key="field.key" class="wf-field">
       {{field.label}}{{field.required?'':'（可选）'}}
       <input class="wf-input" v-model="parameters[field.key]" :required="field.required" maxlength="4000" :disabled="busy"/>
@@ -221,7 +226,7 @@ async function launch(){
      <div v-if="preview.inputs.requestId" class="wf-field">关联需求编号<code>{{preview.inputs.requestId}}</code></div>
      <div class="wf-field">需求标题<p>{{preview.inputs.title||'发起后自动提炼'}}</p></div>
      <div class="wf-field">需求<p class="wf-prose">{{preview.inputs.requirement}}</p></div>
-     <div v-if="preview.inputs.instructions" class="wf-field">本次执行要求<p class="wf-prose">{{preview.inputs.instructions}}</p></div>
+     <div v-if="preview.inputs.instructions" class="wf-field">补充执行约束<p class="wf-prose">{{preview.inputs.instructions}}</p></div>
      <div v-for="n in packs" :key="n.id" class="wf-field">{{n.name}} · 开题名称<p>{{preview.inputs.topicTitles?.[n.id]||n.name}}</p></div>
      <div v-if="preview.inputs.systemIds?.length" class="wf-field">涉及系统<p>{{preview.inputs.systemIds.join('、')}}</p></div>
      <p v-for="n in writers.filter(n=>validAssignments[n.id])" :key="n.id" class="wf-meta">{{n.name}} → {{validAssignments[n.id]}}</p>

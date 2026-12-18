@@ -8,7 +8,7 @@ export function createConversations(){
  return function session(runId,id,sessionId,attempt){
    const key=JSON.stringify([runId,id,sessionId,attempt])
    if(sessions.has(key))return sessions.get(key)
-   const view=reactive({draft:'',pending:false,feedback:null,messages:[],top:false,unread:false,scroll:null})
+   const view=reactive({draft:'',pending:false,feedback:null,messages:[],openActivities:new Set(),top:false,unread:false,scroll:null})
    sessions.set(key,view)
    return view
  }

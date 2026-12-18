@@ -3,11 +3,11 @@ import SessionIdentity from './SessionIdentity.vue'
 import {computed,inject,ref,nextTick,onBeforeUnmount,watch} from 'vue'
 import {Monitor,Promotion,Refresh,Bottom} from '@element-plus/icons-vue'
 import {workflowApi,messageOf} from '../client.js'
-import {dateOf,hasCurrentAttempt} from '../present.js'
+import {hasCurrentAttempt} from '../present.js'
 import {useResource} from '../shared/useResource.js'
 import LoadNotice from '../shared/LoadNotice.vue'
 import FlowDialog from '../shared/FlowDialog.vue'
-import MarkdownBody from '../../components/MarkdownBody.vue'
+import ConversationTranscript from '../../components/ConversationTranscript.vue'
 import {mergeMessages,contact,reconcileDelivery} from './conversations.js'
 
 const props=defineProps({run:{type:Object,required:true},node:{type:Object,required:true},state:{type:Object,required:true},historical:Boolean})
@@ -17,25 +17,25 @@ const {sessionId}=props.state.execution
 const nodeId=props.node.id,runId=props.run.id
 const query=attempt?{attempt}:{}
 const view=inject('workflowConversations')(runId,nodeId,sessionId,attempt)
-const viewport=ref(),dialog=ref(null),older=ref(false),earlierError=ref('')
+const transcript=ref(),dialog=ref(null),older=ref(false),earlierError=ref('')
 const controller=new AbortController()
 const feedback={
  opened:['终端已打开','good'],accepted:['已受理，送达待核对','info'],
  delivered:['已送达','good'],unknown:['结果待核对，请勿重复操作','warn'],failure:['操作失败','bad']
 }
 const labels={busy:'正在回复',streaming:'正在回复',running:'执行中',idle:'空闲',unavailable:'暂不可用',closed:'已关闭',offline:'未连接',readonly:'只读',error:'连接异常'}
-const roles={user:'你',assistant:'助手',system:'系统',tool:'工具',agent:'助手'}
 const {value:data,error,loading,refresh}=useResource(async signal=>{
  const cursor=view.messages.at(-1)?.id
  return workflowApi.session(runId,nodeId,signal,{...query,...(cursor?{after:cursor}:{})})
 },{interval:attempt?0:1500,enabled:()=>!older.value})
 const uncertain=computed(()=>view.feedback?.status==='unknown')
+const viewport=()=>transcript.value?.getViewport()
 function atEnd(){
- const box=viewport.value
+ const box=viewport()
  return !box||box.scrollHeight-box.scrollTop-box.clientHeight<58
 }
 function bottom(){
- const box=viewport.value
+ const box=viewport()
  if(box)box.scrollTop=box.scrollHeight
  view.unread=false
 }
@@ -48,12 +48,12 @@ watch(data,async value=>{
  const initial=!view.messages.length
  const end=atEnd()
  const last=view.messages.at(-1)
- const changed=value.messages.length&&(last?.id!==value.messages.at(-1).id||last?.text!==value.messages.at(-1).text)
+ const changed=value.messages.length&&(last?.id!==value.messages.at(-1).id||last?.text!==value.messages.at(-1).text||last?.activity!==value.messages.at(-1).activity)
  if(value.reset||initial)view.top=value.messages.length<100
  view.messages=mergeMessages(value.reset?[]:view.messages,value.messages)
  reconcileDelivery(view)
  await nextTick()
- if(!initialized&&view.scroll!=null&&viewport.value)viewport.value.scrollTop=view.scroll
+ if(!initialized&&view.scroll!=null&&viewport())viewport().scrollTop=view.scroll
  else if(end||initial)bottom()
  else if(changed)view.unread=true
  initialized=true
@@ -62,7 +62,7 @@ async function before(){
  if(older.value||!view.messages.length)return
  older.value=true
  earlierError.value=''
- const box=viewport.value
+ const box=viewport()
  try{
    const result=await workflowApi.session(runId,nodeId,controller.signal,{...query,before:view.messages[0].id})
    if(controller.signal.aborted)return
@@ -91,7 +91,7 @@ async function submit(){
  emit('refresh')
 }
 onBeforeUnmount(()=>{
- view.scroll=atEnd()?null:viewport.value?.scrollTop
+ view.scroll=atEnd()?null:viewport()?.scrollTop
  controller.abort()
 })
 </script>
@@ -106,21 +106,16 @@ onBeforeUnmount(()=>{
    </header>
    <SessionIdentity class="conversation-identity" :run-id="runId" :node-id="nodeId" :attempt="attempt??undefined" :execution="state.execution" :live-identity="data?.sessionIdentity" :missing="error?.status===404" compact/>
    <LoadNotice v-if="error" :error="error" :compact="!!view.messages.length" @retry="refresh"/>
-   <div ref="viewport" class="messages" @scroll="read">
-    <div v-if="view.messages.length&&!view.top" class="earlier">
-     <button type="button" class="wf-btn small link" :disabled="older" @click="before">{{older?'正在读取…':'加载更早的消息'}}</button>
-     <p v-if="earlierError" class="wf-note bad">{{earlierError}}</p>
-    </div>
-    <article v-for="m in view.messages" :key="m.id" :class="{mine:m.role==='user',activity:m.activity}">
-      <small v-if="m.activity" class="wf-row"><span class="activity-dot"></span>{{m.text}}</small>
-      <template v-else>
-      <div class="wf-row"><strong>{{roles[m.role]||'会话'}}</strong><small v-if="m.at">{{dateOf(m.at)}}</small></div>
-      <MarkdownBody v-if="m.role==='assistant'" :text="m.text" :pending="m.streaming"/>
-      <p v-else class="wf-prose">{{m.text}}</p>
-      </template>
-    </article>
-    <div v-if="!view.messages.length&&!error" class="wf-blank">{{!data?'正在读取会话…':(data.historyReason||'暂时没有消息')}}</div>
-   </div>
+   <ConversationTranscript ref="transcript" :messages="view.messages" :open-activities="view.openActivities"
+    :status="data?.status" :readonly="historical" :loading="!data&&!error"
+    :empty-text="error?'':data?.historyReason||'暂时没有消息'" @scroll="read">
+    <template #before>
+     <div v-if="view.messages.length&&!view.top" class="earlier">
+      <button type="button" class="wf-btn small link" :disabled="older" @click="before">{{older?'正在读取…':'加载更早的消息'}}</button>
+      <p v-if="earlierError" class="wf-note bad">{{earlierError}}</p>
+     </div>
+    </template>
+   </ConversationTranscript>
    <div v-if="view.unread" class="earlier"><button type="button" class="wf-btn small link" @click="bottom"><Bottom/>有新消息</button></div>
    <footer class="wf-stack">
     <div v-if="view.feedback" class="wf-note" :class="feedback[view.feedback.status][1]" role="status">
@@ -156,14 +151,6 @@ onBeforeUnmount(()=>{
 header,footer{padding:11px 14px}
 header{border-bottom:1px solid var(--bh-line)}
 footer.wf-stack{gap:9px;border-top:1px solid var(--bh-line)}
-.messages{flex:1;overflow:auto;overscroll-behavior:contain;padding:16px;scrollbar-width:thin}
-article{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;font-size:13px}
-article+article{margin-top:20px}
-article.activity{margin-top:11px}
-article.activity+article.activity{margin-top:5px}
-.activity-dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
-article.mine .wf-row{justify-content:flex-end}
-article.mine p{justify-self:end;max-width:94%;padding:9px 12px;background:var(--bh-primary-soft);border-radius:10px 2px 10px 10px}
 .earlier{text-align:center}
 .draft{background:var(--bh-surface-raised);padding:12px;border-radius:var(--bh-radius-sm)}
 </style>

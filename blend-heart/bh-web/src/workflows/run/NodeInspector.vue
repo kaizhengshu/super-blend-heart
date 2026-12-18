@@ -34,14 +34,37 @@ const primary=computed(()=>{
  return list
 })
 const secondary=computed(()=>actions.value.filter(k=>['change','rewind'].includes(k)))
-const full=ref(false)
-function dismiss(){if(full.value)full.value=false;else emit('close')}
+const full=ref(false),leaving=ref(false)
+let exitMotion
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)')
+function cancelDismiss(){
+ const previous=exitMotion
+ exitMotion=null
+ leaving.value=false
+ previous?.cancel()
+}
+defineExpose({cancelDismiss})
+function closeDrawer(){
+ if(exitMotion)return
+ if(reduce.matches||!panel.value?.animate){emit('close');return}
+ leaving.value=true
+ const animation=panel.value.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(20px)'}],
+   {duration:140,easing:'ease-in',fill:'forwards'})
+ exitMotion=animation
+ animation.finished.then(()=>{
+   if(exitMotion!==animation)return
+   exitMotion=null
+   emit('close')
+ }).catch(()=>{})
+}
+function dismiss(){if(full.value)full.value=false;else closeDrawer()}
 function outside(e){
- if(!full.value&&!small.matches&&!e.composedPath().includes(panel.value)&&!e.target.closest('dialog,.el-overlay,.el-popper,button,[data-node]'))emit('close')
+ if(!full.value&&!small.matches&&!e.composedPath().includes(panel.value)&&!e.target.closest('dialog,.el-overlay,.el-popper,button,[data-node]'))closeDrawer()
 }
 const small=window.matchMedia('(max-width:1110px)')
 function display(){
  if(!panel.value)return
+ cancelDismiss()
  if(panel.value.open)panel.value.close()
  if(small.matches)panel.value.showModal()
  else panel.value.show()
@@ -57,15 +80,16 @@ onMounted(()=>{
 })
 onBeforeUnmount(()=>{
  document.removeEventListener('click',outside,true)
+ cancelDismiss()
  panel.value?.close()
  small.removeEventListener('change',display)
  document.removeEventListener('keydown',keypress)
 })
-watch(()=>props.node.id,()=>nextTick(()=>title.value?.focus({preventScroll:true})))
+watch(()=>props.node.id,()=>{cancelDismiss();nextTick(()=>title.value?.focus({preventScroll:true}))})
 useReadingPosition(holder,()=>[props.run.id,props.node.id,current.value].join(':'))
 </script>
 <template>
- <dialog ref="panel" class="wf-card inspector" :class="{full}" :aria-label="node.name+' 节点详情'" data-node-inspector @cancel.prevent="dismiss">
+ <dialog ref="panel" class="wf-card inspector" :class="{full,leaving}" :aria-label="node.name+' 节点详情'" data-node-inspector @cancel.prevent="dismiss">
   <header>
    <div class="wf-row">
     <NodeIcon :node="node"/>
@@ -75,7 +99,7 @@ useReadingPosition(holder,()=>[props.run.id,props.node.id,current.value].join(':
     </div>
     <FlowStatus v-if="visibleState" :state="visibleState" :node="node"/>
     <button type="button" class="wf-btn icon link" :title="full?'退出全屏':'全屏查看'" :aria-label="full?'退出全屏':'全屏查看'" @click="full=!full"><ScaleToOriginal v-if="full"/><FullScreen v-else/></button>
-    <button type="button" class="wf-btn icon link" title="收起节点详情" aria-label="收起节点详情" @click="$emit('close')"><Close/></button>
+    <button type="button" class="wf-btn icon link" title="收起节点详情" aria-label="收起节点详情" @click="closeDrawer"><Close/></button>
    </div>
    <nav class="wf-tabs" aria-label="节点详情视图">
     <button v-for="(name,key) in tabs" :key="key" type="button" :aria-pressed="key===current" @click="$emit('inspect',key,key==='session'?attempt:null)">{{name}}</button>
@@ -112,15 +136,16 @@ footer{border-top:1px solid var(--bh-line);padding:10px 16px}
 .secondary{gap:0;margin-left:auto}
 footer .wf-btn.primary{flex:1}
 .inspector::backdrop{background:rgba(16,26,43,.29)}
-@media(max-width:1110px){
- .inspector.wf-card{position:fixed;inset:0 0 0 auto;width:min(470px,100vw);height:100dvh;border:0;border-radius:0;box-shadow:-6px 0 28px rgba(19,36,78,.11)}
- footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
-}
+@media(max-width:1110px){footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
 .inspector.wf-card{position:fixed;inset:0 0 0 auto;height:100dvh;width:min(100vw,clamp(400px,34vw,560px));border-radius:0;z-index:1500;box-shadow:-8px 0 28px #15244314}
 .inspector.wf-card.full{width:100vw;inset:0}
 .full .inspect-body,.full :deep(.conversation){width:min(100%,1140px);margin-inline:auto}
 @media(prefers-reduced-motion:no-preference){
- .inspector[open]{animation:peek .17s ease-out}
- @keyframes peek{from{transform:translateX(10px);opacity:.55}}
+ .inspector[open]{animation:drawer-in .18s cubic-bezier(.2,.8,.3,1)}
+ .inspector[open]::backdrop{animation:backdrop-in .18s ease-out}
+ .inspector.leaving::backdrop{animation:backdrop-out .14s ease-in forwards}
+ @keyframes drawer-in{from{transform:translateX(20px);opacity:0}}
+ @keyframes backdrop-in{from{background:transparent}}
+ @keyframes backdrop-out{to{background:transparent}}
 }
 </style>

@@ -2,11 +2,12 @@
 import {computed,nextTick,onBeforeUnmount,onMounted,ref,useId,watch} from 'vue'
 import {ZoomIn,ZoomOut,FullScreen,Aim,RefreshLeft} from '@element-plus/icons-vue'
 import {layout} from './layout.js'
+import {graphRunning,graphEdgeTone} from './graphMotion.js'
 import {kindOf,nextStep,nodeById,toneOf,loopModes,loopDestination,loopProgressLabel} from '../present.js'
 import NodeIcon from '../shared/NodeIcon.vue'
 import FlowStatus from '../shared/FlowStatus.vue'
 
-const props=defineProps({run:{type:Object,required:true},selected:String})
+const props=defineProps({run:{type:Object,required:true},selected:String,stale:Boolean})
 const emit=defineEmits(['select'])
 const holder=ref(),sheet=ref()
 const markerId=useId()
@@ -30,12 +31,8 @@ const scope=computed(()=>{
 })
 const state=n=>props.run.nodes[n?.id]
 const finish=n=>['done','skipped'].includes(state(n)?.status)
-function edgeTone(edge){
- if(edge.repeat)return 'back'
- if((edge.join?edge.join.every(finish):finish(edge.from)))return 'ok'
- if(state(edge.from)?.status==='running')return 'live'
- return ''
-}
+const running=n=>graphRunning(props.run,n,props.stale)
+const edgeTone=edge=>graphEdgeTone(props.run,edge,props.stale)
 function hint(node) {
  const s=state(node)
  if(node.kind==='human'&&(s.approval?.via==='ai'||s.decision?.kind==='approval'))return 'AI 代批'
@@ -97,10 +94,10 @@ onBeforeUnmount(()=>observer?.disconnect())
        <defs>
         <marker v-for="name in ['','ok','live','back']" :id="markerId+name" :key="name" :class="name" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z"/></marker>
        </defs>
-       <path v-for="(edge,i) in drawing.edges" :key="i" :d="edge.d" :class="[edgeTone(edge),{'in-range':edge.repeat&&scope?.ids.has(edge.from?.id)}]" :marker-end="edge.noArrow?null:'url(#'+markerId+edgeTone(edge)+')'"/>
+       <path v-for="(edge,i) in drawing.edges" :key="i" :d="edge.d" :data-edge-to="edge.to?.id" :class="[edgeTone(edge),{'in-range':edge.repeat&&scope?.ids.has(edge.from?.id)}]" :marker-end="edge.noArrow?null:'url(#'+markerId+edgeTone(edge)+')'"/>
       </svg>
       <button v-for="c in drawing.cards" :key="c.node.id" type="button" class="node"
-       :data-node-card="c.node.id" :data-tone="toneOf(state(c.node))"
+       :data-node-card="c.node.id" :data-running="running(c.node)||null" :data-tone="toneOf(state(c.node))"
        :data-in-loop="scope?.ids.has(c.node.id)||null" :data-return-target="scope?.targets.has(c.node.id)||null"
        @mouseenter="hoverLoop=c.node.loop?c.node.id:null" @mouseleave="hoverLoop=null"
        @focus="focusLoop=c.node.loop?c.node.id:null" @blur="focusLoop=null"
@@ -112,6 +109,7 @@ onBeforeUnmount(()=>observer?.disconnect())
         <small>{{String(order.get(c.node.id)+1).padStart(2,'0')}}</small>
        </span>
        <span class="node-info">
+        <span v-if="running(c.node)" class="run-beacon" aria-hidden="true"></span>
         <FlowStatus :state="state(c.node)" :node="c.node"/>
         <span class="wf-cut" :title="hint(c.node)"><RefreshLeft v-if="c.node.loop" class="wf-icon"/>{{hint(c.node)}}</span>
        </span>
@@ -150,8 +148,8 @@ onBeforeUnmount(()=>observer?.disconnect())
 .node[data-return-target=true]{border:2px dashed var(--bh-warning)}
 .scope{color:var(--bh-warning);flex:1;text-align:center}
 @media(max-width:650px){.scope{display:none}}
-.lines>path.live{stroke-dasharray:7 4;animation:wf-flow 1.1s linear infinite}
-@keyframes wf-flow{to{stroke-dashoffset:-22}}
+.lines>path.live{stroke-width:2;stroke-dasharray:4 5;animation:wf-flow 1.25s linear 2}
+@keyframes wf-flow{to{stroke-dashoffset:-18}}
 .band{border:1px dashed var(--wf-bd);background:color-mix(in srgb,var(--wf-sky) 68%,transparent);border-radius:15px}
 .band.repair{background:color-mix(in srgb,var(--wf-warn) 67%,transparent);border-color:color-mix(in srgb,var(--bh-warning) 34%,var(--bh-line))}
 .band span{position:absolute;top:3px;left:7px;color:var(--wf-accent);font-size:12px;font-weight:600;z-index:1;background:var(--wf-sky);padding:0 4px;border-radius:4px}
@@ -171,7 +169,9 @@ onBeforeUnmount(()=>observer?.disconnect())
 .node[data-tone=amber]{--stripe:var(--bh-warning)}
 .node[data-tone=danger]{--stripe:var(--bh-danger)}
 .node:not([data-tone=muted]){border-color:color-mix(in srgb,var(--stripe) 60%,var(--bh-line))}
-.node[data-tone=primary]{box-shadow:0 0 0 3px var(--bh-primary-soft)}
+.node[data-running=true]{box-shadow:0 0 0 3px var(--bh-primary-soft)}
+.run-beacon{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--bh-primary);box-shadow:0 0 0 2px var(--bh-primary-soft);animation:wf-beacon 2s ease-out}
+@keyframes wf-beacon{0%,55%,100%{opacity:1}30%{opacity:.42}}
 .node:hover,.node[aria-pressed=true]{border-color:var(--bh-primary);box-shadow:0 0 0 2px var(--bh-primary-soft),0 5px 12px rgba(28,49,78,.09)}
 .node[aria-pressed=true]{outline:1px solid var(--bh-primary)}
 .node-top,.node-info{display:flex;width:100%;align-items:center;gap:8px}
@@ -188,6 +188,7 @@ onBeforeUnmount(()=>observer?.disconnect())
 .dense .node-info{flex-direction:column;gap:2px}
 .dense .node-info .wf-cut{max-width:100%;font-size:11px}
 .dense .node-info .wf-pill{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 5px}
+@media(prefers-reduced-motion:reduce){.node{transition:none}.run-beacon,.lines>path.live{animation:none}}
 @media(max-height:820px){.node{gap:5px;padding-block:8px}}
 footer{padding:6px 11px;background:var(--bh-surface);border-top:1px solid var(--bh-line)}
 .controls{gap:2px}

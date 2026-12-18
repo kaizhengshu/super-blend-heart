@@ -83,11 +83,11 @@ export function layout(steps,available,availableHeight=720) {
      const x1=previous.parallel?center:a.cx
      const x2=parallel?center:b.cx
      const bar=top+(bottom-top)/2
-     edge(a.node,b.node,[[x1,top],[x1,bar],[x2,bar],[x2,bottom]],{noArrow:parallel,join:previous.parallel?previous.nodes:null})
+     edge(a.node,b.node,[[x1,top],[x1,bar],[x2,bar],[x2,bottom]],{noArrow:parallel,join:previous.parallel?previous.nodes:null,destinations:parallel?nodes:null})
    }
    if(parallel){
      const forkY=y-14
-     if(previous)edge(previous.exit.node,null,[[center,y-inlet],[center,forkY]],{noArrow:true,join:previous.parallel?previous.nodes:null})
+     if(previous)edge(previous.exit.node,null,[[center,y-inlet],[center,forkY]],{noArrow:true,join:previous.parallel?previous.nodes:null,destinations:nodes})
      for(const c of positions){
        if(previous)edge(previous.exit.node,c.node,[[center,forkY],[c.cx,forkY],[c.cx,y]],{join:previous.parallel?previous.nodes:null})
        if(row!==rows.at(-1))edge(c.node,null,[[c.cx,y+height],[c.cx,y+height+join],[center,y+height+join]],{noArrow:true})

@@ -2,8 +2,9 @@
 import {ElMessage} from 'element-plus'
 import {request} from '../client.js'
 import { computed,ref } from 'vue'
-import { Clock, Link, Close } from '@element-plus/icons-vue'
+import { Clock, Link, Close, Connection, Document, CircleCheck, Setting } from '@element-plus/icons-vue'
 import NodeIcon from '../shared/NodeIcon.vue'
+import NodeSettingPanel from './NodeSettingPanel.vue'
 import Materials from '../shared/Materials.vue'
 import LoopSettings from './LoopSettings.vue'
 import LineField from './LineField.vue'
@@ -132,6 +133,26 @@ function approval(key, enabled) {
     delete n.value.checklist
   }
 }
+const inputsSummary = computed(() => [
+  n.value.inputRefs?.length && n.value.inputRefs.length + ' 项接收',
+  n.value.materials?.length && n.value.materials.length + ' 份资料',
+].filter(Boolean).join(' · ') || '未配置')
+const outputSummary = computed(() => n.value.artifactOutputs?.length
+  ? n.value.artifactOutputs.length + ' 项协议'
+  : n.value.sharedFiles?.length ? n.value.sharedFiles.length + ' 份旧版文件'
+  : n.value.agreements?.length ? n.value.agreements.length + ' 项并行字段' : '未声明交接')
+const reviewSummary = computed(() => [
+  (n.value.documentRule || n.value.minCases) && '程序验收',
+  n.value.peerReview && 'AI 复核',
+  n.value.designGate && '设计确认',
+  n.value.manual && '完成确认',
+  n.value.loop && '循环',
+].filter(Boolean).join(' · ') || '基础验收')
+const runSummary = computed(() => {
+  const {window,systemId,writes,environmentPrompt,requires} = n.value
+  if(window)return window
+  return systemId || writes || environmentPrompt || requires?.length ? '已配置' : '默认条件'
+})
 const unavailable = computed(() =>
   (n.value.requires || []).filter((id) => !props.catalog.checks?.some((x) => x.id === id)),
 )
@@ -148,9 +169,7 @@ function syncTool(id) {
   <section class="wf-stack node-settings" aria-label="节点设置">
     <div class="wf-row heading">
       <NodeIcon :node="n" />
-      <select class="wf-input wf-flex" aria-label="节点类型" :value="n.kind" @change="changeKind">
-        <option v-for="(label,id) in kinds" :key="id" :value="id" :disabled="id==='human' && !!(n.loop||n.repairOnly)">{{label}}</option>
-      </select>
+      <h2 class="wf-flex">节点设置</h2>
       <button v-if="!standalone&&!n.loop&&!n.repairOnly&&!n.inputRefs?.length" type="button" class="wf-btn small" :disabled="saving" @click="keep">存为我的节点</button>
       <button
         type="button"
@@ -163,89 +182,105 @@ function syncTool(id) {
       </button>
     </div>
     <slot />
-    <div v-if="n.ref" class="wf-note" :class="local || stale ? 'warn' : 'info'">
-      <template v-if="stale">公共节点版本已变化，请刷新模板后重新核对。</template>
-      <template v-else-if="local"
-        >执行内容已修改，将独立维护。<button type="button" class="wf-btn small link" @click="restore">
-          恢复公共引用
-        </button></template
-      >
-      <template v-else
-        ><Link class="wf-icon" /> {{ base.name }} · v{{ n.version
-        }}<small>修改执行内容即解除引用，改时段仍跟随发布。</small></template
-      >
-    </div>
-    <label class="wf-field"
-      >节点名称
-      <input class="wf-input" aria-label="节点名称" maxlength="100" v-model="n.name" />
-    </label>
-    <template v-if="n.kind === 'pack'">
-      <label class="wf-field"
-        >研发 Pack
-        <select
-          class="wf-input"
-          aria-label="研发 Pack"
-          v-model="n.packId"
-          @change="approval('designGate', false)"
+    <NodeSettingPanel title="执行方式" :icon="Setting" :summary="stages.length ? stages.length + ' 个阶段' : ''">
+      <label class="wf-field">节点类型
+        <select class="wf-input" aria-label="节点类型" :value="n.kind" @change="changeKind">
+          <option v-for="(label,id) in kinds" :key="id" :value="id" :disabled="id==='human' && !!(n.loop||n.repairOnly)">{{label}}</option>
+        </select>
+      </label>
+      <div v-if="n.ref" class="wf-note" :class="local || stale ? 'warn' : 'info'">
+        <template v-if="stale">公共节点版本已变化，请刷新模板后重新核对。</template>
+        <template v-else-if="local"
+          >执行内容已修改，将独立维护。<button type="button" class="wf-btn small link" @click="restore">
+            恢复公共引用
+          </button></template
         >
-          <option value="" disabled>选择已登记的 Pack</option>
-          <option v-if="n.packId && !catalog.packs?.some((x) => x.id === n.packId)" :value="n.packId">
-            {{ n.packId }}（不可用）
+        <template v-else
+          ><Link class="wf-icon" /> {{ base.name }} · v{{ n.version
+          }}<small>修改执行内容即解除引用，改时段仍跟随发布。</small></template
+        >
+      </div>
+      <label class="wf-field"
+        >节点名称
+        <input class="wf-input" aria-label="节点名称" maxlength="100" v-model="n.name" />
+      </label>
+      <template v-if="n.kind === 'pack'">
+        <label class="wf-field"
+          >研发 Pack
+          <select
+            class="wf-input"
+            aria-label="研发 Pack"
+            v-model="n.packId"
+            @change="approval('designGate', false)"
+          >
+            <option value="" disabled>选择已登记的 Pack</option>
+            <option v-if="n.packId && !catalog.packs?.some((x) => x.id === n.packId)" :value="n.packId">
+              {{ n.packId }}（不可用）
+            </option>
+            <option v-for="pack in catalog.packs" :key="pack.id" :value="pack.id">
+              {{ pack.name || pack.id }}
+            </option>
+          </select>
+        </label>
+        <div class="wf-note wf-stack" v-if="stages.length">
+          <span>{{ stages.includes('implement') ? '详细设计 → 实现 → 单元测试' : '详细设计 → 测试' }}</span>
+          <small>同一研发题和会话，按阶段保留结果。</small>
+        </div>
+      </template>
+      <label v-else-if="n.kind === 'script'" class="wf-field"
+        >内置工具
+        <select class="wf-input" v-model="n.scriptId" @change="syncTool($event.target.value)" aria-label="内置工具">
+          <option value="" disabled>选择内置工具</option>
+          <option
+            v-if="n.scriptId && !catalog.scripts?.some((x) => x.id === n.scriptId)"
+            :value="n.scriptId"
+          >
+            {{ n.scriptId }}（不可用）
           </option>
-          <option v-for="pack in catalog.packs" :key="pack.id" :value="pack.id">
-            {{ pack.name || pack.id }}
+          <option v-for="script in catalog.scripts" :key="script.id" :value="script.id">
+            {{ script.name || script.id }}
           </option>
         </select>
       </label>
-      <div class="wf-note wf-stack" v-if="stages.length">
-        <span>{{ stages.includes('implement') ? '详细设计 → 实现 → 单元测试' : '详细设计 → 测试' }}</span>
-        <small>同一研发题和会话，按阶段保留结果。</small>
-        <label class="wf-check">
-          <input
-            type="checkbox"
-            :checked="n.designGate"
-            @change="approval('designGate', $event.target.checked)"
-            :disabled="!catalog.capabilities?.designGate && !n.designGate"
-          />详细设计后暂停确认
-        </label>
-        <small v-if="!catalog.capabilities?.designGate">当前执行器不支持分阶段确认。</small>
-      </div>
-    </template>
-    <label v-else-if="n.kind === 'script'" class="wf-field"
-      >内置工具
-      <select class="wf-input" v-model="n.scriptId" @change="syncTool($event.target.value)" aria-label="内置工具">
-        <option value="" disabled>选择内置工具</option>
-        <option
-          v-if="n.scriptId && !catalog.scripts?.some((x) => x.id === n.scriptId)"
-          :value="n.scriptId"
-        >
-          {{ n.scriptId }}（不可用）
-        </option>
-        <option v-for="script in catalog.scripts" :key="script.id" :value="script.id">
-          {{ script.name || script.id }}
-        </option>
-      </select>
-    </label>
-    <HandoffSettings v-if="!human&&!n.repairOnly" v-model="n" :stages="stages" :phase-labels="packProfile?.details" :steps="steps" />
-    <details v-if="n.kind==='pack' && (!n.artifactOutputs?.length || n.sharedFiles?.length)" class="wf-fold" :open="Boolean(n.sharedFiles?.length)">
-      <summary>旧版交接文件 · {{ n.sharedFiles?.length || 0 }}</summary>
-      <LineField v-model="n.sharedFiles" label="必交文本文件" hint="每行一个题内相对路径，例如 设计/接口.md" />
-      <small>仅用于兼容旧模板。新流程请用「标准交接产物」声明并显式订阅。</small>
-    </details>
-    <label class="wf-field"
-      >{{ human ? '确认事项' : model ? '节点指令' : '执行说明（可选）' }}
-      <textarea
-        :aria-label="human ? '确认事项' : model ? '节点指令' : '执行说明'"
-        class="wf-input"
-        v-model="n.prompt"
-        maxlength="16000"
-        :rows="human ? 3 : 4"
-        :placeholder="
-          human ? '需要核对什么、参考哪些材料' : model ? '写明任务、约束和输出要求' : '记录脚本的用途'
-        "
-      ></textarea>
-    </label>
-    <template v-if="!human">
+      <label class="wf-field"
+        >{{ human ? '确认事项' : model ? '节点指令' : '执行说明（可选）' }}
+        <textarea
+          :aria-label="human ? '确认事项' : model ? '节点指令' : '执行说明'"
+          class="wf-input"
+          v-model="n.prompt"
+          maxlength="16000"
+          :rows="human ? 3 : 4"
+          :placeholder="
+            human ? '需要核对什么、参考哪些材料' : model ? '写明任务、约束和输出要求' : '记录脚本的用途'
+          "
+        ></textarea>
+      </label>
+      <label v-if="model" class="wf-check"
+        ><input type="checkbox" v-model="n.autonomous" />自主执行，不主动提问</label
+      >
+      <small v-if="model && n.autonomous">遇到没有约定的业务决策时暂停本分支，并发送本地待办。</small>
+      <label v-if="model && catalog.nodeSkills" class="wf-field">本节点追加技能
+        <el-select multiple filterable :model-value="n.skillPaths || []" @update:model-value="n.skillPaths=$event" placeholder="搜索本机技能，可多选">
+          <el-option v-for="skill in catalog.nodeSkills" :key="skill.id" :label="skill.name" :value="skill.id" :title="skill.id"/>
+        </el-select>
+        <small>只给此节点的执行会话追加已安装技能。不改 Pack，不增加权限，也不自动传给下游。</small>
+      </label>
+    </NodeSettingPanel>
+    <NodeSettingPanel title="输入与资料" v-if="!human" :icon="Connection" :summary="inputsSummary">
+      <label v-if="!standalone && ['prompt','pack','script'].includes(n.kind) && inputChoices.size" class="wf-field">
+        接收上游产物
+        <el-select multiple filterable :model-value="(n.inputRefs||[]).map(refId)" @update:model-value="updateRefs" placeholder="选择标准交接产物或旧版输入">
+          <el-option v-for="[id,option] in inputChoices" :key="id" :value="id" :label="option.label" :disabled="!canSelect(option)"/>
+        </el-select>
+        <small>标准交接只传显式订阅的版本。旧版来源仍按原规则交接。要更换模式，请先清空已选择的输入。</small>
+      </label>
+      <small v-else-if="!standalone">{{index===0 ? '首个步骤没有上游输入。' : '当前没有可选的上游产物。'}}</small>
+      <details class="wf-fold" :open="Boolean(n.materials?.length)">
+        <summary>预设资料{{ n.materials?.length ? ' · ' + n.materials.length : '' }}</summary>
+        <Materials v-model="n.materials" :allow-requirement="false" />
+      </details>
+    </NodeSettingPanel>
+    <NodeSettingPanel title="产出与交接" v-if="!human" :icon="Document" :summary="outputSummary">
       <label class="wf-field"
         >回执正文名称
         <input
@@ -257,22 +292,126 @@ function syncTool(id) {
         />
         <small>用于命名节点回执，不代表必须提交同名的 Pack 文件。</small>
       </label>
-      <label class="wf-field"
-        >验收条件
-        <textarea
-          class="wf-input"
-          v-model="n.acceptance"
-          rows="2"
-          maxlength="4000"
-          aria-label="验收条件"
-          placeholder="用什么依据判定通过"
-        ></textarea>
-      </label>
-      <label v-if="model" class="wf-check"
-        ><input type="checkbox" v-model="n.autonomous" />自主执行，不主动提问</label
+      <HandoffSettings v-if="!human&&!n.repairOnly" v-model="n" :stages="stages" :phase-labels="packProfile?.details" :steps="steps" />
+      <details v-if="n.kind==='pack' && (!n.artifactOutputs?.length || n.sharedFiles?.length)" class="wf-fold" :open="Boolean(n.sharedFiles?.length)">
+        <summary>旧版交接文件 · {{ n.sharedFiles?.length || 0 }}</summary>
+        <LineField v-model="n.sharedFiles" label="必交文本文件" hint="每行一个题内相对路径，例如 设计/接口.md" />
+        <small>仅用于兼容旧模板。新流程请用「标准交接产物」声明并显式订阅。</small>
+      </details>
+      <details
+        v-if="!human && (parallel || n.agreements?.length)"
+        class="wf-fold"
+        :open="Boolean(n.agreements?.length)"
       >
-      <small v-if="model && n.autonomous">遇到没有约定的业务决策时暂停本分支，并发送本地待办。</small>
-      <details class="wf-fold" :open="Boolean(n.environmentPrompt || n.window || n.systemId || n.requires?.length)">
+        <summary>并行交接约定</summary>
+        <LineField v-model="n.agreements" label="交接字段" hint="如 unit" />
+        <small>汇合时比较同名字段，发现不一致就暂停并请人决定。</small>
+      </details>
+    </NodeSettingPanel>
+    <NodeSettingPanel title="验收与确认" :icon="CircleCheck" :summary="human ? (n.aiApproval ? '允许 AI 代批' : '人工确认') : reviewSummary">
+      <div class="wf-stack" v-if="human">
+        <LineField v-model="n.checklist" label="核对清单" hint="如检查接口影响范围" />
+        <label class="wf-field"
+          >确认依据（可选）
+          <textarea
+            class="wf-input"
+            v-model="n.acceptance"
+            rows="2"
+            maxlength="4000"
+            aria-label="确认依据"
+            placeholder="哪些条件达成后可以确认"
+          ></textarea>
+        </label>
+        <label class="wf-check"><input type="checkbox" v-model="n.aiApproval" />允许 AI 代批</label>
+        <small v-if="n.aiApproval">授权后默认 AI 代批，发起人可改回人工。</small>
+      </div>
+      <template v-else>
+        <label class="wf-field"
+          >验收条件
+          <textarea
+            class="wf-input"
+            v-model="n.acceptance"
+            rows="2"
+            maxlength="4000"
+            aria-label="验收条件"
+            placeholder="用什么依据判定通过"
+          ></textarea>
+        </label>
+        <div v-if="stages.length" class="wf-stack stage-gate">
+          <label class="wf-check">
+            <input
+              type="checkbox"
+              :checked="n.designGate"
+              @change="approval('designGate', $event.target.checked)"
+              :disabled="!catalog.capabilities?.designGate && !n.designGate"
+            />详细设计后暂停确认
+          </label>
+          <small v-if="!catalog.capabilities?.designGate">当前执行器不支持分阶段确认。</small>
+        </div>
+        <details
+          class="wf-fold"
+          :open="Boolean(n.documentRule || n.minCases || n.manual || n.designGate || n.peerReview || n.aiApproval)"
+        >
+          <summary>复核与确认</summary>
+          <div class="wf-stack">
+            <label v-if="!n.minCases" class="wf-field">程序验收 · 交付格式
+              <select class="wf-input" :value="n.documentRule || ''" @change="changeDocumentRule($event.target.value)">
+                <option value="">不检查格式</option>
+                <option v-if="n.kind!=='script'" value="sections">Markdown 必备章节</option>
+                <option value="markdown">Markdown 标题与清单</option>
+                <option v-if="n.kind!=='script'" value="json">有效 JSON</option>
+                <option v-if="n.kind!=='script'" value="noDifferences">JSON 差异清单为空（differences）</option>
+              </select>
+            </label>
+            <label v-if="n.documentRule==='sections'" class="wf-field">必备章节
+              <textarea class="wf-input" rows="3" placeholder="每行一个标题，不含 # 号" :value="(n.sections||[]).join('\n')" @change="n.sections=$event.target.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)"></textarea>
+            </label>
+            <template v-if="n.kind==='prompt' && !n.documentRule">
+              <label class="wf-check"><input type="checkbox" :checked="n.minCases != null" @change="$event.target.checked ? n.minCases = 10 : (delete n.minCases, delete n.repairLimit)" />程序验收 · 核对用例数量</label>
+              <label v-if="n.minCases != null" class="wf-field">最少不同用例数
+                <input class="wf-input" type="number" min="1" max="10000" v-model.number="n.minCases" />
+                <small>检查 JSON 数组中的唯一 id。通过后才进入 AI 复核与人工确认。</small>
+              </label>
+            </template>
+            <template v-if="n.kind==='prompt' && (n.minCases || n.documentRule && n.documentRule!=='noDifferences')">
+              <label class="wf-field">程序验收未过时自动返工
+                <select class="wf-input" :value="n.repairLimit || 0" @change="n.repairLimit = Number($event.target.value)">
+                  <option value="0">不自动返工</option>
+                  <option v-for="i in 5" :key="i" :value="i">最多 {{ i }} 次</option>
+                </select>
+                <small>每轮单独计算。全流程最多追加派工 20 次，包含技术重跑和循环。</small>
+              </label>
+            </template>
+            <label class="wf-check"><input type="checkbox" v-model="n.peerReview" />由另一位 AI 复核</label>
+            <label class="wf-check"
+              ><input
+                type="checkbox"
+                :checked="n.manual"
+                @change="approval('manual', $event.target.checked)"
+              />执行后需要确认</label
+            >
+            <template v-if="n.manual || n.designGate">
+              <small v-if="n.designGate && n.manual"
+                >详细设计和执行结束时各确认一次，共用以下清单和代批设置。</small
+              >
+              <small v-else-if="n.designGate">以下设置用于详细设计确认。</small>
+              <LineField v-model="n.checklist" label="核对清单" hint="每行一项" />
+              <label class="wf-check"><input type="checkbox" v-model="n.aiApproval" />允许 AI 代批</label>
+              <small v-if="n.aiApproval">授权后默认 AI 代批，发起人可改回人工。</small>
+            </template>
+          </div>
+        </details>
+        <label v-if="n.aiApproval || n.peerReview || n.loop?.judge==='ai'" class="wf-check">
+          <input type="checkbox" v-model="n.manualTakeover" />AI 无法判断时允许人工接管
+        </label>
+        <details v-if="!standalone && !human && !parallel && !n.repairOnly" class="wf-fold" :open="Boolean(n.loop)">
+          <summary>验收循环{{ n.loop ? ' · 最多 ' + n.loop.limit + ' 轮' : '' }}</summary>
+          <LoopSettings v-model="n" :steps="steps" :index="index" :pair="pair" />
+        </details>
+      </template>
+    </NodeSettingPanel>
+    <NodeSettingPanel title="运行条件" v-if="!human" :icon="Clock" :summary="runSummary">
+      <details class="wf-fold" :open="Boolean(n.environmentPrompt || n.window || n.systemId || n.writes || n.requires?.length)">
         <summary>启动条件{{ n.window ? ' · ' + n.window : '' }}</summary>
         <div class="wf-stack">
           <label class="wf-check"
@@ -344,110 +483,7 @@ function syncTool(id) {
           </div>
         </div>
       </details>
-      <label v-if="model && catalog.nodeSkills" class="wf-field">本节点追加技能
-        <el-select multiple filterable :model-value="n.skillPaths || []" @update:model-value="n.skillPaths=$event" placeholder="搜索本机技能，可多选">
-          <el-option v-for="skill in catalog.nodeSkills" :key="skill.id" :label="skill.name" :value="skill.id" :title="skill.id"/>
-        </el-select>
-        <small>只给此节点的执行会话追加已安装技能。不改 Pack，不增加权限，也不自动传给下游。</small>
-      </label>
-      <label v-if="!standalone && ['prompt','pack','script'].includes(n.kind) && inputChoices.size" class="wf-field">
-        接收上游产物
-        <el-select multiple filterable :model-value="(n.inputRefs||[]).map(refId)" @update:model-value="updateRefs" placeholder="选择标准交接产物或旧版输入">
-          <el-option v-for="[id,option] in inputChoices" :key="id" :value="id" :label="option.label" :disabled="!canSelect(option)"/>
-        </el-select>
-        <small>标准交接只传显式订阅的版本。旧版来源仍按原规则交接。要更换模式，请先清空已选择的输入。</small>
-      </label>
-      <details class="wf-fold" :open="Boolean(n.materials?.length)">
-        <summary>预设资料{{ n.materials?.length ? ' · ' + n.materials.length : '' }}</summary>
-        <Materials v-model="n.materials" :allow-requirement="false" />
-      </details>
-    </template>
-    <div class="wf-stack" v-if="human">
-      <LineField v-model="n.checklist" label="核对清单" hint="如检查接口影响范围" />
-      <label class="wf-field"
-        >确认依据（可选）
-        <textarea
-          class="wf-input"
-          v-model="n.acceptance"
-          rows="2"
-          maxlength="4000"
-          aria-label="确认依据"
-          placeholder="哪些条件达成后可以确认"
-        ></textarea>
-      </label>
-      <label class="wf-check"><input type="checkbox" v-model="n.aiApproval" />允许 AI 代批</label>
-      <small v-if="n.aiApproval">授权后默认 AI 代批，发起人可改回人工。</small>
-    </div>
-    <details
-      v-else
-      class="wf-fold"
-      :open="Boolean(n.documentRule || n.minCases || n.manual || n.designGate || n.peerReview || n.aiApproval)"
-    >
-      <summary>复核与确认</summary>
-      <div class="wf-stack">
-        <label v-if="!n.minCases" class="wf-field">程序验收 · 交付格式
-          <select class="wf-input" :value="n.documentRule || ''" @change="changeDocumentRule($event.target.value)">
-            <option value="">不检查格式</option>
-            <option v-if="n.kind!=='script'" value="sections">Markdown 必备章节</option>
-            <option value="markdown">Markdown 标题与清单</option>
-            <option v-if="n.kind!=='script'" value="json">有效 JSON</option>
-            <option v-if="n.kind!=='script'" value="noDifferences">JSON 差异清单为空（differences）</option>
-          </select>
-        </label>
-        <label v-if="n.documentRule==='sections'" class="wf-field">必备章节
-          <textarea class="wf-input" rows="3" placeholder="每行一个标题，不含 # 号" :value="(n.sections||[]).join('\n')" @change="n.sections=$event.target.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)"></textarea>
-        </label>
-        <template v-if="n.kind==='prompt' && !n.documentRule">
-          <label class="wf-check"><input type="checkbox" :checked="n.minCases != null" @change="$event.target.checked ? n.minCases = 10 : (delete n.minCases, delete n.repairLimit)" />程序验收 · 核对用例数量</label>
-          <label v-if="n.minCases != null" class="wf-field">最少不同用例数
-            <input class="wf-input" type="number" min="1" max="10000" v-model.number="n.minCases" />
-            <small>检查 JSON 数组中的唯一 id。通过后才进入 AI 复核与人工确认。</small>
-          </label>
-        </template>
-        <template v-if="n.kind==='prompt' && (n.minCases || n.documentRule && n.documentRule!=='noDifferences')">
-          <label class="wf-field">程序验收未过时自动返工
-            <select class="wf-input" :value="n.repairLimit || 0" @change="n.repairLimit = Number($event.target.value)">
-              <option value="0">不自动返工</option>
-              <option v-for="i in 5" :key="i" :value="i">最多 {{ i }} 次</option>
-            </select>
-            <small>每轮单独计算。全流程最多追加派工 20 次，包含技术重跑和循环。</small>
-          </label>
-        </template>
-        <label class="wf-check"><input type="checkbox" v-model="n.peerReview" />由另一位 AI 复核</label>
-        <label class="wf-check"
-          ><input
-            type="checkbox"
-            :checked="n.manual"
-            @change="approval('manual', $event.target.checked)"
-          />执行后需要确认</label
-        >
-        <template v-if="n.manual || n.designGate">
-          <small v-if="n.designGate && n.manual"
-            >详细设计和执行结束时各确认一次，共用以下清单和代批设置。</small
-          >
-          <small v-else-if="n.designGate">以下设置用于详细设计确认。</small>
-          <LineField v-model="n.checklist" label="核对清单" hint="每行一项" />
-          <label class="wf-check"><input type="checkbox" v-model="n.aiApproval" />允许 AI 代批</label>
-          <small v-if="n.aiApproval">授权后默认 AI 代批，发起人可改回人工。</small>
-        </template>
-      </div>
-    </details>
-    <label v-if="n.aiApproval || n.peerReview || n.loop?.judge==='ai'" class="wf-check">
-      <input type="checkbox" v-model="n.manualTakeover" />AI 无法判断时允许人工接管
-    </label>
-    <details
-      v-if="!human && (parallel || n.agreements?.length)"
-      class="wf-fold"
-      :open="Boolean(n.agreements?.length)"
-    >
-      <summary>并行交接约定</summary>
-      <LineField v-model="n.agreements" label="交接字段" hint="如 unit" />
-      <small>汇合时比较同名字段，发现不一致就暂停并请人决定。</small>
-    </details>
-    <details v-if="!standalone && !human && !parallel && !n.repairOnly" class="wf-fold" :open="Boolean(n.loop)">
-      <summary>验收循环{{ n.loop ? ' · 最多 ' + n.loop.limit + ' 轮' : '' }}</summary>
-      <LoopSettings v-model="n" :steps="steps" :index="index" :pair="pair" />
-    </details>
+    </NodeSettingPanel>
   </section>
 </template>
 <style scoped>
@@ -455,13 +491,15 @@ function syncTool(id) {
   position: sticky;
   top: -15px;
   background: var(--bh-surface);
-  padding: 7px 0;
+  padding: 8px 0;
   z-index: 2;
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--bh-line);
 }
-.node-settings > .wf-fold {
-  border-top: 1px solid var(--bh-line);
-  padding-top: 7px;
-}
+.node-settings > .heading h2 {font-size:15px;white-space:nowrap}
+.node-settings.wf-stack {gap:10px}
+.stage-gate.wf-stack {gap:4px}
+
 .node-settings .wf-note small {
   display: block;
   margin-top: 3px;

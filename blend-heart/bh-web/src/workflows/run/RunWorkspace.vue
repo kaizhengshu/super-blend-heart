@@ -45,12 +45,13 @@ const dialog=computed(()=>{
  if(modal.value.type==='sync')return ScheduleDialog
  return ['reschedule','change','rewind'].includes(modal.value.type)?ChangeDialog:CommandDialog
 })
-const root=ref(),feedback=ref()
+const root=ref(),feedback=ref(),drawer=ref()
 let focus
 function update(query){
  return router.replace({path:route.path,query:{...route.query,...query}})
 }
 function select(id){
+ drawer.value?.cancelDismiss()
  if(!selected.value)focus=document.activeElement
  update({node:id,inspect:undefined,attempt:undefined})
 }
@@ -135,8 +136,8 @@ watch(()=>route.query.node,()=>{if(!notice.value?.receipt&&!notice.value?.error)
      <button v-for="(label,key) in tabs" :key="key" type="button" :aria-pressed="current===key" @click="changeTab(key)">{{label}}<small v-if="key==='outputs'&&outputCount">{{outputCount}}</small></button>
     </nav>
    </div>
-   <div class="stage" :class="{inspecting:!!selected}">
-    <RunGraph v-if="current==='graph'" :run="run" :selected="selected?.id" @select="select"/>
+   <div class="stage">
+    <RunGraph v-if="current==='graph'" :run="run" :selected="selected?.id" :stale="dirty" @select="select"/>
     <NodeRows v-else-if="current==='list'" :run="run" :selected="selected?.id" @select="select"/>
     <RunOutputs v-else-if="current==='outputs'" :run="run" @select="select" @report="show('report')"/>
     <section v-else-if="current==='tasks'" class="related wf-stack">
@@ -144,7 +145,7 @@ watch(()=>route.query.node,()=>{if(!notice.value?.receipt&&!notice.value?.error)
       <h3>研发任务</h3><TaskGroups mode="topics" :runs="[run]" @refresh="refresh"/>
     </section>
     <RunEvents v-else :run="run" @select="select"/>
-    <NodeInspector v-if="selected" :run="run" :node="selected" :inspect="route.query.inspect" :attempt="attempt" :busy="busy||dirty" @close="hide" @select="select" @inspect="inspect" @output="preview" @action="nodeAction" @refresh="refresh"/>
+    <NodeInspector v-if="selected" ref="drawer" :run="run" :node="selected" :inspect="route.query.inspect" :attempt="attempt" :busy="busy||dirty" @close="hide" @select="select" @inspect="inspect" @output="preview" @action="nodeAction" @refresh="refresh"/>
    </div>
    <RunInfo v-if="modal&&dialog===RunInfo" :key="modal.type" :type="modal.type" :run="modal.run" @show="show" @close="close" @select="select" @output="preview"/>
    <component v-else-if="modal" :is="dialog" v-bind="modal" :busy="busy" :error="failure" :stale="stale" @submit="submitAndRevealNext" @close="close" @refresh="modal.type==='answer'?refreshAnswer():close()"/>
@@ -163,7 +164,6 @@ watch(()=>route.query.node,()=>{if(!notice.value?.receipt&&!notice.value?.error)
 .bar{border-bottom:1px solid var(--bh-line)}
 .bar .wf-tabs{border:0;gap:24px}
 .stage{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-width:0;gap:14px;flex:1 0 390px}
-@media(min-width:1111px){.stage.inspecting{grid-template-columns:minmax(0,1fr) clamp(400px,34vw,560px)}}
 
 @media(max-width:720px){
  .workspace{gap:8px}
