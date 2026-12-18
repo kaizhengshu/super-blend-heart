@@ -77,7 +77,7 @@ export function restart(state,ctx,{note,continueSession=false,carryApproval=cont
   if(carryApproval&&record.keepApproval)state.keepApproval=record.keepApproval
   if(continueSession&&record.phaseSources)state.phaseSources=record.phaseSources
   if(continueSession&&record.execution){
-    const inherited=Object.fromEntries(['sessionId','topicId','branch','git','commit'].filter(k=>record.execution[k]).map(k=>[k,record.execution[k]]))
+    const inherited=Object.fromEntries(['sessionId','sessionIdentity','topicId','branch','git','commit'].filter(k=>record.execution[k]).map(k=>[k,record.execution[k]]))
     if(Object.keys(inherited).length)state.execution=inherited
   }
 }

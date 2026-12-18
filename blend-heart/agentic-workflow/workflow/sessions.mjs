@@ -81,6 +81,13 @@ export function createSessions(dir,session){
     const context={run,nodeId,execution,query,attempt:source.attempt}
     const readOnly=!!attempt||run.status==='stopped'
     ensure(session,'当前执行器未提供会话能力',503)
+    if(!operation&&query.has('identity')){
+      ensure(query.get('identity')==='1'&&query.getAll('identity').length===1,'会话查询模式无效')
+      ensure(typeof session.identity==='function','当前执行器不提供会话名称核实',503)
+      const identity=await session.identity(context)
+      ensure(identity?.id===execution.sessionId,'会话与当前节点不一致',409)
+      return {sessionIdentity:identity}
+    }
     if(!operation){
       const info=session.history?await history(context):{messages:[],status:'unavailable',historyReason:'当前执行器不提供会话历史'}
       return page({...info,canSend:!!session.send&&info.canSend!==false,canOpen:!!session.open&&info.canOpen!==false},query,readOnly)

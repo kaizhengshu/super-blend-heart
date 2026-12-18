@@ -11,7 +11,7 @@ export function apply(run,command,ctx){
 }
 
 function executionFields(value){
-  return pick(value,['jobId','runId','sessionId','topicId','branch','commit','git','agentId','adapter','stage'])
+  return pick(value,['jobId','runId','sessionId','sessionIdentity','topicId','branch','commit','git','agentId','adapter','stage'])
 }
 const failure=(binding,summary)=>({binding,outcome:'fail',summary})
 
@@ -129,10 +129,16 @@ export function createRuntime({adapter,files,repo,delivery,clock}){
       if(execution.sessionId&&state.phase)result={status:'failed',error:'原会话已不可续接，请核对现场后迁移'}
       else {
         execution.sessionId=result.sessionId
+        if(execution.sessionIdentity?.id!==execution.sessionId)delete execution.sessionIdentity
         execution.agentId=result.agentId
         record(run,ctx,node.id,'session','会话已关联')
         save(run)
       }
+    }
+    if(result?.sessionIdentity?.id&&result.sessionIdentity.id===execution.sessionId&&
+       JSON.stringify(execution.sessionIdentity)!==JSON.stringify(result.sessionIdentity)){
+      execution.sessionIdentity=result.sessionIdentity
+      save(run)
     }
     if(!['complete','failed'].includes(result?.status))return run
     let receipt

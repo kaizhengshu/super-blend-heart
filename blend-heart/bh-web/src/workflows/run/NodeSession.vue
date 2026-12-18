@@ -1,4 +1,5 @@
 <script setup>
+import SessionIdentity from './SessionIdentity.vue'
 import {computed,inject,ref,nextTick,onBeforeUnmount,watch} from 'vue'
 import {Monitor,Promotion,Refresh,Bottom} from '@element-plus/icons-vue'
 import {workflowApi,messageOf} from '../client.js'
@@ -103,6 +104,7 @@ onBeforeUnmount(()=>{
     <button v-if="data?.canOpen&&!historical" type="button" class="wf-btn small wf-right" :disabled="view.pending||uncertain||!!error" @click="confirm('open')"><Monitor/>在 Git Bash 打开</button>
     <button type="button" class="wf-btn icon small" :disabled="loading" title="刷新会话" aria-label="刷新会话" @click="refresh"><Refresh/></button>
    </header>
+   <SessionIdentity class="conversation-identity" :run-id="runId" :node-id="nodeId" :attempt="attempt??undefined" :execution="state.execution" :live-identity="data?.sessionIdentity" :missing="error?.status===404" compact/>
    <LoadNotice v-if="error" :error="error" :compact="!!view.messages.length" @retry="refresh"/>
    <div ref="viewport" class="messages" @scroll="read">
     <div v-if="view.messages.length&&!view.top" class="earlier">
@@ -149,6 +151,7 @@ onBeforeUnmount(()=>{
  </section>
 </template>
 <style scoped>
+.conversation-identity{margin:5px 14px;flex-shrink:0}
 .conversation{min-height:0;display:flex;flex-direction:column;height:100%}
 header,footer{padding:11px 14px}
 header{border-bottom:1px solid var(--bh-line)}

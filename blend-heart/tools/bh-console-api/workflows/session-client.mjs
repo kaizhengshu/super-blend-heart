@@ -9,6 +9,7 @@ import {assistantReplyText,isAssistantRole,messageCompletedTime,messageFinish,me
 import {opencodeAuthHeaders} from '../../bh-batch-runner/opencode-probe-lib.mjs'
 import {bootstrapRoutedSession} from '../../../.opencode/lib/bh-batch-session-bootstrap-lib.js'
 import {ensure,WorkflowError} from '../../../agentic-workflow/workflow/data.mjs'
+import {verifiedSessionIdentity} from './session-identity.mjs'
 
 function terminal(){
   if(process.platform!=='win32')return null
@@ -92,12 +93,15 @@ export function sessionClient(root){
     }
     return running.get(path)
   }
-  async function start({sessionId,title,agentId='build',packId,topicDir,skillPaths,skillPins}){
-    if(sessionId)await verify(sessionId)
+  async function start({sessionId,title,agentId='build',packId,topicDir,skillPaths,skillPins,withIdentity=false}){
+    const bound=sessionId?await verify(sessionId):null
     const id=sessionId||await createSession(await base(),{title})
     route(id)
     bootstrapRoutedSession(root,id,{agentId,packId,topicDir,skillPaths,skillPins})
-    return id
+    if(!withIdentity)return id
+    let sessionIdentity=null
+    try{sessionIdentity=verifiedSessionIdentity(id,bound||await verify(id))}catch{}
+    return {id,sessionIdentity}
   }
   function messageId(){
     // Provider IDs carry a time prefix. Persist this ID before sending so
@@ -157,14 +161,18 @@ export function sessionClient(root){
     child.unref()
     return {status:'opened',message:'已请求 Git Bash 打开当前会话'}
   }
+  async function identity({execution}){
+    const id=execution.sessionId
+    return verifiedSessionIdentity(id,await verify(id))
+  }
   async function history({execution,query}){
     const sid=execution.sessionId
-    await verify(sid)
+    const sessionIdentity=await identity({execution})
     const before=query.get('before'),after=query.get('after')
     let list=publicMessages(await messages(sid,before?undefined:150))
     if(!before&&list.length<100&&after&&!list.some(m=>m.id===after))list=publicMessages(await messages(sid))
     const busy=await isBusy(sid)
-    return {messages:list,status:busy?'streaming':'idle',canSend:true,canOpen:!!bash,openReason:bash?'':'本机未安装 Git Bash'}
+    return {messages:list,sessionIdentity,status:busy?'streaming':'idle',canSend:true,canOpen:!!bash,openReason:bash?'':'本机未安装 Git Bash'}
   }
-  return {start,messages,prompt,get,isBusy,pending,messageId,history,send,open,verify}
+  return {start,messages,prompt,get,isBusy,pending,messageId,history,identity,send,open,verify}
 }

@@ -20,7 +20,7 @@ const jobFor=binding=>'wf-task-'+binding.key
 const bindingOf=({binding,run})=>({missionId:run.id,nodeId:binding.nodeId,revision:run.revision,
   attempt:binding.attempt,inputDigest:binding.inputDigest,bindingKey:binding.key,phase:binding.phase})
 const identity=record=>({jobId:record.jobId,runId:record.id,topicId:record.topicId||undefined,
-  sessionId:record.sessionId||undefined,agentId:record.agentId,adapter:record.workflow?.adapter,
+  sessionId:record.sessionId||undefined,...record.sessionIdentity?.id===record.sessionId&&{sessionIdentity:record.sessionIdentity},agentId:record.agentId,adapter:record.workflow?.adapter,
   branch:record.gitStart?.[0]?.branch,commit:record.gitStart?.[0]?.commit,git:record.gitStart})
 const busy={global_busy_queue:'等待执行空位',skipped_global_busy:'等待执行空位',skipped_pack_busy:'等待其他 Pack 释放环境',skipped_topic_busy:'等待研发任务空闲'}
 
@@ -143,7 +143,7 @@ export function createBhAdapter(root,provider=createProvider(root)){
   }
   const session=provider.client&&{
     messageId:provider.client.messageId,
-    ...Object.fromEntries(['history','send','open'].filter(op=>typeof provider.client[op]==='function').map(op=>[op,async data=>{
+    ...Object.fromEntries(['history','identity','send','open'].filter(op=>typeof provider.client[op]==='function').map(op=>[op,async data=>{
       const {run,nodeId,execution}=data
       const row=readRun(root,execution.runId)
       ensure(row?.workflow?.missionId===run.id&&row.workflow.nodeId===nodeId&&

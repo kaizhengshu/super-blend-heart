@@ -1,4 +1,5 @@
 <script setup>
+import SessionIdentity from './SessionIdentity.vue'
 import {computed} from 'vue'
 import WorkspaceEvidence from './WorkspaceEvidence.vue'
 import {Timer} from '@element-plus/icons-vue'
@@ -35,6 +36,7 @@ const more=computed(()=>props.node.ref||props.node.requires?.length||props.node.
    <h4>{{state.review==='question'?'需要你的决定':'执行结论'}}</h4><p class="wf-prose">{{state.receipt.summary}}</p>
   </section>
   <section v-if="state.note&&state.note!==state.reason"><h4>本次处理意见</h4><p class="wf-prose">{{state.note}}</p></section>
+  <SessionIdentity v-if="state.execution?.sessionId" :run-id="run.id" :node-id="node.id" :execution="state.execution" compact/>
   <WorkspaceEvidence v-if="!human" :attempt="state" :node="node" :system-ids="run.inputs.systemIds"/>
   <section v-if="state.execution?.topicId||state.execution?.runId" class="wf-row">
     <router-link v-if="state.execution?.topicId" :to="topicPath(state.execution.topicId)">查看开题 ↗</router-link>

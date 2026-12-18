@@ -14,6 +14,7 @@ export function nodeSystem(root,topic,policy=executionPolicy(root,'node')){
 import {getManagedOpencodeState,probeManagedOpencode} from '../../bh-batch-runner/opencode-managed-lib.mjs'
 import {observeAttempt} from './execution-observer.mjs'
 import {sessionClient} from './session-client.mjs'
+import {workflowSessionTitle} from './session-identity.mjs'
 import {taskPrompt,usesNativeOutput} from './model-contract.mjs'
 import {ensure} from '../../../agentic-workflow/workflow/data.mjs'
 import {assertRunSkillPins} from '../../../.opencode/lib/bh-node-skill-pin-lib.js'
@@ -63,9 +64,10 @@ export function createProvider(root){
     const topicDir=topicContext?.topicDir
     ensure(!job.topicId||topicDir,'研发任务与工作流绑定不一致')
     const initialFiles=job.topicId&&data.run.executionPolicy?.outputVersion===2?topicBaseline(root,job.topicId):undefined
-    const sid=await client.start({sessionId:job.sessionId,agentId,title:job.name+' · '+runId,packId:job.packId,topicDir,skillPaths,skillPins})
+    const {id:sid,sessionIdentity}=await client.start({sessionId:job.sessionId,agentId,title:workflowSessionTitle(data),
+      packId:job.packId,topicDir,skillPaths,skillPins,withIdentity:true})
     const id=client.messageId()
-    const saved=patchRun(root,runId,{initialFiles,sessionId:sid,agentId,initialMessageId:id,submittedAt:new Date().toISOString()})
+    const saved=patchRun(root,runId,{initialFiles,sessionId:sid,sessionIdentity,agentId,initialMessageId:id,submittedAt:new Date().toISOString()})
     ensure(saved?.status==='running','跑次已结束')
     const reply=await client.prompt(sid,{agentId,id,text:task,workflow:true,analysisOnly:!data.node.writes||data.state.phase==='design',system:nodeSystem(root,{topicDir,packId:job.packId},usesNativeOutput(data)?{text:data.run.executionPolicy.text.replace('通过 BH_RESULT 交回问题','明确说明需要确认的问题')}:data.run.executionPolicy)})
     patchRun(root,runId,{sendStatus:reply.status})

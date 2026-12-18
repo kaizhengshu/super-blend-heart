@@ -1,4 +1,5 @@
 <script setup>
+import SessionIdentity from './SessionIdentity.vue'
 import DocumentOpenLink from '../shared/DocumentOpenLink.vue'
 import {computed} from 'vue'
 import {batchPath,topicPath,dateOf,phases,hasCurrentAttempt} from '../present.js'
@@ -35,6 +36,7 @@ const approvals=computed(()=>(props.run.events||[]).filter(e=>e.nodeId===props.n
     <summary>第 {{a.attempt}} 次 <template v-if="a.phase"> · {{phases[a.phase]}}</template> <template v-if="a.round"> · 第 {{a.round}} 轮</template> <small>{{a===state?'当前':dateOf(a.at)}}</small></summary>
     <div class="wf-stack">
      <p v-if="a.reason||a.receipt?.summary">{{a.receipt?.summary||a.reason}}</p>
+     <SessionIdentity v-if="a.execution?.sessionId" :run-id="run.id" :node-id="node.id" :attempt="a===state?undefined:a.attempt" :execution="a.execution" compact/>
      <WorkspaceEvidence :attempt="a" :node="node" :system-ids="run.inputs.systemIds"/>
      <div class="wf-row">
       <button v-if="a.execution?.sessionId" type="button" class="wf-btn link small" @click="$emit('session',a===state?null:a.attempt)">{{a===state?'节点会话':'历史会话'}} ↗</button>
