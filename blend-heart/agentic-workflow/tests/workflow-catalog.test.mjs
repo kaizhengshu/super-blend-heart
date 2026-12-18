@@ -353,3 +353,23 @@ test('21 · 节点新增资料或仅覆盖指令也能转为独立副本，不�
   assert.equal(checked.passed, false)
   assert.throws(() => catalog.publish({ ...unchanged, token: checked.token }), /验证/)
 })
+
+test('隔离试跑按已登记 Pack 阶段演练 3 份题目文档及摘要单份交接，不把样本写回模板', t=>{
+  const {catalog}=example(t)
+  const ready=createDesigner(catalog,{catalog:()=>({packs:[{id:'matt',stages:['design','implement','test']}]})})
+  const docs=['规则.md','接口.md','测试.md']
+  for(const names of [docs,['研发摘要.md']]){
+    const artifactOutputs=names.map((relativePath,index)=>({key:'coupon.doc'+index,phase:'design',kind:'topic',relativePath}))
+    const inputRefs=artifactOutputs.map(({key})=>({type:'artifact',nodeId:'a',key}))
+    const draft={name:'商城交接',steps:[
+      {nodes:[{id:'a',kind:'pack',name:'设计',packId:'matt',prompt:'写文档',artifactOutputs}]},
+      {nodes:[{id:'b',kind:'prompt',name:'开发',prompt:'读文件',inputRefs,artifactOutputs:[{key:'dev.receipt',kind:'report',relativePath:'签收报告.md'}]}]},
+    ]}
+    const result=ready.trial(draft)
+    assert.ok(result.checks.every(check=>check.ok))
+    assert.equal(result.template.steps[0].nodes[0].packProfile,undefined)
+    assert.deepEqual(result.template.steps[1].nodes[0].inputRefs,inputRefs)
+    assert.doesNotMatch(JSON.stringify(result.template),/observedTopicFiles/)
+    assert.throws(()=>createDesigner(catalog,{catalog:()=>({packs:[{id:'matt',stages:[]}]})}).trial(draft),/单阶段/)
+  }
+})

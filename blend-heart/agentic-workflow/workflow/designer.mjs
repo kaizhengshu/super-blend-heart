@@ -69,7 +69,7 @@ function exercise(template, withRepair) {
             completed: true,
             summary: redo ? '隔离返工' : '隔离样本',
             fields: Object.fromEntries((n.agreements || []).map((k) => [k, '一致'])),
-            ...trialEvidence(n),
+            ...trialEvidence(n, s.phase),
           },
         })
       } else if (s.decision)
@@ -97,9 +97,16 @@ export function createDesigner(catalog, adapter) {
     const template = catalog.prepare(draft)
     const checks = [{ name: '执行能力、引用版本及节点配置可用', ok: true }]
     try {
-      checks.push({ name: '样例走通顺序、并行汇合及确认', ok: exercise(template, false) })
-      if (allNodes(template).some((n) => n.loop))
-        checks.push({ name: '样例退回、限次重做与复验通过', ok: exercise(template, true) })
+      // Resolve stages for the dry-run copy only; saved definitions stay portable.
+      const sample = structuredClone(template)
+      const packs = new Map((adapter.catalog?.()?.packs || []).map(p => [p.id,p]))
+      for (const n of allNodes(sample)) {
+        const profile = n.kind==='pack' && packs.get(n.packId)
+        if (Array.isArray(profile?.stages)) n.packProfile = { stages: profile.stages }
+      }
+      checks.push({ name: '样例走通顺序、并行汇合及确认', ok: exercise(sample, false) })
+      if (allNodes(sample).some((n) => n.loop))
+        checks.push({ name: '样例退回、限次重做与复验通过', ok: exercise(sample, true) })
     } catch (e) {
       throw new WorkflowError('隔离试跑未通过 · ' + e.message)
     }
