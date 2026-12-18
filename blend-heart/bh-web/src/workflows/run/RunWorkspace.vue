@@ -3,8 +3,9 @@ import {computed,ref,provide,nextTick,watch} from 'vue'
 import {useRoute,useRouter} from 'vue-router'
 import {ArrowLeft,Close,Refresh,VideoPause,VideoPlay} from '@element-plus/icons-vue'
 import {progress,titleOf,nodeById} from '../present.js'
-import {outputsOf} from '../shared/artifacts.js'
+import {outputsOf,groups} from '../shared/artifacts.js'
 import {useRun} from './useRun.js'
+import {instanceListReturn} from './instanceListReturn.js'
 import {nextActions} from './nextAction.js'
 import {workspaceWait} from './workspaceWait.js'
 import RunNextAction from './RunNextAction.vue'
@@ -26,6 +27,7 @@ import ScheduleDialog from './ScheduleDialog.vue'
 
 const props=defineProps({id:{type:String,required:true}})
 const route=useRoute(),router=useRouter()
+const backToList=instanceListReturn(router.options.history.state.back,Object.keys(groups))
 provide('workflowConversations',createConversations())
 const {run,modal,busy,failure,stale,notice,error,loading,dirty,show,close,act,submit,refresh,refreshAnswer}=useRun(props.id)
 const tabs={graph:'画布',list:'清单',outputs:'产物',log:'记录',tasks:'关联任务'}
@@ -112,7 +114,7 @@ watch(()=>route.query.node,()=>{if(!notice.value?.receipt&&!notice.value?.error)
   <template v-else>
    <header class="wf-head">
     <div class="wf-row identity">
-      <router-link to="/flows/instances" class="wf-btn icon small" title="运行记录" aria-label="运行记录"><ArrowLeft/></router-link>
+      <router-link :to="backToList" class="wf-btn icon small" title="运行记录" aria-label="运行记录"><ArrowLeft/></router-link>
       <h1 class="wf-cut" :title="titleOf(run)">{{titleOf(run)}}</h1>
       <FlowStatus :state="run"/>
       <small>{{totals.completed}} / {{totals.total}} 已完成</small>
