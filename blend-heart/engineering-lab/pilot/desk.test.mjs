@@ -9,12 +9,14 @@ test('人工版本台：受保护、旧版本不能伪托、显示轮次和明�
   const dir=join(out,runId);await mkdir(dir)
   await writeFile(join(dir,'candidate.json'),JSON.stringify({round:2,build}))
   for(const [n,pass] of [[1,false],[2,true]])await writeFile(join(dir,'qa-'+n+'.json'),JSON.stringify({round:n,pass}))
-  let touched, change
+  let touched, change, accepts=0
   const backend={url:'http://127.0.0.1:6666',api:async path=>{
     const run={id:runId,status:'running',template:{name:'公司研发试点 · 示例'},inputs:{title:'<示例>'},nodes:{stageSign:{review:'human',status:'review'}}}
     return path==='/runs'?{runs:[run]}:{run}
   }}
-  const control={deploy:async body=>{touched=body;if(body.build!==build||body.round!==2)throw Error('旧制品')},
+  const control={deploy:async body=>{touched=body;if(body.build!==build||body.round!==2)throw Error('旧制品')
+      accepts++;throw Error('部署已受理，响应丢失')},
+    lookupDeployment:async request=>({status:accepts&&request.build===build&&request.round===2?'accepted':'not_found',mounted:true}),
     manageProduct:async body=>{if(body.unitPriceCents!==undefined)change=body;return {name:'测试品',available:2,revision:1,unitPriceCents:500}},
     preview:()=>null}
   const desk=await startPilotDesk({out,backend,control})
@@ -37,7 +39,13 @@ test('人工版本台：受保护、旧版本不能伪托、显示轮次和明�
   assert.equal((await submit('/deploy',{round:2,build},'http://external.invalid')).status,403)
   assert.equal(touched,undefined)
   assert.equal((await submit('/deploy',{round:1,build})).status,409)
-  assert.equal((await submit('/deploy',{round:2,build})).status,303)
+  const recovered=await submit('/deploy',{round:2,build})
+  assert.equal(recovered.status,303)
+  assert.equal(recovered.headers.get('location'),'/?deployment=recovered')
+  const after=await fetch(origin+recovered.headers.get('location'),{headers:{cookie}}).then(r=>r.text())
+  assert.match(after,/已查到原部署回执，没有重复部署/)
+  assert.match(after,/本轮已部署/)
+  assert.equal(accepts,1)
   assert.deepEqual(touched,{runId,round:2,build})
   assert.equal((await submit('/product',{sku:'mug',revision:1,unitPriceCents:450})).status,303)
   assert.equal(change.unitPriceCents,450)

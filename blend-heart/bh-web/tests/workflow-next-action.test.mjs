@@ -51,3 +51,32 @@ test('旧日志是证据待核对，界面只给复查入口，不给批准或�
  run.controls.nodes.a=[]
  assert.equal(nextActions(run)[0].button,'查看待核对证据')
 })
+
+test('回执未知优先提示核对原跑次，刷新入口不派工，不将未知当成失败',()=>{
+ const run=fixture()
+ run.paused=false
+ run.status='running'
+ run.nodes.b={status:'running',reason:'没有收到部署回执',execution:{stage:'unknown'}}
+ run.controls.nodes.b=[]
+ const [item,other]=nextActions(run)
+ assert.equal(item.id,'b')
+ assert.equal(item.title,'执行结果待核实')
+ assert.equal(item.detail,'没有收到部署回执')
+ assert.match(item.hint,/原跑次.*不要重新派工/)
+ assert.equal(item.action,'node')
+ assert.deepEqual(item.secondary,{button:'刷新状态',action:'refresh'})
+ assert.equal(other.id,'a')
+ run.nodes.b.execution.stage='running'
+ assert.deepEqual(nextActions(run).map(v=>v.id),['a'])
+})
+
+test('待人工确认和复查显示相应上下文，不生成新的执行操作',()=>{
+ const run=fixture()
+ run.controls.nodes.a=['approve']
+ run.nodes.a.review='human'
+ assert.match(nextActions(run)[0].hint,/本轮的确认依据/)
+ run.controls.nodes.a=['recheck']
+ const [item]=nextActions(run)
+ assert.match(item.hint,/不重新执行/)
+ assert.equal(item.action,'node')
+})

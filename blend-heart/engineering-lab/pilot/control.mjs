@@ -16,11 +16,17 @@ const isHash=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value)
 const reqId=value=>typeof value==='string'&&/^wf-[a-f0-9]{32}$/.test(value)
 const md=(title,result)=>'# '+title+'\n\n\x60\x60\x60json\n'+JSON.stringify(result,null,2)+'\n\x60\x60\x60\n'
 const safeGate=/^pilot-(candidate|quality|deploy|qa|release)$/
+const mountKey=(runId,round,build)=>runId+':'+round+':'+build
 
-export async function startPilotControl({out,token,platform,sources,verifyQuality}){
+export function deploymentRequestKey({runId,round,build}){
+  assert.ok(reqId(runId)&&isHash(build)&&[1,2].includes(round),'无效的部署请求')
+  return sha('bh-pilot-deploy/v1:'+runId+':'+round+':'+build)
+}
+
+export async function startPilotControl({out,token,platform,sources,verifyQuality,afterDeployAccepted}){
   await mkdir(out,{recursive:true})
   const names=new Map(Object.entries(cases).map(([id,c])=>['公司研发试点 · '+c.title,id]))
-  const active=new Set(), mountedApps=new Map(), deploying=new Map()
+  const active=new Set(), mountedApps=new Map(), mounting=new Map(), deploying=new Map()
   async function bootStorefront(dir,build,bytes,dataKind){
     const bundle=unpack(bytes)
     assert.match(build,/^[a-f0-9]{64}$/)
@@ -69,6 +75,43 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
     for await(const part of req){bytes+=part.length;if(bytes>60000)throw Error('请求过大');parts.push(part)}
     return JSON.parse(Buffer.concat(parts).toString('utf8'))
   }
+  async function deploymentInput({runId,round,build,requestKey=deploymentRequestKey({runId,round,build})}){
+    assert.equal(requestKey,deploymentRequestKey({runId,round,build}),'部署请求标识不匹配')
+    const dir=join(out,runId),candidate=await read(file(dir,'candidate'),null)
+    assert.ok(candidate?.build===build&&candidate.round===round,'版本台不能部署旧制品')
+    return {runId,round,build,requestKey,dir,candidate}
+  }
+  async function acceptedDeployment(scope){
+    const {dir,runId,round,build,requestKey}=scope
+    const record=await read(file(dir,'stage-'+round),null)
+    if(!record)return null
+    assert.ok(record.runId===runId&&record.round===round&&record.build===build&&record.confirmed===true&&
+      (!record.requestKey||record.requestKey===requestKey),'部署回执与当前候选不匹配')
+    return record
+  }
+  async function lookupDeployment(request){
+    const scope=await deploymentInput(request)
+    const receipt=await acceptedDeployment(scope)
+    return {status:receipt?'accepted':deploying.has(scope.requestKey)?'pending':'not_found',requestKey:scope.requestKey,
+      ...(receipt&&{receipt,mounted:mountedApps.has(mountKey(scope.runId,scope.round,scope.build))})}
+  }
+  async function ensureStaging(scope,bytes){
+    const {dir,runId,round,build}=scope
+    const key=mountKey(runId,round,build)
+    if(mountedApps.has(key))return mountedApps.get(key)
+    if(mounting.has(key))return mounting.get(key)
+    const task=(async()=>{
+      const app=await bootStorefront(dir,build,bytes)
+      try{
+        const health=await fetch(app.url+'/',{signal:AbortSignal.timeout(5000)})
+        assert.ok(health.ok&&/商品|商城/.test(await health.text()),'测试环境商品页未就绪')
+        mountedApps.set(key,app)
+        return app
+      }catch(error){await app.close();throw error}
+    })()
+    mounting.set(key,task)
+    try{return await task}finally{mounting.delete(key)}
+  }
   async function endpoint(b){
     const id=names.get(b.template)
     assert.ok(id&&b.project===cases[id].systems[0]&&reqId(b.runId)&&safeGate.test(b.gate),'未知演练任务')
@@ -109,8 +152,9 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
     }
     const quality=await read(file(dir,'quality-'+round),null)
     assert.equal(quality?.build,prev.build,'未通过本制品的 CI')
-    const mounted=await read(file(dir,'stage-'+round),null)
-    assert.equal(mounted?.build,prev.build,'版本台尚未部署并确认这个制品')
+    const deployment={runId:b.runId,round,build:prev.build}
+    const mounted=await acceptedDeployment({...deployment,dir,requestKey:deploymentRequestKey(deployment)})
+    assert.ok(mounted,'版本台尚未部署并确认这个制品')
     if(b.gate==='pilot-deploy'){
       verify(b,'quality','build.quality',quality)
       const r=await report(dir,'deploy-'+round,mounted,'本轮测试环境部署回执')
@@ -124,8 +168,7 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
         const {reportDigest,...payload}=race
         return {runId:b.runId,attempt:b.attempt,round:b.round,verdict:race.pass?'pass':'reject',summary:race.summary,document:md('真实接口与跟踪证据',payload)}
       }
-      const stagingApp=mountedApps.get(b.runId+':'+round)
-      assert.ok(stagingApp,'当前四层应用未启动，不能用旧版本替代')
+      const stagingApp=await ensureStaging({runId:b.runId,round,build:prev.build,dir},packageBytes)
       const storefront=await checkStorefront(stagingApp.url,{cart:id==='flash-stock'})
       // No release approval before verifying the advanced workflows against
       // this exact staged candidate. The auxiliary service below is separate.
@@ -189,33 +232,38 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
   return {url:'http://127.0.0.1:'+server.address().port,
-    async deploy({runId,round,build}){
-      assert.ok(reqId(runId)&&isHash(build)&&[1,2].includes(round))
-      const dir=join(out,runId), candidate=await read(file(dir,'candidate'),null)
-      assert.ok(candidate?.build===build&&candidate.round===round,'版本台不能部署旧制品')
-      const quality=await read(file(dir,'quality-'+round),null)
-      assert.equal(quality?.build,build,'未取得同制品 CI')
-      const bytes=await readFile(join(dir,'round-'+round+'-source.json.gz'))
-      assert.equal(sha(bytes),build)
-      const key=runId+':'+round
-      if(deploying.has(key))return deploying.get(key)
+    lookupDeployment,
+    async deploy(request){
+      const scope=await deploymentInput(request)
+      const {dir,runId,round,build,requestKey,candidate}=scope
+      if(deploying.has(requestKey))return deploying.get(requestKey)
       const task=(async()=>{
-        let app=mountedApps.get(key)
-        if(!app){app=await bootStorefront(dir,build,bytes);mountedApps.set(key,app)}
-        const health=await fetch(app.url+'/',{signal:AbortSignal.timeout(5000)})
-        assert.ok(health.ok&&/商品|商城/.test(await health.text()),'测试环境商品页未就绪')
-        const mounted={runId,round,build,variant:candidate.variant,target:'isolated-staging',operator:'测试演练操作者',confirmed:true}
+        // Lookup intention before effects, even after a process restart. A
+        // confirmed SQLite staging store can be reopened without accepting a
+        // second deployment or producing a second signed receipt.
+        const previous=await acceptedDeployment(scope)
+        if(previous&&mountedApps.has(mountKey(runId,round,build)))return previous
+        const quality=await read(file(dir,'quality-'+round),null)
+        assert.equal(quality?.build,build,'未取得同制品 CI')
+        const bytes=await readFile(join(dir,'round-'+round+'-source.json.gz'))
+        assert.equal(sha(bytes),build,'构建字节摘要已变化')
+        await ensureStaging(scope,bytes)
+        await deploymentInput(scope)
+        if(previous)return previous
+        const mounted={runId,round,build,variant:candidate.variant,target:'isolated-staging',
+          operator:'测试演练操作者',confirmed:true,requestKey,deploymentId:'stage-'+requestKey}
         await save(file(dir,'stage-'+round),mounted)
+        await afterDeployAccepted?.(structuredClone(mounted))
         return mounted
       })()
-      deploying.set(key,task)
-      try{return await task}finally{deploying.delete(key)}
+      deploying.set(requestKey,task)
+      try{return await task}finally{deploying.delete(requestKey)}
     },
-    preview:(id,round)=>mountedApps.get(id+':'+round)?.url,
+    preview:(id,round,build)=>mountedApps.get(mountKey(id,round,build))?.url,
     async manageProduct({runId,sku,revision,unitPriceCents}){
       assert.ok(reqId(runId)&&['keyboard','mug'].includes(sku),'无效的演练商品')
       const current=await read(file(join(out,runId),'candidate'),null)
-      const app=current&&mountedApps.get(runId+':'+current.round)
+      const app=current&&mountedApps.get(mountKey(runId,current.round,current.build))
       assert.ok(app,'请先部署本轮候选')
       const change=unitPriceCents!==undefined
       if(change)assert.ok(Number.isSafeInteger(revision)&&revision>0&&Number.isSafeInteger(unitPriceCents)&&unitPriceCents>=1&&unitPriceCents<=999999,'请填写正确的版本与金额（分）')
@@ -230,7 +278,7 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
     async simulateSettlement({runId,type,orderId,mode,stock=false}){
       assert.ok(reqId(runId),'无效的演练批次')
       const current=await read(file(join(out,runId),'candidate'),null)
-      const app=current&&mountedApps.get(runId+':'+current.round)
+      const app=current&&mountedApps.get(mountKey(runId,current.round,current.build))
       assert.ok(app,'请先部署本轮候选')
       if(!stock){
         assert.ok(type==='payment'||type==='rule','只允许批准的合成事件')

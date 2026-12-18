@@ -1,6 +1,7 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, h, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { openUiQaEnabled } from "../features/personal/workflowReadCard.js";
 import ChatPanel from "../features/personal/ChatPanel.vue";
 import TodayPanel from "../features/personal/TodayPanel.vue";
 import CommitmentsPanel from "../features/personal/CommitmentsPanel.vue";
@@ -15,6 +16,12 @@ import "../features/personal/personal.css";
 
 const { state, error, loading, busy, notice, unread, refresh, act, checkNow } = usePersonalAgent();
 const route = useRoute();
+const enableOpenUi = computed(() => openUiQaEnabled(import.meta.env.VITE_BH_OPENUI_QA, route.query.openui));
+const WorkflowReadCard = defineAsyncComponent({
+  loader: () => import("../features/personal/WorkflowReadCard.vue"),
+  errorComponent: { render: () => h('p', {role:'status'}, '试验卡片暂不可用，聊天不受影响。') },
+});
+
 const chat = useRongrongChat();
 const petMood = computed(() => chatMood({ thinking: chat.thinking.value, connection: chat.connection.value, phase: chat.phase.value }));
 const tab = ref("today");
@@ -63,7 +70,9 @@ onUnmounted(() => window.removeEventListener(PERSONAL_PANEL_EVENT, requestedPane
     </header>
     <div class="personal-mobile-switch" aria-label="助手视图"><button type="button" :class="{ selected: !mobileSpace }" :aria-pressed="!mobileSpace" @click="mobileSpace = false">和融融聊聊</button><button type="button" :class="{ selected: mobileSpace }" :aria-pressed="mobileSpace" @click="mobileSpace = true">我的空间<span v-if="unread" class="personal-badge">{{ unread }}</span></button></div>
     <div class="personal-layout">
-      <ChatPanel ref="chatPanel" class="personal-chat-area" :name="state?.profile.name || ''" @memory="create('memory')" @commitment="kind => create(kind || 'commitment')" @activity="refresh({ silent: true })" />
+      <ChatPanel ref="chatPanel" class="personal-chat-area" :name="state?.profile.name || ''" @memory="create('memory')" @commitment="kind => create(kind || 'commitment')" @activity="refresh({ silent: true })">
+        <template v-if="enableOpenUi" #chat-extra><WorkflowReadCard /></template>
+      </ChatPanel>
       <aside class="personal-space" aria-label="我的个人空间">
         <nav class="personal-tabs" aria-label="个人空间栏目"><button v-for="item in tabs" :key="item.id" type="button" :class="{ selected: tab === item.id }" :aria-current="tab === item.id ? 'page' : undefined" @click="tab = item.id">{{ item.label }}<span v-if="item.id === 'today' && unread" class="personal-badge">{{ unread }}</span></button></nav>
         <div class="personal-space-scroll" :aria-busy="loading">

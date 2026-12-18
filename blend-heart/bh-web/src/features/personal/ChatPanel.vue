@@ -81,6 +81,7 @@ onUnmounted(stopWatch);
     <p v-if="hint" class="personal-inline-notice" role="status">{{ hint }}</p>
     <p v-if="chatError" class="personal-error" role="alert">{{ chatError }}</p>
     <p v-if="syncError || connection === 'offline'" class="personal-inline-notice" role="status">{{ syncError || statusText }} <button type="button" class="personal-link" @click="hydrate">重新连接</button></p>
+    <slot name="chat-extra" />
     <div class="personal-chat-log">
     <div ref="logEl" class="personal-chat-scroll" tabindex="0" aria-label="对话记录" @scroll.passive="onScroll">
       <div v-if="!log.length && !thinking" class="personal-welcome">

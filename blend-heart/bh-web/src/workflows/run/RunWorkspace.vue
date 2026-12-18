@@ -57,6 +57,7 @@ function select(id){
 }
 function openNext(item){
  if(item.action==='node'&&item.id){select(item.id);return}
+ if(item.action==='refresh'){if(!busy.value&&!loading.value)refresh();return}
  if(busy.value||dirty.value)return
  const node=item.id&&nodeById(run.value,item.id)
  if(item.action==='answer'){
@@ -130,7 +131,7 @@ watch(()=>route.query.node,()=>{if(!notice.value?.receipt&&!notice.value?.error)
     <span class="wf-flex">{{notice.message}}</span>
     <button type="button" class="wf-btn icon small link" aria-label="关闭状态提示" @click="notice=null"><Close/></button>
    </div>
-   <RunNextAction :items="queue" :busy="busy||dirty" :selected="selected?.id" @open="openNext"/>
+   <RunNextAction :items="queue" :busy="busy||dirty" :read-busy="busy||loading" :selected="selected?.id" @open="openNext"/>
    <div class="wf-row between bar">
     <nav class="wf-tabs" aria-label="流程视图">
      <button v-for="(label,key) in tabs" :key="key" type="button" :aria-pressed="current===key" @click="changeTab(key)">{{label}}<small v-if="key==='outputs'&&outputCount">{{outputCount}}</small></button>

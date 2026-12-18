@@ -60,7 +60,16 @@ export async function startPilotDesk({backend,out,control,storefront}){
           return redirect('/product?runId='+runId+'&changed=1')
         }
         if(run.nodes.stageSign?.review!=='human'||run.nodes.stageSign.status!=='review')return deny()
-        await control.deploy({runId,round:Number(form.get('round')),build:form.get('build')})
+        const request={runId,round:Number(form.get('round')),build:form.get('build')}
+        try{await control.deploy(request)}catch(error){
+          // A failure to receive the POST response does not imply that the
+          // external side effect failed. Query before showing retry.
+          if(!control.lookupDeployment)throw error
+          const known=await control.lookupDeployment(request).catch(()=>null)
+          if(known?.status==='accepted')return redirect('/?deployment=recovered')
+          if(known?.status==='pending')return redirect('/')
+          throw error
+        }
         return redirect('/')
       }
       if(req.method!=='GET')return deny()
@@ -107,17 +116,19 @@ export async function startPilotDesk({backend,out,control,storefront}){
       const pilot=runs.filter(r=>r.template.name.startsWith('公司研发试点 · ')&&idOf(r.id))
       const cards=await Promise.all(pilot.map(async r=>{
         const dir=join(out,r.id),candidate=await safeRead(join(dir,'candidate.json'))
-        const staged=candidate&&await safeRead(join(dir,'stage-'+candidate.round+'.json'))
+        const lookup=candidate&&await control.lookupDeployment?.({runId:r.id,round:candidate.round,build:candidate.build}).catch(()=>null)
+        const staged=candidate&&!control.lookupDeployment&&await safeRead(join(dir,'stage-'+candidate.round+'.json'))
         const live=r.nodes.stageSign?.review==='human'&&r.nodes.stageSign.status==='review'
-        const ready=candidate&&staged?.build===candidate.build
-        const preview=ready&&control.preview(r.id,candidate.round)
-        return `<article><h2>${escape(r.inputs.title||r.template.name)}</h2><span class="badge">${r.status==='done'?'已归档 · 模拟上线通过':live&&ready?'本轮已部署 · 等融核确认':live?'等操作员部署':ready?'测试制品已部署':r.status==='running'?'流程运行中':'流程状态：'+escape(r.status)}</span>
+        const ready=lookup?.status==='accepted'||Boolean(candidate&&staged?.build===candidate.build)
+        const pending=lookup?.status==='pending'
+        const preview=ready&&control.preview(r.id,candidate.round,candidate.build)
+        return `<article><h2>${escape(r.inputs.title||r.template.name)}</h2><span class="badge">${r.status==='done'?'已归档 · 模拟上线通过':live&&ready?'本轮已部署 · 等融核确认':live&&pending?'部署处理中，等待回执':live?'等操作员部署':ready?'测试制品已部署':r.status==='running'?'流程运行中':'流程状态：'+escape(r.status)}</span>
         ${candidate?`<p>第 ${candidate.round} 轮 · 制品 <code>${escape(candidate.build)}</code></p>`:''}
-        ${live&&candidate&&!ready?`<form method="post" action="/deploy"><input type="hidden" name="runId" value="${r.id}"><input type="hidden" name="round" value="${candidate.round}"><input type="hidden" name="build" value="${escape(candidate.build)}"><button>部署并确认可测</button></form>`:''}
+        ${live&&candidate&&!pending&&(!ready||lookup?.mounted===false)?`<form method="post" action="/deploy"><input type="hidden" name="runId" value="${r.id}"><input type="hidden" name="round" value="${candidate.round}"><input type="hidden" name="build" value="${escape(candidate.build)}"><button>${ready?'恢复本轮测试环境':'部署并确认可测'}</button></form>`:''}
         ${live&&ready?'<p class="muted">现在回融核批准「人工部署测试环境并确认制品」。</p>':''}
         <p>${preview?`<a href="${preview}">打开本轮商品页</a> · <a href="${preview}/lab">进阶业务验收</a> · <a href="/product?runId=${r.id}">管理商品</a> · <a href="/settlement?runId=${r.id}">模拟付款</a> · `: ''}<a href="${backend.url}/flows/instances/${r.id}">打开融核实例</a> · <a href="/evidence?runId=${r.id}">看本轮测试/日志</a></p></article>`
       }))
-      return html(200,'试点版本与测试证据',`<h1>版本与测试证据</h1><p class="muted">仅本地模拟。冻结候选、人工部署和融核验收分别留痕，不连接公司或生产。</p>${menu}${cards.join('')||'<div class="empty">尚无演练实例。回融核选择需求，走完评审和候选构建后再到这里部署。</div>'}`)
+      return html(200,'试点版本与测试证据',`<h1>版本与测试证据</h1>${u.searchParams.get('deployment')==='recovered'?'<p role="status">已查到原部署回执，没有重复部署。</p>':''}<p class="muted">仅本地模拟。冻结候选、人工部署和融核验收分别留痕，不连接公司或生产。</p>${menu}${cards.join('')||'<div class="empty">尚无演练实例。回融核选择需求，走完评审和候选构建后再到这里部署。</div>'}`)
     }catch(e){return html(409,'尚未完成',`<h1>当前不能继续</h1><p class="err">${escape(e.message)}</p><a href="/">返回版本台刷新</a>`)}
   })
   server.listen(0,'127.0.0.1')
