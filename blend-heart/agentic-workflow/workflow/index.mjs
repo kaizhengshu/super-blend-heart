@@ -1,5 +1,5 @@
 import {publicAttempt} from './report.mjs'
-import {listNode,listRun} from './list-view.mjs'
+import {canListRun,listControls,listNode,listRun} from './list-view.mjs'
 import { documentName } from './evidence-contract.mjs'
 import { reportOf,createDelivery } from './delivery.mjs'
 import {createArtifactDrafts} from './artifact-drafts.mjs'
@@ -61,7 +61,7 @@ export function createWorkflow({
     const {signature,normalizedSignature,notified,noticeCursor,executionPolicy,...result}=run
     if(executionPolicy)result.policyVersion=executionPolicy.version
     // Closed records need reconciliation state, not today's workspace or lease probes.
-    const available=controls(run,terminal(run)?{now:clock()}:context(run))
+    const available=summary?listControls(run):controls(run,terminal(run)?{now:clock()}:context(run))
     if(run.delivery?.status==='pending'){
       available.actions=[]
       for(const id of Object.keys(available.nodes))available.nodes[id]=[]
@@ -244,8 +244,21 @@ export function createWorkflow({
       case 'POST /preview':return preview(body)
       case 'POST /runs':return launch(body)
       case 'GET /runs': {
-        const summary=query.get('view')==='list'
-        return {runs:repo.keys().map(key=>view(repo.load(key),false,summary)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt))}
+        const sortRecords=runs=>runs.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))
+        if(query.get('view')!=='list')return {runs:sortRecords(repo.keys().map(key=>view(repo.load(key),false)))}
+        const runs=[],unavailable=[]
+        for(const key of repo.keys()){
+          let row
+          try{row=repo.load(key)}
+          catch(e){
+            if(!(e instanceof WorkflowError)||!['unreadable','missing_run'].includes(e.code))throw e
+            unavailable.push(key)
+            continue
+          }
+          if(!canListRun(row,key)){unavailable.push(key);continue}
+          runs.push(view(row,false,true))
+        }
+        return {runs:sortRecords(runs),...(unavailable.length&&{unavailable:unavailable.sort()})}
       }
     }
     const m=/^\/runs\/(wf-[a-f0-9]{32})(?:\/(.+))?$/.exec(path)

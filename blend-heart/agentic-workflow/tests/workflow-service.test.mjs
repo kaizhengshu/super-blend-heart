@@ -691,7 +691,7 @@ test('closed history never probes current working trees, while archive corruptio
  const {runs:compact}=await restored.request('GET','/runs',{},new URLSearchParams({view:'list'}))
  assert.deepEqual(compact.find(item=>item.id===stopped.id).controls.nodes.write,['reconcile'],'needs-review badges keep their old source')
  assert.equal(compact.find(item=>item.id===archived.id).nodes.write.status,'unverified')
- assert.deepEqual(checked,[active.id,active.id])
+ assert.deepEqual(checked,[active.id],'the summary avoids admission probes even for active projects')
 })
 
 test('run list transfers status and searchable labels, not prompts, sessions, event history or artifact bodies',async t=>{
@@ -726,4 +726,32 @@ test('run list transfers status and searchable labels, not prompts, sessions, ev
  const damaged=(await rows()).runs.find(row=>row.id===closed.id)
  assert.equal(damaged.status,'blocked')
  assert.equal(damaged.nodes.write.status,'unverified')
+})
+
+test('one unreadable state does not swallow the overview or affect the existing write guard',async t=>{
+ const {adapter,sent}=controlled()
+ const checked=[]
+ adapter.checks=run=>{checked.push(run.id);return {}}
+ const {app,create,state}=fixture(t,{adapter})
+ const active=await own(app,[[write]],{title:'可查阅的在途实例'},'independent-active')
+ assert.equal(active.status,'running')
+ const second=await own(app,[[sign]],{title:'等待人工核对'},'independent-review')
+ assert.equal(second.status,'review')
+ const bad='wf-'+'e'.repeat(32), missing='wf-'+'d'.repeat(32), incomplete='wf-'+'f'.repeat(32)
+ writeFileSync(join(state,'instances',bad+'.json'),'{"private": "invalid synthetic fragment"')
+ writeFileSync(join(state,'instances',missing+'.json'),'null')
+ writeFileSync(join(state,'instances',incomplete+'.json'),JSON.stringify({id:incomplete,status:'running'}))
+ const restored=create()
+ const get=()=>restored.request('GET','/runs',{},new URLSearchParams({view:'list'}))
+ checked.length=0
+ const view=await get()
+ assert.deepEqual(view.unavailable,[missing,bad,incomplete])
+ assert.deepEqual(view.runs.map(r=>r.id).sort(),[active.id,second.id].sort())
+ assert.equal(view.runs.find(r=>r.id===active.id).status,'running')
+ assert.equal(view.runs.find(r=>r.id===second.id).status,'review')
+ assert.deepEqual(checked,[],'read-only overview need not enter present-day admission checks')
+ assert.ok(!JSON.stringify(view).includes('invalid synthetic fragment'))
+ await assert.rejects(restored.request('GET','/runs'),err=>['unreadable','missing_run'].includes(err.code))
+ await assert.rejects(restored.request('POST','/runs/'+active.id+'/tick'),err=>['unreadable','missing_run'].includes(err.code))
+ assert.equal(sent.length,1,'listing available records did not authorize a new dispatch')
 })

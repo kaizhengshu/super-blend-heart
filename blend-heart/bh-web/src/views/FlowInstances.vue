@@ -39,7 +39,12 @@ const {value:data,loading,error,refresh}=useResource(signal=>{
   <LoadNotice v-else-if="!data" :loading="loading" :error="error" disabled-on404 @retry="refresh"/>
   <template v-else>
    <LoadNotice v-if="error" compact :error="error" @retry="refresh"/>
-   <RunList v-if="current==='runs'" :runs="data.runs"/>
+   <template v-if="current==='runs'">
+    <p v-if="data.unavailable?.length" class="wf-note warn" role="status">
+      有 {{data.unavailable.length}} 条流程记录暂不可读，只显示可读取的记录。
+    </p>
+    <RunList v-if="data.runs.length||!data.unavailable?.length" :runs="data.runs"/>
+   </template>
    <OutputsList v-else-if="current==='outputs'" :runs="data.runs"/>
    <TaskGroups v-else :key="current" :mode="current" :runs="data.runs" @refresh="refresh"/>
   </template>
