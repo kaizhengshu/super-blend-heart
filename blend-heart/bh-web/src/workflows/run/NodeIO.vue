@@ -7,7 +7,7 @@ import {hasMachineHandoff} from './receivedHandoff.js'
 import {nodeById} from '../present.js'
 
 const props=defineProps({run:{type:Object,required:true},node:{type:Object,required:true},state:{type:Object,required:true}})
-defineEmits(['output','select'])
+defineEmits(['output','select','resume-reading'])
 const machine=computed(()=>hasMachineHandoff(props.node))
 const dependencies=computed(()=>(props.state.dependencies||[]).filter(dep=>!machine.value||dep.role!=='upstream'))
 const roleNames={upstream:'上游',phase:'本题前序阶段',rework:'返工依据'}
@@ -15,7 +15,7 @@ const conflicts=computed(()=>(props.run.conflicts||[]).filter(g=>g.entries.some(
 </script>
 <template>
  <div class="wf-stack io">
-  <ReceivedHandoff v-if="machine" :run-id="run.id" :node="node" :state="state" />
+  <ReceivedHandoff v-if="machine" :run-id="run.id" :node="node" :state="state" @resume-reading="$emit('resume-reading',$event)" />
   <section v-if="node.kind!=='human'">
    <h4>预期产物</h4><p>{{node.expected||'按任务要求交付'}}</p>
   </section>

@@ -1,20 +1,22 @@
 <script setup>
-import {computed,onUnmounted,ref,watch} from 'vue'
+import {computed,onActivated,onDeactivated,onUnmounted,ref,watch} from 'vue'
 import {workflowApi} from '../client.js'
 import {phases} from '../present.js'
 import {receivedHandoff} from './receivedHandoff.js'
 import DocumentCanvas from '../../components/documents/DocumentCanvas.vue'
 const props=defineProps({runId:{type:String,required:true},node:{type:Object,required:true},state:{type:Object,required:true}})
+const emit=defineEmits(['resume-reading'])
 const view=computed(()=>receivedHandoff(props.node,props.state))
 const selection=ref(''),content=ref(null),failure=ref(''),loading=ref(false)
 const selected=computed(()=>view.value.files.find(file=>file.id===selection.value))
-let controller=null
+let controller=null,resume=false
 function close(){
  controller?.abort()
  selection.value='';content.value=null;failure.value='';loading.value=false
 }
-async function read(file){
- if(selection.value===file.id&&!failure.value){close();return}
+async function read(file,force=false){
+ if(force&&loading.value)return
+ if(!force&&selection.value===file.id&&!failure.value){close();return}
  controller?.abort()
  selection.value=file.id;content.value=null;failure.value='';loading.value=true
  const req=new AbortController()
@@ -24,8 +26,11 @@ async function read(file){
   if(req.signal.aborted)return
   if(typeof data?.content!=='string')throw Error()
   content.value=data.content
+  return true
  }catch{
-  if(!req.signal.aborted)failure.value='暂时无法读取绑定版本。不会改读其他同名文件。'
+  if(req.signal.aborted)return
+  failure.value='暂时无法读取绑定版本。不会改读其他同名文件。'
+  return false
  }finally{
   if(!req.signal.aborted)loading.value=false
  }
@@ -33,6 +38,21 @@ async function read(file){
 watch(()=>[props.runId,props.node.id,view.value.attempt,view.value.phase,view.value.bindingKey,selected.value?.id],
  ([run,node,attempt,phase,binding,id],[priorRun,priorNode,priorAttempt,priorPhase,priorBinding])=>{
  if(run!==priorRun||node!==priorNode||attempt!==priorAttempt||phase!==priorPhase||binding!==priorBinding||(!id&&selection.value))close()
+})
+// Cache the selection only. A new visit must verify access and the actual
+// bytes again, even if the run still shows the same binding.
+onDeactivated(()=>{
+ resume=!!selected.value
+ controller?.abort()
+ content.value=null;failure.value='';loading.value=false
+})
+onActivated(async()=>{
+ const file=resume?selected.value:null
+ resume=false
+ if(!file)return
+ emit('resume-reading',null)
+ const valid=await read(file,true)
+ if(valid!==undefined&&selected.value?.id===file.id)emit('resume-reading',valid)
 })
 onUnmounted(()=>controller?.abort())
 </script>
@@ -55,8 +75,9 @@ onUnmounted(()=>controller?.abort())
       <span class="peek">{{!view.bindingKey?'无法核实':selection===file.id?'收起':'查看'}}</span>
      </button>
      <div v-if="selection===file.id" class="preview">
+      <button type="button" class="wf-btn small link reread" :aria-disabled="loading" @click="read(file,true)">重新读取绑定版本</button>
       <p v-if="loading" role="status">正在读取绑定版本…</p>
-      <div v-else-if="failure" role="alert"><p>{{failure}}</p><button class="wf-btn small" type="button" @click="read(file)">重新读取</button></div>
+      <p v-else-if="failure" role="alert">{{failure}}</p>
       <DocumentCanvas v-else-if="content!==null" :key="file.id" :name="file.name" :content="content" :binary="file.binary"/>
      </div>
     </li>
@@ -72,5 +93,6 @@ onUnmounted(()=>controller?.abort())
 .r-list{list-style:none;padding:0;margin:0}.r-list li{border-top:1px solid var(--bh-line)}
 .file-btn{width:100%;border:0;padding:9px 3px;min-height:48px;background:transparent;color:inherit;cursor:pointer}
 .file-btn span:first-child{min-width:0;overflow-wrap:anywhere}.file-btn:hover{background:var(--wf-sky)}.peek{white-space:nowrap;color:var(--wf-accent)}
+.reread[aria-disabled=true]{opacity:.55;cursor:default}
 .preview{padding:6px 3px 10px;min-width:0}.preview .doc-canvas{max-width:100%}
 </style>

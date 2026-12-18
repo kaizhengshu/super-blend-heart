@@ -11,6 +11,7 @@ import NodeSession from './NodeSession.vue'
 import NodeIO from './NodeIO.vue'
 import NodeHistory from './NodeHistory.vue'
 import {useReadingPosition} from '../shared/useReadingPosition.js'
+import {receivedHandoff} from './receivedHandoff.js'
 
 const props=defineProps({run:{type:Object,required:true},node:{type:Object,required:true},inspect:String,attempt:String,busy:Boolean,readBusy:Boolean})
 const emit=defineEmits(['close','select','inspect','action','output','refresh'])
@@ -27,6 +28,22 @@ const tabs=computed(()=>({
  history:'记录'
 }))
 const current=computed(()=>Object.hasOwn(tabs.value,props.inspect)?props.inspect:'task')
+// The inactive panel is reusable only while the authority and exact handoff
+// version are unchanged. A later snapshot must not retain old evidence.
+const inputViewKey=computed(()=>{
+ const received=receivedHandoff(props.node,state.value)
+ return JSON.stringify([props.run.id,props.node.id,state.value.attempt,state.value.phase,
+  state.value.binding?.phase,received.bindingKey,received.recorded,received.files.map(f=>f.id),props.run.evidenceIssue||null])
+})
+const inputReadEpoch=ref(0)
+watch(inputViewKey,async()=>{
+ const restoreFocus=current.value==='io'&&holder.value?.contains(document.activeElement)
+ inputReadEpoch.value++
+ await nextTick()
+ if(restoreFocus&&current.value==='io'&&document.activeElement===document.body)
+  panel.value?.querySelector('[data-inspector-view="io"]')?.focus({preventScroll:true})
+},{flush:'sync'})
+
 const visibleState=computed(()=>current.value==='session'?chat.value:state.value)
 const waitingOnWorkspace=computed(()=>workspaceWait(state.value))
 const refreshOnly=computed(()=>waitingOnWorkspace.value==='unknown')
@@ -89,7 +106,14 @@ onBeforeUnmount(()=>{
  document.removeEventListener('keydown',keypress)
 })
 watch(()=>props.node.id,()=>{cancelDismiss();nextTick(()=>title.value?.focus({preventScroll:true}))})
-useReadingPosition(holder,()=>[props.run.id,props.node.id,current.value].join(':'))
+const restoreReading=useReadingPosition(holder,()=>[props.run.id,props.node.id,current.value,current.value==='io'?[inputViewKey.value,inputReadEpoch.value].join(':'):''].join(':'))
+async function resumeReading(valid){
+ await nextTick()
+ if(current.value!=='io'||!holder.value)return
+ if(valid)restoreReading()
+ else holder.value.scrollTop=0
+}
+
 </script>
 <template>
  <dialog ref="panel" class="wf-card inspector" :class="{full,leaving}" :aria-label="node.name+' 节点详情'" data-node-inspector @cancel.prevent="dismiss">
@@ -105,7 +129,7 @@ useReadingPosition(holder,()=>[props.run.id,props.node.id,current.value].join(':
     <button type="button" class="wf-btn icon link" title="收起节点详情" aria-label="收起节点详情" @click="closeDrawer"><Close/></button>
    </div>
    <nav class="wf-tabs" aria-label="节点详情视图">
-    <button v-for="(name,key) in tabs" :key="key" type="button" :aria-pressed="key===current" @click="$emit('inspect',key,key==='session'?attempt:null)">{{name}}</button>
+    <button v-for="(name,key) in tabs" :key="key" type="button" :aria-pressed="key===current" :data-inspector-view="key" @click="$emit('inspect',key,key==='session'?attempt:null)">{{name}}</button>
    </nav>
   </header>
   <div v-if="current==='session'&&!chat?.execution?.sessionId" class="wf-blank" role="status">
@@ -114,10 +138,12 @@ useReadingPosition(holder,()=>[props.run.id,props.node.id,current.value].join(':
     <button type="button" class="wf-btn link" @click="$emit('inspect','history')">查看执行记录</button>
   </div>
   <NodeSession v-else-if="current==='session'" :key="node.id+':'+chat.execution.sessionId+':'+(attempt||'')" :node="node" :run="run" :state="chat" :historical="!!history" @refresh="$emit('refresh')"/>
-  <div v-else ref="holder" class="inspect-body">
+  <div v-show="current!=='session'" ref="holder" class="inspect-body">
    <NodeTask v-if="current==='task'" :key="node.id" :run="run" :node="node" :state="state" :busy="busy" :actions="actions" @select="$emit('select',$event)" @action="$emit('action',$event)" @output="$emit('output',$event)"/>
-   <NodeIO v-else-if="current==='io'" :run="run" :node="node" :state="state" @select="$emit('select',$event)" @output="$emit('output',$event)"/>
-   <NodeHistory v-else :run="run" :node="node" :state="state" @output="$emit('output',$event)" @session="$emit('inspect','session',$event)"/>
+   <KeepAlive :key="inputViewKey" :max="1">
+    <NodeIO v-if="current==='io'" :run="run" :node="node" :state="state" @select="$emit('select',$event)" @output="$emit('output',$event)" @resume-reading="resumeReading"/>
+   </KeepAlive>
+   <NodeHistory v-if="current==='history'" :run="run" :node="node" :state="state" @output="$emit('output',$event)" @session="$emit('inspect','session',$event)"/>
   </div>
   <footer v-if="current!=='session'&&(state.status==='blocked'||primary.length||secondary.length&&current==='task')" class="wf-row">
    <button v-if="state.status==='blocked'" type="button" class="wf-btn" :class="{primary:refreshOnly}" :disabled="readBusy" @click="$emit('refresh')">只刷新状态</button>
