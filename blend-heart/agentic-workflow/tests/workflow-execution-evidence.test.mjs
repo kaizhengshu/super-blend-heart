@@ -92,6 +92,13 @@ test('03/10 · 忙时提示本会话卡点，格式补问只发一次，普通�
  const fixed=await observeAttempt(item,input,client,now)
  assert.equal(fixed.workflowReport.verificationIssue,undefined)
  assert.equal(fixed.workflowReport.documents.length,2)
+ // Even a valid-looking final reply cannot sign off a formatter that
+ // called an undeclared tool. Tools in the original run are not affected.
+ events.splice(-1,0,assistant('format-tool','msg_03',{type:'tool',tool:'fixture_read',state:{status:'completed'}}))
+ const changed=await observeAttempt(item,input,client,now)
+ assert.equal(changed.status,'workflow_unconfirmed')
+ assert.match(changed.error,/整理.*工具/)
+ assert.equal(changed.workflowReport,undefined)
 })
 
 test('原派工被打断后只接收紧邻补充轮次的有效同绑定回执',async()=>{

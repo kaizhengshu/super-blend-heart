@@ -33,6 +33,12 @@ export async function observeAttempt(record,data,client,now=Date.now()){
     const elapsed=now-Date.parse(record.formatRequestedAt||record.submittedAt)
     return elapsed>90000?uncertain('整理回执请求未核实送达，请打开原会话核对，未重复发送'):waiting(null,'delivered')
   }
+  // The original execution can use tools. Its text-only follow-up cannot
+  // turn a tool-bearing reply into a signed result, even with valid JSON.
+  if(formatRequest&&attemptMessages(messages,{initialMessageId:formatRequest}).some(m=>
+    m.parts?.some(p=>p.type==='tool'))){
+    return uncertain('只读整理出现工具调用，未签收结果；请核对原会话和产物，不会自动重发')
+  }
   const turns=attemptMessages(messages,record)
   let reply=latestCompletedAssistantTurn(turns)
   let continuation
