@@ -50,6 +50,21 @@ test('artifact center pages do not hide older results, change file identity, or 
  await rows.first().waitFor()
  assert.equal(await rows.count(),30,'rendering every artifact at once mounts more rows than the operator can see')
  const pager=page.getByRole('navigation',{name:'产物列表分页',exact:true})
+ await page.setViewportSize({width:320,height:700})
+ const geometry=await pager.evaluate(el=>({
+  width:document.documentElement.clientWidth,
+  content:document.documentElement.scrollWidth,
+  controls:[...el.querySelectorAll('button,select')].map(node=>{
+   const {x,y,width,height}=node.getBoundingClientRect()
+   return {x,y,width,height}
+  })
+ }))
+ assert.equal(geometry.width,320)
+ assert.equal(geometry.content,320)
+ assert.equal(geometry.controls.length,3)
+ assert.ok(geometry.controls.every(control=>control.x>=0&&control.x+control.width<=320&&control.width>=24&&control.height>=24))
+ assert.ok(Math.max(...geometry.controls.map(x=>x.y))-Math.min(...geometry.controls.map(x=>x.y))<5,'controls stay together at 320 CSS pixels')
+ await page.setViewportSize({width:390,height:800})
  const pages=pager.getByRole('combobox',{name:'产物页码',exact:true})
  await page.getByRole('button',{name:'选择合看',exact:true}).tap()
  await rows.locator('[data-source-run="'+first+'"]').tap()

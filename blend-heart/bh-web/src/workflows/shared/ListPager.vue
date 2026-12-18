@@ -16,4 +16,7 @@ defineEmits(['go'])
 .pager{justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--bh-line);padding:12px 16px}
 .pager small{margin-inline-end:auto}
 .pager select{width:auto;min-width:0;font-size:13px;padding:5px}
+/* Keep all three navigation controls together on narrow screens; text
+   may still wrap with zoom or wider labels without hiding a control. */
+@media(max-width:480px){.pager{gap:6px;padding-inline:8px}}
 </style>
