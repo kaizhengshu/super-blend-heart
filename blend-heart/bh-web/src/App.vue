@@ -42,6 +42,16 @@ const isCanvas = computed(() => route.meta.shell === "canvas" || (route.path.sta
 const isWorkbench = computed(() => route.meta.shell === "workbench" && String(route.params.id||"").startsWith("wf-"));
 // The instance workspaces and the instance list already have their own page title.
 const compactHeader = computed(() => isWorkbench.value || route.meta.compactHeader === true);
+// On narrow list views the bottom corner belongs to row actions. The same
+// companion remains available in the existing mobile menu; no preference changes.
+const drawerWidth = window.matchMedia("(max-width: 900px)");
+const narrowShell = ref(drawerWidth.matches);
+function syncShellWidth(event) { narrowShell.value = event.matches; }
+onMounted(() => drawerWidth.addEventListener("change", syncShellWidth));
+onBeforeUnmount(() => drawerWidth.removeEventListener("change", syncShellWidth));
+const showFloatingPet = computed(() => route.matched.length && petVisible.value && !isCompanion.value && !isCanvas.value &&
+  (!narrowShell.value || route.meta.mobileFloatingPet !== false));
+
 
 // 底座版本变化自动强制刷新（升级后用户/同事打开的控制台都能看到新代码）
 let verTimer = null;
@@ -312,7 +322,7 @@ function go(path) {
     </el-container>
     <button v-if="!isCanvas && asideOpen" class="aside-overlay" type="button" aria-label="关闭菜单" @click="closeAside" />
     <button v-if="!isCanvas" class="aside-toggle" type="button" :aria-label="asideHidden ? '展开菜单' : '收起菜单'" :title="asideHidden ? '展开菜单' : '收起菜单'" @click="toggleAside"><span aria-hidden="true">{{ asideHidden ? '›' : '‹' }}</span></button>
-    <RongrongFab v-if="route.matched.length && petVisible && !isCompanion && !isCanvas" />
+    <RongrongFab v-if="showFloatingPet" />
   </el-container>
   </el-config-provider>
 </template>

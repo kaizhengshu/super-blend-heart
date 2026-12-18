@@ -123,7 +123,7 @@ onBeforeUnmount(()=>{
      <button v-if="uncertain" type="button" class="wf-btn small" @click="view.feedback=null">我已核对</button>
     </div>
     <template v-if="data?.canSend&&!historical">
-     <textarea v-model="view.draft" maxlength="16000" class="wf-input" aria-label="发送到节点会话" rows="3" placeholder="补充上下文或追问进展…" :disabled="view.pending" @keydown.ctrl.enter.prevent="!$event.isComposing&&confirm('send')"/>
+     <textarea v-model="view.draft" maxlength="16000" class="wf-input" aria-label="发送到节点会话" rows="3" placeholder="补充上下文或追问进展…" :readonly="view.pending" @keydown.ctrl.enter.prevent="!$event.isComposing&&confirm('send')"/>
      <div class="wf-row between">
       <small>聊天不会批准或推进待办</small>
       <button type="button" class="wf-btn primary" :disabled="view.pending||!view.draft.trim()||uncertain||!!error" @click="confirm('send')"><Promotion/>{{view.pending?'处理中…':'发送消息'}}</button>
