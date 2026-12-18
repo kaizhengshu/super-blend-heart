@@ -26,6 +26,33 @@ export function decisions(state){
     pick(h,['phase','round','attempt','approval','peer','review','reuse']))
 }
 
+// The current slot in an attempt can be re-signed without creating a new
+// dispatch. Older approvals are recoverable from the exact attempt's events.
+export function approvalHistory(run,state){
+  const byAttempt=new Map([...state.history,state].filter(row=>row.approval?.kind==='approval').map(row=>[row.attempt,row]))
+  if(!byAttempt.size)return []
+  const past=new Map()
+  function entry(row,decision,currentForAttempt){
+    const {attempt,phase}=row, digest=decision.minutes?.digest
+    return {nodeId:state.id,attempt,...(phase&&{phase}),currentForAttempt,decision,
+      ...(digest&&{selection:['approval',state.id,attempt,decision.revision,digest].join(':')})}
+  }
+  for(const e of run.events||[]){
+    const action=e.decision, row=byAttempt.get(e.attempt), current=row?.approval
+    if(e.nodeId!==state.id||e.type!=='approval'||current?.kind!=='approval'||
+       action?.kind!=='approval'||action.outcome!=='approve'||action.attempt!==row.attempt||
+       action.at!==e.at||!Number.isSafeInteger(action.revision)||!Number.isSafeInteger(current.revision)||
+       action.revision>=current.revision)continue
+    const prior=past.get(row.attempt)||new Map()
+    prior.set(action.revision,entry(row,action,false))
+    past.set(row.attempt,prior)
+  }
+  return [...past].sort(([a],[b])=>a-b).flatMap(([attempt,prior])=>[
+    ...[...prior].sort(([a],[b])=>a-b).map(([,row])=>row),
+    entry(byAttempt.get(attempt),byAttempt.get(attempt).approval,true)
+  ])
+}
+
 export function attempts(state){
   return [...state.history,state].filter(h=>h.attempt&&(h.binding||h.receipt||h.approval||h.execution?.runId)).map(h=>({
     ...pick(h,['phase','round','attempt','status','note','reason','reuse','loopDecision','reviewIssue','handoffSnapshot']),
@@ -81,6 +108,11 @@ export function reportOf(run,{archive=false}={}){
         const item=[label(node.id),stages[record.phase],actor(a)+kind,a.outcome==='approve'?'通过':'退回',time(a.at)].filter(Boolean)
         signoffs.push('- '+item.join(' · ')+(a.note?'。'+display(a.note):'')+(a.minutes?'　'+files(a.minutes):''))
       }
+    }
+    for(const prior of approvalHistory(run,s).filter(row=>!row.currentForAttempt)){
+      const a=prior.decision
+      signoffs.push('- '+label(node.id)+' · 历史确认（本次已复签） · 第 '+prior.attempt+' 次 · '+time(a.at)+
+        (a.note?'。'+display(a.note):'')+(a.minutes?'　'+files(a.minutes):''))
     }
     if(s.reuse)signoffs.push('- '+label(node.id)+' · '+verdict(s)+'。'+display(s.reuse.note))
     if(r?.summary)summaries.push('### '+label(s.id)+' · '+info(s),'',display(r.summary),'')

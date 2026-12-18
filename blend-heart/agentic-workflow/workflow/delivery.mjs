@@ -8,7 +8,7 @@ import {join} from 'node:path'
 import {atomic,ensure,id,required,saveJson,sha,text,WorkflowError} from './data.mjs'
 import {allNodes,pick} from './definition.mjs'
 
-import {decisions,attempts,reportOf,publicExecution} from './report.mjs'
+import {decisions,approvalHistory,attempts,reportOf,publicExecution} from './report.mjs'
 export {reportOf}
 
 // Only the current attempt and accounted Matt phases may feed a new handoff.
@@ -185,14 +185,14 @@ export function createDelivery(root,files){
       const s=run.nodes[node.id]
       const phases=evidence.filter(e=>e.id===node.id)
       const artifacts=phases.flatMap(p=>p.artifacts)
-      const actions=decisions(s)
-      for(const decision of actions){
-        for(const action of [decision.approval,decision.peer]){
-          const ref=action?.minutes
-          if(ref&&!archived.has(ref.digest)){
-            retainMinutes(run,ref)
-            archived.add(ref.digest)
-          }
+      const actions=decisions(s), history=approvalHistory(run,s)
+      for(const action of [...actions.flatMap(decision=>[decision.approval,decision.peer]),...history.map(row=>row.decision)]){
+        const ref=action?.minutes
+        if(!ref)continue
+        if(archived.has(ref.digest))ensure(Buffer.byteLength(read(run,ref.digest))===ref.size,'审批纪要长度与记录不符',409)
+        else {
+          retainMinutes(run,ref)
+          archived.add(ref.digest)
         }
       }
       const registered=registeredArtifacts(s),operatorRecords=operatorArchiveInventory(node,s)
@@ -200,7 +200,7 @@ export function createDelivery(root,files){
         ...(s.execution&&{execution:publicExecution(s.execution)}),
         summary:s.receipt?.summary,git:s.receipt?.git,...(s.status==='done'&&s.publishedArtifacts&&{publishedArtifacts:s.publishedArtifacts}),
         ...(registered.length&&{registeredArtifacts:registered}),
-        ...(operatorRecords.length&&{operatorArchiveInventory:operatorRecords}),artifacts,phases,decisions:actions,attempts:attempts(s)}
+        ...(operatorRecords.length&&{operatorArchiveInventory:operatorRecords}),artifacts,phases,decisions:actions,...(history.length&&{approvalHistory:history}),attempts:attempts(s)}
     })
     saveJson(join(folder,'snapshot.json'),{template:run.template,inputs:run.inputs,origin:run.origin,events:run.events})
     atomic(join(folder,'overview.md'),reportOf(run,{archive:true}))
@@ -213,7 +213,16 @@ export function createDelivery(root,files){
       ensure(run.delivery?.status==='published','流程尚未归档，暂时没有报告文件',409)
       return join(dir(run),'overview.md')
     }
-    const belongs=Object.values(run.nodes).some(s=>[...s.history,s].some(row=>
+    const history=Object.values(run.nodes).flatMap(state=>approvalHistory(run,state))
+    const minutes=history.find(row=>row.decision.minutes?.digest===digest&&
+      (selection===undefined||row.selection===selection))
+    if(selection?.startsWith('approval:')){
+      ensure(minutes,'未找到选中的审批纪要',404)
+      retainMinutes(run,minutes.decision.minutes)
+      return file(run,digest)
+    }
+    if(minutes)retainMinutes(run,minutes.decision.minutes)
+    const belongs=!!minutes||Object.values(run.nodes).some(s=>[...s.history,s].some(row=>
       row.receipt?.artifacts?.some(a=>a.digest===digest)||row.approval?.minutes?.digest===digest))
     ensure(typeof digest==='string'&&belongs,'未找到本次流程的产物',404)
     const content=read(run,digest)
