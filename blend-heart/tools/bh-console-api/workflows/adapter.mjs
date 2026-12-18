@@ -19,6 +19,18 @@ import {notify} from './notifications.mjs'
 const jobFor=binding=>'wf-task-'+binding.key
 const bindingOf=({binding,run})=>({missionId:run.id,nodeId:binding.nodeId,revision:run.revision,
   attempt:binding.attempt,inputDigest:binding.inputDigest,bindingKey:binding.key,phase:binding.phase})
+// Legacy results may omit duplicated metadata. A declared owner, attempt or
+// phase that contradicts the binding is different from an old missing field.
+function matchesRun(record,{run,node,binding,execution}){
+  const owner=record?.workflow
+  if(!owner||record.jobId!==jobFor(binding)||owner.bindingKey!==binding.key||node.id!==binding.nodeId)return false
+  const agrees=(key,value)=>!Object.hasOwn(owner,key)||owner[key]===value
+  return agrees('inputDigest',binding.inputDigest)&&agrees('missionId',run.id)&&
+    agrees('nodeId',binding.nodeId)&&agrees('attempt',binding.attempt)&&
+    (agrees('phase',binding.phase)||(owner.phase==null&&binding.phase==null))&&
+    (!execution?.runId||execution.runId===record.id)&&
+    (!execution?.topicId||!record.topicId||execution.topicId===record.topicId)
+}
 const identity=record=>({jobId:record.jobId,runId:record.id,topicId:record.topicId||undefined,
   sessionId:record.sessionId||undefined,...record.sessionIdentity?.id===record.sessionId&&{sessionIdentity:record.sessionIdentity},agentId:record.agentId,adapter:record.workflow?.adapter,
   branch:record.gitStart?.[0]?.branch,commit:record.gitStart?.[0]?.commit,git:record.gitStart})
@@ -76,7 +88,7 @@ export function createBhAdapter(root,provider=createProvider(root)){
       const topicId=ownedTopic(data)
       return topicId?{topicId}:null
     }
-    ensure(record.workflow?.bindingKey===binding.key,'跑次与派工记录不一致，请先核对')
+    ensure(matchesRun(record,data),'跑次与派工记录不一致，请先核对')
     return identity(record)
   }
   function start(data){
@@ -141,8 +153,7 @@ export function createBhAdapter(root,provider=createProvider(root)){
   function inspect(data){
     const {execution,binding}=data
     const record=readRun(root,execution.runId)
-    if(!record||record.jobId!==jobFor(binding)||record.workflow?.bindingKey!==binding.key||
-        record.workflow.inputDigest!==binding.inputDigest)return {status:'unknown',missing:!record,message:'未找到与本次输入一致的跑次，请先核对执行现场'}
+    if(!matchesRun(record,data)||record.workflow.inputDigest!==binding.inputDigest)return {status:'unknown',missing:!record,message:'跑次与本次节点、尝试或输入不一致，请先核对执行现场'}
     const result=identity(record)
     if(record.status==='running'){
       provider.probe?.(record,data)
