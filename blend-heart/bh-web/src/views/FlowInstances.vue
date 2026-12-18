@@ -15,7 +15,13 @@ const route=useRoute()
 const tabs={runs:'运行记录',outputs:'产物中心',jobs:'定时任务',topics:'研发任务',legacy:'旧版实例'}
 const current=computed(()=>Object.hasOwn(tabs,route.query.tab)?route.query.tab:'runs')
 const switchTo=key=>({path:route.path,query:{...route.query,tab:key==='runs'?undefined:key}})
-const {value:data,loading,error,refresh}=useResource(workflowApi.runs,{interval:15000,enabled:()=>current.value!=='legacy'})
+// Keep the overview cheap without changing the rich payload required by
+// the outputs, scheduled jobs, and development-task tabs.
+const payload=computed(()=>current.value==='runs'?'list':current.value==='legacy'?'legacy':'details')
+const {value:data,loading,error,refresh}=useResource(signal=>{
+ if(payload.value==='legacy')return null
+ return (payload.value==='list'?workflowApi.runList:workflowApi.runs)(signal)
+},{interval:15000,watchKey:payload,enabled:()=>payload.value!=='legacy'})
 </script>
 <template>
  <section class="wf wf-page">

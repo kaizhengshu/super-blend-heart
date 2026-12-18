@@ -1,4 +1,5 @@
 import {publicAttempt} from './report.mjs'
+import {listNode,listRun} from './list-view.mjs'
 import { documentName } from './evidence-contract.mjs'
 import { reportOf,createDelivery } from './delivery.mjs'
 import {createArtifactDrafts} from './artifact-drafts.mjs'
@@ -56,7 +57,7 @@ export function createWorkflow({
     const pins=adapter.resolveRunSkillPins(patch.skillPaths)
     return {skillPins:pins,skillToken:digest({run:run.id,revision:run.revision,nodeId,pins})}
   }
-  function view(run,details=true){
+  function view(run,details=true,summary=false){
     const {signature,normalizedSignature,notified,noticeCursor,executionPolicy,...result}=run
     if(executionPolicy)result.policyVersion=executionPolicy.version
     // Closed records need reconciliation state, not today's workspace or lease probes.
@@ -65,7 +66,7 @@ export function createWorkflow({
       available.actions=[]
       for(const id of Object.keys(available.nodes))available.nodes[id]=[]
     }
-    result.nodes=Object.fromEntries(Object.values(run.nodes).map(s=>[s.id,publicAttempt(s)]))
+    result.nodes=Object.fromEntries(Object.values(run.nodes).map(s=>[s.id,summary?listNode(s):publicAttempt(s)]))
     if(details){
       const gates=Object.values(run.nodes).filter(s=>s.status==='review'&&!s.decision)
       for(const s of gates){
@@ -92,7 +93,8 @@ export function createWorkflow({
         result.nodes={...result.nodes,[fault.nodeId]:{...state,status:'unverified',reason:result.evidenceIssue.message}}
       }
     }
-    return {...result,controls:available}
+    const projected={...result,controls:available}
+    return summary?listRun(projected):projected
   }
 
   function normalizeInputs(input={},prior){
@@ -241,7 +243,10 @@ export function createWorkflow({
       }
       case 'POST /preview':return preview(body)
       case 'POST /runs':return launch(body)
-      case 'GET /runs':return {runs:repo.keys().map(key=>view(repo.load(key),false)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt))}
+      case 'GET /runs': {
+        const summary=query.get('view')==='list'
+        return {runs:repo.keys().map(key=>view(repo.load(key),false,summary)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt))}
+      }
     }
     const m=/^\/runs\/(wf-[a-f0-9]{32})(?:\/(.+))?$/.exec(path)
     if(m){
