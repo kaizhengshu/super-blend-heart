@@ -8,7 +8,7 @@ const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const idOf=x=>/^wf-[a-f0-9]{32}$/.test(x)
 const same=(left,right)=>{const a=Buffer.from(left||''),b=Buffer.from(right);return a.length===b.length&&timingSafeEqual(a,b)}
 const safeRead=async path=>readFile(path,'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return null;throw e})
-const evidenceStyle=`main>article p{margin:6px 0}.qa-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}.qa-stats div{background:#f3f6f8;padding:7px 10px;border-radius:8px}.qa-stats dt{font-size:.82rem;color:#4e656b}.qa-stats dd{margin:0;font-weight:650}.badge.failed{background:#f9ece7;color:#862318}summary{cursor:pointer;padding:6px 0}article>details{margin-top:10px}article>details pre{max-height:24rem;overflow:auto}@media(max-width:500px){main{margin:22px auto;padding:0 14px}h1{font-size:27px}article{padding:13px 15px}}`
+const evidenceStyle=`.badge.unknown{background:#fff0d4;color:#714511}.unknown-next{font-weight:650}.unknown-next a{white-space:nowrap}main>article p{margin:6px 0}.qa-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}.qa-stats div{background:#f3f6f8;padding:7px 10px;border-radius:8px}.qa-stats dt{font-size:.82rem;color:#4e656b}.qa-stats dd{margin:0;font-weight:650}.badge.failed{background:#f9ece7;color:#862318}summary{cursor:pointer;padding:6px 0}article>details{margin-top:10px}article>details pre{max-height:24rem;overflow:auto}@media(max-width:500px){main{margin:22px auto;padding:0 14px}h1{font-size:27px}article{padding:13px 15px}}`
 function qaCard(record) {
   const {round,attempt,pass,summary,build}=record
   const source=record.candidateApp?.p06Supervision
@@ -77,6 +77,10 @@ export async function startPilotDesk({backend,out,control,storefront}){
         }
         if(run.nodes.stageSign?.review!=='human'||run.nodes.stageSign.status!=='review')return deny()
         const request={runId,round:Number(form.get('round')),build:form.get('build')}
+        // Another tab can retain an old submit button after a restart.
+        // An unresolved original request is read-only even from that form.
+        const previous=await control.lookupDeployment?.(request).catch(()=>null)
+        if(previous?.status==='pending'&&previous.completion==='unknown')return redirect('/')
         try{await control.deploy(request)}catch(error){
           // A failure to receive the POST response does not imply that the
           // external side effect failed. Query before showing retry.
@@ -140,9 +144,11 @@ export async function startPilotDesk({backend,out,control,storefront}){
         const live=r.nodes.stageSign?.review==='human'&&r.nodes.stageSign.status==='review'
         const ready=lookup?.status==='accepted'||Boolean(candidate&&staged?.build===candidate.build)
         const pending=lookup?.status==='pending'
+        const unknown=pending&&lookup.completion==='unknown'
         const preview=ready&&control.preview(r.id,candidate.round,candidate.build)
-        return `<article><h2>${escape(r.inputs.title||r.template.name)}</h2><span class="badge">${r.status==='done'?'已归档 · 模拟上线通过':live&&ready?'本轮已部署 · 等融核确认':live&&pending?'部署处理中，等待回执':live?'等操作员部署':ready?'测试制品已部署':r.status==='running'?'流程运行中':'流程状态：'+escape(r.status)}</span>
+        return `<article><h2>${escape(r.inputs.title||r.template.name)}</h2><span class="badge${unknown?' unknown':''}">${unknown?'结果待核实':r.status==='done'?'已归档 · 模拟上线通过':live&&ready?'本轮已部署 · 等融核确认':live&&pending?'部署处理中，等待回执':live?'等操作员部署':ready?'测试制品已部署':r.status==='running'?'流程运行中':'流程状态：'+escape(r.status)}</span>
         ${candidate?`<p>第 ${candidate.round} 轮 · 制品 <code>${escape(candidate.build)}</code></p>`:''}
+        ${unknown?'<p class="unknown-next">已登记原部署请求，但未收到回执。先 <a href="/">刷新核对原请求</a> 或查看本轮证据；不要重新部署。</p>':''}
         ${live&&candidate&&!pending&&(!ready||lookup?.mounted===false)?`<form method="post" action="/deploy"><input type="hidden" name="runId" value="${r.id}"><input type="hidden" name="round" value="${candidate.round}"><input type="hidden" name="build" value="${escape(candidate.build)}"><button>${ready?'恢复本轮测试环境':'部署并确认可测'}</button></form>`:''}
         ${live&&ready?'<p class="muted">现在回融核批准「人工部署测试环境并确认制品」。</p>':''}
         <p>${preview?`<a href="${preview}">打开本轮商品页</a> · <a href="${preview}/lab">进阶业务验收</a> · <a href="/product?runId=${r.id}">管理商品</a> · <a href="/settlement?runId=${r.id}">模拟付款</a> · `: ''}<a href="${backend.url}/flows/instances/${r.id}">打开融核实例</a> · <a href="/evidence?runId=${r.id}">看本轮测试/日志</a></p></article>`

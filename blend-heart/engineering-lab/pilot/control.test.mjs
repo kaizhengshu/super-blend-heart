@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtemp,rm,readFile,writeFile} from 'node:fs/promises'
+import {mkdtemp,rm,readFile,writeFile,mkdir} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createHash,randomBytes} from 'node:crypto'
@@ -107,4 +107,87 @@ test('冻结候选、部署受理回执丢失按请求键恢复、真失败返�
   const evidence=JSON.parse(await readFile(join(out,runId,'release.json'),'utf8'))
   assert.equal(evidence.healthHttp,200)
   assert.equal(evidence.storefront.events.length,5)
+})
+
+test('重启后精确部署意图有记录但缺签收，查单不可降成未派工或重派',async t=>{
+  const out=await mkdtemp(join(tmpdir(),'bh-pilot-deploy-unknown-'))
+  const token=randomBytes(32).toString('hex')
+  const runId='wf-'+randomBytes(16).toString('hex')
+  const build='b'.repeat(64),round=1
+  const request={runId,round,build},requestKey=deploymentRequestKey(request)
+  const dir=join(out,runId)
+  await mkdir(dir)
+  const intent={schema:'bh-pilot-deploy-intent/v1',runId,round,build,requestKey}
+  const intentPath=join(dir,'deploy-intent-1.json')
+  // A controller that dies after starting the deployment but before its
+  // receipt rename leaves just this persisted exact intent.
+  await writeFile(join(dir,'candidate.json'),JSON.stringify({build,round}))
+  await writeFile(intentPath,JSON.stringify(intent))
+  const c=await startPilotControl({out,token,platform:null,sources:[],verifyQuality:()=>{throw Error('不得重新执行 CI')}})
+  t.after(async()=>{await c.close();await rm(out,{recursive:true,force:true})})
+  const before=await readFile(intentPath)
+  const view=await c.lookupDeployment(request)
+  assert.deepEqual(view,{status:'pending',completion:'unknown',requestKey})
+  await assert.rejects(c.deploy(request),/状态未知.*不得重新派工/)
+  assert.equal(c.preview(runId,round,build),undefined)
+  await assert.rejects(readFile(join(dir,'stage-1.json')),e=>e.code==='ENOENT')
+  assert.deepEqual(await readFile(intentPath),before)
+  await writeFile(intentPath,'null')
+  assert.deepEqual(await c.lookupDeployment(request),view)
+  await assert.rejects(c.deploy(request),/意图和当前候选不匹配/)
+})
+
+test('真实隔离进程已启动却丢终态写入，控制器重启后只读查单且不重派',async t=>{
+  const out=await mkdtemp(join(tmpdir(),'bh-pilot-deploy-after-start-'))
+  const token=randomBytes(32).toString('hex')
+  const files=['storefront-chain.mjs','storefront-features.mjs','storefront-lab-page.mjs',
+    'stock-settlement.mjs','warehouse-promise.mjs','catalog-matrix.mjs','bundle-plan.mjs']
+  const sources=await Promise.all(files.map(async name=>({path:'commerce-rehearsal/'+name,
+    content:await readFile(new URL('../commerce-rehearsal/'+name,import.meta.url),'utf8')})))
+  let started=0,accepted=0
+  const setup={out,token,platform:null,sources,verifyQuality:()=>({ok:true,testOnlyStub:true}),
+    beforeDeployReceipt:()=>{started++;throw Error('模拟启动后、回执写入前断电')},
+    afterDeployAccepted:()=>{accepted++}}
+  let c=await startPilotControl(setup)
+  t.after(async()=>{await c.close();await rm(out,{recursive:true,force:true})})
+  const runId='wf-'+randomBytes(16).toString('hex')
+  const scenario=cases['multi-warehouse']
+  const input=(producer,key,text)=>({producer,key,digest:sha(text)})
+  const api=async(gate,inputs)=>{
+    const r=await fetch(c.url+'/gates',{method:'POST',headers:{authorization:'Bearer '+token},
+      body:JSON.stringify({gate:'pilot-'+gate,runId,round:1,attempt:1,
+        template:'公司研发试点 · '+scenario.title,project:scenario.systems[0],inputs})})
+    return r.json()
+  }
+  const candidate=await api('candidate',[input('design','design.technical','设计'),input('accept','development.intake','签收')])
+  assert.equal(candidate.ok,true,candidate.error)
+  const pinned=input('candidate','build.candidate',candidate.document)
+  const quality=await api('quality',[pinned])
+  assert.equal(quality.ok,true,quality.error)
+  const dir=join(out,runId)
+  const {build}=JSON.parse(await readFile(join(dir,'candidate.json'),'utf8'))
+  const request={runId,round:1,build}, requestKey=deploymentRequestKey(request)
+  assert.equal((await c.lookupDeployment(request)).status,'not_found')
+  await assert.rejects(c.deploy(request),/启动后、回执写入前断电/)
+  assert.equal(started,1)
+  assert.equal(accepted,0)
+  const live=c.preview(runId,1,build)
+  assert.equal((await fetch(live)).status,200)
+  const intentPath=join(dir,'deploy-intent-1.json')
+  const intentBytes=await readFile(intentPath)
+  assert.equal(JSON.parse(intentBytes).requestKey,requestKey)
+  await c.close()
+  c=await startPilotControl(setup)
+  assert.equal(c.preview(runId,1,build),undefined)
+  assert.deepEqual(await c.lookupDeployment(request),{status:'pending',completion:'unknown',requestKey})
+  const deployEvidence=await api('deploy',[pinned,input('quality','build.quality',quality.document)])
+  assert.equal(deployEvidence.ok,false)
+  assert.match(deployEvidence.error,/部署状态未知/)
+  const replay=await Promise.allSettled([c.deploy(request),c.deploy(request)])
+  assert.ok(replay.every(r=>r.status==='rejected'&&/不得重新派工/.test(r.reason.message)))
+  assert.equal(c.preview(runId,1,build),undefined)
+  assert.equal(started,1)
+  assert.equal(accepted,0)
+  assert.deepEqual(await readFile(intentPath),intentBytes)
+  await assert.rejects(readFile(join(dir,'stage-1.json')),e=>e.code==='ENOENT')
 })

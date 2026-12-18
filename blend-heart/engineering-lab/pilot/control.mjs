@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {createHash,randomUUID} from 'node:crypto'
 import {once} from 'node:events'
-import {mkdir,readFile,writeFile,rename,lstat} from 'node:fs/promises'
+import {mkdir,readFile,writeFile,rename,lstat,link,unlink} from 'node:fs/promises'
 import {join,relative} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {checkStorefront} from './check-storefront.mjs'
@@ -18,13 +18,15 @@ const reqId=value=>typeof value==='string'&&/^wf-[a-f0-9]{32}$/.test(value)
 const md=(title,result)=>'# '+title+'\n\n\x60\x60\x60json\n'+JSON.stringify(result,null,2)+'\n\x60\x60\x60\n'
 const safeGate=/^pilot-(candidate|quality|deploy|qa|release)$/
 const mountKey=(runId,round,build)=>runId+':'+round+':'+build
+const intentSchema='bh-pilot-deploy-intent/v1'
+const unknownDeployment='本轮部署状态未知：已登记原请求但未取得受理回执，不得重新派工；请先核对现场。'
 
 export function deploymentRequestKey({runId,round,build}){
   assert.ok(reqId(runId)&&isHash(build)&&[1,2].includes(round),'无效的部署请求')
   return sha('bh-pilot-deploy/v1:'+runId+':'+round+':'+build)
 }
 
-export async function startPilotControl({out,token,platform,sources,verifyQuality,afterDeployAccepted,p06Workers=false}){
+export async function startPilotControl({out,token,platform,sources,verifyQuality,afterDeployAccepted,beforeDeployReceipt,p06Workers=false}){
   await mkdir(out,{recursive:true})
   const names=new Map(Object.entries(cases).map(([id,c])=>['公司研发试点 · '+c.title,id]))
   const active=new Set(), mountedApps=new Map(), mounting=new Map(), deploying=new Map()
@@ -102,11 +104,44 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
       (!record.requestKey||record.requestKey===requestKey),'部署回执与当前候选不匹配')
     return record
   }
+  const intentPath=({dir,round})=>file(dir,'deploy-intent-'+round)
+  async function readIntent(scope){
+    const {runId,round,build,requestKey}=scope
+    const intent=await read(intentPath(scope),undefined)
+    if(intent===undefined)return null
+    assert.ok(intent?.schema===intentSchema&&intent.runId===runId&&intent.round===round&&intent.build===build&&
+      intent.requestKey===requestKey,'部署意图和当前候选不匹配，不能重新派工')
+    return intent
+  }
+  async function reserveIntent(scope){
+    const {runId,round,build,requestKey}=scope
+    const path=intentPath(scope),temp=path+'.'+randomUUID()+'.tmp'
+    await writeFile(temp,JSON.stringify({schema:intentSchema,runId,round,build,requestKey})+'\n',{flag:'wx',mode:0o600})
+    try{
+      // Publish a complete record atomically without overwriting an intent
+      // from another controller. No staging effect precedes this link.
+      await link(temp,path)
+    }catch(error){
+      if(error.code!=='EEXIST')throw error
+      throw Error(unknownDeployment)
+    }finally{await unlink(temp)}
+  }
   async function lookupDeployment(request){
     const scope=await deploymentInput(request)
     const receipt=await acceptedDeployment(scope)
-    return {status:receipt?'accepted':deploying.has(scope.requestKey)?'pending':'not_found',requestKey:scope.requestKey,
-      ...(receipt&&{receipt,mounted:mountedApps.has(mountKey(scope.runId,scope.round,scope.build))})}
+    const {requestKey}=scope
+    if(receipt)return {status:'accepted',requestKey,receipt,mounted:mountedApps.has(mountKey(scope.runId,scope.round,scope.build))}
+    if(deploying.has(requestKey))return {status:'pending',requestKey}
+    // Keep the desk from offering a repeat dispatch while preserving the
+    // distinction between an actively running request and an orphaned intent.
+    try{
+      if(await readIntent(scope))return {status:'pending',completion:'unknown',requestKey}
+    }catch{
+      // An unreadable or inconsistent intent is not affirmative proof that
+      // no first dispatch occurred; show pending and forbid a retry.
+      return {status:'pending',completion:'unknown',requestKey}
+    }
+    return {status:'not_found',requestKey}
   }
   async function ensureStaging(scope,bytes){
     const {dir,runId,round,build}=scope
@@ -166,7 +201,9 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
     const quality=await read(file(dir,'quality-'+round),null)
     assert.equal(quality?.build,prev.build,'未通过本制品的 CI')
     const deployment={runId:b.runId,round,build:prev.build}
-    const mounted=await acceptedDeployment({...deployment,dir,requestKey:deploymentRequestKey(deployment)})
+    const deploymentScope={...deployment,dir,requestKey:deploymentRequestKey(deployment)}
+    const mounted=await acceptedDeployment(deploymentScope)
+    if(!mounted&&await readIntent(deploymentScope))throw Error(unknownDeployment)
     assert.ok(mounted,'版本台尚未部署并确认这个制品')
     if(b.gate==='pilot-deploy'){
       verify(b,'quality','build.quality',quality)
@@ -268,13 +305,22 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
         // second deployment or producing a second signed receipt.
         const previous=await acceptedDeployment(scope)
         if(previous&&mountedApps.has(mountKey(runId,round,build)))return previous
+        if(!previous&&await readIntent(scope))throw Error(unknownDeployment)
         const quality=await read(file(dir,'quality-'+round),null)
         assert.equal(quality?.build,build,'未取得同制品 CI')
         const bytes=await readFile(join(dir,'round-'+round+'-source.json.gz'))
         assert.equal(sha(bytes),build,'构建字节摘要已变化')
+        // Re-read the exact candidate after await points, then persist once
+        // even if the first mount or the receipt write is interrupted.
+        await deploymentInput(scope)
+        if(!previous)await reserveIntent(scope)
         await ensureStaging(scope,bytes)
         await deploymentInput(scope)
         if(previous)return previous
+        if(beforeDeployReceipt){
+          await beforeDeployReceipt({runId,round,build,requestKey})
+          await deploymentInput(scope)
+        }
         const mounted={runId,round,build,variant:candidate.variant,target:'isolated-staging',
           operator:'测试演练操作者',confirmed:true,requestKey,deploymentId:'stage-'+requestKey}
         await save(file(dir,'stage-'+round),mounted)
