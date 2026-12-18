@@ -65,7 +65,7 @@ test('从模板发起 · 必选系统不可删，允许增加系统，需求编�
   await page.route('**/*', route => new URL(route.request().url()).origin === host.url ? route.continue() : route.abort())
   const button = name => page.getByRole('button', { name, exact: true })
   async function open() {
-    await page.goto(host.url + '/flows/templates')
+    await page.goto(host.url + '/flows/templates', {waitUntil:'domcontentloaded',timeout:25000})
     await page.locator('[data-template="' + saved.id + '"]').getByRole('button', { name: '用此模板' }).click()
     await page.getByRole('textbox', { name: '需求', exact: true }).fill('月末盘点，按箱和件批量调整')
   }
