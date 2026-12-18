@@ -1,6 +1,7 @@
 <script setup>
 import {computed,ref,shallowRef,reactive,onBeforeUnmount,nextTick,watch} from 'vue'
 import { useRouter } from 'vue-router'
+import { useAutoReloadGuard } from '../../composables/useAutoReloadGuard.js'
 import { Edit, View, VideoPlay, Check, Lock } from '@element-plus/icons-vue'
 import { messageOf, requestKey, workflowApi } from '../client.js'
 import { nodesOf, sourceOf, detailPath } from '../present.js'
@@ -98,6 +99,10 @@ function values(){
  const topicTitles=Object.fromEntries(packs.value.filter(n=>titles[n.id]?.trim()).map(n=>[n.id,titles[n.id].trim()]))
  return {...payload,...(Object.keys(topicTitles).length?{topicTitles}:{}),...(launchFields.value.length?{parameters:values}:{}),...(normalizedRequestId.value?{requestId:normalizedRequestId.value}:{}),...(parentRunId.value?{parentRunId:parentRunId.value}:{}),...(Object.keys(validAssignments.value).length?{assignments:validAssignments.value}:{}),manualApprovals:payload.manualApprovals.filter(id=>approvals.value.some(n=>n.id===id))}
 }
+// Compare the editable launch payload with what the form actually opened with.
+// A passed-in seed belongs to another view and is also in-memory only.
+const initialInputs=JSON.stringify(values())
+useAutoReloadGuard(()=>busy.value||!!preview.value||!!props.seed||suggested.value||JSON.stringify(values())!==initialInputs)
 function back(){
  if(busy.value)return
  preview.value=null

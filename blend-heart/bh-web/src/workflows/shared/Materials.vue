@@ -2,6 +2,7 @@
 import {ref,computed,shallowRef,onBeforeUnmount} from 'vue'
 import { FolderOpened, DocumentAdd, Close, Document } from '@element-plus/icons-vue'
 import { messageOf,workflowApi } from '../client.js'
+import { useAutoReloadGuard } from '../../composables/useAutoReloadGuard.js'
 import { fileSize } from '../present.js'
 import { roles, collectFiles, readFile, checkSize, sumSize } from './materials.js'
 import FlowDialog from './FlowDialog.vue'
@@ -12,6 +13,8 @@ const input=ref(),folder=ref()
 const pending=ref([]),skipped=ref([])
 const dialog=ref(false),error=ref(''),busy=ref(false),selected=shallowRef(null)
 const preview=ref(''),newError=ref('')
+// Picked files remain browser-local until the import finishes.
+useAutoReloadGuard(()=>pending.value.length>0||busy.value)
 let controller
 const allowed=computed(()=>Object.entries(roles).filter(([key])=>props.allowRequirement||key!=='requirement'))
 
