@@ -20,6 +20,10 @@ export function instanceListReturn(back, outputStates=[]){
  const page=one('page')
  if(!query.tab&&tab!=='legacy'&&/^[1-9][0-9]{0,6}$/.test(page||''))query.page=page
  const state=one('state')
- if(tab==='outputs'&&outputStates.includes(state))query.state=state
+ if(tab==='outputs'){
+   if(outputStates.includes(state))query.state=state
+   const outputPage=one('outputPage')
+   if(/^[1-9][0-9]{0,6}$/.test(outputPage||''))query.outputPage=outputPage
+ }
  return Object.keys(query).length?{path,query}:fallback
 }

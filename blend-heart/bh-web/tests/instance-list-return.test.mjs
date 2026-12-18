@@ -11,6 +11,9 @@ test('recovers only filters for the preceding local instance list view',()=>{
  assert.deepEqual(instanceListReturn(path+'?page=3&filter=finished'),{path,query:{page:'3',filter:'finished'}})
  assert.deepEqual(instanceListReturn(path+'?page=bogus&page=3'),{path})
  assert.deepEqual(instanceListReturn(path+'?tab=outputs&page=3'),{path,query:{tab:'outputs'}})
+ assert.deepEqual(instanceListReturn(path+'?tab=outputs&outputPage=3&state=confirmed',['confirmed']),{path,query:{tab:'outputs',state:'confirmed',outputPage:'3'}})
+ assert.deepEqual(instanceListReturn(path+'?tab=outputs&outputPage=bogus&outputPage=3'),{path,query:{tab:'outputs'}})
+ assert.deepEqual(instanceListReturn(path+'?tab=jobs&outputPage=3'),{path,query:{tab:'jobs'}})
 })
 test('falls back on direct or unrelated entry; no arbitrary target or unrecognized parameters',()=>{
  for(const input of [null,undefined,'/flows/instances/run?q=abc','https://other.test'+path+'?q=abc',

@@ -1,6 +1,8 @@
 <script setup>
-import {computed,nextTick,ref} from 'vue'
-import {useRoute,useRouter} from 'vue-router'
+import {computed} from 'vue'
+import {useListPaging} from '../shared/useListPaging.js'
+import {useQuery} from '../shared/useQuery.js'
+import ListPager from '../shared/ListPager.vue'
 import {ArrowRight,FolderOpened,Search} from '@element-plus/icons-vue'
 import {attention,pendingIssue,isClosed,detailPath,nextStep,dateOf,titleOf,progress} from '../present.js'
 import {matchRun} from '../shared/artifacts.js'
@@ -9,18 +11,8 @@ import FlowStatus from '../shared/FlowStatus.vue'
 
 const props=defineProps({runs:{type:Array,required:true}})
 const filters={all:'全部',todo:'待我处理',running:'进行中',finished:'已结束'}
-const route=useRoute(),router=useRouter()
-const listStart=ref()
-const pageSize=30
-const update=patch=>router.replace({path:route.path,query:{...route.query,...patch}})
-const filter=computed({
- get:()=>typeof route.query.filter==='string'&&Object.hasOwn(filters,route.query.filter)?route.query.filter:'all',
- set:value=>update({filter:value==='all'?undefined:value,page:undefined})
-})
-const query=computed({
- get:()=>typeof route.query.q==='string'?route.query.q:'',
- set:value=>update({q:value||undefined,page:undefined})
-})
+const filter=useQuery('filter','all',Object.keys(filters),['page'])
+const query=useQuery('q','',[],['page'])
 const rows=computed(()=>{
  const q=query.value.trim().toLowerCase()
  return props.runs.map(run=>{
@@ -39,20 +31,7 @@ const rows=computed(()=>{
 })
 const emptyMessage=computed(()=>!props.runs.length?'还没有发起过流程':filter.value==='todo'&&!query.value?'暂无待办':'没有匹配的流程')
 const filterStatus=computed(()=>props.runs.length&&!rows.value.length?emptyMessage.value:'')
-const pageCount=computed(()=>Math.max(1,Math.ceil(rows.value.length/pageSize)))
-const pageNumber=computed(()=>{
- const raw=route.query.page
- const n=typeof raw==='string'&&/^[1-9][0-9]{0,6}$/.test(raw)?Number(raw):1
- return Math.min(n,pageCount.value)
-})
-const visibleRows=computed(()=>rows.value.slice((pageNumber.value-1)*pageSize,pageNumber.value*pageSize))
-async function go(page){
- if(!Number.isSafeInteger(page)||page<1||page>pageCount.value||page===pageNumber.value)return
- await update({page:page===1?undefined:String(page)})
- await nextTick()
- listStart.value?.focus({preventScroll:true})
- listStart.value?.scrollIntoView({block:'start'})
-}
+const {listStart,pageCount,pageNumber,visibleRows,go}=useListPaging(rows,'page')
 const todo=computed(()=>props.runs.filter(r=>attention(r).length||pendingIssue(r)).length)
 </script>
 <template>
@@ -81,14 +60,7 @@ const todo=computed(()=>props.runs.filter(r=>attention(r).length||pendingIssue(r
    <small class="time">{{dateOf(run.updatedAt)}}</small>
    <router-link class="output" :to="{path:detailPath(run.id),query:{tab:'outputs'}}" :title="titleOf(run)+' · 流程产物'" :aria-label="titleOf(run)+' · 流程产物'"><FolderOpened class="wf-icon"/></router-link>
   </div>
-  <nav v-if="pageCount>1" class="pager wf-row" aria-label="运行记录分页">
-   <small>共 {{rows.length}} 条</small>
-   <button type="button" class="wf-btn small" :disabled="pageNumber===1" @click="go(pageNumber-1)">上一页</button>
-   <select aria-label="页码" class="wf-input" :value="pageNumber" @change="go(Number($event.target.value))">
-    <option v-for="n in pageCount" :key="n" :value="n">第 {{n}} / {{pageCount}} 页</option>
-   </select>
-   <button type="button" class="wf-btn small" :disabled="pageNumber===pageCount" @click="go(pageNumber+1)">下一页</button>
-  </nav>
+  <ListPager label="运行记录分页" page-label="页码" :count="rows.length" :pages="pageCount" :page="pageNumber" @go="go"/>
  </section>
  <section v-else class="wf-card wf-blank">
   <Search class="wf-icon"/><b>{{emptyMessage}}</b>
@@ -100,9 +72,6 @@ const todo=computed(()=>props.runs.filter(r=>attention(r).length||pendingIssue(r
 .runs{overflow:hidden}
 .list-start{scroll-margin-top:12px}
 .filter-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.pager{justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--bh-line);padding:12px 16px}
-.pager small{margin-inline-end:auto}
-.pager select{width:auto;min-width:0;font-size:13px;padding:5px}
 .run-grid{display:grid;align-items:center;gap:12px;grid-template-columns:minmax(155px,1.9fr) minmax(96px,.65fr) 90px minmax(115px,1fr) 102px 32px;padding:16px 20px}
 .run-grid>*{min-width:0}
 header.run-grid{font-size:12px;background:var(--bh-surface-raised);font-weight:600;color:var(--wf-muted);padding-block:12px}

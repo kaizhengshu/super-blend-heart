@@ -7,10 +7,12 @@ import {Document,FolderOpened,ArrowRight,CopyDocument,Check} from '@element-plus
 import {dateOf,detailPath,titleOf} from '../present.js'
 import {groups,filterOutput,matchRun,outputsOf,outputIdentity,requestScope} from '../shared/artifacts.js'
 import {useQuery} from '../shared/useQuery.js'
+import {useListPaging} from '../shared/useListPaging.js'
+import ListPager from '../shared/ListPager.vue'
 import FlowSearch from '../shared/FlowSearch.vue'
 
 const props=defineProps({runs:{type:Array,required:true}})
-const query=useQuery('q'),filter=useQuery('state','all',['all',...Object.keys(groups)])
+const query=useQuery('q','',[],['outputPage']),filter=useQuery('state','all',['all',...Object.keys(groups)],['outputPage'])
 const all=computed(()=>props.runs.flatMap(outputsOf))
 const choosing=ref(false),reading=ref(false),keys=ref([])
 const index=computed(()=>new Map(all.value.map(item=>[outputIdentity(item),item])))
@@ -41,9 +43,10 @@ const rows=computed(()=>all.value.filter(item=>{
  const q=query.value.trim().toLowerCase()
  return (filter.value==='all'?item.file:item.group===filter.value) && (matchRun(item.run,q)||filterOutput(item,q))
 }))
+const {listStart,pageCount,pageNumber,visibleRows,go}=useListPaging(rows,'outputPage')
 </script>
 <template>
- <div class="wf-row between">
+ <div ref="listStart" class="wf-row between list-start" tabindex="-1">
   <select v-model="filter" class="wf-input filter" aria-label="产物状态"><option value="all">已提交的全部产物</option><option v-for="(group,key) in groups" :key="key" :value="key">{{group.label}}</option></select>
   <div class="wf-row tools">
    <FlowSearch v-model="query" placeholder="查找需求、文件、节点或分支"/>
@@ -62,7 +65,7 @@ const rows=computed(()=>all.value.filter(item=>{
  </div>
  <OutputComparison v-if="reading&&selected.length>1" :items="selected" @close="reading=false"/>
  <section v-if="rows.length" class="wf-card list">
-   <div v-for="item in rows" :key="outputIdentity(item)" class="output-row">
+   <div v-for="item in visibleRows" :key="outputIdentity(item)" class="output-row">
    <component :is="choosing?'button':RouterLink"
      :data-output="item.key" :data-source-run="item.run.id" class="output"
      v-bind="choosing?{type:'button',disabled:!eligible(item),'aria-pressed':picked(item),onClick:()=>toggle(item)}:{to:{path:detailPath(item.run.id),query:{tab:'outputs',file:item.key}}}">
@@ -82,6 +85,7 @@ const rows=computed(()=>all.value.filter(item=>{
    </component>
    <DocumentOpenLink v-if="!choosing" :item="item" compact/>
    </div>
+   <ListPager label="产物列表分页" page-label="产物页码" unit="份" :count="rows.length" :pages="pageCount" :page="pageNumber" @go="go"/>
  </section>
  <section v-else class="wf-card wf-blank">
   <FolderOpened class="wf-icon"/><b>暂无符合条件的产物</b>
@@ -91,6 +95,7 @@ const rows=computed(()=>all.value.filter(item=>{
 <style scoped>
 .wf-input.filter{width:auto;padding-block:7px;font-size:13px}
 .list{overflow:hidden}
+.list-start{scroll-margin-top:12px}
 .picker{padding:11px 15px;background:var(--wf-sky);font-size:14px;position:sticky;top:6px;z-index:1}
 .picker small{display:block;margin-top:2px}
 .tools{min-width:0}
