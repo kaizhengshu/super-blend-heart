@@ -50,11 +50,14 @@ function changeKind(item,kind){
         </label>
         <label v-if="stages.length||item.phase" class="wf-field">产出阶段
           <select class="wf-input" v-model="item.phase">
-            <option v-if="!item.phase" :value="undefined" disabled>选择产出阶段</option>
+            <option v-if="!stages.length" :value="undefined">节点完成时</option>
+            <option v-else-if="!item.phase" :value="undefined" disabled>选择产出阶段</option>
             <option v-if="item.phase&&!stages.includes(item.phase)" :value="item.phase">{{phases[item.phase]||item.phase}}（当前不可用）</option>
             <option v-for="stage in stages" :key="stage" :value="stage">{{phaseLabels?.[stage]?.label||phases[stage]||stage}}</option>
           </select>
         </label>
+        <small v-if="!stages.length&&item.phase">当前 Pack 没有分阶段产出。请选择「节点完成时」；接收节点与交接标识保持不变，新 Pack 仍须产出此处约定的文件。</small>
+        <small v-else-if="node.kind==='pack'&&!stages.length">产出阶段：节点完成时</small>
         <template v-if="item.kind==='manifest'">
           <label class="wf-field">允许交接的目录
             <input v-model.trim="item.scope" class="wf-input" maxlength="230" placeholder="如 design/share" autocomplete="off"/>

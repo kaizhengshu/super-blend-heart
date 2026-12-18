@@ -1189,7 +1189,7 @@ async function loadFileTree() {
 
 function isSelectedFile(file, root) { return filePath.value === file.path && fileRoot.value === root; }
 async function selectFile(file, root) {
-  if (!file?.path || isSelectedFile(file, root) || loading.value) return;
+  if (!file?.path || isSelectedFile(file, root)) return;
   const path = normalizeEditorPath(file.path, { topicId: topicId.value });
   if (!path) return;
   await router.push({ query: { ...route.query, path, root } });
