@@ -10,6 +10,17 @@ const actor=action=>action.via==='ai'||action.by&&action.by!=='human'?'AI':'本�
 const info=attempt=>[stages[attempt.phase],attempt.round&&'第 '+attempt.round+' 轮','第 '+attempt.attempt+' 次'].filter(Boolean).join(' · ')
 const verdict=s=>s.status==='done'&&s.reuse?(s.reuse.by==='human'?'人工确认沿用':'核实后沿用'):status[s.status]||'待核实'
 
+// Filesystem lease proof is controller-only state, not execution evidence.
+export function publicExecution(execution){
+  if(!execution)return execution
+  const {workspaceLease,...visible}=execution
+  return visible
+}
+export function publicAttempt(state){
+  return {...state,...(state.execution&&{execution:publicExecution(state.execution)}),
+    ...(Array.isArray(state.history)&&{history:state.history.map(publicAttempt)})}
+}
+
 export function decisions(state){
   return [...state.history,state].filter(h=>h.approval||h.peer).map(h=>
     pick(h,['phase','round','attempt','approval','peer','review','reuse']))

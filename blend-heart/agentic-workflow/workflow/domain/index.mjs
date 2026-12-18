@@ -11,7 +11,7 @@ import { act, controls } from './actions.mjs'
 export { validateTemplate, controls }
 export { nodeDependencies } from './dependencies.mjs'
 export { affected } from './changes.mjs'
-export { writeScope, heldSystems, preflight } from './admission.mjs'
+export { writeScope, heldSystems, preflight, workspaceLeaseOf } from './admission.mjs'
 
 export function createRun({id,template,inputs,now}) {
   assert(safeId(id),'流程实例标识无效')

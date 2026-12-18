@@ -1,3 +1,4 @@
+import {isAbsolute} from 'node:path'
 import { event, finish, frontier, restart, setState, terminal, validTime } from './snapshot.mjs'
 import { nodeOf } from './template.mjs'
 
@@ -42,12 +43,42 @@ function scopeFor(run,node) {
   return run.inputs.systemIds?.length?[...new Set(run.inputs.systemIds)]:['*']
 }
 
+const hash=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value)
+const targetFields=new Set(['id','path','pathFingerprint','fileFingerprint'])
+const validTargets=(rows,logical)=>Array.isArray(rows)&&rows.length>0&&rows.length===logical.length&&
+  new Set(rows.map(r=>r?.id)).size===logical.length&&rows.every(r=>r&&Object.keys(r).length===targetFields.size&&
+    Object.keys(r).every(key=>targetFields.has(key))&&logical.includes(r.id)&&
+    typeof r.path==='string'&&isAbsolute(r.path)&&hash(r.pathFingerprint)&&hash(r.fileFingerprint))
+const leaseKeys=(logical,rows)=>[...logical,...rows.flatMap(row=>[
+  'worktree-path:v1:'+row.pathFingerprint,'worktree-file:v1:'+row.fileFingerprint
+])]
+
+export function workspaceLeaseOf(run,node,ctx){
+  if(!ctx.physicalWriteLeases||!node.writes||node.kind==='human')return undefined
+  const state=run.nodes[node.id], logical=scopeFor(run,node), targets=ctx.checks?.byNode?.[node.id]?.writeTargets
+  if(!state.binding?.key||!validTargets(targets,logical))return undefined
+  return {bindingKey:state.binding.key,version:2,targets:structuredClone(targets)}
+}
+
+function withPhysical(run,node,ctx,old=false){
+  const logical=scopeFor(run,node)
+  if(!ctx.physicalWriteLeases||!logical.length)return logical
+  if(old){
+    const state=run.nodes[node.id], lease=state.execution?.workspaceLease
+    if(lease?.version!==2||state.execution?.key!==state.binding?.key||!state.binding?.key||
+       lease.bindingKey!==state.binding.key||!validTargets(lease.targets,logical))return ['*',...logical]
+    return leaseKeys(logical,lease.targets)
+  }
+  const rows=ctx.checks?.byNode?.[node.id]?.writeTargets
+  return validTargets(rows,logical)?leaseKeys(logical,rows):['*',...logical]
+}
+
 export function slots(group,run,ctx,exclude) {
   const busy=new Set(ctx.busySystems||[])
   for(const n of group.nodes)if(n.id!==exclude&&run.nodes[n.id].status==='running')
-    scopeFor(run,n).forEach(id=>busy.add(id))
+    withPhysical(run,n,ctx,outstanding(run.nodes[n.id])).forEach(id=>busy.add(id))
   return (node,reserve=true)=>{
-    const scope=scopeFor(run,node)
+    const scope=withPhysical(run,node,ctx)
     if(scope.some(id=>busy.has('*')||busy.has(id)||(id==='*'&&busy.size)))return false
     if(reserve)scope.forEach(id=>busy.add(id))
     return true
@@ -60,10 +91,10 @@ export function outstanding(state) {
   return !!execution?.runId || ['intent','unknown','running'].includes(execution?.stage)
 }
 
-export function heldSystems(run){
+export function heldSystems(run,ctx={}){
   const held=new Set()
   for(const state of Object.values(run.nodes)) {
-    if(outstanding(state))for(const id of writeScope(run,state.id))held.add(id)
+    if(outstanding(state))for(const id of withPhysical(run,nodeOf(run,state.id),ctx,true))held.add(id)
   }
   return [...held]
 }

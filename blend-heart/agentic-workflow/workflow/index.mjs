@@ -1,3 +1,4 @@
+import {publicAttempt} from './report.mjs'
 import { documentName } from './evidence-contract.mjs'
 import { reportOf,createDelivery } from './delivery.mjs'
 import {createArtifactDrafts} from './artifact-drafts.mjs'
@@ -33,7 +34,7 @@ export function createWorkflow({
   state=join(stateDir(),'workflows'), team=TEMPLATES_DIR, personal=PERSONAL_TEMPLATES_DIR,
   nodesDir=join(MODULE_ROOT,'templates','nodes'),canPublish=false, onSaved,claimLocal,clock=nowIso, adapter={},output=join(state,'output')
 }={}){
-  const repo=createRepository(state,onSaved,claimLocal)
+  const repo=createRepository(state,onSaved,claimLocal,{physicalWriteLeases:adapter.physicalWriteLeases===true})
   const files=createMaterials(join(state,'materials'))
   const delivery=createDelivery(output,files)
   const artifactDrafts=createArtifactDrafts(state,delivery,clock)
@@ -43,7 +44,7 @@ export function createWorkflow({
   const sessions=createSessions(join(state,'session-outbox'),adapter.session)
   const designer=createDesigner(catalog,adapter)
   const proposals=createProposalJobs(join(output,'drafts'),designer,adapter.notify,join(state,'proposals'))
-  const context=run=>({now:clock(),adapterReady:typeof adapter.start==='function',invalidEvidence:delivery.invalidEvidence(run),checks:adapter.checks?.(run)||{},busySystems:repo.busy(run.id),scheduleHolds:run.schedules?.filter(r=>r.status!=='synced').map(r=>r.nodeId)})
+  const context=run=>({physicalWriteLeases:adapter.physicalWriteLeases===true,now:clock(),adapterReady:typeof adapter.start==='function',invalidEvidence:delivery.invalidEvidence(run),checks:adapter.checks?.(run)||{},busySystems:repo.busy(run.id),scheduleHolds:run.schedules?.filter(r=>r.status!=='synced').map(r=>r.nodeId)})
   function skillChange(run,nodeId,patch){
     if(!patch||!Object.hasOwn(patch,'skillPaths'))return {}
     const ids=affected(run,nodeId,patch)
@@ -62,6 +63,7 @@ export function createWorkflow({
       available.actions=[]
       for(const id of Object.keys(available.nodes))available.nodes[id]=[]
     }
+    result.nodes=Object.fromEntries(Object.values(run.nodes).map(s=>[s.id,publicAttempt(s)]))
     if(details){
       const gates=Object.values(run.nodes).filter(s=>s.status==='review'&&!s.decision)
       for(const s of gates){
@@ -71,9 +73,7 @@ export function createWorkflow({
         available.nodes[s.id]=available.nodes[s.id].filter(action=>action!=='approve')
       }
       if(run.delivery?.status==='incomplete')result.evidenceIssue={nodeId:run.delivery.nodeId,message:run.delivery.error}
-      result.nodes=Object.fromEntries(Object.values(run.nodes).map(s=>[
-        s.id,{...s,dependencies:nodeDependencies(run,s.id)}
-      ]))
+      for(const s of Object.values(run.nodes))result.nodes[s.id].dependencies=nodeDependencies(run,s.id)
     }else {
       delete result.events
       result.inputs=pick(run.inputs,['requirement','requestId','parentRunId','systemIds','assignments'])

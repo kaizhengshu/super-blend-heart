@@ -8,7 +8,7 @@ import {join} from 'node:path'
 import {atomic,ensure,id,required,saveJson,sha,text,WorkflowError} from './data.mjs'
 import {allNodes,pick} from './definition.mjs'
 
-import {decisions,attempts,reportOf} from './report.mjs'
+import {decisions,attempts,reportOf,publicExecution} from './report.mjs'
 export {reportOf}
 
 // Only the current attempt and accounted Matt phases may feed a new handoff.
@@ -192,7 +192,8 @@ export function createDelivery(root,files){
         }
       }
       const registered=registeredArtifacts(s),operatorRecords=operatorArchiveInventory(node,s)
-      return {id:node.id,name:node.name,...pick(s,['status','attempt','phase','round','execution','reuse','approval','peer','handoffSnapshot']),
+      return {id:node.id,name:node.name,...pick(s,['status','attempt','phase','round','reuse','approval','peer','handoffSnapshot']),
+        ...(s.execution&&{execution:publicExecution(s.execution)}),
         summary:s.receipt?.summary,git:s.receipt?.git,...(s.status==='done'&&s.publishedArtifacts&&{publishedArtifacts:s.publishedArtifacts}),
         ...(registered.length&&{registeredArtifacts:registered}),
         ...(operatorRecords.length&&{operatorArchiveInventory:operatorRecords}),artifacts,phases,decisions:actions,attempts:attempts(s)}

@@ -12,7 +12,7 @@ import { resources } from './resources.mjs'
 import { executeScript } from './scripts.mjs'
 import { createProvider } from './provider.mjs'
 import {createAdviser} from './adviser.mjs'
-import {workspaceEvidence,changedBranch} from './git.mjs'
+import {workspaceEvidence,changedBranch,workspaceLeaseTargets} from './git.mjs'
 import {syncBatchWake} from './wakes.mjs'
 import {notify} from './notifications.mjs'
 
@@ -22,6 +22,14 @@ const bindingOf=({binding,run})=>({missionId:run.id,nodeId:binding.nodeId,revisi
 const identity=record=>({jobId:record.jobId,runId:record.id,topicId:record.topicId||undefined,
   sessionId:record.sessionId||undefined,...record.sessionIdentity?.id===record.sessionId&&{sessionIdentity:record.sessionIdentity},agentId:record.agentId,adapter:record.workflow?.adapter,
   branch:record.gitStart?.[0]?.branch,commit:record.gitStart?.[0]?.commit,git:record.gitStart})
+const leaseIdentity=rows=>JSON.stringify(rows.map(({id,path,pathFingerprint,fileFingerprint})=>
+  [id,path,pathFingerprint,fileFingerprint]))
+function currentWriterTargets(frozen,binding){
+  try{
+    return frozen?.version===2&&frozen.bindingKey===binding.key&&frozen.targets?.length&&
+      leaseIdentity(frozen.targets)===leaseIdentity(workspaceLeaseTargets(frozen.targets))
+  }catch{return false}
+}
 const busy={global_busy_queue:'等待执行空位',skipped_global_busy:'等待执行空位',skipped_pack_busy:'等待其他 Pack 释放环境',skipped_topic_busy:'等待研发任务空闲'}
 
 async function reveal(path){
@@ -86,7 +94,17 @@ export function createBhAdapter(root,provider=createProvider(root)){
       name:run.template.name+' · '+node.name,enabled:true,agentId:'build',supervisor:{enabled:false},
       sessionMode:execution?.sessionId?'bind':'new',sessionId:execution?.sessionId,
       prompt:node.prompt,packId:node.packId}
-    const systems=available.selected(run,node)
+    let systems=available.selected(run,node)
+    if(node.writes){
+      const frozen=data.state.execution?.workspaceLease
+      let selected
+      try{selected=workspaceLeaseTargets(systems)}catch{}
+      ensure(frozen?.version===2&&frozen.bindingKey===binding.key&&frozen.targets?.length&&selected&&
+        leaseIdentity(frozen.targets)===leaseIdentity(selected),
+        '派工前工作树登记已变化或不能核实，暂不启动写入')
+      const guides=new Map(systems.map(row=>[row.id,row.guide]))
+      systems=frozen.targets.map(({id,path})=>({id,path,guide:guides.get(id)}))
+    }
     const gitStart=node.writes||node.requires?.includes('git')?workspaceEvidence(systems):undefined
     const drift=changedBranch(execution?.git,gitStart)
     ensure(!drift,drift)
@@ -135,10 +153,21 @@ export function createBhAdapter(root,provider=createProvider(root)){
       return {...result,status:'unknown',manualCheck:true,message:record.error||'原执行器已中断，请核对实际变更和现场'}
     }
     if(record.status!=='success')return {...result,status:'failed',error:record.error||record.message||record.status}
-    const git=data.node.writes||data.node.requires?.includes('git')?workspaceEvidence(available.selected(data.run,data.node)):undefined
-    const drift=changedBranch(record.gitStart,git)
+    // Check the originally dispatched path, never a newly mapped system ID.
+    // A terminal result alone does not prove a replacement directory is safe.
+    if(data.node.writes&&execution.workspaceLease&&!currentWriterTargets(execution.workspaceLease,binding))
+      return {...result,status:'unknown',manualCheck:true,message:'原工作树身份已变化，请核对原执行现场后再处理'}
+    // A legacy terminal receipt still resolves the exact runner attempt,
+    // but it cannot prove what a subsequently edited project map points to.
+    // Preserve its original baseline on the execution record, never
+    // present observations of the newly mapped repository as its evidence.
+    const legacyWriter=data.node.writes&&!execution.workspaceLease
+    const git=!legacyWriter&&(data.node.writes||data.node.requires?.includes('git'))?
+      workspaceEvidence(execution.workspaceLease?.targets||available.selected(data.run,data.node)):undefined
+    const drift=legacyWriter?'':changedBranch(record.gitStart,git)
     if(drift)return {...result,status:'failed',error:drift}
     return {...result,status:'complete',report:record.workflowReport||provider.report?.(record,data),
+      ...(legacyWriter&&{git:undefined,branch:undefined,commit:undefined}),
       ...(git&&{git,branch:git[0]?.branch,commit:git[0]?.commit})}
   }
   const session=provider.client&&{
@@ -151,5 +180,5 @@ export function createBhAdapter(root,provider=createProvider(root)){
       return provider.client[op](data)
     }]))
   }
-  return {...available,metric:event=>recordMetric(root,event),executionPolicy:()=>({...executionPolicy(root,"node"),outputVersion:2,extraDispatchLimit:20}),reveal,prepare:provider.prepare,...createAdviser(provider,available.catalog),start,lookup,inspect,session,notify:item=>notify(root,item),syncSchedules:(...args)=>syncBatchWake(root,...args)}
+  return {...available,physicalWriteLeases:true,metric:event=>recordMetric(root,event),executionPolicy:()=>({...executionPolicy(root,"node"),outputVersion:2,extraDispatchLimit:20}),reveal,prepare:provider.prepare,...createAdviser(provider,available.catalog),start,lookup,inspect,session,notify:item=>notify(root,item),syncSchedules:(...args)=>syncBatchWake(root,...args)}
 }

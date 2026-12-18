@@ -5,13 +5,13 @@ import {heldSystems} from './domain/index.mjs'
 
 // The console owns all mutations. Pages, local skills and callbacks go through it.
 // Within one run the next command cannot pass a pending save of a dispatch intent.
-export function createRepository(state,onSaved,claimLocal){
+export function createRepository(state,onSaved,claimLocal,{physicalWriteLeases=false}={}){
   const root=join(state,'instances')
   const pending=new Map()
   const leases=new Map()
   let initialized=false
   function remember(run){
-    const held=heldSystems(run)
+    const held=heldSystems(run,{physicalWriteLeases})
     if(held.length)leases.set(run.id,held)
     else leases.delete(run.id)
   }

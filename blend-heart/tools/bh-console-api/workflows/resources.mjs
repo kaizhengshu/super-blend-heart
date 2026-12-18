@@ -1,3 +1,4 @@
+import {workspaceLeaseTargets} from './git.mjs'
 import {delimiter} from 'node:path'
 import {resolveInputs} from './pack-inputs.mjs'
 import {packProfile} from './pack-profile.mjs'
@@ -148,13 +149,33 @@ export function resources(root,provider){
         const projects=selected.length>0&&selected.every(row=>registered.get(row.id))
         return {...versionChecks,jdk,projects,git:projects&&selected.every(row=>existsSync(join(row.path,'.git'))),model}
       }
+      // Resolve each selected ID once for this admission check. Two IDs
+      // might map to the same physical checkout. Do not merge distinct
+      // linked worktrees by their common Git dir.
+      const pinned=new Map()
       const global=status(rows)
       const byNode=Object.fromEntries(allNodes(run.template).map(node=>{
         const targets=node.systemId?rows.filter(row=>row.id===node.systemId):rows
         const checks=targets===rows?global:status(targets)
-        const blocked=node.writes&&!checks.projects?'业务仓目录不可用，请核对系统登记':
+        let blocked=node.writes&&!checks.projects?'业务仓目录不可用，请核对系统登记':
           ['prompt','pack'].includes(node.kind)&&!model?'本机模型尚未就绪，请检查执行器连接':''
-        return [node.id,{...checks,blocked}]
+        let writeTargets
+        if(node.writes&&node.kind!=='human'&&!blocked){
+          try{
+            writeTargets=targets.map(row=>{
+              if(!pinned.has(row.id)){
+                let pin
+                try{pin=workspaceLeaseTargets([row])[0]}catch{}
+                pinned.set(row.id,pin)
+              }
+              const pin=pinned.get(row.id)
+              if(!pin)throw Error()
+              return pin
+            })
+            if(!writeTargets.length)throw Error()
+          }catch{writeTargets=undefined;blocked='无法确认真实 Git 工作树，暂不派发写入任务'}
+        }
+        return [node.id,{...checks,blocked,...(writeTargets&&{writeTargets})}]
       }))
       return {...global,byNode,labels:checkNames}
     },

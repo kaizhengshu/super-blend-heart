@@ -92,7 +92,10 @@ export function createRuntime({adapter,files,repo,delivery,clock}){
     if(!check.ready)return check.run.revision===run.revision?run:save(check.run)
     const budget=dispatchBudget(run,node.id)
     if(!budget.allowed)return receive(run,node,failure(binding,'已达到流程追加派工上限（'+budget.limit+' 次），请审查执行记录'),ctx)
-    s.execution={...executionFields(exec||{}),key:binding.key,stage:'intent'}
+    const workspaceLease=domain.workspaceLeaseOf(run,node,ctx)
+    if(ctx.physicalWriteLeases&&node.writes&&!workspaceLease)
+      return receive(run,node,failure(binding,'未锁定真实工作树，禁止写入'),ctx)
+    s.execution={...executionFields(exec||{}),key:binding.key,stage:'intent',...(workspaceLease&&{workspaceLease})}
     save(run)
     let started
     try{
@@ -108,6 +111,9 @@ export function createRuntime({adapter,files,repo,delivery,clock}){
     }
     if(started?.defer){
       s.execution={...s.execution,...executionFields(started),stage:'queued'}
+      // A positive defer did not accept any writer. Fresh preflight will
+      // acquire a new physical pin; unknown responses above retain theirs.
+      delete s.execution.workspaceLease
       if(s.reason!==started.defer)record(run,ctx,node.id,'queued',started.defer)
       s.reason=started.defer
       return save(run)
