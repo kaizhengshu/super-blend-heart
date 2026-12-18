@@ -36,6 +36,9 @@ function leave(){
 onBeforeRouteLeave(leave)
 onBeforeRouteUpdate((to,from)=> (to.params.id===from.params.id && to.query.file===from.query.file) || leave())
 function beforeUnload(event){if(dirty.value||saving.value){event.preventDefault();event.returnValue=''}}
+function rereadOriginal(){
+ if(!loading.value)void refresh()
+}
 function resetFeedback(){
  failure.value='';message.value='';conflict.value=false;latest.value=null
 }
@@ -103,7 +106,7 @@ onBeforeUnmount(()=>{
    <button v-if="editable && !editing" type="button" class="wf-btn small primary" :disabled="loadingDraft" @click="openDraft(true)"><EditPen/>编辑</button>
    <button v-if="editing && formatted" type="button" class="wf-btn small" :aria-pressed="preview" @click="preview=!preview">{{preview?'收起预览':'实时预览'}}</button>
    <button v-if="editing" type="button" class="wf-btn small primary" :disabled="!dirty||saving||conflict" @click="save">{{saving?'正在保存…':'保存编辑稿'}}</button>
-   <button v-if="file&&view==='original'" type="button" class="wf-btn icon small" aria-label="重新读取原件" :disabled="loading" @click="refresh"><Refresh/></button>
+   <button v-if="file&&view==='original'" type="button" class="wf-btn icon small original-refresh" aria-label="重新读取原件" :aria-disabled="loading" @click="rereadOriginal"><Refresh/></button>
    <RevealFile v-if="original&&file&&!focused" :id="run.id" :digest="file.digest" :selection="key" :verify="refresh"/>
    <button type="button" class="wf-btn small" @click="toggle"><FullScreen/>{{focused?'退出全屏':'全屏'}}</button>
   </template>
@@ -137,6 +140,7 @@ onBeforeUnmount(()=>{
 </template>
 <style scoped>
 .doc-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:10px clamp(10px,1.6vw,22px) 14px}
+.original-refresh[aria-disabled=true]{opacity:.55;cursor:default}
 .actionable{margin:5px 12px 0;flex-shrink:0}
 .edit-grid{height:100%;min-height:210px;max-width:1120px;margin:auto}
 .edit-grid.split{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}

@@ -37,6 +37,8 @@ const rows=computed(()=>{
    return matchRun(run,q)||next?.name?.toLowerCase().includes(q)
  }).sort((a,b)=>Number(!!(b.pending.length||pendingIssue(b.run)))-Number(!!(a.pending.length||pendingIssue(a.run))))
 })
+const emptyMessage=computed(()=>!props.runs.length?'还没有发起过流程':filter.value==='todo'&&!query.value?'暂无待办':'没有匹配的流程')
+const filterStatus=computed(()=>props.runs.length&&!rows.value.length?emptyMessage.value:'')
 const pageCount=computed(()=>Math.max(1,Math.ceil(rows.value.length/pageSize)))
 const pageNumber=computed(()=>{
  const raw=route.query.page
@@ -60,6 +62,7 @@ const todo=computed(()=>props.runs.filter(r=>attention(r).length||pendingIssue(r
    </div>
    <FlowSearch v-model="query" placeholder="查找标题、需求、模板或实例编号"/>
  </div>
+ <span class="filter-status" role="status" aria-atomic="true">{{filterStatus}}</span>
  <section v-if="rows.length" class="wf-card runs">
   <header class="run-grid"><span>需求 / 模板</span><span>进度</span><span>状态</span><span>当前步骤</span><span>最近更新</span><span>产物</span></header>
   <div v-for="{run,to,detail,progress,pending} in visibleRows" :key="run.id" :data-run-id="run.id" class="run-grid run">
@@ -88,7 +91,7 @@ const todo=computed(()=>props.runs.filter(r=>attention(r).length||pendingIssue(r
   </nav>
  </section>
  <section v-else class="wf-card wf-blank">
-  <Search class="wf-icon"/><b>{{runs.length?(filter==='todo'&&!query?'暂无待办':'没有匹配的流程'):'还没有发起过流程'}}</b>
+  <Search class="wf-icon"/><b>{{emptyMessage}}</b>
   <button v-if="runs.length" type="button" class="wf-btn" @click="$router.replace({path:$route.path})">查看全部</button>
   <router-link v-else to="/flows/templates" class="wf-btn primary">从模板发起</router-link>
  </section>
@@ -96,6 +99,7 @@ const todo=computed(()=>props.runs.filter(r=>attention(r).length||pendingIssue(r
 <style scoped>
 .runs{overflow:hidden}
 .list-start{scroll-margin-top:12px}
+.filter-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pager{justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--bh-line);padding:12px 16px}
 .pager small{margin-inline-end:auto}
 .pager select{width:auto;min-width:0;font-size:13px;padding:5px}
