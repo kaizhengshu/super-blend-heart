@@ -2,6 +2,8 @@
 
 > 相对独立模块，特性开关 `SUPERAGENT_ENABLED=1` 才启用。老功能零影响。
 
+**维护实际工作流 UI / API？** 先读[现行工作流三层架构与代码索引](docs/workflow-architecture-index.md)，了解调度、节点产出与外层验收的分工。以下为早期 Mission 模块及其控制台合作方式。
+
 - `lib/engine.js` 确定性 Mission 引擎（自研薄引擎，sim/console 双模式）
 - `lib/state.js` 状态持久化（context/events/checkpoint，原子写）
 - `lib/time.js` 北京时间与可执行时间段判断
