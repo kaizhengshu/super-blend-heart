@@ -1,3 +1,4 @@
+import { parseArtifactManifest, priorManifestPaths } from './domain/artifact-protocol.mjs'
 import {checkCases,checkDocument} from './program-check.mjs'
 import {assertEvidenceText,expectedFile} from './evidence-contract.mjs'
 import {readableName} from './artifact-name.mjs'
@@ -77,7 +78,7 @@ export function createDelivery(root,files){
     const artifacts=report.documents.map(doc=>save(run,doc))
     const stageSections=definition.packProfile?.details?.[state.phase]?.checklist
     const stageCheck=stageSections?.length?checkDocument(report.documents.find(d=>d.name===expected)?.content||report.documents[0].content,'sections',stageSections):null
-    const verificationIssue=text(report.verificationIssue,1000)||(stageCheck?.status==='rejected'?stageCheck.reason:'')
+    let verificationIssue=text(report.verificationIssue,1000)||(stageCheck?.status==='rejected'?stageCheck.reason:'')
     // Native files remain independent of the model's response and cannot replace it.
     if(definition.kind==='pack'&&Array.isArray(report.topicDocuments)){
       for(const file of report.topicDocuments){
@@ -86,19 +87,32 @@ export function createDelivery(root,files){
         artifacts.push({...save(run,file),origin:'topic',relativePath:file.name,...pick(file,['byteDigest','byteSize'])})
       }
     }
+    const manifestSelections={}
+    if(outcome==='pass')for(const slot of definition.artifactOutputs||[]){
+      if(slot.kind!=='manifest'||slot.phase!==state.phase)continue
+      const selected=parseArtifactManifest(definition,slot,artifacts,hash=>read(run,hash))
+      if(typeof selected==='string')verificationIssue||=selected
+      else manifestSelections[slot.key]=selected
+    }
     let observedTopicFiles
-    if(definition.artifactOutputs?.some(slot=>slot.kind==='topic')){
+    if(definition.artifactOutputs?.some(slot=>slot.kind!=='report')){
       const observed=report.observedTopicFiles
-      observedTopicFiles=Object.fromEntries(definition.artifactOutputs.filter(slot=>slot.kind==='topic').map(slot=>{
-        const value=observed&&Object.hasOwn(observed,slot.relativePath)?observed[slot.relativePath]:null
+      const fixedPaths=definition.artifactOutputs.filter(slot=>slot.kind!=='report').map(slot=>slot.relativePath)
+      const currentSelections=Object.values(manifestSelections).flat()
+      const paths=new Set([...fixedPaths,...priorManifestPaths(definition,state),...currentSelections])
+      observedTopicFiles=Object.fromEntries([...paths].map(path=>{
+        // A newly validated dynamic file was read and snapshotted by the same
+        // collector in this phase; its previously unknown path needed no probe.
+        const value=observed&&Object.hasOwn(observed,path)?observed[path]:
+          currentSelections.includes(path)?artifacts.find(f=>f.origin==='topic'&&f.relativePath===path)?.digest:null
         ensure(value==null||typeof value==='string'&&/^[a-f0-9]{64}$/.test(value),'交接文件观察摘要无效')
-        return [slot.relativePath,value??null]
+        return [path,value??null]
       }))
     }
     const primary=expected?report.documents.find(d=>d.name===expected):report.documents[0]
     const program=definition.documentRule?checkDocument(primary.content,definition.documentRule,definition.sections):definition.minCases?checkCases(primary.content,definition.minCases):undefined
     const loopCheck=definition.loop?.judge==='program'?checkCases(primary.content,definition.loop.minimum):undefined
-    return {binding,outcome,summary,fields,artifacts,...(observedTopicFiles&&{observedTopicFiles}),...(loopCheck&&{loopCheck}),...(report.omitted?.length&&{omitted:report.omitted}),...(program&&{program}),completed:true,...verificationIssue&&{verificationIssue},...pick(result,['branch','commit','git'])}
+    return {binding,outcome,summary,fields,artifacts,...(Object.keys(manifestSelections).length&&{manifestSelections}),...(observedTopicFiles&&{observedTopicFiles}),...(loopCheck&&{loopCheck}),...(report.omitted?.length&&{omitted:report.omitted}),...(program&&{program}),completed:true,...verificationIssue&&{verificationIssue},...pick(result,['branch','commit','git'])}
   }
   function retainMinutes(run,minutes){
     const {digest,size}=minutes

@@ -136,10 +136,11 @@ export function definition(n) {
   if(n.artifactOutputs!=null){
     ensure(Array.isArray(n.artifactOutputs)&&n.artifactOutputs.length<=24,'最多声明 24 项交接产物')
     if(n.artifactOutputs.length)node.artifactOutputs=n.artifactOutputs.map(slot=>{
-      fields(slot,['key','kind','phase','relativePath'],'交接产物')
+      fields(slot,['key','kind','phase','relativePath','scope','maxFiles'],'交接产物')
       return {key:required(slot.key,96,'交接产物标识'),kind:slot.kind,
         ...(slot.phase!==undefined&&{phase:slot.phase}),
-        relativePath:required(slot.relativePath,230,'交接相对路径')}
+        relativePath:required(slot.relativePath,230,'交接相对路径'),
+        ...(slot.scope!==undefined&&{scope:slot.scope}),...(slot.maxFiles!==undefined&&{maxFiles:slot.maxFiles})}
     })
   }
   if (n.sharedFiles?.length) {

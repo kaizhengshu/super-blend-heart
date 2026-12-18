@@ -7,8 +7,8 @@ import { nonempty } from './template.mjs'
 // Used only for conservative AI reuse. Attempt numbers and run ids may
 // change on an identical redo. The actual consumed content must not change.
 export function inputBasis(run,node){
-  const file=({name,digest,size,role,artifactKey,sourceAttempt,sourcePhase,sourceBindingKey,sourceApproval,releaseAttempt,releaseBindingKey,releaseApproval,releasePeer,releaseLoopDecision})=>({
-    name,digest,size,role,...(artifactKey&&{artifactKey,sourceAttempt,sourcePhase,sourceBindingKey,sourceApproval,releaseAttempt,releaseBindingKey,releaseApproval,releasePeer,releaseLoopDecision})
+  const file=({name,digest,size,role,artifactKey,manifestPath,manifestDigest,sourceAttempt,sourcePhase,sourceBindingKey,sourceApproval,releaseAttempt,releaseBindingKey,releaseApproval,releasePeer,releaseLoopDecision})=>({
+    name,digest,size,role,...(artifactKey&&{artifactKey,manifestPath,manifestDigest,sourceAttempt,sourcePhase,sourceBindingKey,sourceApproval,releaseAttempt,releaseBindingKey,releaseApproval,releasePeer,releaseLoopDecision})
   })
   const upstream=nodeDependencies(run,node.id)
     .filter(d=>d.role==='upstream')

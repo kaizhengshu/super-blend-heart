@@ -42,7 +42,7 @@ export function decode(text,catalog){
       }
       if(n.artifactOutputs!=null){
         if(!Array.isArray(n.artifactOutputs)||n.artifactOutputs.length>24)throw Error('标准交接产物格式无效')
-        for(const slot of n.artifactOutputs)check(slot,['key','kind','phase','relativePath'])
+        for(const slot of n.artifactOutputs)check(slot,['key','kind','phase','relativePath','scope','maxFiles'])
       }
       if(n.skillPaths!=null){
         if(!Array.isArray(n.skillPaths)||n.skillPaths.some(id=>typeof id!=='string'||!id))throw Error('节点技能列表格式无效')

@@ -16,7 +16,7 @@ const all=computed(()=>outputsOf(props.run))
 const handoffs=computed(()=>publishedHandoffs(props.run,all.value))
 const filteredHandoffs=computed(()=>{
  const q=query.value.trim().toLowerCase()
- return handoffs.value.filter(item=>!q||[item.node.name,item.slot.key,item.source?.name,item.slot.relativePath,...item.consumers.map(n=>n.name)].join(' ').toLowerCase().includes(q))
+ return handoffs.value.filter(item=>!q||[item.node.name,item.slot.key,...item.files.map(({ref,source})=>source?.name||ref.relativePath||ref.name),item.slot.relativePath,...item.consumers.map(n=>n.name)].join(' ').toLowerCase().includes(q))
 })
 const sets=computed(()=>{
  const q=query.value.trim().toLowerCase()
@@ -33,7 +33,7 @@ const sets=computed(()=>{
 const initialKey=ref('')
 const selection=computed(()=>{
  if(file.value)return all.value.find(x=>x.key===file.value)
- if(view.value==='handoff')return filteredHandoffs.value.find(item=>item.source)?.source
+ if(view.value==='handoff')return filteredHandoffs.value.flatMap(item=>item.files).find(item=>item.source)?.source
  return sets.value.flatMap(s=>s.items).find(x=>x.key===initialKey.value)||sets.value.flatMap(s=>s.items).find(i=>i.file&&!i.historical)||sets.value[0]?.items[0]
 })
 watch(selection,item=>{if(item&&!file.value)initialKey.value=item.key},{immediate:true})
@@ -46,22 +46,25 @@ useReadingPosition(holder,()=>props.run.id+':directory')
    <div class="search">
     <nav v-if="handoffs.length" aria-label="产物目录范围" class="output-switch">
      <button type="button" class="wf-btn small" :aria-pressed="view==='all'" @click="view='all';file=''">全部产出</button>
-     <button type="button" class="wf-btn small" :aria-pressed="view==='handoff'" @click="view='handoff';file=''">标准交接 · {{handoffs.length}}</button>
+     <button type="button" class="wf-btn small" :aria-pressed="view==='handoff'" @click="view='handoff';file=''">机器交接 · {{handoffs.length}}</button>
     </nav>
-    <FlowSearch v-model="query" :placeholder="view==='all'?'查找文件、节点或分支':'查找交接标识、文件或节点'"/>
+    <FlowSearch v-model="query" :placeholder="view==='all'?'查找文件、节点或分支':'查找交接文件或节点'"/>
    </div>
    <div ref="holder" class="directory">
     <template v-if="view==='handoff'">
      <div v-for="item in filteredHandoffs" :key="item.node.id+':'+item.slot.key" class="handoff-entry">
-      <button v-if="item.source" type="button" :aria-pressed="selection?.key===item.source.key" @click="file=item.source.key">
-       <Document class="wf-icon"/>
-       <span class="wf-flex"><b>{{item.slot.key}}</b><small>{{item.source.name}} · 第 {{item.ref.sourceAttempt}} 次</small></span>
-      </button>
-      <b v-else>{{item.slot.key}}</b>
+      <b>{{item.title}}<template v-if="item.slot.kind==='manifest' && item.files.length"> · {{item.files.length}} 份</template></b>
+      <template v-for="{ref,source} in item.files" :key="ref.relativePath||ref.name">
+       <button v-if="source" type="button" :aria-pressed="selection?.key===source.key" @click="file=source.key">
+        <Document class="wf-icon"/>
+        <span class="wf-flex"><b>{{source.name}}</b><small>第 {{ref.sourceAttempt}} 次</small></span>
+       </button>
+       <small v-else>{{ref.relativePath||ref.name}} · 版本不可读取</small>
+      </template>
       <small>{{item.label}} · {{item.node.name}}<template v-if="item.slot.phase"> · {{phases[item.slot.phase]||item.slot.phase}}</template></small>
       <small>{{item.recipients.length?'接收：'+item.recipients.map(n=>n.name+'（'+n.status+'）').join('、'):'没有下游订阅'}}</small>
       <small v-if="item.issue">{{item.issue}}</small>
-      <small v-else-if="!item.source">约定文件：{{item.slot.relativePath}}</small>
+
      </div>
      <div v-if="!filteredHandoffs.length" class="wf-blank">没有匹配的交接项</div>
     </template>

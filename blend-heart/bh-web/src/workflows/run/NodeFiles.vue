@@ -18,6 +18,7 @@ const files=computed(()=>{
    }).filter(Boolean))
    return [...new Map(rows.map(row=>[[row.key,row.role,row.artifactKey].join(':'),row])).values()]
  }
+ if(props.upstream&&props.node.inputRefs?.some(ref=>ref.type==='artifact'))return []
  const steps=props.run.template.steps
  const i=steps.findIndex(s=>s.nodes.some(n=>n.id===props.node.id))
  const sources=props.upstream?steps[i-1]?.nodes||[]:[props.node]
@@ -30,22 +31,25 @@ const handoffs=computed(()=>props.upstream?[]:publishedHandoffs(props.run).filte
   <h4>{{upstream?'交接依据':'本节点产物'}} · {{files.length}}</h4>
   <small v-if="!files.length">暂无文件</small>
   <template v-if="handoffs.length">
-   <h4>标准交接 · {{handoffs.length}}</h4>
+   <h4>机器交接 · {{handoffs.length}}</h4>
    <div v-for="item in handoffs" :key="item.slot.key" class="handoff">
-    <button v-if="item.source" type="button" class="wf-row" @click="$emit('output',item.source.key)">
-     <span class="wf-flex"><b>{{item.slot.key}}</b><small>{{item.source.name}} · 第 {{item.ref.sourceAttempt}} 次</small></span>
-     <span class="wf-pill">{{item.label}}</span>
-    </button>
-    <div v-else class="wf-row"><b class="wf-flex">{{item.slot.key}}</b><span class="wf-pill">{{item.label}}</span></div>
+    <div class="wf-row"><b class="wf-flex">{{item.title}}<template v-if="item.slot.kind==='manifest' && item.files.length"> · {{item.files.length}} 份</template></b><span class="wf-pill">{{item.label}}</span></div>
+    <template v-for="{ref,source} in item.files" :key="ref.relativePath||ref.name">
+     <button v-if="source" type="button" class="wf-row" @click="$emit('output',source.key)">
+      <span class="wf-flex"><b>{{source.name}}</b><small>第 {{ref.sourceAttempt}} 次</small></span>
+      <ArrowRight class="wf-icon"/>
+     </button>
+     <small v-else>{{ref.relativePath||ref.name}} · 版本不可读取</small>
+    </template>
     <small>{{item.recipients.length?'接收：'+item.recipients.map(n=>n.name+'（'+n.status+'）').join('、'):'没有下游订阅'}}</small>
       <small v-if="item.issue">{{item.issue}}</small>
-      <small v-else-if="!item.source">约定文件：{{item.slot.relativePath}}</small>
+
    </div>
   </template>
   <div v-for="item in files" :key="[item.key,item.role,item.artifactKey].join(':')" class="file-actions">
   <button class="wf-row" type="button" @click="$emit('output',item.key)">
     <Document class="wf-icon"/>
-    <span class="wf-flex"><b class="wf-cut" :title="item.name">{{item.name}}</b><small>{{item.role==='rework'?'返工意见 · ':item.role==='phase'?'本题前序阶段 · ':''}}{{item.details.join(' · ')}} · {{fileSize(item.file.size)}}<template v-if="item.artifactKey"> · {{item.artifactKey}} · 第 {{item.attempt.attempt}} 次</template></small></span>
+    <span class="wf-flex"><b class="wf-cut" :title="item.name">{{item.name}}</b><small>{{item.role==='rework'?'返工意见 · ':item.role==='phase'?'本题前序阶段 · ':''}}{{item.details.join(' · ')}} · {{fileSize(item.file.size)}}<template v-if="item.artifactKey"> · 第 {{item.attempt.attempt}} 次</template></small></span>
     <span class="wf-pill" :data-tone="groups[item.group].tone">{{item.label}}</span>
     <ArrowRight class="wf-icon"/>
   </button>

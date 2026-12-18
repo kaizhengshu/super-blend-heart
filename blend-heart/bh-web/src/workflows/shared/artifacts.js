@@ -1,6 +1,7 @@
 import {readableName} from '../../../../agentic-workflow/workflow/artifact-name.mjs'
 import {reactive} from 'vue'
 import {nodesOf,phases,stateText,titleOf} from '../present.js'
+import {handoffLabel} from './handoffSettings.js'
 
 // A body read may fail before the next run poll. Keep local failures separate
 // from the server's decisions. The same digest in another run has its own file.
@@ -71,20 +72,25 @@ export function publishedHandoffs(run,outputs=outputsOf(run)){
    const state=run.nodes[node.id]
    if(!state)return []
    return (node.artifactOutputs||[]).map(slot=>{
-     const ref=state.status==='done'&&state.publishedArtifacts?.find(item=>item.artifactKey===slot.key)
-     const source=ref?handoffSource(outputs,node.id,ref):null
+     const refs=state.status==='done'?(state.publishedArtifacts||[]).filter(item=>item.artifactKey===slot.key):[]
+     const files=refs.map(ref=>({ref,source:handoffSource(outputs,node.id,ref)}))
+     const title=handoffLabel(slot)
      const consumers=nodes.filter(item=>item.inputRefs?.some(dep=>dep.type==='artifact'&&dep.nodeId===node.id&&dep.key===slot.key))
-     const label=ref?(source&&!source.missing?'已发布':'版本不可读取'):
+     const readable=files.filter(file=>file.source&&!file.source.missing).length
+     const label=refs.length?(readable===refs.length?'已发布':readable?'部分版本不可读取':'版本不可读取'):
        state.status==='failed'?'交付未通过':state.status==='review'?'等待验收':state.status==='skipped'?'未执行':'尚未发布'
+     const identity=file=>JSON.stringify([file.relativePath,file.name,file.digest,file.origin,file.sourceAttempt,
+       file.sourcePhase,file.sourceBindingKey,file.manifestDigest])
+     const expected=new Set(refs.map(identity))
      const recipients=consumers.map(consumer=>{
        const delivered=run.nodes[consumer.id]?.boundInputs?.filter(dep=>dep.nodeId===node.id&&dep.role==='upstream')
-         .flatMap(dep=>dep.artifacts||[]).find(file=>file.artifactKey===slot.key)
-       const current=ref&&delivered?.digest===ref.digest&&delivered?.sourceAttempt===ref.sourceAttempt&&
-         delivered?.sourceBindingKey===ref.sourceBindingKey
-       return {id:consumer.id,name:consumer.name,status:delivered?(current?'已绑定':'已绑定其他版本'):'未绑定'}
+         .flatMap(dep=>dep.artifacts||[]).filter(file=>file.artifactKey===slot.key)||[]
+       const actual=new Set(delivered.map(identity))
+       const current=expected.size>0&&actual.size===expected.size&&[...expected].every(key=>actual.has(key))
+       return {id:consumer.id,name:consumer.name,status:delivered.length?(current?'已绑定':'已绑定其他版本'):'未绑定'}
      })
      const issue=state.status==='failed'&&state.reason?.includes(slot.key)?state.reason:''
-     return {node,slot,ref,source,consumers,recipients,label,issue}
+     return {node,slot,title,files,consumers,recipients,label,issue}
    })
  })
 }

@@ -1,4 +1,4 @@
-import { artifactKey, artifactPath } from './artifact-protocol.mjs'
+import { artifactKey, artifactPath, artifactScope, manifestLimit } from './artifact-protocol.mjs'
 
 // Each step contains exactly one task or the full set of parallel siblings.
 // Return edges are evaluated between rounds; the dependency order itself stays acyclic.
@@ -44,11 +44,15 @@ function validateNode(n,runtime) {
     const stages=n.packProfile?.stages||(n.designGate?['design','implement','test']:null)
     const outputKeys=new Set(),reportStages=new Set()
     for(const slot of outputs){
-      assert(slot&&Object.keys(slot).every(k=>['key','kind','phase','relativePath'].includes(k))&&
+      assert(slot&&Object.keys(slot).every(k=>['key','kind','phase','relativePath','scope','maxFiles'].includes(k))&&
         artifactKey(slot.key)&&!outputKeys.has(slot.key),'交接产物标识无效或重复')
       outputKeys.add(slot.key)
-      assert(['report','topic'].includes(slot.kind)&&artifactPath(slot.relativePath)&&
-        (slot.kind==='topic'?n.kind==='pack':!slot.relativePath.includes('/')),'交接产物类型或来源路径无效')
+      assert(['report','topic','manifest'].includes(slot.kind)&&artifactPath(slot.relativePath)&&
+        (slot.kind!=='report'?n.kind==='pack':!slot.relativePath.includes('/')),'交接产物类型或来源路径无效')
+      if(slot.kind==='manifest')assert(slot.relativePath.endsWith('.json')&&artifactScope(slot.scope)&&
+        (slot.maxFiles===undefined||Number.isInteger(slot.maxFiles))&&manifestLimit(slot)>=1&&manifestLimit(slot)<=12,
+      '动态清单需声明 JSON 文件、专用题内目录和 1 至 12 项上限')
+      else assert(slot.scope===undefined&&slot.maxFiles===undefined,'只有动态清单可声明授权目录和数量上限')
       const phase=slot.phase
       if(slot.kind==='report'){
         assert(!reportStages.has(phase),'每个阶段只能把一份节点正文声明为报告交接产物')

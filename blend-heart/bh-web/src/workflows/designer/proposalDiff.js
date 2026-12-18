@@ -51,7 +51,7 @@ function display(key, node, map) {
       ' 轮'
     )
   if (key === 'artifactOutputs' && value)
-    return value.map(x=>[x.key,x.phase,x.kind,x.relativePath].filter(Boolean).join(' · ')).join('、')
+    return value.map(x=>[x.relativePath,x.phase,x.kind==='manifest'?'动态文件组 · '+x.scope+' · 上限 '+(x.maxFiles??12):x.kind,x.key].filter(Boolean).join(' · ')).join('、')
   if (key === 'inputRefs' && value)
     return value.map(x=>(map.get(x.nodeId)?.node.name||x.nodeId)+' · '+x.type+' · '+x.key).join('、')
   if (key === 'materials' && value)

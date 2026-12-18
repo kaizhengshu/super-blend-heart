@@ -1,3 +1,4 @@
+import { priorManifestPaths } from '../../../agentic-workflow/workflow/domain/artifact-protocol.mjs'
 import {recordWorkflowRun} from '../bh-observability-lib.mjs'
 import {silentDelivery} from './silent-delivery.mjs'
 import {topicBaseline,topicChanges} from './topic-evidence.mjs'
@@ -77,7 +78,8 @@ export function createProvider(root){
   }
   async function observe(record,data){
     const {sessionId:sid,id}=record
-    const strictPaths=(data.node.artifactOutputs||[]).filter(o=>o.kind==='topic').map(o=>o.relativePath)
+    const strictPaths=[...(data.node.artifactOutputs||[]).filter(o=>o.kind!=='report').map(o=>o.relativePath),
+      ...priorManifestPaths(data.node,data.state)]
     const collect=()=>topicChanges(root,record.topicId,record.initialFiles,data.retainAttachment,strictPaths)
     let next=await observeAttempt(record,data,client)
     if(next.silentStop&&record.initialFiles&&record.topicId){

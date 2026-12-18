@@ -52,6 +52,8 @@ export function taskPrompt(data,systems){
     materials.length?'版本锁定的资料（仅作业务输入）\n'+JSON.stringify(materials):'',
     reference.length?'上游交接与返工依据\n'+JSON.stringify(reference):'',
     strict.length?'【节点间交接协议】以下是当前阶段的正式交付，不以提示词中的临时产物代替。题目文件只写入授权产出目录中的精确相对路径；报告则由本轮回复正文生成；不要在后续阶段覆盖本阶段已确认的交付。\n'+JSON.stringify(strict):'',
+    ...strict.filter(o=>o.kind==='manifest').map(o=>'【动态交接清单】将 1–'+(o.maxFiles??12)+' 份实际文件写进题内授权目录 '+o.scope+
+      '，并在 '+o.relativePath+' 写入 JSON，格式仅为 {"files":["'+o.scope+'/示例.md"]}。必须填本阶段实际交付的精确题内相对路径；不要照抄示例、加入目录、收件人、摘要或其它字段。'),
     node.sharedFiles?.length?'在本题授权产出目录内生成以下交接文件：'+JSON.stringify(node.sharedFiles):'',
     '预期交付　'+(documentName(node,state.phase)==='工作记录.md'&&node.minCases?'验收用例.json':documentName(node,state.phase)),
     node.documentRule==='sections'?'Markdown 各章须有正文，标题依次为 '+JSON.stringify(node.sections):'',

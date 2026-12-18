@@ -1,5 +1,6 @@
+import {handoffLabel} from '../shared/handoffSettings.js'
 import { structureIssue, kinds } from './editing.js'
-import {artifactKey,artifactPath} from '../../../../agentic-workflow/workflow/domain/artifact-protocol.mjs'
+import {artifactKey,artifactPath,artifactScope} from '../../../../agentic-workflow/workflow/domain/artifact-protocol.mjs'
 
 export function draftProblem(draft, catalog) {
   if (!draft.name.trim()) return { message: '请填写模板名称。' }
@@ -31,10 +32,14 @@ export function draftProblem(draft, catalog) {
         for(const slot of n.artifactOutputs){
           if(!artifactKey(slot.key)||keys.has(slot.key))return at('交接标识无效或重复；请用英文字母开头，例如 design.spec。')
           keys.add(slot.key)
+          if(slot.kind==='manifest'&&(n.kind!=='pack'||!slot.relativePath?.endsWith('.json')||
+              !artifactScope(slot.scope)||
+              (slot.maxFiles!==undefined&&(!Number.isInteger(slot.maxFiles)||slot.maxFiles<1||slot.maxFiles>12))))
+            return at('动态文件组需填写 JSON 清单、允许交接的目录及 1–12 的文件上限。')
           if(!artifactPath(slot.relativePath)||slot.kind==='report'&&slot.relativePath.includes('/'))
-            return at('请填写「'+slot.key+'」的准确文本文件路径或回执文件名。')
+            return at('请填写「'+handoffLabel(slot)+'」的准确文本文件路径或回执文件名。')
           if(stages.length?!stages.includes(slot.phase):slot.phase!==undefined)
-            return at('请为「'+slot.key+'」选择有效的产出阶段。')
+            return at('请为「'+handoffLabel(slot)+'」选择有效的产出阶段。')
         }
       }
       if(n.inputRefs?.some(ref=>ref.type==='artifact')) {

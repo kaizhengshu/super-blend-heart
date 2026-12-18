@@ -30,10 +30,15 @@ export function selectedInputs(run,node){
     const missing={issue:'等待「'+source.name+'」交付 '+ref.key}
     if(state?.status!=='done')return missing
     if(ref.type==='artifact'){
-      const file=state.publishedArtifacts?.find(f=>f.artifactKey===ref.key)
-      if(!file?.digest)return missing
+      const files=state.publishedArtifacts?.filter(f=>f.artifactKey===ref.key)||[]
+      const file=files[0]
+      const slot=source.artifactOutputs?.find(o=>o.key===ref.key)
+      if(!slot||!file||slot.kind!=='manifest'&&files.length!==1||
+         slot.kind==='manifest'&&(files.length>(slot.maxFiles??12)||!file.manifestDigest)||
+         !files.every(f=>f.digest&&f.sourceAttempt===file.sourceAttempt&&f.sourcePhase===file.sourcePhase&&
+           f.sourceBindingKey===file.sourceBindingKey&&f.manifestDigest===file.manifestDigest))return missing
       items.push({role:'upstream',nodeId:source.id,name:source.name,attempt:file.sourceAttempt,
-        ...(file.sourcePhase&&{phase:file.sourcePhase}),fields:{},artifacts:[file]})
+        ...(file.sourcePhase&&{phase:file.sourcePhase}),fields:{},artifacts:files})
       continue
     }
     const files=state.receipt?.artifacts||[]

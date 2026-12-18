@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict'
+import {createServer} from 'node:http'
+import {createHash} from 'node:crypto'
+import {once} from 'node:events'
+import {mkdir,readFile,writeFile,rename} from 'node:fs/promises'
+import {join} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {checkStorefront} from './check-storefront.mjs'
+import {gzipSync,gunzipSync} from 'node:zlib'
+import {cases} from './cases.mjs'
+
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
+const isHash=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value)
+const reqId=value=>typeof value==='string'&&/^wf-[a-f0-9]{32}$/.test(value)
+const md=(title,result)=>'# '+title+'\n\n\x60\x60\x60json\n'+JSON.stringify(result,null,2)+'\n\x60\x60\x60\n'
+const safeGate=/^pilot-(candidate|quality|deploy|qa|release)$/
+
+export async function startPilotControl({out,token,platform,sources,verifyQuality}){
+  await mkdir(out,{recursive:true})
+  const names=new Map(Object.entries(cases).map(([id,c])=>['公司研发试点 · '+c.title,id]))
+  const active=new Set(), mountedApps=new Map(), deploying=new Map()
+  async function bootStorefront(dir,build,bytes){
+    const bundle=JSON.parse(gunzipSync(bytes))
+    const exact=bundle.files.find(f=>f.path==='commerce-rehearsal/storefront-chain.mjs')
+    const pinned=bundle.manifest.sources.find(f=>f.path===exact?.path)
+    assert.ok(exact&&pinned?.sha256===sha(exact.content),'候选缺少可校验的四层应用源码')
+    const path=join(dir,'storefront-'+build+'.mjs')
+    try{await writeFile(path,exact.content,{mode:0o600,flag:'wx'})}
+    catch(e){if(e.code!=='EEXIST')throw e}
+    assert.equal(sha(await readFile(path)),pinned.sha256,'部署目录源码版本被篡改')
+    const {startStorefrontChain}=await import(pathToFileURL(path).href)
+    return startStorefrontChain()
+  }
+  const read=async(path,fallback)=>readFile(path,'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return fallback;throw e})
+  const save=async(path,data)=>{
+    await writeFile(path+'.tmp',JSON.stringify(data,null,2)+'\n',{mode:0o600})
+    await rename(path+'.tmp',path)
+  }
+  const input=(b,node,key)=>b.inputs.find(x=>x.producer===node&&x.key===key&&isHash(x.digest))
+  const verify=(b,node,key,record)=>assert.equal(input(b,node,key)?.digest,record?.reportDigest||'missing','未绑定本轮准确信据：'+key)
+  const stage=(b,round)=>b.round===round
+  const file=(dir,key)=>join(dir,key+'.json')
+  const report=async(dir,key,result,title)=>{
+    const document=md(title,result)
+    const info={...result,reportDigest:sha(document)}
+    await save(file(dir,key),info)
+    return {result:info,document}
+  }
+  async function readRequest(req){
+    const parts=[];let bytes=0
+    for await(const part of req){bytes+=part.length;if(bytes>60000)throw Error('请求过大');parts.push(part)}
+    return JSON.parse(Buffer.concat(parts).toString('utf8'))
+  }
+  async function endpoint(b){
+    const id=names.get(b.template)
+    assert.ok(id&&b.project===cases[id].systems[0]&&reqId(b.runId)&&safeGate.test(b.gate),'未知演练任务')
+    assert.ok(Array.isArray(b.inputs)&&b.inputs.length<=100&&Number.isSafeInteger(b.attempt)&&b.attempt>=1,'无效执行绑定')
+    const dir=join(out,b.runId);await mkdir(dir,{recursive:true})
+    const candidatePath=file(dir,'candidate')
+    const prev=await read(candidatePath,null)
+    if(b.gate==='pilot-candidate'){
+      assert.ok(input(b,'design','design.technical')&&input(b,'accept','development.intake'),'技术契约和开发签收均为必需')
+      assert.ok(stage(b,1)||id==='coupon-quote'&&stage(b,2),'试点只允许候选轮次')
+      if(stage(b,2)){
+        const old=await read(file(dir,'qa-1'),null)
+        assert.equal(old?.pass,false,'没有首轮的真实失败证据，不允许使用修正版')
+      }
+      if(prev&&prev.round===b.round){assert.equal(prev.attempt,b.attempt,'本轮候选已固定，请不要重复构建');return {document:md('候选版本已冻结',prev.payload)}}
+      const variant=id==='coupon-quote'&&stage(b,1)?'coupon-cap-legacy':'candidate'
+      const manifest={schema:'bh-pilot-candidate/v1',id,variant,runId:b.runId,round:b.round,sources:sources.map(f=>({path:f.path,sha256:sha(f.content)}))}
+      const bytes=gzipSync(JSON.stringify({manifest,files:sources}))
+      const build=sha(bytes)
+      const payload={...manifest,build,attempt:b.attempt,notes:['隔离试点的预置修订，不是 AI 自动改写现网代码','候选保留可复现源码快照和精确业务版本']}
+      await writeFile(join(dir,'round-'+b.round+'-source.json.gz'),bytes,{flag:'wx',mode:0o600})
+      const document=md('候选版本已冻结',payload)
+      await save(candidatePath,{...payload,payload,reportDigest:sha(document)})
+      return {document}
+    }
+    assert.ok(prev&&prev.id===id,'找不到当前候选')
+    verify(b,'candidate','build.candidate',prev)
+    const round=prev.round
+    const packageBytes=await readFile(join(dir,'round-'+round+'-source.json.gz'))
+    assert.equal(sha(packageBytes),prev.build,'构建字节摘要已变化')
+    const packaged=JSON.parse(gunzipSync(packageBytes)).manifest
+    assert.equal(packaged.variant,prev.variant)
+    if(b.gate==='pilot-quality'){
+      const checked=await verifyQuality()
+      assert.ok(checked.ok,'本地 CI 或独立源码检查失败')
+      const r=await report(dir,'quality-'+round,{build:prev.build,round,...checked},'独立 CR / CI 和覆盖率')
+      return {document:r.document}
+    }
+    const quality=await read(file(dir,'quality-'+round),null)
+    assert.equal(quality?.build,prev.build,'未通过本制品的 CI')
+    const mounted=await read(file(dir,'stage-'+round),null)
+    assert.equal(mounted?.build,prev.build,'版本台尚未部署并确认这个制品')
+    if(b.gate==='pilot-deploy'){
+      verify(b,'quality','build.quality',quality)
+      const r=await report(dir,'deploy-'+round,mounted,'本轮测试环境部署回执')
+      return {document:r.document}
+    }
+    if(b.gate==='pilot-qa'){
+      assert.equal(b.round,round)
+      verify(b,'deploy','deploy.receipt',await read(file(dir,'deploy-'+round),null))
+      const race=await read(file(dir,'qa-'+round),null)
+      if(race){
+        const {reportDigest,...payload}=race
+        return {runId:b.runId,attempt:b.attempt,round:b.round,verdict:race.pass?'pass':'reject',summary:race.summary,document:md('真实接口与跟踪证据',payload)}
+      }
+      const stagingApp=mountedApps.get(b.runId+':'+round)
+      assert.ok(stagingApp,'当前四层应用未启动，不能用旧版本替代')
+      const storefront=await checkStorefront(stagingApp.url,{cart:id==='flash-stock'})
+      const suffix=prev.variant==='coupon-cap-legacy'?'?variant=coupon-cap-legacy':''
+      const http=await fetch(platform.url+'/v1/scenarios/'+id+'/run'+suffix,{method:'POST',headers:{Authorization:'Bearer '+platform.token},signal:AbortSignal.timeout(25000)})
+      assert.ok(http.ok,'用例平台调用失败：'+http.status)
+      const response=await http.json()
+      assert.equal(response.scenarioId,id)
+      assert.ok(response.traceId&&Array.isArray(response.steps)&&response.steps.length>=2&&Array.isArray(response.assertions))
+      const trace=await fetch(platform.url+'/v1/traces/'+encodeURIComponent(response.traceId),{headers:{Authorization:'Bearer '+platform.token},signal:AbortSignal.timeout(10000)})
+      assert.ok(trace.ok,'不能取得本轮 Trace')
+      const log=await trace.json()
+      assert.equal(log.traceId,response.traceId,'使用了不同 Trace')
+      const pass=['pass','passed'].includes(response.status)
+      assert.ok(pass||['fail','failed','reject'].includes(response.status),'未知验收结论')
+      const summary=pass?'跨服务实测通过':'本轮实测失败，保留证据并返工'
+      const r=await report(dir,'qa-'+round,{runId:b.runId,round,attempt:b.attempt,build:prev.build,pass,summary,response,log,storefront},'真实接口与跟踪证据')
+      return {runId:b.runId,attempt:b.attempt,round:b.round,verdict:pass?'pass':'reject',summary,document:r.document}
+    }
+    verify(b,'quality','build.quality',quality)
+    const qa=await read(file(dir,'qa-'+round),null)
+    verify(b,'qa','qa.verdict',qa)
+    assert.ok(qa.pass&&qa.build===prev.build,'当前版本没有通过端到端验收')
+    const release=await bootStorefront(dir,prev.build,packageBytes)
+    let storefront
+    try{storefront=await checkStorefront(release.url,{cart:id==='flash-stock'})}
+    finally{await release.close()}
+    const pulse=await fetch(platform.url+'/v1/scenarios',{headers:{Authorization:'Bearer '+platform.token},signal:AbortSignal.timeout(10000)})
+    assert.ok(pulse.ok,'模拟上线后健康检查未通过')
+    const checks={runId:b.runId,round,build:prev.build,qaTrace:qa.response.traceId,
+      target:'isolated-local-release',healthHttp:pulse.status,storefront,previousArtifact:round>1?'round-1-source.json.gz':null,
+      rollback:'候选源码归档可用；本步未演示切换上一活动版本，未连接生产'}
+    const r=await report(dir,'release',checks,'模拟上线记录')
+    return {document:r.document}
+  }
+  const server=createServer(async(req,res)=>{
+    const send=(status,data)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))}
+    if(req.method!=='POST'||req.url!=='/gates'||req.headers.authorization!=='Bearer '+token)return send(403,{ok:false})
+    let owned
+    try{
+      const b=await readRequest(req)
+      if(active.has(b.runId))return send(409,{ok:false})
+      owned=b.runId;active.add(owned)
+      return send(200,{ok:true,...await endpoint(b)})
+    }catch(e){return send(200,{ok:false,error:String(e.message).slice(0,1000)})}
+    finally{if(owned)active.delete(owned)}
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  return {url:'http://127.0.0.1:'+server.address().port,
+    async deploy({runId,round,build}){
+      assert.ok(reqId(runId)&&isHash(build)&&[1,2].includes(round))
+      const dir=join(out,runId), candidate=await read(file(dir,'candidate'),null)
+      assert.ok(candidate?.build===build&&candidate.round===round,'版本台不能部署旧制品')
+      const quality=await read(file(dir,'quality-'+round),null)
+      assert.equal(quality?.build,build,'未取得同制品 CI')
+      const bytes=await readFile(join(dir,'round-'+round+'-source.json.gz'))
+      assert.equal(sha(bytes),build)
+      const key=runId+':'+round
+      if(deploying.has(key))return deploying.get(key)
+      const task=(async()=>{
+        let app=mountedApps.get(key)
+        if(!app){app=await bootStorefront(dir,build,bytes);mountedApps.set(key,app)}
+        const health=await fetch(app.url+'/',{signal:AbortSignal.timeout(5000)})
+        assert.ok(health.ok&&/商品|商城/.test(await health.text()),'测试环境商品页未就绪')
+        const mounted={runId,round,build,variant:candidate.variant,target:'isolated-staging',operator:'测试演练操作者',confirmed:true}
+        await save(file(dir,'stage-'+round),mounted)
+        return mounted
+      })()
+      deploying.set(key,task)
+      try{return await task}finally{deploying.delete(key)}
+    },
+    preview:(id,round)=>mountedApps.get(id+':'+round)?.url,
+    async manageProduct({runId,sku,revision,unitPriceCents}){
+      assert.ok(reqId(runId)&&['keyboard','mug'].includes(sku),'无效的演练商品')
+      const current=await read(file(join(out,runId),'candidate'),null)
+      const app=current&&mountedApps.get(runId+':'+current.round)
+      assert.ok(app,'请先部署本轮候选')
+      const change=unitPriceCents!==undefined
+      if(change)assert.ok(Number.isSafeInteger(revision)&&revision>0&&Number.isSafeInteger(unitPriceCents)&&unitPriceCents>=1&&unitPriceCents<=999999,'请填写正确的版本与金额（分）')
+      const response=await fetch(app.url+'/api/products/'+sku,{signal:AbortSignal.timeout(5000),...(change&&{
+        method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+app.adminToken},
+        body:JSON.stringify({revision,unitPriceCents})
+      })})
+      const result=await response.json()
+      assert.ok(response.ok,response.status===409?'其他操作已修改价格，刷新后再提交':'商品系统没有接受此次操作')
+      return result
+    },
+    close:async()=>{
+      await Promise.allSettled([...mountedApps.values()].map(app=>app.close()))
+      await new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()))
+    }}
+}

@@ -1,4 +1,5 @@
 <script setup>
+import {handoffLabel} from '../shared/handoffSettings.js'
 import {ElMessage} from 'element-plus'
 import {request} from '../client.js'
 import { computed,ref } from 'vue'
@@ -38,7 +39,7 @@ function changeKind(event){
   if(kind==='human'||kind==='script'&&node.inputRefs?.some(ref=>ref.type!=='artifact'))remove.push('inputRefs')
   if(kind!=='pack')remove.push('sharedFiles')
   if(kind==='human'||(node.kind==='pack'&&kind!=='pack'))remove.push('artifactOutputs')
-  if(kind!=='pack'&&node.artifactOutputs?.some(slot=>slot.kind==='topic'))remove.push('artifactOutputs')
+  if(kind!=='pack'&&node.artifactOutputs?.some(slot=>slot.kind==='topic'||slot.kind==='manifest'))remove.push('artifactOutputs')
   if(kind==='human'||(kind==='script'&&node.documentRule!=='markdown'))remove.push('documentRule','sections')
   if(kind!=='prompt')remove.push('minCases','repairLimit')
   if(kind==='human')remove.push('systemId','window','writes','agreements','requires','peerReview')
@@ -58,12 +59,12 @@ const inputChoices=computed(()=>{
   for(const step of (props.steps||[]).slice(0,props.index)){
     for(const from of step.nodes){
       if(from.kind==='human'||from.repairOnly)continue
-      function add(type,key,label,kind){
+      function add(type,key,label,kind,display=key){
         const ref={nodeId:from.id,type,key,...(kind&&{kind})}
-        choices.set(refId(ref),{ref,label:from.name+' · '+label+' · '+key})
+        choices.set(refId(ref),{ref,label:[from.name,display,label].filter(Boolean).join(' · ')})
       }
       for(const item of from.artifactOutputs||[])if(item.key)
-        add('artifact',item.key,'标准交接'+(item.phase?' · '+(props.catalog?.packs?.find(p=>p.id===from.packId)?.details?.[item.phase]?.label||phases[item.phase]||item.phase):''),item.kind)
+        add('artifact',item.key,item.phase?(props.catalog?.packs?.find(p=>p.id===from.packId)?.details?.[item.phase]?.label||phases[item.phase]||item.phase):'',item.kind,handoffLabel(item))
       if(from.artifactOutputs?.length||n.value.kind==='script')continue
       add('report',from.expected||'工作记录.md','旧版正文')
       const folders=new Map()
@@ -272,7 +273,7 @@ function syncTool(id) {
         <el-select multiple filterable :model-value="(n.inputRefs||[]).map(refId)" @update:model-value="updateRefs" placeholder="选择标准交接产物或旧版输入">
           <el-option v-for="[id,option] in inputChoices" :key="id" :value="id" :label="option.label" :disabled="!canSelect(option)"/>
         </el-select>
-        <small>标准交接只传显式订阅的版本。旧版来源仍按原规则交接。要更换模式，请先清空已选择的输入。</small>
+        <small>在模板中选一次，运行时自动接收对应版本。仅供人审的材料不会自动成为下游输入。旧版来源仍按原规则交接；要更换模式，请先清空已选输入。</small>
       </label>
       <small v-else-if="!standalone">{{index===0 ? '首个步骤没有上游输入。' : '当前没有可选的上游产物。'}}</small>
       <details class="wf-fold" :open="Boolean(n.materials?.length)">
@@ -290,13 +291,13 @@ function syncTool(id) {
           aria-label="预期产物"
           placeholder="如 接口说明.md"
         />
-        <small>用于命名节点回执，不代表必须提交同名的 Pack 文件。</small>
+        <small>回执用于记录结果和供人验收，不会自动按机器交接传给下游。</small>
       </label>
       <HandoffSettings v-if="!human&&!n.repairOnly" v-model="n" :stages="stages" :phase-labels="packProfile?.details" :steps="steps" />
       <details v-if="n.kind==='pack' && (!n.artifactOutputs?.length || n.sharedFiles?.length)" class="wf-fold" :open="Boolean(n.sharedFiles?.length)">
         <summary>旧版交接文件 · {{ n.sharedFiles?.length || 0 }}</summary>
         <LineField v-model="n.sharedFiles" label="必交文本文件" hint="每行一个题内相对路径，例如 设计/接口.md" />
-        <small>仅用于兼容旧模板。新流程请用「标准交接产物」声明并显式订阅。</small>
+        <small>仅用于兼容旧模板。新流程请用「机器交接」声明并显式订阅。</small>
       </details>
       <details
         v-if="!human && (parallel || n.agreements?.length)"

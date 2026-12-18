@@ -1,0 +1,94 @@
+import {createServer} from 'node:http'
+import {randomBytes,timingSafeEqual} from 'node:crypto'
+import {once} from 'node:events'
+import {readFile,readdir} from 'node:fs/promises'
+import {join} from 'node:path'
+
+const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const idOf=x=>/^wf-[a-f0-9]{32}$/.test(x)
+const same=(left,right)=>{const a=Buffer.from(left||''),b=Buffer.from(right);return a.length===b.length&&timingSafeEqual(a,b)}
+const safeRead=async path=>readFile(path,'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return null;throw e})
+const style=`*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#132b32;font:16px/1.55 system-ui,sans-serif}main{margin:35px auto;padding:0 20px;max-width:940px}h1{font-size:34px;margin-bottom:3px}.muted,small{color:#4e656b}nav{margin:18px 0;display:flex;gap:16px;flex-wrap:wrap}a{color:#146456}article{background:white;border:1px solid #d0dfdf;border-radius:14px;margin:14px 0;padding:16px 22px}h2{font-size:20px;margin:0 0 8px}.badge{display:inline-block;padding:2px 9px;background:#daf1e9;border-radius:8px;color:#034437}button{border:0;border-radius:7px;background:#0b6956;color:white;padding:9px 14px;cursor:pointer;font:inherit}button:focus-visible,a:focus-visible{outline:3px solid #db7d19;outline-offset:3px}code{overflow-wrap:anywhere}form{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem}.err{color:#862318}.empty{padding:24px;border:1px dashed #778d8d;border-radius:14px}`
+export async function startPilotDesk({backend,out,control,storefront}){
+  const access=randomBytes(24).toString('hex')
+  let host
+  const server=createServer(async(req,res)=>{
+    const html=(code,title,content)=>{
+      res.writeHead(code,{'content-type':'text/html;charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer',
+        'content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
+      res.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><style>${style}</style><main>${content}</main></html>`)
+    }
+    const redirect=(to,headers={})=>{res.writeHead(303,{location:to,'cache-control':'no-store',...headers});res.end()}
+    const deny=()=>html(403,'无法访问','<h1>无法访问</h1><p>请从本次隔离演练的本地入口打开。</p>')
+    try{
+      if(req.headers.host!==host)return deny()
+      const u=new URL(req.url,'http://'+host)
+      if(req.method==='GET'&&u.pathname==='/open'&&same(u.searchParams.get('key'),access)){
+        return redirect('/',{'set-cookie':'bh_pilot_operator='+access+'; HttpOnly; SameSite=Strict; Path=/'})
+      }
+      if(!same(req.headers.cookie?.match(/(?:^|;\s*)bh_pilot_operator=([0-9a-f]{48})(?:;|$)/)?.[1],access))return deny()
+      const menu=`<nav><a href="${backend.url}/flows/templates">回融核模板</a><a href="/">版本与测试证据</a>${storefront?`<a href="${storefront}">打开 C 端商城</a>`:''}</nav>`
+      if(req.method==='POST'&&['/deploy','/product'].includes(u.pathname)){
+        if(req.headers.origin!=='http://'+host)return deny()
+        const chunks=[];let size=0
+        for await(const b of req){size+=b.length;if(size>2048)return deny();chunks.push(b)}
+        const form=new URLSearchParams(Buffer.concat(chunks).toString()), runId=form.get('runId')
+        if(!idOf(runId))return deny()
+        const {run}=await backend.api('/runs/'+runId)
+        if(!run.template.name.startsWith('公司研发试点 · '))return deny()
+        if(u.pathname==='/product'){
+          await control.manageProduct({runId,sku:form.get('sku'),revision:Number(form.get('revision')),unitPriceCents:Number(form.get('unitPriceCents'))})
+          return redirect('/product?runId='+runId+'&changed=1')
+        }
+        if(run.nodes.stageSign?.review!=='human'||run.nodes.stageSign.status!=='review')return deny()
+        await control.deploy({runId,round:Number(form.get('round')),build:form.get('build')})
+        return redirect('/')
+      }
+      if(req.method!=='GET')return deny()
+      if(u.pathname==='/product'){
+        const runId=u.searchParams.get('runId')
+        if(!idOf(runId))return deny()
+        const rows=await Promise.all(['keyboard','mug'].map(async sku=>{
+          const product=await control.manageProduct({runId,sku})
+          return `<article><h2>${escape(product.name)} · ${sku}</h2><p>当前版本 ${escape(product.revision)} · 可用库存 ${escape(product.available)}</p>
+            <form method="post" action="/product"><input type="hidden" name="runId" value="${runId}"><input type="hidden" name="sku" value="${sku}"><input type="hidden" name="revision" value="${escape(product.revision)}">
+            <label>演练价（分） <input name="unitPriceCents" required type="number" min="1" max="999999" value="${escape(product.unitPriceCents)}"></label> <button>保存新价格</button></form></article>`
+        }))
+        return html(200,'商品基础管理',`<h1>商品基础管理</h1><p class="muted">仅改变本轮测试实例。旧订单保留原价，旧详情重提时需重新确认。</p>${menu}${u.searchParams.get('changed')==='1'?'<p role="status">价格已更新</p>':''}${rows.join('')}`)
+      }
+      if(u.pathname==='/evidence'){
+        const runId=u.searchParams.get('runId')
+        if(!idOf(runId))return deny()
+        const names=(await readdir(join(out,runId))).filter(f=>/^(?:qa-[12]|release|quality-[12]|stage-[12])\.json$/.test(f))
+        const rows=await Promise.all(names.sort().map(async file=>{
+          const record=await safeRead(join(out,runId,file))
+          const label=file.startsWith('qa-')?'端到端验收 · 第 '+record.round+' 轮 · '+(record.pass?'通过':'失败'):
+            file.startsWith('quality-')?'质量门禁 · 第 '+record.round+' 轮 · '+record.testsPassed+' 项':
+            file.startsWith('stage-')?'部署回执 · 第 '+record.round+' 轮':'模拟上线及健康记录'
+          return `<details><summary>${escape(label)}</summary><pre>${escape(JSON.stringify(record,null,2))}</pre></details>`
+        }))
+        return html(200,'执行证据',`<h1>执行证据</h1>${menu}${rows.join('')||'<p>尚未生成证据。</p>'}`)
+      }
+      if(u.pathname!=='/')return html(404,'未找到','<h1>页面不存在</h1>')
+      const {runs}=await backend.api('/runs')
+      const pilot=runs.filter(r=>r.template.name.startsWith('公司研发试点 · ')&&idOf(r.id))
+      const cards=await Promise.all(pilot.map(async r=>{
+        const dir=join(out,r.id),candidate=await safeRead(join(dir,'candidate.json'))
+        const staged=candidate&&await safeRead(join(dir,'stage-'+candidate.round+'.json'))
+        const live=r.nodes.stageSign?.review==='human'&&r.nodes.stageSign.status==='review'
+        const ready=candidate&&staged?.build===candidate.build
+        const preview=ready&&control.preview(r.id,candidate.round)
+        return `<article><h2>${escape(r.inputs.title||r.template.name)}</h2><span class="badge">${r.status==='done'?'已归档 · 模拟上线通过':live&&ready?'本轮已部署 · 等融核确认':live?'等操作员部署':ready?'测试制品已部署':r.status==='running'?'流程运行中':'流程状态：'+escape(r.status)}</span>
+        ${candidate?`<p>第 ${candidate.round} 轮 · 制品 <code>${escape(candidate.build)}</code></p>`:''}
+        ${live&&candidate&&!ready?`<form method="post" action="/deploy"><input type="hidden" name="runId" value="${r.id}"><input type="hidden" name="round" value="${candidate.round}"><input type="hidden" name="build" value="${escape(candidate.build)}"><button>部署并确认可测</button></form>`:''}
+        ${live&&ready?'<p class="muted">现在回融核批准「人工部署测试环境并确认制品」。</p>':''}
+        <p>${preview?`<a href="${preview}">打开本轮商品页</a> · <a href="/product?runId=${r.id}">管理本轮商品</a> · `: ''}<a href="${backend.url}/flows/instances/${r.id}">打开融核实例</a> · <a href="/evidence?runId=${r.id}">看本轮测试/日志</a></p></article>`
+      }))
+      return html(200,'试点版本与测试证据',`<h1>版本与测试证据</h1><p class="muted">仅本地模拟。冻结候选、人工部署和融核验收分别留痕，不连接公司或生产。</p>${menu}${cards.join('')||'<div class="empty">尚无演练实例。回融核选择需求，走完评审和候选构建后再到这里部署。</div>'}`)
+    }catch(e){return html(409,'尚未完成',`<h1>当前不能继续</h1><p class="err">${escape(e.message)}</p><a href="/">返回版本台刷新</a>`)}
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  host='127.0.0.1:'+server.address().port
+  return {url:'http://'+host+'/open?key='+access,close:()=>new Promise(r=>server.close(r))}
+}
