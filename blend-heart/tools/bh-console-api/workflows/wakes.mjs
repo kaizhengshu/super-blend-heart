@@ -37,7 +37,8 @@ export function createWakeQueue(log){
   const checking=new Set()
   let timer,next=Infinity,tick
   function arm(){
-    const due=Math.min(...active.values(),Infinity)
+    let due=Infinity
+    for(const [id,entry] of active)if(!checking.has(id))due=Math.min(due,entry.at)
     if(next===due)return
     next=due
     clearTimeout(timer)
@@ -48,7 +49,7 @@ export function createWakeQueue(log){
   function observe(run){
     if(!tick)return
     const at=nextCheck(run,Date.now())
-    if(Number.isFinite(at)||run.schedules?.length)active.set(run.id,at)
+    if(Number.isFinite(at)||run.schedules?.length)active.set(run.id,{at})
     else active.delete(run.id)
     arm()
   }
@@ -57,18 +58,20 @@ export function createWakeQueue(log){
     checking.add(id)
     active.delete(id)
     try{observe(await tick(id))}
-    catch(e){log('error','workflow',id+' · '+e.message);active.set(id,Date.now()+30000)}
+    catch(e){log('error','workflow',id+' · '+e.message);active.set(id,{at:Date.now()+30000})}
     finally{checking.delete(id);arm()}
   }
   async function wake(all=true){
     const now=Date.now()
-    for(const [key,at] of [...active])if(all||at<=now)await check(key)
+    // A concurrent wake may already have consumed or replaced this entry
+    // while an earlier check was awaited. Only act on the same observation.
+    for(const [key,entry] of [...active])if((all||entry.at<=now)&&active.get(key)===entry)await check(key)
     arm()
   }
   async function start(service){
     tick=service.tick
     for(const run of service.recover())if(run.status!=='done'||run.delivery?.status!=='published'||run.schedules?.length){
-      active.set(run.id,Date.now())
+      active.set(run.id,{at:Date.now()})
     }
     arm()
   }
