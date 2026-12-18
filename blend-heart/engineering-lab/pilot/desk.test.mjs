@@ -8,7 +8,12 @@ test('人工版本台：受保护、旧版本不能伪托、显示轮次和明�
   const out=await mkdtemp(join(tmpdir(),'bh-pilot-desk-')), runId='wf-'+'a'.repeat(32), build='b'.repeat(64)
   const dir=join(out,runId);await mkdir(dir)
   await writeFile(join(dir,'candidate.json'),JSON.stringify({round:2,build}))
-  for(const [n,pass] of [[1,false],[2,true]])await writeFile(join(dir,'qa-'+n+'.json'),JSON.stringify({round:n,pass}))
+  const workerProof={candidateBuild:build,parent:{runId,nodeId:'qa',attempt:3},verdict:'candidate_ready',
+    approvalGranted:false,externalGatesChanged:false,counters:{reachability:1,split:2,supervisor:2},
+    peakWorkers:2,events:[{type:'targeted_rework',role:'split'}]}
+  for(const [round,pass,attempt] of [[1,false,1],[2,true,3]])await writeFile(join(dir,'qa-'+round+'.json'),JSON.stringify({
+    round,pass,attempt,build,runId,summary:'<测试结果>',candidateApp:{p06Supervision:workerProof},
+  }))
   let touched, change, accepts=0
   const backend={url:'http://127.0.0.1:6666',api:async path=>{
     const run={id:runId,status:'running',template:{name:'公司研发试点 · 示例'},inputs:{title:'<示例>'},nodes:{stageSign:{review:'human',status:'review'}}}
@@ -35,6 +40,15 @@ test('人工版本台：受保护、旧版本不能伪托、显示轮次和明�
   const qa=await fetch(origin+'/evidence?runId='+runId,{headers:{cookie}}).then(r=>r.text())
   assert.match(qa,/第 1 轮 · 失败/)
   assert.match(qa,/第 2 轮 · 通过/)
+  assert.ok(qa.indexOf('第 2 轮')<qa.indexOf('第 1 轮'))
+  assert.equal(qa.match(/跨仓并行检查/g)?.length,1,'错跑次不得显示为本轮并行检查')
+  assert.match(qa,/只重跑该分支/)
+  assert.match(qa,/不能替代发布批准/)
+  assert.match(qa,/<details><summary>查看原始测试与日志/)
+  assert.match(qa,/&lt;测试结果&gt;/)
+  const empty=await fetch(origin+'/evidence?runId=wf-'+'c'.repeat(32),{headers:{cookie}})
+  assert.equal(empty.status,200)
+  assert.match(await empty.text(),/尚未生成证据/)
   const submit=(route,fields,site=origin)=>fetch(origin+route,{method:'POST',redirect:'manual',headers:{cookie,origin:site},body:new URLSearchParams({runId,...fields})})
   assert.equal((await submit('/deploy',{round:2,build},'http://external.invalid')).status,403)
   assert.equal(touched,undefined)

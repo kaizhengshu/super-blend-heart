@@ -8,6 +8,22 @@ const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const idOf=x=>/^wf-[a-f0-9]{32}$/.test(x)
 const same=(left,right)=>{const a=Buffer.from(left||''),b=Buffer.from(right);return a.length===b.length&&timingSafeEqual(a,b)}
 const safeRead=async path=>readFile(path,'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return null;throw e})
+const evidenceStyle=`main>article p{margin:6px 0}.qa-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}.qa-stats div{background:#f3f6f8;padding:7px 10px;border-radius:8px}.qa-stats dt{font-size:.82rem;color:#4e656b}.qa-stats dd{margin:0;font-weight:650}.badge.failed{background:#f9ece7;color:#862318}summary{cursor:pointer;padding:6px 0}article>details{margin-top:10px}article>details pre{max-height:24rem;overflow:auto}@media(max-width:500px){main{margin:22px auto;padding:0 14px}h1{font-size:27px}article{padding:13px 15px}}`
+function qaCard(record) {
+  const {round,attempt,pass,summary,build}=record
+  const source=record.candidateApp?.p06Supervision
+  const counts=[source?.peakWorkers,...['reachability','split','supervisor'].map(role=>source?.counters?.[role])]
+  const showWorkers=typeof build==='string'&&source?.candidateBuild===build&&source?.parent?.runId===record.runId&&source?.parent?.attempt===attempt&&
+    source?.parent?.nodeId==='qa'&&source?.verdict==='candidate_ready'&&source.approvalGranted===false&&
+    source.externalGatesChanged===false&&counts.every(number=>Number.isSafeInteger(number)&&number>=1)
+  const labels=['最高同时运行','仓可达性检查','拆仓承诺检查','独立复核']
+  const stats=showWorkers?`<h3>跨仓并行检查</h3><dl class="qa-stats">${labels.map((label,i)=>`<div><dt>${label}</dt><dd>${counts[i]} ${i?'次':'个'}</dd></div>`).join('')}</dl>
+    ${Array.isArray(source.events)&&source.events.some(e=>e.type==='targeted_rework'&&e.role==='split')?'<p>首次拆仓承诺未通过复核，只重跑该分支。</p>':''}
+    <p class="muted">并行检查只生成验收证据，不能替代发布批准。</p>`:''
+  return `<article><h2>端到端验收</h2><span class="badge${pass===true?'':' failed'}">第 ${escape(round)} 轮 · ${pass===true?'通过':pass===false?'失败':'待核对'}</span>
+    ${summary?`<p>${escape(summary)}</p>`:''}${stats}
+    <details><summary>查看原始测试与日志</summary><pre>${escape(JSON.stringify(record,null,2))}</pre></details></article>`
+}
 const style=`*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#132b32;font:16px/1.55 system-ui,sans-serif}main{margin:35px auto;padding:0 20px;max-width:940px}h1{font-size:34px;margin-bottom:3px}.muted,small{color:#4e656b}nav{margin:18px 0;display:flex;gap:16px;flex-wrap:wrap}a{color:#146456}article{background:white;border:1px solid #d0dfdf;border-radius:14px;margin:14px 0;padding:16px 22px}h2{font-size:20px;margin:0 0 8px}.badge{display:inline-block;padding:2px 9px;background:#daf1e9;border-radius:8px;color:#034437}button{border:0;border-radius:7px;background:#0b6956;color:white;padding:9px 14px;cursor:pointer;font:inherit}button:focus-visible,a:focus-visible{outline:3px solid #db7d19;outline-offset:3px}code{overflow-wrap:anywhere}form{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem}.err{color:#862318}.empty{padding:24px;border:1px dashed #778d8d;border-radius:14px}`
 export async function startPilotDesk({backend,out,control,storefront}){
   const access=randomBytes(24).toString('hex')
@@ -16,7 +32,7 @@ export async function startPilotDesk({backend,out,control,storefront}){
     const html=(code,title,content)=>{
       res.writeHead(code,{'content-type':'text/html;charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer',
         'content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
-      res.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><style>${style}</style><main>${content}</main></html>`)
+      res.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><style>${style+evidenceStyle}</style><main>${content}</main></html>`)
     }
     const redirect=(to,headers={})=>{res.writeHead(303,{location:to,'cache-control':'no-store',...headers});res.end()}
     const deny=()=>html(403,'无法访问','<h1>无法访问</h1><p>请从本次隔离演练的本地入口打开。</p>')
@@ -101,11 +117,14 @@ export async function startPilotDesk({backend,out,control,storefront}){
       if(u.pathname==='/evidence'){
         const runId=u.searchParams.get('runId')
         if(!idOf(runId))return deny()
-        const names=(await readdir(join(out,runId))).filter(f=>/^(?:qa-[12]|release|quality-[12]|stage-[12])\.json$/.test(f))
-        const rows=await Promise.all(names.sort().map(async file=>{
+        const names=(await readdir(join(out,runId)).catch(e=>{if(e.code==='ENOENT')return [];throw e}))
+          .filter(f=>/^(?:(?:qa|quality|stage)-[1-9]\d*|release)\.json$/.test(f))
+          .sort((a,b)=>Number(b.startsWith('qa-'))-Number(a.startsWith('qa-'))||b.localeCompare(a,'en',{numeric:true}))
+        const rows=await Promise.all(names.map(async file=>{
           const record=await safeRead(join(out,runId,file))
-          const label=file.startsWith('qa-')?'端到端验收 · 第 '+record.round+' 轮 · '+(record.pass?'通过':'失败'):
-            file.startsWith('quality-')?'质量门禁 · 第 '+record.round+' 轮 · '+record.testsPassed+' 项':
+          if(!record)return ''
+          if(file.startsWith('qa-'))return qaCard(record)
+          const label=file.startsWith('quality-')?'质量门禁 · 第 '+record.round+' 轮 · '+record.testsPassed+' 项':
             file.startsWith('stage-')?'部署回执 · 第 '+record.round+' 轮':'模拟上线及健康记录'
           return `<details><summary>${escape(label)}</summary><pre>${escape(JSON.stringify(record,null,2))}</pre></details>`
         }))

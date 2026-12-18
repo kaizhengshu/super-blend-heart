@@ -3,10 +3,11 @@ import {createServer} from 'node:http'
 import {createHash,randomUUID} from 'node:crypto'
 import {once} from 'node:events'
 import {mkdir,readFile,writeFile,rename,lstat} from 'node:fs/promises'
-import {join} from 'node:path'
+import {join,relative} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {checkStorefront} from './check-storefront.mjs'
 import {checkRequirements} from './check-requirements.mjs'
+import {runP06Supervision} from './p06-supervision.mjs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {cases} from './cases.mjs'
 
@@ -23,10 +24,22 @@ export function deploymentRequestKey({runId,round,build}){
   return sha('bh-pilot-deploy/v1:'+runId+':'+round+':'+build)
 }
 
-export async function startPilotControl({out,token,platform,sources,verifyQuality,afterDeployAccepted}){
+export async function startPilotControl({out,token,platform,sources,verifyQuality,afterDeployAccepted,p06Workers=false}){
   await mkdir(out,{recursive:true})
   const names=new Map(Object.entries(cases).map(([id,c])=>['公司研发试点 · '+c.title,id]))
   const active=new Set(), mountedApps=new Map(), mounting=new Map(), deploying=new Map()
+  const warehouseKey='commerce-rehearsal/warehouse-promise.mjs'
+  function p06Candidate(archive,build){
+    const pin=archive.manifest.sources.filter(x=>x.path===warehouseKey)
+    const file=archive.files.filter(x=>x.path===warehouseKey)
+    assert.ok(pin.length===1&&file.length===1&&typeof file[0].content==='string'&&
+      sha(file[0].content)===pin[0].sha256,'P06 区域源码未绑定至冻结制品')
+    return {build,warehouseSha256:pin[0].sha256,warehouseSource:file[0].content}
+  }
+  const validP06=(proof,{runId,attempt,build,warehouseSha256})=>proof?.verdict==='candidate_ready'&&
+    proof.parent?.runId===runId&&proof.parent?.nodeId==='qa'&&proof.parent?.attempt===attempt&&
+    proof.candidateBuild===build&&proof.sourceDigest===warehouseSha256&&
+    proof.approvalGranted===false&&proof.externalGatesChanged===false
   async function bootStorefront(dir,build,bytes,dataKind){
     const bundle=unpack(bytes)
     assert.match(build,/^[a-f0-9]{64}$/)
@@ -160,11 +173,13 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
       const r=await report(dir,'deploy-'+round,mounted,'本轮测试环境部署回执')
       return {document:r.document}
     }
+    const useP06=id==='multi-warehouse'&&p06Workers
     if(b.gate==='pilot-qa'){
       assert.equal(b.round,round)
       verify(b,'deploy','deploy.receipt',await read(file(dir,'deploy-'+round),null))
       const race=await read(file(dir,'qa-'+round),null)
-      if(race){
+      if(race&&(!useP06||(race.attempt===b.attempt&&validP06(race.candidateApp?.p06Supervision,{
+        runId:b.runId,attempt:b.attempt,...p06Candidate(archive,prev.build)})))){
         const {reportDigest,...payload}=race
         return {runId:b.runId,attempt:b.attempt,round:b.round,verdict:race.pass?'pass':'reject',summary:race.summary,document:md('真实接口与跟踪证据',payload)}
       }
@@ -176,6 +191,14 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
       if(id==='flash-stock'){
         const qaClone=await bootStorefront(dir,prev.build,packageBytes,'qa-'+round+'-'+randomUUID())
         try{featureRequirements=await checkRequirements(qaClone)}finally{await qaClone.close()}
+      }
+      let p06Supervision
+      if(useP06){
+        const candidate=p06Candidate(archive,prev.build)
+        const {dir:workerDir,report}=await runP06Supervision({out:dir,runId:b.runId,parentNode:'qa',parentAttempt:b.attempt,
+          seedReviewRejection:true,frozenCandidate:candidate})
+        assert.ok(validP06(report,{runId:b.runId,attempt:b.attempt,...candidate}),'P06 产物来源或跑次不一致')
+        p06Supervision={...report,receiptDirectory:relative(dir,workerDir)}
       }
       const suffix=prev.variant==='coupon-cap-legacy'?'?variant=coupon-cap-legacy':''
       const http=await fetch(platform.url+'/v1/scenarios/'+id+'/run'+suffix,{method:'POST',headers:{Authorization:'Bearer '+platform.token},signal:AbortSignal.timeout(25000)})
@@ -191,7 +214,7 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
       assert.ok(pass||['fail','failed','reject'].includes(response.status),'未知验收结论')
       const summary=pass?'跨服务实测通过':'本轮实测失败，保留证据并返工'
       const r=await report(dir,'qa-'+round,{runId:b.runId,round,attempt:b.attempt,build:prev.build,pass,summary,
-        candidateApp:{build:prev.build,traceIds:storefront.events.map(x=>x.traceId),...(featureRequirements&&{featureRequirements,bench:'same-package-isolated-qa-data'})},
+        candidateApp:{build:prev.build,traceIds:storefront.events.map(x=>x.traceId),...(p06Supervision&&{p06Supervision}),...(featureRequirements&&{featureRequirements,bench:'same-package-isolated-qa-data'})},
         auxiliaryPlatform:{buildBinding:'separate-staged-fixture-variant',variant:prev.variant,responseDigest:response.digest},
         response,log,storefront,...(featureRequirements&&{featureRequirements})},'真实接口与跟踪证据')
       return {runId:b.runId,attempt:b.attempt,round:b.round,verdict:pass?'pass':'reject',summary,document:r.document}
@@ -202,6 +225,8 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
     assert.ok(qa.pass&&qa.build===prev.build,'当前版本没有通过端到端验收')
     if(id==='flash-stock')assert.ok(qa.candidateApp?.featureRequirements?.results?.length>=30&&qa.candidateApp.build===prev.build,
       '未取得同制品进阶四层验收，不允许模拟放行')
+    if(useP06)assert.ok(validP06(qa.candidateApp?.p06Supervision,{runId:b.runId,attempt:qa.attempt,...p06Candidate(archive,prev.build)}),
+      '未取得同制品、同一 QA 跑次的 P06 候选证据，不允许模拟放行')
     const release=await bootStorefront(dir,prev.build,packageBytes,'release-'+randomUUID())
     let storefront
     let featureRequirements

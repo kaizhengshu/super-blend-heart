@@ -7,7 +7,6 @@ import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {parseArgs,promisify} from 'node:util'
-import {createWarehousePromise,regionalSkus} from '../commerce-rehearsal/warehouse-promise.mjs'
 
 const shell=promisify(execFile)
 const script=fileURLToPath(import.meta.url)
@@ -16,15 +15,18 @@ const digest=data=>createHash('sha256').update(data).digest('hex')
 const checksum=record=>digest(JSON.stringify(record))
 const roles=['reachability','split','supervisor']
 const hex=/^[a-f0-9]{64}$/
-const items=()=>[{sku:regionalSkus.keyboard,quantity:1},{sku:regionalSkus.mug,quantity:1}]
 const json=(dir,name,document)=>writeFile(join(dir,name),JSON.stringify(document,null,2)+'\n',{flag:'wx',mode:0o600})
-const scope=['awardedRole','attempt','runId','parentNode','parentAttempt','sourceDigest']
+const scope=['awardedRole','attempt','runId','parentNode','parentAttempt','sourceDigest','candidateBuild']
 const linkage=(envelope,expected)=>scope.every(key=>Object.is(envelope?.[key],expected[key]))
 
 async function worker(){
   const expected=JSON.parse(await readFile('dispatch.json','utf8'))
   assert.ok(roles.includes(expected.awardedRole)&&[1,2].includes(expected.attempt)&&hex.test(expected.sourceDigest))
-  assert.equal(digest(await readFile(source)),expected.sourceDigest,'候选源码版本已变化')
+  const frozen=join(process.cwd(),'warehouse-promise.mjs')
+  assert.equal(digest(await readFile(frozen)),expected.sourceDigest,'候选源码版本已变化')
+  assert.ok(expected.candidateBuild===null||hex.test(expected.candidateBuild))
+  const {createWarehousePromise,regionalSkus}=await import(pathToFileURL(frozen).href)
+  const items=()=>[{sku:regionalSkus.keyboard,quantity:1},{sku:regionalSkus.mug,quantity:1}]
   const warehouse=createWarehousePromise()
   const runQuote=(city,allowSplit)=>warehouse.quote({city,allowSplit,items:items()})
   let evidence
@@ -80,24 +82,31 @@ export function currentP06Receipt(receipt,expected){
   return linkage(receipt,expected)&&Number.isSafeInteger(receipt.pid)&&receipt.pid>0&&!!receipt.evidence
 }
 
-export async function runP06Supervision({out=tmpdir(),runId='p06-'+randomUUID(),parentNode='qa-p06',parentAttempt=1,seedReviewRejection=false}={}){
+export async function runP06Supervision({out=tmpdir(),runId='p06-'+randomUUID(),parentNode='qa-p06',parentAttempt=1,seedReviewRejection=false,frozenCandidate}={}){
   assert.match(runId,/^[a-zA-Z0-9_-]{8,100}$/)
   assert.match(parentNode,/^[a-zA-Z0-9_-]{1,80}$/)
   assert.ok(Number.isSafeInteger(parentAttempt)&&parentAttempt>0&&typeof seedReviewRejection==='boolean')
   const base=resolve(out)
   await mkdir(base,{recursive:true})
   const dir=await mkdtemp(join(base,'p06-supervision-'))
-  const sourceDigest=digest(await readFile(source))
+  const sourceBytes=frozenCandidate?Buffer.from(frozenCandidate.warehouseSource,'utf8'):await readFile(source)
+  const sourceDigest=digest(sourceBytes)
+  const candidateBuild=frozenCandidate?.build??null
+  if(frozenCandidate){
+    assert.match(candidateBuild,hex,'制品摘要缺失')
+    assert.equal(sourceDigest,frozenCandidate.warehouseSha256,'P06 区域源码与冻结制品清单不一致')
+  }
   const events=[], counters={reachability:0,split:0,supervisor:0}
   let running=0, peakWorkers=0
   const log=(type,details)=>events.push({seq:events.length+1,type,...details})
   const env=Object.fromEntries(Object.entries(process.env).filter(([name])=>['PATH','Path','SystemRoot','SYSTEMROOT','TEMP','TMP','TMPDIR'].includes(name)))
   async function dispatch(awardedRole,dependencies=[]){
     const attempt=++counters[awardedRole]
-    const expected={awardedRole,attempt,runId,parentNode,parentAttempt,sourceDigest,seedReviewRejection,dependencies}
+    const expected={awardedRole,attempt,runId,parentNode,parentAttempt,sourceDigest,candidateBuild,seedReviewRejection,dependencies}
     const work=join(dir,awardedRole+'-'+attempt)
     await mkdir(work,{mode:0o700})
     await json(work,'dispatch.json',expected)
+    await writeFile(join(work,'warehouse-promise.mjs'),sourceBytes,{flag:'wx',mode:0o600})
     log('dispatched',{role:awardedRole,attempt,dependencyDigests:dependencies.map(d=>d.digest)})
     running++;peakWorkers=Math.max(peakWorkers,running)
     try{
@@ -128,7 +137,7 @@ export async function runP06Supervision({out=tmpdir(),runId='p06-'+randomUUID(),
   }
   assert.equal(review.receipt.evidence.verdict,'candidate_ready','在有限返工后仍未取得候选证据')
   const report={mode:'local_deterministic_fixture_workers',verdict:'candidate_ready',approvalGranted:false,
-    externalGatesChanged:false,parent:{runId,nodeId:parentNode,attempt:parentAttempt},sourceDigest,peakWorkers,counters,
+    externalGatesChanged:false,parent:{runId,nodeId:parentNode,attempt:parentAttempt},sourceDigest,candidateBuild,peakWorkers,counters,
     evidence:{supervisor:review,reachability:reach,split},events}
   await json(dir,'candidate.json',report)
   return {dir,report}

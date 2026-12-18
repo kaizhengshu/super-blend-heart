@@ -17,7 +17,7 @@ import {startPilotControl} from './control.mjs'
 import {startCommercePlatform} from '../commerce-rehearsal/platform.mjs'
 
 const here=dirname(fileURLToPath(import.meta.url)), lab=dirname(here)
-const {values:opts}=parseArgs({options:{runtime:{type:'string'},opencode:{type:'string'},case:{type:'string'},fixed:{type:'boolean'},web:{type:'boolean'},hold:{type:'boolean'},prepare:{type:'boolean'}}})
+const {values:opts}=parseArgs({options:{runtime:{type:'string'},opencode:{type:'string'},case:{type:'string'},fixed:{type:'boolean'},web:{type:'boolean'},hold:{type:'boolean'},prepare:{type:'boolean'},'p06-workers':{type:'boolean'}}})
 assert.ok(opts.runtime&&opts.opencode,'需要 --runtime 隔离目录 --opencode OpenCode v1 可执行文件')
 const selected=opts.case?[opts.case]:Object.keys(cases)
 assert.ok(selected.every(id=>Object.hasOwn(cases,id)),'未知演练 ID')
@@ -106,7 +106,7 @@ try{
     return qualityBySource.get(sourceFingerprint)
   }
   platform=await startCommercePlatform({evidenceDir:join(out,'traces'),enableLegacyCoupon:true})
-  control=await startPilotControl({out,token,platform,sources,verifyQuality})
+  control=await startPilotControl({out,token,platform,sources,verifyQuality,p06Workers:opts['p06-workers']===true})
   const modelPort=await (async()=>{const s=createServer().listen(0,'127.0.0.1');await once(s,'listening');const p=s.address().port;await new Promise(r=>s.close(r));return p})()
   model=spawn(process.execPath,[join(lab,'pilot-model.mjs')],{env:{...shell,BH_PILOT_MODEL_PORT:String(modelPort),BH_PILOT_ALLOWED_ROOT:work},stdio:['ignore','pipe','pipe']})
   let modelTail=''
@@ -186,6 +186,18 @@ try{
     const qa=run.nodes.qa
     assert.equal(qa.round,id==='coupon-quote'?2:1)
     if(id==='coupon-quote')assert.ok(qa.history.some(r=>r.receipt?.outcome==='reject'),'未复现真实首轮缺陷')
+    if(id==='multi-warehouse'&&opts['p06-workers']){
+      const record=JSON.parse(await readFile(join(path,'qa-'+qa.round+'.json'),'utf8'))
+      const proof=record.candidateApp?.p06Supervision
+      assert.deepEqual(proof?.parent,{runId:run.id,nodeId:'qa',attempt:qa.attempt})
+      assert.equal(proof.candidateBuild,record.build)
+      assert.equal(proof.verdict,'candidate_ready')
+      assert.equal(proof.peakWorkers,2)
+      assert.deepEqual(proof.counters,{reachability:1,split:2,supervisor:2})
+      assert.equal(proof.events.filter(e=>e.type==='late_receipt_rejected'&&e.role==='split').length,1)
+      assert.equal(proof.approvalGranted,false)
+      assert.equal(proof.externalGatesChanged,false)
+    }
     const handoff=run.nodes.accept.boundInputs.flatMap(d=>d.artifacts).filter(a=>a.artifactKey)
     assert.ok(handoff.some(a=>a.name==='technical-handoff.md')&&handoff.every(a=>a.name!=='review-draft.md'))
     for(const f of handoff)assert.ok(run.nodes.design.publishedArtifacts.some(p=>p.digest===f.digest&&p.sourceBindingKey===f.sourceBindingKey),'存在未绑定实际版本的文件')
