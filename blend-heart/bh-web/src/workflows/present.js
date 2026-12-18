@@ -64,7 +64,7 @@ export const progress=run=>{
  const nodes=Object.values(run.nodes||{})
  return {total:nodes.length,completed:nodes.filter(n=>["done","skipped"].includes(n.status)).length}
 }
-export const titleOf=run=>run.inputs?.requirement?.split(/\r?\n/).find(s=>s.trim())||run.inputs?.materials?.find(m=>m.role==="requirement")?.name||run.template?.name||run.id
+export const titleOf=run=>run.title||((run.template?.name||'流程实例')+' · '+(run.inputs?.requestId&&!run.inputs.requestId.startsWith('wf-')?run.inputs.requestId:run.id.slice(-8).toUpperCase()))
 export function attention(run){
  return nodesOf(run.template).filter(n=>{
   if(run.controls?.nodes?.[n.id]?.includes('reconcile'))return true

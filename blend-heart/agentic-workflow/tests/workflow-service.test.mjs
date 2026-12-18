@@ -606,3 +606,47 @@ test('暂停时可以保存当前答复，重启与空 tick 不会派工，显�
   assert.equal(sent.length,2)
   assert.equal(run.nodes.sign.status,'pending')
 })
+
+test('手填标题经预览锁定并可由列表读取，不触发 AI 或改变执行输入',async t=>{
+  let modelCalls=0
+  const {app,create}=fixture(t,{adapter:{suggestRunTitle:async()=>{modelCalls++;return '不应调用'}}})
+  const p=await example(app,undefined,{title:'  调整航旅行李券  '})
+  const input={...p.inputs,title:'修改后的标题'}
+  await assert.rejects(app.request('POST','/runs',{...p,inputs:input}),/计划已变化/)
+  const {run}=await app.request('POST','/runs',p)
+  assert.equal(run.title,'调整航旅行李券')
+  assert.equal(run.titleSource,'user')
+  assert.equal(run.inputs.title,undefined)
+  assert.equal((await create().request('GET','/runs')).runs[0].title,run.title)
+  await new Promise(setImmediate)
+  assert.equal(modelCalls,0)
+  await assert.rejects(example(app,undefined,{title:'多行\n不允许'}),/只能填写一行/)
+})
+
+test('空标题不等待模型；成功后只更新显示信息，幂等发起不重复拟题',async t=>{
+  let finish,count=0,modelInput
+  const pending=new Promise(resolve=>{finish=resolve})
+  const {app,create}=fixture(t,{adapter:{suggestRunTitle:data=>{count++;modelInput=data;return pending}}})
+  const p=await example(app,undefined,{title:' '})
+  const first=await app.request('POST','/runs',p)
+  assert.equal(first.run.title,undefined)
+  assert.equal((await app.request('POST','/runs',p)).run.id,first.run.id)
+  assert.equal(count,1)
+  assert.equal(modelInput.requirement,p.inputs.requirement)
+  finish('核对仓库数量与包装单位')
+  await new Promise(setImmediate)
+  const later=(await create().request('GET','/runs/'+first.run.id)).run
+  assert.equal(later.title,'核对仓库数量与包装单位')
+  assert.equal(later.titleSource,'model')
+  assert.equal(later.revision,first.run.revision)
+  assert.deepEqual(later.inputs,first.run.inputs)
+  assert.deepEqual(later.events,first.run.events)
+})
+
+test('模型离线或返回格式无效时仍能发起，不使用错误正文作为标题',async t=>{
+  const {app}=fixture(t,{adapter:{suggestRunTitle:async()=>{throw Error('offline')}}})
+  const p=await example(app)
+  const {run}=await app.request('POST','/runs',p)
+  await new Promise(setImmediate)
+  assert.equal((await app.request('GET','/runs/'+run.id)).run.title,undefined)
+})

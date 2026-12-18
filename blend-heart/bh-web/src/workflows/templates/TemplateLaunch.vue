@@ -13,7 +13,7 @@ const emit=defineEmits(['close','edit','refresh'])
 const router=useRouter()
 const panel=ref(),preview=shallowRef(null),busy=ref(false),failure=ref(''),stale=ref(false)
 const payload=reactive({
- requirement:props.seed?.requirement||'',instructions:props.seed?.instructions||'',
+ title:props.seed?.title||'',requirement:props.seed?.requirement||'',instructions:props.seed?.instructions||'',
  systemIds:[...(props.seed?.systemIds||[])], materials:[...(props.seed?.materials||[])],
  manualApprovals:[...(props.seed?.manualApprovals||[])],
 })
@@ -154,6 +154,10 @@ async function launch(){
     <p v-if="modelOffline" class="wf-note warn">模型执行器未启用。可先核对计划，模型节点需等执行器可用后才能运行。</p>
     <p v-if="unavailable.length" class="wf-note warn">目录暂不可用 · {{unavailable.join('、')}}。请核对系统登记中的路径。</p>
     <template v-if="!preview">
+     <label class="wf-field">需求标题（可选）
+      <input v-model="payload.title" class="wf-input" maxlength="80" placeholder="例如：提高预付行李券抵扣上限" :disabled="busy"/>
+      <small>用于在流程实例中搜索。留空则在发起后自动提炼，不影响执行。</small>
+     </label>
      <label class="wf-field">需求
       <textarea v-model="payload.requirement" class="wf-input" rows="4" aria-label="需求" autofocus placeholder="要解决什么问题？也可以导入一份主需求文件。" :disabled="busy"/>
      </label>
@@ -215,6 +219,7 @@ async function launch(){
     <template v-else>
      <div class="wf-note info"><Check class="wf-icon"/> 计划已核对，确认后将发起实际任务。</div>
      <div v-if="preview.inputs.requestId" class="wf-field">关联需求编号<code>{{preview.inputs.requestId}}</code></div>
+     <div class="wf-field">需求标题<p>{{preview.inputs.title||'发起后自动提炼'}}</p></div>
      <div class="wf-field">需求<p class="wf-prose">{{preview.inputs.requirement}}</p></div>
      <div v-if="preview.inputs.instructions" class="wf-field">本次执行要求<p class="wf-prose">{{preview.inputs.instructions}}</p></div>
      <div v-for="n in packs" :key="n.id" class="wf-field">{{n.name}} · 开题名称<p>{{preview.inputs.topicTitles?.[n.id]||n.name}}</p></div>

@@ -34,7 +34,7 @@ const todo=computed(()=>props.runs.filter(r=>attention(r).length||pendingIssue(r
    <div class="wf-segment" role="group" aria-label="运行状态">
      <button v-for="(name,key) in filters" :key="key" type="button" :aria-pressed="filter===key" @click="filter=key">{{name}}<small v-if="key==='todo'&&todo"> {{todo}}</small></button>
    </div>
-   <FlowSearch v-model="query" placeholder="查找需求、模板或实例编号"/>
+   <FlowSearch v-model="query" placeholder="查找标题、需求、模板或实例编号"/>
  </div>
  <section v-if="rows.length" class="wf-card runs">
   <header class="run-grid"><span>需求 / 模板</span><span>进度</span><span>状态</span><span>当前步骤</span><span>最近更新</span><span>产物</span></header>

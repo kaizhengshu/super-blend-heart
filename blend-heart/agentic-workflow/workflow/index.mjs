@@ -17,6 +17,11 @@ import {createRun,controls,affected,nodeDependencies} from './domain/index.mjs'
 
 import {createProposalJobs} from './assistant/jobs.mjs'
 const nowIso=()=>new Date().toISOString()
+function runTitle(value){
+  const title=text(value,80,'需求标题')
+  ensure(!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(title),'需求标题只能填写一行')
+  return title
+}
 
 // A preview round-trip adds defaulted input fields. Keep idempotence for
 // both forms even after a shared node advances to a newer published version.
@@ -99,6 +104,8 @@ export function createWorkflow({
       manualApprovals:stringList(input.manualApprovals,100),
       requestId:text(input.requestId,128)
     }
+    const name=runTitle(input.title)
+    if(name)inputs.title=name
     if(input.topicTitles!=null){
       ensure(typeof input.topicTitles==='object'&&!Array.isArray(input.topicTitles)&&Object.keys(input.topicTitles).length<=100,'开题名称格式无效')
       inputs.topicTitles=Object.fromEntries(Object.entries(input.topicTitles).map(([key,value])=>{
@@ -142,11 +149,30 @@ export function createWorkflow({
     for(const key of inputs.manualApprovals)ensure(allNodes(template).some(node=>node.id===key&&node.aiApproval),'未找到代批节点 '+key)
     return {template,inputs,token:digest({template,inputs})}
   }
-  function launch(body){
+  let naming=0
+  const titleWorkers=[Promise.resolve(),Promise.resolve()]
+  let nextWorker=0
+  function nameInBackground(run,inputs){
+    if(!adapter.suggestRunTitle||naming>=24)return
+    naming++
+    const worker=nextWorker++%titleWorkers.length
+    titleWorkers[worker]=titleWorkers[worker].then(async()=>{
+      const ref=inputs.materials.find(m=>m.role==='requirement')
+      const material=ref?files.read(ref.digest,ref.size).slice(0,2400):undefined
+      const name=runTitle(await adapter.suggestRunTitle({requirement:inputs.requirement.slice(0,4000),material,template:run.template.name}))
+      if(name)await repo.exclusive(run.id,()=>{
+        const current=repo.load(run.id)
+        if(!current.title)repo.save({...current,title:name,titleSource:'model'})
+      })
+    }).catch(()=>{}).finally(()=>{naming--})
+  }
+
+  async function launch(body){
     const key=required(body.requestKey,128,'请求标识')
     const runId='wf-'+digest(key).slice(0,32)
     const signature=launchSignature(body,body.inputs)
-    return repo.exclusive(runId,async()=>{
+    let namingInput
+    const response=await repo.exclusive(runId,async()=>{
       const prior=repo.load(runId,true)
       if(prior){
         ensure(prior.signature===signature||prior.normalizedSignature===signature||prior.normalizedSignature===launchSignature(body,normalizeInputs(body.inputs,prior)),'请求标识已用于其他内容，请重新发起',409,'reused_request')
@@ -156,13 +182,18 @@ export function createWorkflow({
       ensure(token===body.token,'计划已变化，请重新核对',409,'stale')
       const normalizedSignature=launchSignature(body,inputs)
       if(!inputs.requestId)inputs.requestId=runId
-      const run=createRun({id:runId,template,inputs,now:clock()})
+      const {title,...executionInputs}=inputs
+      const run=createRun({id:runId,template,inputs:executionInputs,now:clock()})
+      if(title){run.title=title;run.titleSource='user'}
+      else namingInput=executionInputs
       if(adapter.executionPolicy)run.executionPolicy=adapter.executionPolicy()
       run.signature=signature
       run.normalizedSignature=normalizedSignature
       repo.save(run)
       return {run:view(await runtime.advance(run,context(run)))}
     })
+    if(namingInput)nameInBackground(response.run,namingInput)
+    return response
   }
   async function request(method,path,body={},query=new URLSearchParams()){
     ensure(body&&typeof body==='object'&&!Array.isArray(body),'需要 JSON 对象')

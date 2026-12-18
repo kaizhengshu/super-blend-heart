@@ -1,6 +1,6 @@
 import {readableName} from '../../../../agentic-workflow/workflow/artifact-name.mjs'
 import {reactive} from 'vue'
-import {nodesOf,phases,stateText} from '../present.js'
+import {nodesOf,phases,stateText,titleOf} from '../present.js'
 
 // A body read may fail before the next run poll. Keep local failures separate
 // from the server's decisions. The same digest in another run has its own file.
@@ -50,7 +50,7 @@ export function filterOutput(item,q){
  return !q||[item.name,item.file?.name,item.node.expected,item.node.systemId,item.node.packId,item.node.kind,item.label,item.file?.digest,item.attempt.execution?.topicId,...(item.attempt.receipt?.git||item.attempt.execution?.git||[]).map(v=>[v.systemId,v.branch,v.commit].join(' ')),...item.details].join(' ').toLowerCase().includes(q)
 }
 export function matchRun(run,q){
- return !q||[run.id,run.template?.name,run.inputs?.requirement,...(run.inputs?.systemIds||[]),run.inputs?.requestId,stateText(run)].join(' ').toLowerCase().includes(q)
+ return !q||[run.id,titleOf(run),run.template?.name,run.inputs?.requirement,...(run.inputs?.systemIds||[]),run.inputs?.requestId,stateText(run)].join(' ').toLowerCase().includes(q)
 }
 
 // The run retains several receipts with identical names, or even identical

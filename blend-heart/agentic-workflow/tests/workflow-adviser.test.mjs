@@ -246,3 +246,14 @@ test('资料超预算或已丢失时明确交给人，不发送截断的请求',
     assert.equal(calls.length,0)
   }
 })
+
+test('需求拟题使用独立只读模型会话，只取绑定到请求的 JSON 回复',async()=>{
+  const {provider,calls}=fake({title:'提高预付行李券抵扣上限'})
+  const adviser=createAdviser(provider)
+  const input={requirement:'要求修改商城行李券折扣上限',template:'航旅研发'}
+  assert.equal(await adviser.suggestRunTitle(input),'提高预付行李券抵扣上限')
+  assert.deepEqual(JSON.parse(calls[0].text),input)
+  assert.equal(calls[0].readOnly,true)
+  assert.equal(calls[0].agentId,'plan')
+  assert.equal(await createAdviser({available:()=>false}).suggestRunTitle(input),'')
+})
