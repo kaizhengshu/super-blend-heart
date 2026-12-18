@@ -5,7 +5,7 @@ import {createRequire} from 'node:module'
 import {join} from 'node:path'
 import {isolatedConsole} from '../../agentic-workflow/tests/helpers/isolated-console.mjs'
 
-test('运行记录只请求瘦列表；产物页仍有全量凭证，切回后不误用旧数据',async t=>{
+test('运行和产物使用专用投影，任务页继续请求富包，切回不误用旧数据',async t=>{
  const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
  const host=await isolatedConsole(t,{web:!process.env.BH_TEST_DIST})
  if(process.env.BH_TEST_DIST)cpSync(process.env.BH_TEST_DIST,join(host.root,'bh-web','dist'),{recursive:true})
@@ -46,7 +46,11 @@ test('运行记录只请求瘦列表；产物页仍有全量凭证，切回后�
   await page.waitForURL(u=>u.searchParams.get('q')==='华北仓')
   assert.equal(await row.count(),1)
   assert.deepEqual(listRequests,['?view=list'])
-  const [full]=await Promise.all([page.waitForResponse(r=>isList(r,'')),page.getByRole('link',{name:'产物中心',exact:true}).click()])
+  const [outputs]=await Promise.all([page.waitForResponse(r=>isList(r,'?view=outputs')),page.getByRole('link',{name:'产物中心',exact:true}).click()])
+  const projection=await outputs.json()
+  assert.equal(projection.runs[0].nodes.sign.status,'done')
+  assert.equal(projection.runs[0].nodes.sign.approval,undefined)
+  const [full]=await Promise.all([page.waitForResponse(r=>isList(r,'')),page.getByRole('link',{name:'定时任务',exact:true}).click()])
   const detail=await full.json()
   assert.equal(detail.runs[0].nodes.sign.approval.minutes.digest,material.digest)
   const queryWithoutChange='?view=list&known='+version
@@ -54,7 +58,7 @@ test('运行记录只请求瘦列表；产物页仍有全量凭证，切回后�
   assert.deepEqual(await unchanged.json(),{version,unchanged:true})
   await row.waitFor()
   assert.equal(await query.inputValue(),'华北仓')
-  assert.deepEqual(listRequests,['?view=list','',queryWithoutChange])
+  assert.deepEqual(listRequests,['?view=list','?view=outputs','',queryWithoutChange])
   assert.deepEqual(errors,[])
   assert.deepEqual(writes,[])
   await page.close()

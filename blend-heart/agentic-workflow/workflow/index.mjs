@@ -1,5 +1,6 @@
 import {publicAttempt} from './report.mjs'
 import {canListRun,listControls,listNode,listRun} from './list-view.mjs'
+import {outputsView} from './outputs-view.mjs'
 import { documentName } from './evidence-contract.mjs'
 import { reportOf,createDelivery } from './delivery.mjs'
 import {createArtifactDrafts} from './artifact-drafts.mjs'
@@ -61,6 +62,11 @@ export function createWorkflow({
     const pins=adapter.resolveRunSkillPins(patch.skillPaths)
     return {skillPins:pins,skillToken:digest({run:run.id,revision:run.revision,nodeId,pins})}
   }
+  function publishedEvidenceIssue(run){
+    if(run.delivery?.status!=='published')return
+    const fault=delivery.issue(run)
+    if(fault)return {...fault,message:fault.message.replace('或回退重跑','或基于原需求重新发起')}
+  }
   function view(run,details=true,summary=false){
     const {signature,normalizedSignature,notified,noticeCursor,executionPolicy,...result}=run
     if(executionPolicy)result.policyVersion=executionPolicy.version
@@ -86,16 +92,14 @@ export function createWorkflow({
       result.inputs=pick(run.inputs,['requirement','requestId','parentRunId','systemIds','assignments'])
       result.inputs.requirement=result.inputs.requirement.slice(0,360)
     }
-    if(run.delivery?.status==='published'){
-      const fault=delivery.issue(run)
-      if(fault){
-        // Project availability separately. Never revise the signed snapshot,
-        // or turn a damaged archive into an invitation to execute it twice.
-        result.evidenceIssue={...fault,message:fault.message.replace('或回退重跑','或基于原需求重新发起')}
-        result.status='blocked'
-        const state=result.nodes[fault.nodeId]
-        result.nodes={...result.nodes,[fault.nodeId]:{...state,status:'unverified',reason:result.evidenceIssue.message}}
-      }
+    const publishedIssue=publishedEvidenceIssue(run)
+    if(publishedIssue){
+      // Project availability separately. Never revise the signed snapshot,
+      // or turn a damaged archive into an invitation to execute it twice.
+      result.evidenceIssue=publishedIssue
+      result.status='blocked'
+      const state=result.nodes[publishedIssue.nodeId]
+      result.nodes={...result.nodes,[publishedIssue.nodeId]:{...state,status:'unverified',reason:publishedIssue.message}}
     }
     const projected={...result,controls:available}
     return summary?listRun(projected):projected
@@ -249,6 +253,10 @@ export function createWorkflow({
       case 'POST /runs':return launch(body)
       case 'GET /runs': {
         const sortRecords=runs=>runs.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))
+        if(query.get('view')==='outputs')return {runs:sortRecords(repo.keys().map(key=>{
+          const row=repo.load(key)
+          return outputsView(row,publishedEvidenceIssue(row))
+        }))}
         if(query.get('view')!=='list')return {runs:sortRecords(repo.keys().map(key=>view(repo.load(key),false)))}
         const runs=[],unavailable=[]
         for(const key of repo.keys()){
