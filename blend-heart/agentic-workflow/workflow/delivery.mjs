@@ -123,6 +123,12 @@ export function createDelivery(root,files){
     ensure(Buffer.byteLength(content)===size,'审批纪要长度与记录不符',409)
   }
 
+  function verifyArtifact(run,ref){
+    if(ref.byteDigest)attachment(run,ref)
+    const body=read(run,ref.digest)
+    ensure(Buffer.byteLength(body)===ref.size,'正文长度与记录不符')
+  }
+
   // Verify only selected predecessors and the current submission. Sibling
   // branches at the same barrier remain independent while work is in flight.
   function issue(run,target){
@@ -137,9 +143,7 @@ export function createDelivery(root,files){
             ensure(item,'阶段记录缺失')
             for(const ref of item.receipt?.artifacts||[]){
               name=ref.name
-              if(ref.byteDigest)attachment(run,ref)
-              const body=read(run,ref.digest)
-              ensure(Buffer.byteLength(body)===ref.size,'正文长度与记录不符')
+              verifyArtifact(run,ref)
             }
             for(const action of [item.approval,item.peer]){
               if(!action?.minutes)continue
@@ -168,7 +172,7 @@ export function createDelivery(root,files){
       if(s.status!=='unverified'&&!s.pendingReuse)return false
       try{
         for(const inScope of [...(s.phaseSources||[]).map(a=>s.history.find(h=>h.attempt===a)),s])
-          for(const file of inScope.receipt.artifacts)read(run,file.digest)
+          for(const file of inScope.receipt.artifacts)verifyArtifact(run,file)
         return false
       }catch{return true}
     }).map(s=>s.id)

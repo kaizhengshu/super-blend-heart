@@ -473,3 +473,52 @@ test('15/17 · AI 不能自动沿用实际已损坏的前端报告，补跑后�
   assert.ok(r.controls.nodes.web.includes('retry'))
   assert.equal(f.tasks('qa').length,1)
 })
+
+test('partly corrupted Pack evidence cannot be reused from a surviving text preview',async t=>{
+ const f=fixture(t)
+ const inspect=f.adapter.inspect
+ const bytes=Buffer.from([0,0x7f,0x86,0xff])
+ f.adapter.inspect=data=>{
+  const result=inspect(data)
+  if(data.node.id!=='pack'||result.status!=='complete')return result
+  return {...result,report:{...result.report,topicDocuments:[data.retainAttachment('fixture.bin',bytes)]}}
+ }
+ const pack=node('pack',{kind:'pack',packId:'lab-pack'})
+ let r=await f.create(template(design,pack,sign))
+ f.finish(r,'design')
+ r=await f.tick(r)
+ for(let i=0;i<3&&r.nodes.pack.status==='running';i++){
+  f.finish(r,'pack')
+  r=await f.tick(r)
+ }
+ assert.equal(r.nodes.pack.status,'done')
+ assert.equal(r.nodes.sign.review,'human')
+ const executions=f.tasks('pack').length
+ const ref=r.nodes.pack.receipt.artifacts.find(file=>file.byteDigest)
+ assert.ok(ref)
+ const original=join(deliveryDir(f,r),'artifacts',ref.byteDigest+'.bin')
+ assert.deepEqual(readFileSync(original),bytes)
+ r=await f.command(r,'pause')
+ r=await f.command(r,'change','design',{patch:{prompt:'确认新版输入'},selected:['design'],note:'仅重做设计',review:false})
+ r=await f.command(r,'resume')
+ f.finish(r,'design')
+ r=await f.tick(r)
+ assert.equal(r.nodes.pack.status,'unverified')
+ assert.ok(r.controls.nodes.pack.includes('verify'),'original attachment still matches')
+ writeFileSync(original,Buffer.from([0,0x7f,0x86,0xfe]))
+ f.restart()
+ r=(await f.get('/runs/'+r.id)).run
+ assert.equal(readFileSync(join(deliveryDir(f,r),'artifacts',ref.digest+'.md')).length,ref.size)
+ assert.ok(!r.controls.nodes.pack.includes('verify'),'matching preview cannot stand in for corrupt original')
+ assert.ok(r.controls.nodes.pack.includes('retry'))
+ await assert.rejects(f.command(r,'verify','pack',{note:'确认沿用'}),/操作|依据|原件/)
+ assert.equal(f.tasks('pack').length,executions)
+ assert.equal(r.nodes.sign.approval,undefined)
+ writeFileSync(original,bytes)
+ r=(await f.get('/runs/'+r.id)).run
+ assert.ok(r.controls.nodes.pack.includes('verify'))
+ r=await f.command(r,'verify','pack',{note:'恢复原件并核对摘要'})
+ assert.equal(r.nodes.pack.status,'done')
+ assert.equal(r.nodes.pack.reuse.by,'human')
+ assert.equal(f.tasks('pack').length,executions,'read and confirm, never re-dispatch')
+})
