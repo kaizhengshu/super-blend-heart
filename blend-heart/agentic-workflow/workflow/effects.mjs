@@ -1,6 +1,6 @@
 import { allNodes } from './definition.mjs'
 import { digest } from './data.mjs'
-import { windowAt } from './domain/admission.mjs'
+import { isWorkspaceWriteWait, windowAt } from './domain/admission.mjs'
 
 export function record(run,ctx,nodeId,type,message){
   run.revision++
@@ -39,7 +39,7 @@ function notices(run){
       const s=run.nodes[node.id]
       if(s.status==='waiting'&&s.dueAt&&node.window)waiting.set(node.id,node)
       const pending=s.execution?.stage==='unknown'||['review','blocked','failed','unverified'].includes(s.status)
-      if(!pending||s.decision||s.reason?.startsWith('工作区正在写入'))continue
+      if(!pending||s.decision||isWorkspaceWriteWait(s.reason))continue
       tasks.push({nodeId:s.id,attempt:s.attempt,reason:s.reason||'等待处理',review:s.review,title:node.name})
     }
     for(const conflict of run.conflicts){

@@ -2,7 +2,7 @@ export const actionNames={
  pause:'暂停派工',resume:'继续派工',stop:'终止流程',immediate:'立即执行',
  approve:'确认通过',reject:'退回修改',answer:'答复并继续',retry:'重试',verify:'确认沿用',
  recheck:'重新验收',extend:'追加一轮',select:'选择返工范围',resolve:'采用本节点结果',manualPass:'人工确认成功',reconcile:'核实并记为失败',
- change:'修改节点',rewind:'从这里重跑',reschedule:'修改时段',tick:'重新检查条件',
+ change:'修改节点',rewind:'从这里重跑',reschedule:'修改时段',tick:'重新检查并尝试启动',
 }
 export const requiresNote=new Set(['answer','reject','resolve','manualPass','reconcile'])
 export function actionTitle(type,state,paused=false){

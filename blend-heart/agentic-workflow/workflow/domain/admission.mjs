@@ -45,6 +45,10 @@ function scopeFor(run,node) {
 
 const hash=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value)
 const targetFields=new Set(['id','path','pathFingerprint','fileFingerprint'])
+const unknownPhysicalLease='worktree-scope:unverified'
+const workspaceBusy='工作区正在写入，等待前一项完成'
+const workspaceUnverified='历史写入范围待核实，暂停新写入；读取不受影响'
+export const isWorkspaceWriteWait=reason=>reason===workspaceUnverified||reason?.startsWith('工作区正在写入')
 const validTargets=(rows,logical)=>Array.isArray(rows)&&rows.length>0&&rows.length===logical.length&&
   new Set(rows.map(r=>r?.id)).size===logical.length&&rows.every(r=>r&&Object.keys(r).length===targetFields.size&&
     Object.keys(r).every(key=>targetFields.has(key))&&logical.includes(r.id)&&
@@ -66,7 +70,7 @@ function withPhysical(run,node,ctx,old=false){
   if(old){
     const state=run.nodes[node.id], lease=state.execution?.workspaceLease
     if(lease?.version!==2||state.execution?.key!==state.binding?.key||!state.binding?.key||
-       lease.bindingKey!==state.binding.key||!validTargets(lease.targets,logical))return ['*',...logical]
+       lease.bindingKey!==state.binding.key||!validTargets(lease.targets,logical))return ['*',unknownPhysicalLease,...logical]
     return leaseKeys(logical,lease.targets)
   }
   const rows=ctx.checks?.byNode?.[node.id]?.writeTargets
@@ -77,12 +81,15 @@ export function slots(group,run,ctx,exclude) {
   const busy=new Set(ctx.busySystems||[])
   for(const n of group.nodes)if(n.id!==exclude&&run.nodes[n.id].status==='running')
     withPhysical(run,n,ctx,outstanding(run.nodes[n.id])).forEach(id=>busy.add(id))
-  return (node,reserve=true)=>{
+  const claim=(node,reserve=true)=>{
     const scope=withPhysical(run,node,ctx)
     if(scope.some(id=>busy.has('*')||busy.has(id)||(id==='*'&&busy.size)))return false
     if(reserve)scope.forEach(id=>busy.add(id))
     return true
   }
+  // Expose only a reason category, not the holding run, path or fingerprint.
+  claim.reason=()=>busy.has(unknownPhysicalLease)?workspaceUnverified:workspaceBusy
+  return claim
 }
 
 export function outstanding(state) {
@@ -111,6 +118,7 @@ export function preflight(current,nodeId,ctx){
   const group=frontier(current)
   const window=windowAt(node.window,ctx.now)
   const missing=missingCheck(node,ctx)
+  const claim=group&&slots(group,current,ctx,nodeId)
   let reason,status='blocked'
   if(current.paused){
     reason='已暂停新派工'
@@ -122,8 +130,8 @@ export function preflight(current,nodeId,ctx){
   }else if(!window.open&&!prior.immediate){
     reason='等待启动窗口'
     status='waiting'
-  }else if(!slots(group,current,ctx,nodeId)(node)){
-    reason='工作区正在写入，等待前一项完成'
+  }else if(!claim(node)){
+    reason=claim.reason()
   }else return {run:current,ready:true,reason:''}
   const run=structuredClone(current),state=run.nodes[nodeId]
   event(run,ctx,'withdraw',state,reason)

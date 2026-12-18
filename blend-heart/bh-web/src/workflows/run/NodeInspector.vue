@@ -3,6 +3,7 @@ import {computed,ref,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
 import {Close,FullScreen,ScaleToOriginal} from '@element-plus/icons-vue'
 import {kindOf,hasCurrentAttempt} from '../present.js'
 import {actionTitle} from './commands.js'
+import {workspaceWait} from './workspaceWait.js'
 import NodeIcon from '../shared/NodeIcon.vue'
 import FlowStatus from '../shared/FlowStatus.vue'
 import NodeTask from './NodeTask.vue'
@@ -11,7 +12,7 @@ import NodeIO from './NodeIO.vue'
 import NodeHistory from './NodeHistory.vue'
 import {useReadingPosition} from '../shared/useReadingPosition.js'
 
-const props=defineProps({run:{type:Object,required:true},node:{type:Object,required:true},inspect:String,attempt:String,busy:Boolean})
+const props=defineProps({run:{type:Object,required:true},node:{type:Object,required:true},inspect:String,attempt:String,busy:Boolean,readBusy:Boolean})
 const emit=defineEmits(['close','select','inspect','action','output','refresh'])
 const holder=ref(),panel=ref(),title=ref()
 const state=computed(()=>props.run.nodes[props.node.id])
@@ -27,10 +28,12 @@ const tabs=computed(()=>({
 }))
 const current=computed(()=>Object.hasOwn(tabs.value,props.inspect)?props.inspect:'task')
 const visibleState=computed(()=>current.value==='session'?chat.value:state.value)
-const actions=computed(()=>props.run.controls?.nodes?.[props.node.id]||[])
+const waitingOnWorkspace=computed(()=>workspaceWait(state.value))
+const refreshOnly=computed(()=>waitingOnWorkspace.value==='unknown')
+const actions=computed(()=>refreshOnly.value?[]:props.run.controls?.nodes?.[props.node.id]||[])
 const primary=computed(()=>{
  const list=actions.value.filter(k=>!['change','rewind'].includes(k))
- if(!list.length&&state.value.status==='blocked'&&!props.run.paused)list.push('tick')
+ if(!list.length&&state.value.status==='blocked'&&!props.run.paused&&!refreshOnly.value)list.push('tick')
  return list
 })
 const secondary=computed(()=>actions.value.filter(k=>['change','rewind'].includes(k)))
@@ -116,7 +119,8 @@ useReadingPosition(holder,()=>[props.run.id,props.node.id,current.value].join(':
    <NodeIO v-else-if="current==='io'" :run="run" :node="node" :state="state" @select="$emit('select',$event)" @output="$emit('output',$event)"/>
    <NodeHistory v-else :run="run" :node="node" :state="state" @output="$emit('output',$event)" @session="$emit('inspect','session',$event)"/>
   </div>
-  <footer v-if="current!=='session'&&(primary.length||secondary.length&&current==='task')" class="wf-row">
+  <footer v-if="current!=='session'&&(state.status==='blocked'||primary.length||secondary.length&&current==='task')" class="wf-row">
+   <button v-if="state.status==='blocked'" type="button" class="wf-btn" :class="{primary:refreshOnly}" :disabled="readBusy" @click="$emit('refresh')">只刷新状态</button>
    <button v-for="(key,i) in primary" :key="key" type="button" class="wf-btn" :class="{primary:i===0,danger:key==='reject'}" :disabled="busy" @click="$emit('action',key)">{{actionTitle(key,state,run.paused)}}</button>
    <div v-if="secondary.length&&current==='task'" class="wf-row secondary">
     <button v-for="key in secondary" :key="key" type="button" class="wf-btn small link" :disabled="busy" @click="$emit('action',key)">{{actionTitle(key,state,run.paused)}}</button>
@@ -138,6 +142,7 @@ header .wf-tabs button{font-size:13px}
 footer{border-top:1px solid var(--bh-line);padding:10px 16px}
 .secondary{gap:0;margin-left:auto}
 footer .wf-btn.primary{flex:1}
+footer{flex-wrap:wrap}footer>.wf-btn{min-height:36px}
 .inspector::backdrop{background:rgba(16,26,43,.29)}
 @media(max-width:1110px){footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
 .inspector.wf-card{position:fixed;inset:0 0 0 auto;height:100dvh;width:min(100vw,clamp(400px,34vw,560px));border-radius:0;z-index:1500;box-shadow:-8px 0 28px #15244314}

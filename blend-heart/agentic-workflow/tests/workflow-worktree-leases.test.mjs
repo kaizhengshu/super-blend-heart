@@ -206,6 +206,7 @@ linuxTest('迁移遗留活动 writer 缺冻结信息时仅阻断新写，收齐�
  assert.equal(norm(reader)[0].status,'running')
  const guarded=await f.run(['repo-worktree'],'legacy-unknown-writer')
  assert.equal(norm(guarded)[0].status,'blocked')
+ assert.equal(norm(guarded)[0].reason,'历史写入范围待核实，暂停新写入；读取不受影响')
  const finished=await f.complete(original.id)
  assert.equal(norm(finished)[0].status,'done')
  assert.equal(norm(await f.tick(guarded.id))[0].status,'running')

@@ -1,3 +1,4 @@
+import {workspaceWait} from './workspaceWait.js'
 import {attention,dateOf,isClosed,nodeById,nodesOf,stateText} from '../present.js'
 import {advanceBlocker} from './immediate.js'
 
@@ -58,6 +59,7 @@ export function nextActions(run,{showAdvanceBlocker=true}={}){
      checkingEvidence?'查看待核对证据':question?'查看问题':nodeButtons[kind]||'查看节点','node',n.id)
    const item=queue.at(-1)
    if(nextHint[kind])item.hint=nextHint[kind]
+   if(workspaceWait(s))item.secondary={button:'只刷新状态',action:'refresh'}
    if(kind==='reconcile'){
      item.level='uncertain'
      item.secondary={button:'刷新状态',action:'refresh'}
@@ -68,6 +70,7 @@ export function nextActions(run,{showAdvanceBlocker=true}={}){
  const priority=item=>!item.key.startsWith('node:')?0:item.level==='uncertain'?1:2
  queue.sort((a,b)=>priority(a)-priority(b))
  for(const s of schedules){
+   if(workspaceWait(run.nodes[s.nodeId])==='unknown')continue
    add('schedule:'+s.nodeId,s.status==='pending'?'定时任务待同步':'两处启动时段不一致',
      s.error||(s.status==='pending'?'流程时段已记录，定时任务尚未同步。':'流程和定时任务的配置不同，确认后再启动。'),
      s.status==='pending'?'重试同步':'核对两处时段',s.status==='pending'?'tick':'sync',s.nodeId)

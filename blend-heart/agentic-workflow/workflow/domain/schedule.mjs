@@ -65,7 +65,7 @@ export function schedule(run,ctx,selected) {
       continue
     }
     if(!claim(node)){
-      hold(run,ctx,state,'blocked','工作区正在写入，等待前一项完成')
+      hold(run,ctx,state,'blocked',claim.reason())
       continue
     }
     if(selected){

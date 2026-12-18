@@ -5,6 +5,7 @@ import WorkspaceEvidence from './WorkspaceEvidence.vue'
 import {Timer} from '@element-plus/icons-vue'
 import {dateOf,loopModes,loopTargets,phases,topicPath,batchPath,loopProgressLabel} from '../present.js'
 import {decisionName} from './commands.js'
+import {workspaceWait} from './workspaceWait.js'
 import NodeFiles from './NodeFiles.vue'
 import Materials from '../shared/Materials.vue'
 
@@ -85,7 +86,7 @@ const more=computed(()=>props.node.ref||props.node.requires?.length||props.node.
    <small v-if="state.dueAt">下一次可启动 · {{dateOf(state.dueAt)}}</small>
    <div v-if="schedule?.status==='conflict'||schedule?.status==='pending'" class="wf-note warn">
     <p>{{schedule.error||(schedule.status==='conflict'?'定时侧和流程侧的时段不同。':'定时任务待同步。')}}</p>
-    <button type="button" class="wf-btn small" :disabled="busy" @click="$emit('action',schedule.status==='conflict'?'sync':'tick')">{{schedule.status==='conflict'?'核对两处时段':'重试同步'}}</button>
+    <button v-if="workspaceWait(state)!=='unknown'" type="button" class="wf-btn small" :disabled="busy" @click="$emit('action',schedule.status==='conflict'?'sync':'tick')">{{schedule.status==='conflict'?'核对两处时段':'重试同步'}}</button>
    </div>
   </section>
   <details v-if="more" class="wf-fold">

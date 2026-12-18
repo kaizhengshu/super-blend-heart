@@ -6,6 +6,7 @@ import {progress,titleOf,nodeById} from '../present.js'
 import {outputsOf} from '../shared/artifacts.js'
 import {useRun} from './useRun.js'
 import {nextActions} from './nextAction.js'
+import {workspaceWait} from './workspaceWait.js'
 import RunNextAction from './RunNextAction.vue'
 import ImmediateFeedback from './ImmediateFeedback.vue'
 import {createConversations} from './conversations.js'
@@ -93,6 +94,7 @@ function hide(){
 }
 async function nodeAction(type){
  const node=selected.value
+ if(!node||workspaceWait(run.value.nodes[node.id])==='unknown')return
  await act(type,node)
  // Narrow layouts use a modal inspector. Only dismiss the one that submitted
  // this request, so a slow response cannot close a different node.
@@ -146,7 +148,7 @@ watch(()=>route.query.node,()=>{if(!notice.value?.receipt&&!notice.value?.error)
       <h3>研发任务</h3><TaskGroups mode="topics" :runs="[run]" @refresh="refresh"/>
     </section>
     <RunEvents v-else :run="run" @select="select"/>
-    <NodeInspector v-if="selected" ref="drawer" :run="run" :node="selected" :inspect="route.query.inspect" :attempt="attempt" :busy="busy||dirty" @close="hide" @select="select" @inspect="inspect" @output="preview" @action="nodeAction" @refresh="refresh"/>
+    <NodeInspector v-if="selected" ref="drawer" :run="run" :node="selected" :inspect="route.query.inspect" :attempt="attempt" :busy="busy||dirty" :read-busy="busy||loading" @close="hide" @select="select" @inspect="inspect" @output="preview" @action="nodeAction" @refresh="refresh"/>
    </div>
    <RunInfo v-if="modal&&dialog===RunInfo" :key="modal.type" :type="modal.type" :run="modal.run" @show="show" @close="close" @select="select" @output="preview"/>
    <component v-else-if="modal" :is="dialog" v-bind="modal" :busy="busy" :error="failure" :stale="stale" @submit="submitAndRevealNext" @close="close" @refresh="modal.type==='answer'?refreshAnswer():close()"/>
