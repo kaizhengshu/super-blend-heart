@@ -1,4 +1,4 @@
-import {buildHandoffSnapshot} from './domain/handoff-snapshot.mjs'
+import {validatedHandoffSnapshot} from './domain/handoff-snapshot.mjs'
 import {dispatchBudget} from './domain/dispatch-limit.mjs'
 import * as domain from './domain/index.mjs'
 import {allNodes,pick} from './definition.mjs'
@@ -22,11 +22,11 @@ export function createRuntime({adapter,files,repo,delivery,clock}){
   function payload(run,node){
     const state=run.nodes[node.id]
     const dependencies=state.boundInputs?structuredClone(state.boundInputs):domain.nodeDependencies(run,node.id)
-    if(state.handoffSnapshot){
-      const authorized=buildHandoffSnapshot(node,state.binding,state.boundInputs)
+    if(state.handoffSnapshot||state.binding?.handoffInputsDigest!==undefined){
+      const authorized=validatedHandoffSnapshot(node,state)
       const upstream=dependencies.filter(dep=>dep.role==='upstream')
       const count=rows=>rows.reduce((sum,row)=>sum+(row.artifacts||row.files||[]).length,0)
-      ensure(authorized?.inputs.every(item=>item.files.length)&&digest(state.handoffSnapshot)===digest(authorized)&&
+      ensure(authorized?.inputs.every(item=>item.files.length)&&
         count(authorized.inputs)===count(upstream)&&upstream.every(dep=>dep.artifacts?.length&&
           Object.keys(dep).every(key=>['role','nodeId','name','attempt','phase','fields','artifacts'].includes(key))&&
           !Object.keys(dep.fields||{}).length),

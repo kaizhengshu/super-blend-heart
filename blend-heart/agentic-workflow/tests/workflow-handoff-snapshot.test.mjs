@@ -116,6 +116,12 @@ test('快照或绑定出现超范围项时停止派工，不接受未授权摘�
     state=>state.handoffSnapshot.inputs[0].files.push(unexpected),
     state=>state.boundInputs[0].artifacts.push({...unexpected,artifactKey:'design.private'}),
     state=>state.boundInputs[0].approval={note:humanNote,minutes:memo},
+    state=>{delete state.handoffSnapshot},
+    state=>{
+      Object.assign(state.boundInputs[0].artifacts[0],unexpected)
+      Object.assign(state.handoffSnapshot.inputs[0].files[0],unexpected)
+    },
+    state=>{state.boundInputs[0].artifacts[0].sourceBindingKey='f'.repeat(64)},
   ]){
     const changed=structuredClone(run)
     alter(changed.nodes.one)

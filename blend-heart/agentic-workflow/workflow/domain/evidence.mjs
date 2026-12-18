@@ -33,9 +33,11 @@ export function inputBasis(run,node){
 export function bind(run,node,state) {
   state.inputBasis=inputBasis(run,node)
   const dependencies=nodeDependencies(run,node.id)
-  if(dependencies.length||node.inputRefs?.some(r=>r.type==='artifact'))state.boundInputs=structuredClone(dependencies)
+  const strict=node.inputRefs?.some(r=>r.type==='artifact')
+  if(dependencies.length||strict)state.boundInputs=structuredClone(dependencies)
   const inputDigest=hash({node,phase:state.phase,inputs:run.inputs,...feedback(state),dependencies})
-  const identity={missionId:run.id,nodeId:node.id,attempt:state.attempt,inputDigest,...(state.phase&&{phase:state.phase})}
+  const identity={missionId:run.id,nodeId:node.id,attempt:state.attempt,inputDigest,
+    ...(strict&&{handoffInputsDigest:hash(state.boundInputs)}),...(state.phase&&{phase:state.phase})}
   state.binding={...identity,key:hash({...identity,revision:run.revision})}
   const handoffSnapshot=buildHandoffSnapshot(node,state.binding,state.boundInputs)
   if(handoffSnapshot)state.handoffSnapshot=handoffSnapshot

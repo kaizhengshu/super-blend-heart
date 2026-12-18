@@ -5,7 +5,8 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createRepository} from '../workflow/repository.mjs'
 import {createWorkflow} from '../workflow/index.mjs'
-import {sha} from '../workflow/data.mjs'
+import {digest,sha} from '../workflow/data.mjs'
+import {buildHandoffSnapshot} from '../workflow/domain/handoff-snapshot.mjs'
 
 test('结对读取只允许当前接收绑定的正文，不使用上游的新版本或操作方归档权限',async t=>{
  const root=mkdtempSync(join(tmpdir(),'bh-handoff-read-'))
@@ -45,6 +46,21 @@ test('结对读取只允许当前接收绑定的正文，不使用上游的新�
  await missing(()=>read('b',allowed,former))
  await missing(()=>read('b',allowed))
  assert.deepEqual(await read('b',later),{content:'新一轮设计正文'})
+ const modern=run.nodes.b
+ modern.binding.handoffInputsDigest=digest(modern.boundInputs)
+ modern.handoffSnapshot=buildHandoffSnapshot(nodes[1],modern.binding,modern.boundInputs)
+ repo.save(run)
+ assert.deepEqual(await read('b',later),{content:'新一轮设计正文'})
+ const pinned=structuredClone(modern)
+ modern.boundInputs[0].artifacts=[artifact(memo)]
+ modern.handoffSnapshot=buildHandoffSnapshot(nodes[1],modern.binding,modern.boundInputs)
+ repo.save(run)
+ await missing(()=>read('b',memo))
+ delete modern.handoffSnapshot
+ repo.save(run)
+ await missing(()=>read('b',memo))
+ run.nodes.b=pinned
+ repo.save(run)
  writeFileSync(join(dir,later+'.md'),'修改后不应被采用')
  await assert.rejects(read('b',later),e=>e.status===409)
 })

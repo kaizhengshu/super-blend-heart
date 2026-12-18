@@ -13,7 +13,7 @@ import { createMaterials } from './materials.mjs'
 import { createRepository } from './repository.mjs'
 import { ensure, digest,id, required, text, stringList, WorkflowError } from './data.mjs'
 import {reschedule} from './scheduling.mjs'
-import {buildHandoffSnapshot} from './domain/handoff-snapshot.mjs'
+import {validatedHandoffSnapshot} from './domain/handoff-snapshot.mjs'
 import {createRun,controls,affected,nodeDependencies} from './domain/index.mjs'
 
 import {createProposalJobs} from './assistant/jobs.mjs'
@@ -270,8 +270,7 @@ export function createWorkflow({
           ensure(node&&state?.binding?.key&&/^[a-f0-9]{64}$/.test(binding||'')&&
             state.binding.key===binding&&state.binding.nodeId===nodeId&&state.binding.attempt===state.attempt,denied,404)
           // Older runs can use their recorded inputs, never the producer's live output.
-          const handoff=buildHandoffSnapshot(node,state.binding,state.boundInputs)
-          ensure(!state.handoffSnapshot||handoff&&digest(state.handoffSnapshot)===digest(handoff),denied,404)
+          const handoff=validatedHandoffSnapshot(node,state)
           ensure(handoff?.inputs?.some(input=>{
             const phaseRefs=node.packProfile?.values?.filter(r=>r.source==='file'&&r.value?.nodeId===input.nodeId&&r.value?.key===input.key)||[]
             return (!phaseRefs.length||phaseRefs.some(r=>!r.stage||r.stage===state.binding.phase))&&

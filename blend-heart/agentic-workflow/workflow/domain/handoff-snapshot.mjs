@@ -1,3 +1,5 @@
+import {hash} from './snapshot.mjs'
+
 // A consumer's private, attempt-bound metadata view is deliberately narrower
 // than the upstream inventory. Never expose the producer's entire receipt,
 // output folder, control manifest, or approval minutes through this projection.
@@ -21,6 +23,16 @@ export function buildHandoffSnapshot(node,binding,boundInputs){
     return {nodeId:ref.nodeId,name:source?.name||ref.nodeId,key:ref.key,files:files.map(allowedDocument)}
   })
   return {version:1,bindingKey:binding.key,inputs}
+}
+
+// The private binding pins the exact input record, not just the narrower
+// presentation. Older attempts have no pin and can only use recorded inputs.
+export function validatedHandoffSnapshot(node,state){
+  const pin=state.binding?.handoffInputsDigest
+  if(pin!==undefined&&(!state.handoffSnapshot||!Array.isArray(state.boundInputs)||hash(state.boundInputs)!==pin))return null
+  const view=buildHandoffSnapshot(node,state.binding,state.boundInputs)
+  if(state.handoffSnapshot&&(!view||hash(state.handoffSnapshot)!==hash(view)))return null
+  return view
 }
 
 // Only completed, previously registered and released artifacts belong in the
