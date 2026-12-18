@@ -9,6 +9,7 @@ import DocumentCanvas from '../../components/documents/DocumentCanvas.vue'
 import DocumentConflict from '../../components/documents/DocumentConflict.vue'
 import DocumentWorkbench from '../../components/documents/DocumentWorkbench.vue'
 import {writeDocumentSnapshot} from '../../components/documents/documentSave.mjs'
+import {useAutoReloadGuard} from '../../composables/useAutoReloadGuard.js'
 import {useDocumentFullscreen} from '../../components/documents/useDocumentFullscreen.js'
 import {documentFormat} from '../shared/documentFormats.js'
 import LoadNotice from '../shared/LoadNotice.vue'
@@ -24,6 +25,7 @@ const {focused,toggle}=useDocumentFullscreen()
 const fileName=computed(()=>file?.relativePath||file?.name||item.name)
 const formatted=computed(()=>['html','markdown'].includes(documentFormat(fileName.value).mode))
 const dirty=computed(()=>editing.value&&draft.value!=null&&draft.value.content!==content.value)
+useAutoReloadGuard(()=>dirty.value||saving.value||checking.value)
 const editable=computed(()=>!!file&&!file.byteDigest)
 const current=computed(()=>view.value==='draft'?(editing.value?content.value:draft.value?.content):original.value?.content)
 const status=computed(()=>draft.value?.revision>0?'独立编辑稿 · 版本 '+draft.value.revision:'独立编辑稿 · 尚未保存')

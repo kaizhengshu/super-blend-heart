@@ -6,6 +6,7 @@ import BatchRunnerStatusBar from "./components/batch/BatchRunnerStatusBar.vue";
 import RongrongFab from "./components/RongrongFab.vue";
 import { petVisible } from "./features/personal/floatingPet.js";
 import { useBatchRunnerStatus } from "./composables/useBatchRunnerStatus.js";
+import { mayAutoReload } from "./composables/useAutoReloadGuard.js";
 import { getBaseUpdateStatus } from "./api.js";
 import NotificationBell from "./components/NotificationBell.vue";
 import BrandIdentity from "./components/BrandIdentity.vue";
@@ -43,11 +44,14 @@ const isWorkbench = computed(() => route.meta.shell === "workbench" && String(ro
 // 底座版本变化自动强制刷新（升级后用户/同事打开的控制台都能看到新代码）
 let verTimer = null;
 let verSig = null;
+const versionReloadPending = ref(false);
 async function checkBaseVersion() {
   try {
     const s = await getBaseUpdateStatus();
     const sig = `${s.currentVersion}|${s.installedVersion}`;
     if (verSig && verSig !== sig) {
+      versionReloadPending.value = !mayAutoReload();
+      if (versionReloadPending.value) return;
       const last = Number(sessionStorage.getItem("bh-ver-reload") || 0);
       const now = Date.now();
       if (now - last > 15000) {
@@ -57,9 +61,10 @@ async function checkBaseVersion() {
         const target = new URL(window.location.href);
         target.searchParams.set("_t", String(now));
         window.location.replace(target.href);
-        return;
       }
+      return;
     }
+    versionReloadPending.value = false;
     verSig = sig;
   } catch {
     /* 控制台重启期间忽略，下一轮再试 */
@@ -295,6 +300,7 @@ function go(path) {
         </div>
       </el-header>
       <el-main class="main" :class="{ 'main--chat': isCompanion, 'main--editor': isCanvas, 'main--workbench': isWorkbench }">
+        <p v-if="versionReloadPending" class="bh-upgrade-notice" role="status">新版已就绪，当前编辑保留；保存后将自动刷新。</p>
         <router-view v-slot="{ Component }">
           <Transition name="bh-route" mode="out-in">
             <component :is="Component" :key="route.path.startsWith('/flows/') ? route.path : route.fullPath" />
@@ -386,6 +392,8 @@ html, body, #app { height: 100%; margin: 0; }
 .header--workbench .header-actions{margin-left:auto}
 .main.main--workbench{padding:8px 14px 6px;display:flex;flex-direction:column;min-height:0;min-width:0}
 .main--workbench > *{flex:1;min-height:0;width:100%}
+.main > .bh-upgrade-notice{flex:0 0 auto;margin:0;padding:6px 12px;box-sizing:border-box;
+  color:var(--el-text-color-primary);background:var(--el-color-info-light-9);font-size:13px}
 .header-row {
   display: flex;
   align-items: center;

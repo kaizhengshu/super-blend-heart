@@ -1,10 +1,12 @@
 import { ref, onBeforeUnmount, onMounted } from 'vue'
+import {useAutoReloadGuard} from '../../composables/useAutoReloadGuard.js'
 
 // The shell asks before a route change. The same decision is used for back
 // buttons and switching public nodes. Cancelling always keeps the draft.
 export function useSafety(dirty, busy) {
   const confirmLeave = ref(false)
   let waiting
+  useAutoReloadGuard(()=>dirty.value||busy.value||!!waiting)
   function settle(answer) {
     const decision = waiting
     waiting = undefined

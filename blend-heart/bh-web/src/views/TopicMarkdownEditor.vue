@@ -167,6 +167,7 @@ import DocumentCanvas from "../components/documents/DocumentCanvas.vue";
 import DocumentConflict from "../components/documents/DocumentConflict.vue";
 import { confirmDocumentNavigation, writeDocumentSnapshot } from "../components/documents/documentSave.mjs";
 import { useDocumentFullscreen } from "../components/documents/useDocumentFullscreen.js";
+import { useAutoReloadGuard } from "../composables/useAutoReloadGuard.js";
 import { marked } from "marked";
 import { getTopicFileContent, getTopicFiles, saveTopicFileContent } from "../api.js";
 
@@ -209,6 +210,7 @@ const checkingVersion = ref(false);
 const saveError = ref("");
 const saveNotice = ref("");
 const dirty = computed(() => !!sourceMeta.value && source.value !== String(sourceMeta.value.content ?? ""));
+useAutoReloadGuard(() => dirty.value || saving.value);
 let navigating = false;
 const fileTreeLoading = ref(false);
 const fileTreeError = ref("");
