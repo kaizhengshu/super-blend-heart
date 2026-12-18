@@ -1,6 +1,6 @@
 // Integration harness. Only copy the product surface into a private console.
 // Do not start the user's jobs or read their local project registrations.
-import {cpSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {join,resolve,dirname,basename} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {tmpdir} from 'node:os'
@@ -34,15 +34,37 @@ async function freePort(){
   return port
 }
 export async function startConsole({root,home,port,env={},args=[]}){
-  port??=await freePort()
+  const attempts=port==null?3:1
+  for(let i=0;i<attempts;i++){
+    try{return await startConsoleOnPort({root,home,port:port??await freePort(),env,args})}
+    catch(error){if(error.code!=='EADDRINUSE'||i===attempts-1)throw error}
+  }
+}
+async function startConsoleOnPort({root,home,port,env,args}){
   const url='http://127.0.0.1:'+port
   const child=spawn(process.execPath,[...args,'tools/bh-console-api/index.mjs','--port',String(port)],{
     cwd:root,windowsHide:true,env:{...process.env,BH_BATCH_STUB:'1',SUPERAGENT_ENABLED:'1',
     SUPERAGENT_STATE_DIR:join(root,'control/superagent'),BH_CONFIG_HOME:home,BLEND_HEART_USER_CONFIG:home,
     BH_WORKFLOW_OUTPUT:resolve(root,'../bh-output'),...env},stdio:['ignore','pipe','pipe']})
-  let log=''
-  for(const stream of [child.stdout,child.stderr])stream.on('data',chunk=>{log=(log+chunk).slice(-5000)})
-  const stop=async()=>{if(child.exitCode==null&&child.signalCode==null){const done=once(child,'exit');child.kill();await done}}
+  let log='',stdout='',ownedListen=false,portConflict=false,spawnError
+  child.on('error',error=>{spawnError=error})
+  const closed=once(child,'close').catch(()=>{})
+  for(const stream of [child.stdout,child.stderr])stream.on('data',chunk=>{
+    log=(log+chunk).slice(-5000)
+    if(stream===child.stderr&&/Error: listen EADDRINUSE/.test(log))portConflict=true
+    if(stream!==child.stdout)return
+    stdout+=chunk
+    const lines=stdout.split('\n')
+    stdout=lines.pop().slice(-5000)
+    if(lines.some(line=>line.trimEnd().endsWith('server listening on '+url)))ownedListen=true
+  })
+  const alive=()=>child.exitCode==null&&child.signalCode==null&&!spawnError
+  const ownsPid=()=>{
+    try{return readFileSync(join(root,'control/batch/console-api.pid'),'utf8').trim()===String(child.pid)}
+    catch{return false}
+  }
+  const stop=async()=>{if(alive())child.kill();await closed}
+
   const http=async(path,body,status=200,headers={})=>{
     const res=await fetch(url+path,{method:body==null?'GET':'POST',headers:{'Content-Type':'application/json',...headers},
       ...(body!=null&&{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)})
@@ -51,15 +73,18 @@ export async function startConsole({root,home,port,env={},args=[]}){
     return raw?JSON.parse(raw):null
   }
   const api=(path,...args)=>http('/api/v1/workflows'+path,...args)
-  for(let i=0;i<120&&child.exitCode==null;i++){
-    try{
+  for(let i=0;i<120&&alive();i++){
+    if(ownedListen&&ownsPid())try{
       const ready=await fetch(url+'/api/v1/notifications/unread-count',{signal:AbortSignal.timeout(1200)})
-      if(ready.ok){await ready.text();return {url,api,http,stop,log:()=>log}}
+      await ready.text()
+      if(ready.ok&&alive()&&ownsPid())return {url,api,http,stop,log:()=>log}
     }catch{}
     await delay(60)
   }
   await stop()
-  throw Error('隔离控制台启动失败 '+log)
+  const failure=Error('隔离控制台启动失败 '+(spawnError?.message||log))
+  if(portConflict)failure.code='EADDRINUSE'
+  throw failure
 }
 export async function isolatedConsole(t,opts={}){
   const dir=mkdtempSync(join(tmpdir(),'bh-flow-integration-'))
