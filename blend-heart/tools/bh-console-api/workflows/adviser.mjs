@@ -170,7 +170,7 @@ async function ask(client,title,text,review,system){
     check((await client.messages(sessionId)).length===0,'复核会话已有其他内容，不再发送材料')
   }
   const id=client.messageId()
-  const result=await client.prompt(sessionId,{id,text,agentId:'plan',readOnly:true,
+  const result=await client.prompt(sessionId,{id,text,agentId:'plan',readOnly:true,freshToolFree:true,
     system:system||'只读建议。禁止调用任何工具、修改任何文件或发消息。只依据已提供的文字返回约定 JSON。'})
   if(review)check(result.status==='accepted'&&(!result.id||result.id===id),'未能确认复核请求送达')
   else ensure(result.status!=='unknown','未核实提案请求是否送达，请稍后重试',503)

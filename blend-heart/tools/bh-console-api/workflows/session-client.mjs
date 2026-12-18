@@ -109,13 +109,18 @@ export function sessionClient(root){
     const time=(BigInt(Date.now())<<12n)|BigInt(randomBytes(2).readUInt16BE(0)%4096)
     return 'msg_'+time.toString(16).padStart(12,'0')+randomBytes(8).toString('hex')
   }
-  async function prompt(sid,{agentId='build',text,system,id=messageId(),readOnly=false,workflow=false,analysisOnly=false}){
+  async function prompt(sid,{agentId='build',text,system,id=messageId(),readOnly=false,workflow=false,analysisOnly=false,freshToolFree=false}){
+    // v1 can persist a wildcard tool deny on a session. Only the disposable
+    // adviser can opt into it; never apply it to an existing execution turn.
+    if(freshToolFree)ensure(readOnly&&agentId==='plan'&&!workflow&&!analysisOnly&&
+      (await messages(sid)).length===0,'只读建议必须使用空白的独立会话',409)
     const link=await base()
     const path=route(sid)+'/prompt_async'
     const body={agent:agentId,parts:[{type:'text',text}],messageID:id,system}
     if(workflow)body.tools={question:false}
     if(analysisOnly)body.tools={...body.tools,edit:false,write:false,patch:false,apply_patch:false,task:false}
     if(readOnly)body.tools=Object.fromEntries(['bash','edit','write','patch','apply_patch','task','question','webfetch','websearch','skill','read','grep','glob','list','todowrite'].map(k=>[k,false]))
+    if(freshToolFree)body.tools={'*':false,...body.tools}
     let response
     try{
       response=await fetch(link+path,{method:'POST',headers:{...opencodeAuthHeaders(link),'Content-Type':'application/json'},

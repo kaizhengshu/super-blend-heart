@@ -133,6 +133,7 @@ test('流程助手只读请求装配动态资源与局部修改规则',async()=>
   const result=await adviser.propose({instruction:'改名',template:{steps:[{nodes:[]}]},library:[],personal:[]})
   assert.deepEqual(result.template,{patch:{name:'新版'}})
   assert.equal(calls[0].readOnly,true)
+  assert.equal(calls[0].freshToolFree,true)
   assert.match(calls[0].system,/禁止调用工具/)
   assert.match(calls[0].text,/局部|只列出发生变化/)
   assert.equal(JSON.parse(calls[0].text.split('\n').at(-1)).request,'改名')
@@ -157,6 +158,7 @@ test('新只读会话可倒序取回同一轮结果；重启复用绑定记录�
   assert.equal((await poll(restarted,data)).outcome,'pass')
   assert.equal(calls.length,1)
   assert.equal(calls[0].readOnly,true)
+  assert.equal(calls[0].freshToolFree,true)
   assert.equal(calls[0].agentId,'plan')
   data.state.note='财务修订为向下取整'
   assert.equal((await poll(restarted,data))?.outcome,'unknown')
