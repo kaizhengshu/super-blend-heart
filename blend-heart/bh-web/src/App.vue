@@ -1,9 +1,8 @@
 <script setup>
-import { computed, ref, onMounted, onBeforeUnmount } from "vue";
+import { computed, defineAsyncComponent, ref, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
 import BatchRunnerStatusBar from "./components/batch/BatchRunnerStatusBar.vue";
-import RongrongFab from "./components/RongrongFab.vue";
 import { petVisible } from "./features/personal/floatingPet.js";
 import { useBatchRunnerStatus } from "./composables/useBatchRunnerStatus.js";
 import { mayAutoReload } from "./composables/useAutoReloadGuard.js";
@@ -11,6 +10,7 @@ import { getBaseUpdateStatus } from "./api.js";
 import NotificationBell from "./components/NotificationBell.vue";
 import BrandIdentity from "./components/BrandIdentity.vue";
 
+const RongrongFab = defineAsyncComponent(() => import("./components/RongrongFab.vue"));
 const route = useRoute();
 const router = useRouter();
 let brandClicks = [];
@@ -310,7 +310,7 @@ function go(path) {
     </el-container>
     <button v-if="!isCanvas && asideOpen" class="aside-overlay" type="button" aria-label="关闭菜单" @click="closeAside" />
     <button v-if="!isCanvas" class="aside-toggle" type="button" :aria-label="asideHidden ? '展开菜单' : '收起菜单'" :title="asideHidden ? '展开菜单' : '收起菜单'" @click="toggleAside"><span aria-hidden="true">{{ asideHidden ? '›' : '‹' }}</span></button>
-    <RongrongFab v-if="petVisible && !isCompanion && !isCanvas" />
+    <RongrongFab v-if="route.matched.length && petVisible && !isCompanion && !isCanvas" />
   </el-container>
   </el-config-provider>
 </template>
