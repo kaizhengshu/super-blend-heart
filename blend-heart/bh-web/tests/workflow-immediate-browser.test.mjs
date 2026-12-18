@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cpSync} from 'node:fs'
 import {createRequire} from 'node:module'
-import {join} from 'node:path'
+import {basename,join} from 'node:path'
 import {isolatedConsole} from '../../agentic-workflow/tests/helpers/isolated-console.mjs'
 import {createWorkflow} from '../../agentic-workflow/workflow/index.mjs'
 
@@ -31,7 +31,9 @@ async function launch(dir,mode='mixed') {
   const {template}=await app.request('POST','/templates',{template:{name:'日终对账',steps}})
   const body={source:template.source,templateId:template.id,digest:template.digest,inputs:{requirement:'核对三方账单差异'}}
   const {token}=await app.request('POST','/preview',body)
-  const {run}=await app.request('POST','/runs',{...body,token,requestKey:'advance'})
+  // BH derives the instance ID from this key. If scenarios share it, their
+  // browser route handlers overlap and an older poll can impersonate a fixture.
+  const {run}=await app.request('POST','/runs',{...body,token,requestKey:'advance-'+basename(dir)})
   const path='/runs/'+run.id
   async function handle(route) {
     const req=route.request(),method=req.method()
@@ -96,8 +98,11 @@ test('立即执行 · 三路受理、失去环境和回执未知，可逐项回�
     await nextActions.getByRole('button',{name:/查看节点|暂不能提前.*库存测试环境/}).click()
     await page.waitForURL(url=>url.searchParams.get('node')==='stock')
     assert.equal(f.commands.length,1)
+    const seen=new Set([f.id])
     const visit=async mode=>{
       const next=await launch(join(host.dir,mode+'-'+width),mode)
+      assert.ok(!seen.has(next.id),'browser fixtures must use distinct BH instance IDs')
+      seen.add(next.id)
       await page.route(host.url+'/api/v1/workflows'+next.path+'**',next.handle)
       await page.goto(host.url+'/flows/instances/'+next.id)
       return next
@@ -107,13 +112,14 @@ test('立即执行 · 三路受理、失去环境和回执未知，可逐项回�
     await page.waitForURL(url=>url.searchParams.get('node')==='review')
     await visit('sync')
     await nextActions.waitFor()
-    const scheduleIssue=nextActions.getByText('定时设置与当前计划不一致',{exact:false}).first()
-    if(!await scheduleIssue.isVisible()){
-      const more=nextActions.getByRole('button',{name:/全部待处理/})
-      if(await more.isVisible())await more.click()
-    }
-    await scheduleIssue.waitFor()
-    assert.ok(await btn('核对两处时段').first().isEnabled())
+    const compareWindows=nextActions.getByRole('button',{name:'核对两处时段',exact:true}).first()
+    const more=nextActions.getByRole('button',{name:/全部待处理/})
+    // The primary node can repeat the conflict reason while the schedule
+    // action belongs to a different, initially collapsed row.
+    await compareWindows.or(more).first().waitFor()
+    if(!await compareWindows.isVisible())await more.click()
+    await nextActions.getByText('定时设置与当前计划不一致',{exact:false}).first().waitFor()
+    assert.ok(await compareWindows.isEnabled())
     const single=await visit('single')
     await page.locator('[data-node-card="api"]').click()
     await btn('立即执行').click()
