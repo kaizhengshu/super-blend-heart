@@ -28,7 +28,7 @@ export async function startPilotDesk({backend,out,control,storefront}){
       }
       if(!same(req.headers.cookie?.match(/(?:^|;\s*)bh_pilot_operator=([0-9a-f]{48})(?:;|$)/)?.[1],access))return deny()
       const menu=`<nav><a href="${backend.url}/flows/templates">回融核模板</a><a href="/">版本与测试证据</a>${storefront?`<a href="${storefront}">打开 C 端商城</a>`:''}</nav>`
-      if(req.method==='POST'&&['/deploy','/product'].includes(u.pathname)){
+      if(req.method==='POST'&&['/deploy','/product','/settlement'].includes(u.pathname)){
         if(req.headers.origin!=='http://'+host)return deny()
         const chunks=[];let size=0
         for await(const b of req){size+=b.length;if(size>2048)return deny();chunks.push(b)}
@@ -36,7 +36,26 @@ export async function startPilotDesk({backend,out,control,storefront}){
         if(!idOf(runId))return deny()
         const {run}=await backend.api('/runs/'+runId)
         if(!run.template.name.startsWith('公司研发试点 · '))return deny()
-        if(u.pathname==='/product'){
+        if(u.pathname==='/settlement'){
+          const r=await control.simulateSettlement({runId,type:form.get('type'),orderId:form.get('orderId'),mode:form.get('mode')})
+          const status=String(r.order?.status||r.code)
+          return redirect('/settlement?runId='+runId+'&status='+encodeURIComponent(status))
+        }
+        if(u.pathname==='/settlement'){
+        const runId=u.searchParams.get('runId')
+        if(!idOf(runId))return deny()
+        const {stock}=await control.simulateSettlement({runId,stock:true})
+        const status=u.searchParams.get('status')
+        const lab={paid:'已模拟到账，库存已结算','compensation-pending':'模拟补偿待处理，未把业务标成支付完成',RULE_CHANGED:'测试扣减规则已切换'}[status]
+        return html(200,'隔离付款与库存',`<h1>隔离付款与库存</h1><p class="muted">没有真实扣款、退款或通知。此页只操作当前测试候选专属库存。</p>${menu}
+          <p>现有 ${escape(stock.onHand)} · 预占 ${escape(stock.reserved)} · 可售 ${escape(stock.available)}</p>
+          ${lab?`<p role="status">${escape(lab)}</p>`:''}
+          <article><h2>选择当前测试规则</h2><form method="post" action="/settlement"><input type="hidden" name="runId" value="${runId}"><input type="hidden" name="type" value="rule">
+          <label>扣减时点 <select name="mode"><option value="reserve-on-order">拍下预占</option><option value="deduct-on-payment">付款才扣</option></select></label> <button>切换测试规则</button></form></article>
+          <article><h2>模拟收到付款</h2><form method="post" action="/settlement"><input type="hidden" name="runId" value="${runId}"><input type="hidden" name="type" value="payment">
+          <label>测试订单号 <input name="orderId" required autocomplete="off"></label> <button>发送合成事件</button></form></article>`)
+      }
+      if(u.pathname==='/product'){
           await control.manageProduct({runId,sku:form.get('sku'),revision:Number(form.get('revision')),unitPriceCents:Number(form.get('unitPriceCents'))})
           return redirect('/product?runId='+runId+'&changed=1')
         }
@@ -45,6 +64,20 @@ export async function startPilotDesk({backend,out,control,storefront}){
         return redirect('/')
       }
       if(req.method!=='GET')return deny()
+      if(u.pathname==='/settlement'){
+        const runId=u.searchParams.get('runId')
+        if(!idOf(runId))return deny()
+        const {stock}=await control.simulateSettlement({runId,stock:true})
+        const status=u.searchParams.get('status')
+        const lab={paid:'已模拟到账，库存已结算','compensation-pending':'模拟补偿待处理，未把业务标成支付完成',RULE_CHANGED:'测试扣减规则已切换'}[status]
+        return html(200,'隔离付款与库存',`<h1>隔离付款与库存</h1><p class="muted">没有真实扣款、退款或通知。此页只操作当前测试候选专属库存。</p>${menu}
+          <p>现有 ${escape(stock.onHand)} · 预占 ${escape(stock.reserved)} · 可售 ${escape(stock.available)}</p>
+          ${lab?`<p role="status">${escape(lab)}</p>`:''}
+          <article><h2>选择当前测试规则</h2><form method="post" action="/settlement"><input type="hidden" name="runId" value="${runId}"><input type="hidden" name="type" value="rule">
+          <label>扣减时点 <select name="mode"><option value="reserve-on-order">拍下预占</option><option value="deduct-on-payment">付款才扣</option></select></label> <button>切换测试规则</button></form></article>
+          <article><h2>模拟收到付款</h2><form method="post" action="/settlement"><input type="hidden" name="runId" value="${runId}"><input type="hidden" name="type" value="payment">
+          <label>测试订单号 <input name="orderId" required autocomplete="off"></label> <button>发送合成事件</button></form></article>`)
+      }
       if(u.pathname==='/product'){
         const runId=u.searchParams.get('runId')
         if(!idOf(runId))return deny()
@@ -82,7 +115,7 @@ export async function startPilotDesk({backend,out,control,storefront}){
         ${candidate?`<p>第 ${candidate.round} 轮 · 制品 <code>${escape(candidate.build)}</code></p>`:''}
         ${live&&candidate&&!ready?`<form method="post" action="/deploy"><input type="hidden" name="runId" value="${r.id}"><input type="hidden" name="round" value="${candidate.round}"><input type="hidden" name="build" value="${escape(candidate.build)}"><button>部署并确认可测</button></form>`:''}
         ${live&&ready?'<p class="muted">现在回融核批准「人工部署测试环境并确认制品」。</p>':''}
-        <p>${preview?`<a href="${preview}">打开本轮商品页</a> · <a href="/product?runId=${r.id}">管理本轮商品</a> · `: ''}<a href="${backend.url}/flows/instances/${r.id}">打开融核实例</a> · <a href="/evidence?runId=${r.id}">看本轮测试/日志</a></p></article>`
+        <p>${preview?`<a href="${preview}">打开本轮商品页</a> · <a href="${preview}/lab">进阶业务验收</a> · <a href="/product?runId=${r.id}">管理商品</a> · <a href="/settlement?runId=${r.id}">模拟付款</a> · `: ''}<a href="${backend.url}/flows/instances/${r.id}">打开融核实例</a> · <a href="/evidence?runId=${r.id}">看本轮测试/日志</a></p></article>`
       }))
       return html(200,'试点版本与测试证据',`<h1>版本与测试证据</h1><p class="muted">仅本地模拟。冻结候选、人工部署和融核验收分别留痕，不连接公司或生产。</p>${menu}${cards.join('')||'<div class="empty">尚无演练实例。回融核选择需求，走完评审和候选构建后再到这里部署。</div>'}`)
     }catch(e){return html(409,'尚未完成',`<h1>当前不能继续</h1><p class="err">${escape(e.message)}</p><a href="/">返回版本台刷新</a>`)}

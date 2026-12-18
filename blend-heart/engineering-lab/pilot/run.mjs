@@ -66,27 +66,44 @@ try{
     await writeFile(join(path,'README.md'),'# '+id+' · 演练系统\n\n此项目是隔离公司环境的服务登记。实际 HTTP 实现在演练运行器 commerce-rehearsal 中；不连接公司平台。\n')
   }
   const sourceNames=(await readdir(join(lab,'commerce-rehearsal'))).filter(f=>/^[\w.-]+\.mjs$/.test(f)).map(f=>'commerce-rehearsal/'+f)
-  for(const id of ['mall','inventory','fulfillment'])sourceNames.push('projects/'+id+'/domain.mjs')
+  for(const id of ['mall','inventory','fulfillment'])for(const file of ['domain.mjs','domain.test.mjs'])sourceNames.push('projects/'+id+'/'+file)
   const sources=await Promise.all(sourceNames.sort().map(async path=>({path,content:await readFile(join(lab,path),'utf8')})))
   const targetTests=['projects/mall/domain.test.mjs','projects/inventory/domain.test.mjs','projects/fulfillment/domain.test.mjs',
     ...sourceNames.filter(f=>f.endsWith('.test.mjs'))]
   const qaWork=join(out,'quality');await mkdir(qaWork)
-  let quality
-  const verifyQuality=()=>{
-    quality??=(async()=>{
-      // Fixture runtime and tests use only the isolated data and loopback. Capture actual linter-independent evidence.
-      assert.ok(sources.every(x=>!x.content.includes('BEGIN PRIVATE KEY')))
-      for(const f of sources)await command(process.execPath,['--check',join(lab,f.path)],{cwd:lab,env:shell,timeout:8000})
-      const {stdout}=await command(process.execPath,['--test','--experimental-test-coverage',...targetTests],{cwd:lab,env:shell,timeout:50000,maxBuffer:1048576})
+  const qualityBySource=new Map()
+  const verifyQuality=({build,archive})=>{
+    assert.match(build,/^[a-f0-9]{64}$/)
+    const sourceFingerprint=fileHash(JSON.stringify(archive.manifest.sources))
+    const fingerprints=new Map(archive.manifest.sources.map(f=>[f.path,f.sha256]))
+    assert.equal(fingerprints.size,sourceNames.length)
+    assert.equal(archive.files.length,sourceNames.length)
+    for(const path of sourceNames){
+      const file=archive.files.find(f=>f.path===path)
+      assert.ok(file&&fingerprints.get(path)===fileHash(file.content),'CI 源码与冻结候选不一致：'+path)
+    }
+    if(!qualityBySource.has(sourceFingerprint))qualityBySource.set(sourceFingerprint,(async()=>{
+      // A matching source hash can reuse CI across distinct environment rounds.
+      // Extract only the locally supplied list of paths; no repository path falls through.
+      const isolatedCI=join(qaWork,'sources-'+sourceFingerprint)
+      for(const path of sourceNames){
+        const file=archive.files.find(f=>f.path===path)
+        const dst=join(isolatedCI,path)
+        assert.ok(file&&!file.content.includes('BEGIN PRIVATE KEY'))
+        await mkdir(dirname(dst),{recursive:true})
+        await writeFile(dst,file.content,{flag:'wx',mode:0o600})
+        await command(process.execPath,['--check',dst],{cwd:isolatedCI,env:shell,timeout:8000})
+      }
+      const {stdout}=await command(process.execPath,['--test','--experimental-test-coverage',...targetTests],{cwd:isolatedCI,env:shell,timeout:50000,maxBuffer:1048576})
       await writeFile(join(qaWork,'node-ci-coverage.txt'),stdout)
       const pass=Number(stdout.match(/(?:^|\n)(?:#|ℹ) pass (\d+)/)?.[1]||0)
       const all=stdout.match(/all files\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)/)
       assert.ok(pass>0&&all&&Number(all[1])>=75,'实际覆盖率或用例数未达试点门槛')
-      return {ok:true,testsPassed:pass,coverage:{lines:Number(all[1]),branches:Number(all[2]),functions:Number(all[3])},
-        reviewScope:'须仍经人工 CR。这里仅执行独立语法、测试及覆盖率门禁，不是公司 CRCA 结论。',
+      return {ok:true,sourceFingerprint,testsPassed:pass,coverage:{lines:Number(all[1]),branches:Number(all[2]),functions:Number(all[3])},
+        reviewScope:'CI 从冻结候选解包的源码执行。仍须人工 CR，不是公司 CRCA 结论。',
         log:'/quality/node-ci-coverage.txt',sha256:fileHash(stdout)}
-    })()
-    return quality
+    })())
+    return qualityBySource.get(sourceFingerprint)
   }
   platform=await startCommercePlatform({evidenceDir:join(out,'traces'),enableLegacyCoupon:true})
   control=await startPilotControl({out,token,platform,sources,verifyQuality})

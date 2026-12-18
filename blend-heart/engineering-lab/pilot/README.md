@@ -43,3 +43,9 @@ REL --> AR[代码、文档与证据归档]
 - [GitHub Spec Kit](https://github.github.io/spec-kit/) 用于需求→计划→分解及验收骨架；[BMad Plan the Work](https://docs.bmad-method.org/plan/plan-the-work/) 用于 PRD、架构、故事拆分。不要让两种规划框架在同一节点重复生成全文。
 - BH 已有 Pstack、Superpowers、QA E2E Pack。实际业务开发可把 B 后的候选实现节点替换为 Pstack 或 TDD 技能；代码冻结、CI 和 QA 独立保留，不能用实现模型的结论放行。
 - [Medusa 固定版本](https://github.com/medusajs/medusa/tree/8966ff0b1a28dc807c84e8d8b532e21445803e4b) 用作大型电商源码参考，约 78.6 万非空源码物理行（排除常见依赖/生成/测试目录，含注释）；[Dify 固定版本](https://github.com/langgenius/dify/tree/84722f29fa6495b1ae50fc05be1f8a9782b51837) 用于参考工作流工程组织。两者都不当作单个 10 万行 Skill。没有安装未经审核的大型包；[Agent Skills 官方规范](https://agentskills.io/specification#progressive-disclosure) 倾向简短入口加按需引用。
+
+## 本轮总计划与进阶验收
+
+先读 [总计划与实证台账](MASTER-PLAN.md)。同一套四层应用增加了 SKU、按价格版本二次确认、SQLite 进程重启恢复、两类合成库存扣减、共享组件套装、区域仓布置；在部署候选的商城首页打开 **进阶业务验收**。版本台可修改测试价及注入明确的合成付款事件。
+
+进阶四层检查在旗舰测试闸门前运行同一冻结候选的隔离数据实例，并在模拟上线时重新启动同包抽检。CI 是实际从冻结源码快照解包后执行，不用开发目录的旧绿灯替代本轮。只允许固定的本地可信解包来源，不将 Node 导入当作运行不可信代码的沙箱。

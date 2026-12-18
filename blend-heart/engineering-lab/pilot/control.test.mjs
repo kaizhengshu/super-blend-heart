@@ -12,9 +12,11 @@ const sha=data=>createHash('sha256').update(data).digest('hex')
 test('冻结候选、签署前阻断、旧部署不放行、真失败返工、新版本才允隔离上线',async t=>{
   const out=await mkdtemp(join(tmpdir(),'bh-pilot-gate-'))
   const token=randomBytes(32).toString('hex')
-  const actual=await readFile(new URL('../commerce-rehearsal/storefront-chain.mjs',import.meta.url),'utf8')
+  const files=['storefront-chain.mjs','storefront-features.mjs','storefront-lab-page.mjs','stock-settlement.mjs',
+    'warehouse-promise.mjs','catalog-matrix.mjs','bundle-plan.mjs']
+  const sources=await Promise.all(files.map(async name=>({path:'commerce-rehearsal/'+name,content:await readFile(new URL('../commerce-rehearsal/'+name,import.meta.url),'utf8')})))
   const platform=await startCommercePlatform({evidenceDir:join(out,'traces'),enableLegacyCoupon:true})
-  const c=await startPilotControl({out,token,platform,sources:[{path:'commerce-rehearsal/storefront-chain.mjs',content:actual}],
+  const c=await startPilotControl({out,token,platform,sources,
     verifyQuality:()=>({ok:true,testsPassed:1,coverage:{lines:100},testOnlyStub:true})})
   t.after(async()=>{await c.close();await platform.close();await rm(out,{recursive:true,force:true})})
   const runId='wf-'+randomBytes(16).toString('hex')

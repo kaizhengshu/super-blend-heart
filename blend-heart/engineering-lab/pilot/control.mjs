@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
-import {createHash} from 'node:crypto'
+import {createHash,randomUUID} from 'node:crypto'
 import {once} from 'node:events'
-import {mkdir,readFile,writeFile,rename} from 'node:fs/promises'
+import {mkdir,readFile,writeFile,rename,lstat} from 'node:fs/promises'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {checkStorefront} from './check-storefront.mjs'
+import {checkRequirements} from './check-requirements.mjs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {cases} from './cases.mjs'
 
+const unpack=bytes=>JSON.parse(gunzipSync(bytes,{maxOutputLength:16*1024*1024}))
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const isHash=value=>typeof value==='string'&&/^[0-9a-f]{64}$/.test(value)
 const reqId=value=>typeof value==='string'&&/^wf-[a-f0-9]{32}$/.test(value)
@@ -19,17 +21,33 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
   await mkdir(out,{recursive:true})
   const names=new Map(Object.entries(cases).map(([id,c])=>['公司研发试点 · '+c.title,id]))
   const active=new Set(), mountedApps=new Map(), deploying=new Map()
-  async function bootStorefront(dir,build,bytes){
-    const bundle=JSON.parse(gunzipSync(bytes))
-    const exact=bundle.files.find(f=>f.path==='commerce-rehearsal/storefront-chain.mjs')
-    const pinned=bundle.manifest.sources.find(f=>f.path===exact?.path)
-    assert.ok(exact&&pinned?.sha256===sha(exact.content),'候选缺少可校验的四层应用源码')
-    const path=join(dir,'storefront-'+build+'.mjs')
-    try{await writeFile(path,exact.content,{mode:0o600,flag:'wx'})}
-    catch(e){if(e.code!=='EEXIST')throw e}
-    assert.equal(sha(await readFile(path)),pinned.sha256,'部署目录源码版本被篡改')
-    const {startStorefrontChain}=await import(pathToFileURL(path).href)
-    return startStorefrontChain()
+  async function bootStorefront(dir,build,bytes,dataKind){
+    const bundle=unpack(bytes)
+    assert.match(build,/^[a-f0-9]{64}$/)
+    const extract=join(dir,'frozen-'+build)
+    await mkdir(extract,{recursive:true,mode:0o700})
+    assert.ok((await lstat(extract)).isDirectory(),'解包目标不是专用目录')
+    assert.match(dataKind||'staging',/^[a-z0-9-]{1,80}$/)
+    assert.ok(Array.isArray(bundle.files)&&Array.isArray(bundle.manifest?.sources)&&
+      bundle.files.length<=100&&bundle.files.length===bundle.manifest.sources.length&&
+      new Set(bundle.files.map(file=>file.path)).size===bundle.files.length&&
+      new Set(bundle.manifest.sources.map(file=>file.path)).size===bundle.files.length,'制品成员不唯一或无效')
+    const files=['storefront-chain.mjs','storefront-features.mjs','storefront-lab-page.mjs',
+      'stock-settlement.mjs','warehouse-promise.mjs','catalog-matrix.mjs','bundle-plan.mjs']
+    for(const name of files){
+      const key='commerce-rehearsal/'+name
+      const exact=bundle.files.find(f=>f.path===key)
+      const pinned=bundle.manifest.sources.find(f=>f.path===key)
+      assert.ok(exact&&pinned?.sha256===sha(exact.content),'候选缺少可校验的四层应用源码：'+name)
+      const path=join(extract,name)
+      try{await writeFile(path,exact.content,{mode:0o600,flag:'wx'})}
+      catch(e){if(e.code!=='EEXIST')throw e}
+      assert.ok((await lstat(path)).isFile(),'解包目标不是普通文件')
+      assert.equal(sha(await readFile(path)),pinned.sha256,'部署目录源码版本被篡改')
+    }
+    const {startStorefrontChain}=await import(pathToFileURL(join(extract,'storefront-chain.mjs')).href)
+    // Test and simulated release boot distinct data files from the frozen source.
+    return startStorefrontChain({stateFile:join(dir,(dataKind||'staging')+'-'+build+'.sqlite')})
   }
   const read=async(path,fallback)=>readFile(path,'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return fallback;throw e})
   const save=async(path,data)=>{
@@ -81,10 +99,10 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
     const round=prev.round
     const packageBytes=await readFile(join(dir,'round-'+round+'-source.json.gz'))
     assert.equal(sha(packageBytes),prev.build,'构建字节摘要已变化')
-    const packaged=JSON.parse(gunzipSync(packageBytes)).manifest
-    assert.equal(packaged.variant,prev.variant)
+    const archive=unpack(packageBytes),packaged=archive.manifest
+    assert.deepEqual([packaged.id,packaged.runId,packaged.round,packaged.variant],[id,b.runId,round,prev.variant],'候选包身份不符')
     if(b.gate==='pilot-quality'){
-      const checked=await verifyQuality()
+      const checked=await verifyQuality({build:prev.build,archive})
       assert.ok(checked.ok,'本地 CI 或独立源码检查失败')
       const r=await report(dir,'quality-'+round,{build:prev.build,round,...checked},'独立 CR / CI 和覆盖率')
       return {document:r.document}
@@ -109,6 +127,13 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
       const stagingApp=mountedApps.get(b.runId+':'+round)
       assert.ok(stagingApp,'当前四层应用未启动，不能用旧版本替代')
       const storefront=await checkStorefront(stagingApp.url,{cart:id==='flash-stock'})
+      // No release approval before verifying the advanced workflows against
+      // this exact staged candidate. The auxiliary service below is separate.
+      let featureRequirements
+      if(id==='flash-stock'){
+        const qaClone=await bootStorefront(dir,prev.build,packageBytes,'qa-'+round+'-'+randomUUID())
+        try{featureRequirements=await checkRequirements(qaClone)}finally{await qaClone.close()}
+      }
       const suffix=prev.variant==='coupon-cap-legacy'?'?variant=coupon-cap-legacy':''
       const http=await fetch(platform.url+'/v1/scenarios/'+id+'/run'+suffix,{method:'POST',headers:{Authorization:'Bearer '+platform.token},signal:AbortSignal.timeout(25000)})
       assert.ok(http.ok,'用例平台调用失败：'+http.status)
@@ -122,21 +147,29 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
       const pass=['pass','passed'].includes(response.status)
       assert.ok(pass||['fail','failed','reject'].includes(response.status),'未知验收结论')
       const summary=pass?'跨服务实测通过':'本轮实测失败，保留证据并返工'
-      const r=await report(dir,'qa-'+round,{runId:b.runId,round,attempt:b.attempt,build:prev.build,pass,summary,response,log,storefront},'真实接口与跟踪证据')
+      const r=await report(dir,'qa-'+round,{runId:b.runId,round,attempt:b.attempt,build:prev.build,pass,summary,
+        candidateApp:{build:prev.build,traceIds:storefront.events.map(x=>x.traceId),...(featureRequirements&&{featureRequirements,bench:'same-package-isolated-qa-data'})},
+        auxiliaryPlatform:{buildBinding:'separate-staged-fixture-variant',variant:prev.variant,responseDigest:response.digest},
+        response,log,storefront,...(featureRequirements&&{featureRequirements})},'真实接口与跟踪证据')
       return {runId:b.runId,attempt:b.attempt,round:b.round,verdict:pass?'pass':'reject',summary,document:r.document}
     }
     verify(b,'quality','build.quality',quality)
     const qa=await read(file(dir,'qa-'+round),null)
     verify(b,'qa','qa.verdict',qa)
     assert.ok(qa.pass&&qa.build===prev.build,'当前版本没有通过端到端验收')
-    const release=await bootStorefront(dir,prev.build,packageBytes)
+    if(id==='flash-stock')assert.ok(qa.candidateApp?.featureRequirements?.results?.length>=30&&qa.candidateApp.build===prev.build,
+      '未取得同制品进阶四层验收，不允许模拟放行')
+    const release=await bootStorefront(dir,prev.build,packageBytes,'release-'+randomUUID())
     let storefront
-    try{storefront=await checkStorefront(release.url,{cart:id==='flash-stock'})}
-    finally{await release.close()}
+    let featureRequirements
+    try{
+      storefront=await checkStorefront(release.url,{cart:id==='flash-stock'})
+      if(id==='flash-stock')featureRequirements=await checkRequirements(release)
+    }finally{await release.close()}
     const pulse=await fetch(platform.url+'/v1/scenarios',{headers:{Authorization:'Bearer '+platform.token},signal:AbortSignal.timeout(10000)})
     assert.ok(pulse.ok,'模拟上线后健康检查未通过')
     const checks={runId:b.runId,round,build:prev.build,qaTrace:qa.response.traceId,
-      target:'isolated-local-release',healthHttp:pulse.status,storefront,previousArtifact:round>1?'round-1-source.json.gz':null,
+      target:'isolated-local-release',healthHttp:pulse.status,storefront,...(featureRequirements&&{featureRequirements}),previousArtifact:round>1?'round-1-source.json.gz':null,
       rollback:'候选源码归档可用；本步未演示切换上一活动版本，未连接生产'}
     const r=await report(dir,'release',checks,'模拟上线记录')
     return {document:r.document}
@@ -192,6 +225,27 @@ export async function startPilotControl({out,token,platform,sources,verifyQualit
       })})
       const result=await response.json()
       assert.ok(response.ok,response.status===409?'其他操作已修改价格，刷新后再提交':'商品系统没有接受此次操作')
+      return result
+    },
+    async simulateSettlement({runId,type,orderId,mode,stock=false}){
+      assert.ok(reqId(runId),'无效的演练批次')
+      const current=await read(file(join(out,runId),'candidate'),null)
+      const app=current&&mountedApps.get(runId+':'+current.round)
+      assert.ok(app,'请先部署本轮候选')
+      if(!stock){
+        assert.ok(type==='payment'||type==='rule','只允许批准的合成事件')
+        if(type==='payment')assert.match(orderId,/^[a-f0-9-]{36}$/,'从商品页复制测试订单号')
+        else assert.ok(['reserve-on-order','deduct-on-payment'].includes(mode),'未知测试策略')
+      }
+      const stamp=Date.now(),event=type==='payment'?
+        {type,id:'desk-event-'+orderId,orderId,paymentId:'desk-pay-'+orderId}:
+        {type,id:'desk-rule-'+stamp,rule:{version:'desk-rule-'+stamp,mode,ttlMs:120000}}
+      const response=await fetch(app.url+'/api/lab/settlement'+(stock?'/stock':''),{signal:AbortSignal.timeout(5000),...(!stock&&{
+        method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+app.adminToken},
+        body:JSON.stringify(event)
+      })})
+      const result=await response.json()
+      assert.ok(response.ok,'隔离测试事件未受理：'+String(result.code||response.status))
       return result
     },
     close:async()=>{

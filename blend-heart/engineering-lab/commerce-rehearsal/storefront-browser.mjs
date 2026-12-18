@@ -57,7 +57,7 @@ try {
     await route.fulfill({ response });
   };
   await page.route('**/api/orders', delayedPost);
-  await page.getByLabel('数量').fill('2');
+  await page.getByLabel('数量',{exact:true}).fill('2');
   const point = await button('提交订单').boundingBox();
   assert.ok(point);
   await page.mouse.dblclick(point.x + point.width / 2, point.y + point.height / 2, { delay: 25 });
@@ -98,7 +98,7 @@ try {
     await route.abort('failed');
   };
   await page.route('**/api/orders', lostReply);
-  await page.getByLabel('数量').fill('1');
+  await page.getByLabel('数量',{exact:true}).fill('1');
   await button('提交订单').click();
   await value('暂未确认是否下单成功。请使用相同凭据重试，避免重复预占。').waitFor();
   assert.equal(await button('提交订单').isDisabled(), true);
