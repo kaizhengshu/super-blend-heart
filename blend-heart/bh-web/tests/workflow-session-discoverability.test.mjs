@@ -26,7 +26,7 @@ test('uses exact current native title, scoped to matching session ID; never prom
  assert.deepEqual(sessionIdentityQuery(undefined),{identity:'1'})
 })
 
-test('task and history show one name-copy action without exposing session metadata by default',async()=>{
+test('task and history show the native name but keep Session ID and extra details hidden',async()=>{
  const root=fileURLToPath(new URL('../',import.meta.url))
  const cacheDir=await mkdtemp(join(tmpdir(),'bh-session-ui-vite-'))
  const vite=await createServer({root,cacheDir,optimizeDeps:{noDiscovery:true,include:[]},
@@ -50,10 +50,12 @@ test('task and history show one name-copy action without exposing session metada
    const current=await render(NodeTask,state)
    assert.match(current,/复制会话名/)
    assert.match(current,/更多会话操作/)
-   assert.doesNotMatch(current,/BH 行李验收|复制 Session ID|OpenCode 会话定位/)
+   assert.match(current,/BH 行李验收 · 第 2 次/)
+   assert.doesNotMatch(current,/复制 Session ID|OpenCode 会话定位|ses_current/)
    const history=await render(NodeHistory,state)
-   assert.equal((history.match(/复制会话名/g)||[]).length,2)
-   assert.doesNotMatch(history,/BH 行李验收|复制 Session ID/)
+   assert.equal((history.match(/aria-label="复制会话名"/g)||[]).length,2)
+   assert.match(history,/BH 行李验收 · 第 1 次/)
+   assert.doesNotMatch(history,/复制 Session ID|ses_old/)
    const absent=await render(NodeTask,{attempt:0,status:'pending',history:[]})
    assert.doesNotMatch(absent,/复制会话名|更多会话操作/)
  }finally{await vite.close();await rm(cacheDir,{recursive:true,force:true})}

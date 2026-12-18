@@ -146,9 +146,10 @@ onBeforeUnmount(()=>{
  </section>
 </template>
 <style scoped>
-.conversation{min-height:0;display:flex;flex-direction:column;height:100%}
+.conversation{min-width:0;width:100%;min-height:0;display:flex;flex-direction:column;height:100%}
 header,footer{padding:11px 14px}
-header.session-bar{padding:3px 10px;gap:4px;border-bottom:1px solid var(--bh-line);flex-wrap:wrap;flex-shrink:0}
+header.session-bar{padding:8px 12px 1px;gap:4px;flex-wrap:wrap;flex-shrink:0}
+.session-bar :deep(.session-identity){flex:1 1 210px}
 footer.wf-stack{gap:9px;border-top:1px solid var(--bh-line)}
 .earlier{text-align:center}
 .draft{background:var(--bh-surface-raised);padding:12px;border-radius:var(--bh-radius-sm)}

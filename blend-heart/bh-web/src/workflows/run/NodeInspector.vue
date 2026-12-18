@@ -126,9 +126,12 @@ useReadingPosition(holder,()=>[props.run.id,props.node.id,current.value].join(':
 </template>
 <style scoped>
 .inspector.wf-card{position:relative;inset:auto;margin:0;padding:0;min-width:0;width:100%;height:100%;min-height:0;max-width:none;max-height:none;color:var(--bh-ink);overflow:hidden}
-.inspector[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.inspector[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
 header{padding:16px 17px 0}
-header h2{font-size:17px;outline:none}
+header h2{font-size:17px}
+/* The heading is only a programmatic focus anchor for screen readers.
+   Keep the global keyboard outline on every actual interactive control. */
+.inspector h2[tabindex="-1"]:focus{outline:none}
 header .wf-tabs{margin-top:8px;gap:14px}
 header .wf-tabs button{font-size:13px}
 .inspect-body{padding:16px 17px;overscroll-behavior:contain;overflow:auto;scrollbar-width:thin}

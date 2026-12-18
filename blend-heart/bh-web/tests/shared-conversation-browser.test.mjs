@@ -21,7 +21,7 @@ test('scheduled transcript and workflow node share real browser message/Markdown
    inputs:{requirement:'对话联调',systemIds:[]},status:'done',nodes:{
     qa:{id:'qa',attempt:1,status:'done',history:[],execution:{sessionId:'ses_workflow'}}
    },controls:{actions:[],nodes:{}},events:[],conflicts:[],schedules:[]}
- const nativeTitle='BH 航旅 · 验收 · 第 1 次'
+ const nativeTitle='BH 航旅 · 核对预付行李券抵扣上限和旧接口兼容性并回归历史订单支付退款金额与重复抵扣场景 · 验收 · 第 1 次'
  const sessionIdentity={id:'ses_workflow',title:nativeTitle,verifiedAt:'2026-12-18T08:40:00.000Z'}
  const messages=[{id:'prompt',role:'user',text:'请核对'},{id:'tool',role:'assistant',activity:true,text:'查阅文件完成'},
    {id:'reply',role:'assistant',text:'## 已核对'}]
@@ -68,9 +68,20 @@ test('scheduled transcript and workflow node share real browser message/Markdown
    await workflow.getByRole('heading',{name:'已核对'}).waitFor()
    const panel=page.locator('[data-node-inspector]')
    const copy=panel.getByRole('button',{name:'复制会话名'})
-   assert.equal(await panel.getByText(nativeTitle,{exact:true}).count(),0)
+   const name=panel.getByText(nativeTitle,{exact:true})
+   await name.waitFor()
+   assert.equal(await name.getAttribute('title'),nativeTitle)
+   if(width===390)assert.ok(await name.evaluate(el=>el.scrollWidth>el.clientWidth),'长标题应截断，不挤掉复制图标')
+   const heading=panel.getByRole('heading',{name:'验收',exact:true})
+   await heading.focus()
+   assert.equal(await heading.evaluate(el=>getComputedStyle(el).outlineStyle),'none')
+   assert.equal(await panel.locator('.session-bar').evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px')
+   await copy.focus()
+   assert.ok(await copy.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none'),'保留键盘焦点')
+   await heading.focus()
+   if(width===390&&process.env.BH_TEST_SHOTS)await panel.screenshot({path:join(process.env.BH_TEST_SHOTS,'融核-会话名称栏.jpg'),type:'jpeg',quality:84,animations:'disabled'})
    assert.equal(await panel.getByText('ses_workflow',{exact:true}).count(),0)
-   assert.ok((await panel.locator('.session-bar').boundingBox()).height<=46)
+   assert.ok((await panel.locator('.session-bar').boundingBox()).height<=49)
    await copy.click()
    await panel.getByText('已复制会话名称',{exact:true}).waitFor()
    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),nativeTitle)
@@ -82,7 +93,6 @@ test('scheduled transcript and workflow node share real browser message/Markdown
    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'ses_workflow')
    await more.click()
    assert.equal(await panel.getByText('ses_workflow',{exact:true}).count(),0)
-   if(width===390&&process.env.BH_TEST_SHOTS)await panel.screenshot({path:join(process.env.BH_TEST_SHOTS,'融核-精简后的会话页.jpg'),type:'jpeg',quality:83,animations:'disabled'})
    await workflow.locator('summary').filter({hasText:'工具处理记录'}).click()
    await workflow.getByText('查阅文件完成',{exact:true}).waitFor()
    assert.deepEqual(errors,[])
