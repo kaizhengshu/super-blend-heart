@@ -7,6 +7,7 @@ import { Clock, Link, Close, Connection, Document, CircleCheck, Setting } from '
 import NodeIcon from '../shared/NodeIcon.vue'
 import NodeSettingPanel from './NodeSettingPanel.vue'
 import Materials from '../shared/Materials.vue'
+import FlowDialog from '../shared/FlowDialog.vue'
 import LoopSettings from './LoopSettings.vue'
 import LineField from './LineField.vue'
 import HandoffSettings from './HandoffSettings.vue'
@@ -50,6 +51,31 @@ function changeKind(event){
   for(const key of remove)delete node[key]
   if(node.name===kinds[node.kind])node.name=kinds[kind]
   node.kind=kind
+}
+const packChange=ref(null)
+function setPack(id, clearsDesign){
+  n.value.packId=id
+  if(clearsDesign)approval('designGate',false)
+}
+function changePack(event){
+  const node=n.value, next=event.target.value
+  event.target.value=node.packId||''
+  if(next===node.packId)return
+  const target=props.catalog?.packs?.find(pack=>pack.id===next)
+  if(!target)return
+  const clearsDesign=!target.stages?.includes('design')
+  const lost=clearsDesign?[
+    node.designGate&&'详细设计后暂停确认',
+    !node.manual&&node.checklist?.length&&'核对清单',
+    !node.manual&&node.aiApproval&&'允许 AI 代批',
+  ].filter(Boolean):[]
+  if(lost.length){packChange.value={id:next, name:target.name||next, lost};return}
+  setPack(next,clearsDesign)
+}
+function confirmPack(){
+  const change=packChange.value
+  packChange.value=null
+  if(change)setPack(change.id,true)
 }
 const refId=r=>JSON.stringify([r.nodeId,r.type,r.key])
 const inputMode=computed(()=>!n.value.inputRefs?.length?'':n.value.inputRefs.some(ref=>ref.type==='artifact')?'artifact':'legacy')
@@ -211,8 +237,8 @@ function syncTool(id) {
           <select
             class="wf-input"
             aria-label="研发 Pack"
-            v-model="n.packId"
-            @change="approval('designGate', false)"
+            :value="n.packId"
+            @change="changePack"
           >
             <option value="" disabled>选择已登记的 Pack</option>
             <option v-if="n.packId && !catalog.packs?.some((x) => x.id === n.packId)" :value="n.packId">
@@ -485,6 +511,14 @@ function syncTool(id) {
         </div>
       </details>
     </NodeSettingPanel>
+    <FlowDialog v-if="packChange" title="切换研发 Pack" @keydown.esc.stop @close="packChange=null">
+      <p>「{{packChange.name}}」不支持详细设计阶段，切换会清除：{{packChange.lost.join('、')}}。</p>
+      <p>此操作只修改草稿，不会保存模板或执行节点。</p>
+      <template #footer>
+        <button type="button" class="wf-btn" autofocus @click="packChange=null">取消</button>
+        <button type="button" class="wf-btn primary" @click="confirmPack">确认切换</button>
+      </template>
+    </FlowDialog>
   </section>
 </template>
 <style scoped>
