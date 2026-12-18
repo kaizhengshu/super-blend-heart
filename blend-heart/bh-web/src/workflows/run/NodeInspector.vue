@@ -1,5 +1,5 @@
 <script setup>
-import {computed,ref,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
+import {computed,inject,ref,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
 import {Close,FullScreen,ScaleToOriginal} from '@element-plus/icons-vue'
 import {kindOf,hasCurrentAttempt} from '../present.js'
 import {actionTitle} from './commands.js'
@@ -12,6 +12,7 @@ import NodeIO from './NodeIO.vue'
 import NodeHistory from './NodeHistory.vue'
 import {useReadingPosition} from '../shared/useReadingPosition.js'
 import {receivedHandoff} from './receivedHandoff.js'
+import {handoffApprovalChecks,handoffProofScope} from './handoffApprovalChecks.js'
 
 const props=defineProps({run:{type:Object,required:true},node:{type:Object,required:true},inspect:String,attempt:String,busy:Boolean,readBusy:Boolean})
 const emit=defineEmits(['close','select','inspect','action','output','refresh'])
@@ -30,10 +31,15 @@ const tabs=computed(()=>({
 const current=computed(()=>Object.hasOwn(tabs.value,props.inspect)?props.inspect:'task')
 // The inactive panel is reusable only while the authority and exact handoff
 // version are unchanged. A later snapshot must not retain old evidence.
+const received=computed(()=>receivedHandoff(props.node,state.value))
+const checks=inject(handoffApprovalChecks,null)
+const approvalEvidence=computed(()=>checks?.status(
+ handoffProofScope(props.run.id,props.node.id,state.value,received.value),received.value.files
+)||'')
 const inputViewKey=computed(()=>{
- const received=receivedHandoff(props.node,state.value)
+ const handoff=received.value
  return JSON.stringify([props.run.id,props.node.id,state.value.attempt,state.value.phase,
-  state.value.binding?.phase,received.bindingKey,received.recorded,received.files.map(f=>f.id),props.run.evidenceIssue||null])
+  state.value.binding?.phase,handoff.bindingKey,handoff.recorded,handoff.files.map(f=>f.id),props.run.evidenceIssue||null])
 })
 const inputReadEpoch=ref(0)
 watch(inputViewKey,async()=>{
@@ -147,7 +153,12 @@ async function resumeReading(valid){
   </div>
   <footer v-if="current!=='session'&&(state.status==='blocked'||primary.length||secondary.length&&current==='task')" class="wf-row">
    <button v-if="state.status==='blocked'" type="button" class="wf-btn" :class="{primary:refreshOnly}" :disabled="readBusy" @click="$emit('refresh')">只刷新状态</button>
-   <button v-for="(key,i) in primary" :key="key" type="button" class="wf-btn" :class="{primary:i===0,danger:key==='reject'}" :disabled="busy" @click="$emit('action',key)">{{actionTitle(key,state,run.paused)}}</button>
+   <button v-for="(key,i) in primary" :key="key" type="button" class="wf-btn" :class="{primary:i===0,danger:key==='reject'}" :disabled="busy||key==='approve'&&!!approvalEvidence" @click="$emit('action',key)">{{actionTitle(key,state,run.paused)}}</button>
+   <p v-if="approvalEvidence&&actions.includes('approve')" class="approval-evidence-status" role="status">
+    {{approvalEvidence==='pending'?'正在核对绑定文件，读取结束前不能确认。':'本次绑定有文件暂不可读取，重新核对后才能确认。'}}
+    <button v-if="current!=='io'&&approvalEvidence==='unavailable'" type="button" class="wf-btn small link"
+     @click="$emit('inspect','io')">查看绑定文件</button>
+   </p>
    <div v-if="secondary.length&&current==='task'" class="wf-row secondary">
     <button v-for="key in secondary" :key="key" type="button" class="wf-btn small link" :disabled="busy" @click="$emit('action',key)">{{actionTitle(key,state,run.paused)}}</button>
    </div>
@@ -168,6 +179,7 @@ header .wf-tabs button{font-size:13px}
 footer{border-top:1px solid var(--bh-line);padding:10px 16px}
 .secondary{gap:0;margin-left:auto}
 footer .wf-btn.primary{flex:1}
+.approval-evidence-status{flex-basis:100%;margin:0;font-size:12px;color:var(--wf-muted)}
 footer{flex-wrap:wrap}footer>.wf-btn{min-height:36px}
 .inspector::backdrop{background:rgba(16,26,43,.29)}
 @media(max-width:1110px){footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}}

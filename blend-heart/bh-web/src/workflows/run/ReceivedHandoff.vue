@@ -1,10 +1,12 @@
 <script setup>
-import {computed,onActivated,onDeactivated,onUnmounted,ref,watch} from 'vue'
+import {computed,inject,onActivated,onDeactivated,onUnmounted,ref,watch} from 'vue'
 import {workflowApi} from '../client.js'
 import {phases} from '../present.js'
 import {receivedHandoff} from './receivedHandoff.js'
 import DocumentCanvas from '../../components/documents/DocumentCanvas.vue'
+import {handoffApprovalChecks,handoffProofScope} from './handoffApprovalChecks.js'
 const props=defineProps({runId:{type:String,required:true},node:{type:Object,required:true},state:{type:Object,required:true}})
+const checks=inject(handoffApprovalChecks,null)
 const emit=defineEmits(['resume-reading'])
 const view=computed(()=>receivedHandoff(props.node,props.state))
 const selection=ref(''),content=ref(null),failure=ref(''),loading=ref(false)
@@ -21,17 +23,22 @@ async function read(file,force=false){
  selection.value=file.id;content.value=null;failure.value='';loading.value=true
  const req=new AbortController()
  controller=req
+ const proof=checks?.begin(handoffProofScope(props.runId,props.node.id,props.state,view.value),file.id)
+ let outcome
  try{
   const data=await workflowApi.receivedArtifact(props.runId,props.node.id,file.digest,view.value.bindingKey,req.signal)
   if(req.signal.aborted)return
   if(typeof data?.content!=='string')throw Error()
+  outcome='verified'
   content.value=data.content
   return true
- }catch{
+ }catch(error){
   if(req.signal.aborted)return
+  if(error?.status===404||error?.status===409)outcome='unavailable'
   failure.value='暂时无法读取绑定版本。不会改读其他同名文件。'
   return false
  }finally{
+  proof?.(outcome)
   if(!req.signal.aborted)loading.value=false
  }
 }

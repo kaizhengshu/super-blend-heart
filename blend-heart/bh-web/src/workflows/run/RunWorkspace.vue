@@ -11,6 +11,7 @@ import {workspaceWait} from './workspaceWait.js'
 import RunNextAction from './RunNextAction.vue'
 import ImmediateFeedback from './ImmediateFeedback.vue'
 import {createConversations} from './conversations.js'
+import {createHandoffApprovalChecks,handoffApprovalChecks} from './handoffApprovalChecks.js'
 import LoadNotice from '../shared/LoadNotice.vue'
 import FlowStatus from '../shared/FlowStatus.vue'
 import RunGraph from './RunGraph.vue'
@@ -30,6 +31,7 @@ const route=useRoute(),router=useRouter()
 const backToList=instanceListReturn(router.options.history.state.back,Object.keys(groups))
 const backLabel=backToList.query?.tab==='outputs'?'产物中心':'运行记录'
 provide('workflowConversations',createConversations())
+provide(handoffApprovalChecks,createHandoffApprovalChecks())
 const {run,modal,busy,failure,stale,notice,error,loading,dirty,show,close,act,submit,refresh,refreshAnswer}=useRun(props.id)
 const tabs={graph:'画布',list:'清单',outputs:'产物',log:'记录',tasks:'关联任务'}
 const current=computed(()=>Object.hasOwn(tabs,route.query.tab)?route.query.tab:'graph')
