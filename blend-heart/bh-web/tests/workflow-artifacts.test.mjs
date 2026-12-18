@@ -35,6 +35,21 @@ test('再次发起保留来源，更换需求时解除关联，人工合看隔�
   const button = (name, scope = page) => scope.getByRole('button', { name, exact: true })
   const initialUrl = host.url + '/flows/instances/' + initial.id
   await page.goto(initialUrl)
+  await page.setViewportSize({ width: 390, height: 820 })
+  const mobileMore = button('更多')
+  await mobileMore.click()
+  const mobileVersions = button('需求与锁定版本')
+  await mobileVersions.waitFor()
+  assert.equal(await button('需求与版本').count(),0, '旧顶栏跳转不再展示')
+  const mobileBox = await mobileVersions.boundingBox()
+  assert.ok(mobileBox && mobileBox.x >= 0 && mobileBox.x + mobileBox.width <= 390 && mobileBox.height >= 32,
+    '窄屏菜单版本入口可见且不被屏幕裁切')
+  await mobileVersions.focus()
+  await page.keyboard.press('Escape')
+  await mobileVersions.waitFor({ state:'hidden' })
+  assert.equal(await mobileMore.evaluate(element => element === document.activeElement), true,
+    '键盘关闭窄屏菜单后，焦点回到更多按钮')
+  await page.setViewportSize({ width: 1440, height: 940 })
   await button('更多').click()
   await button('基于原需求新发起').click()
   const id = page.getByRole('textbox', { name: '关联需求编号', exact: true })
@@ -57,7 +72,8 @@ test('再次发起保留来源，更换需求时解除关联，人工合看隔�
   const child = await finish(new URL(page.url()).pathname.split('/').at(-1))
   assert.equal(child.inputs.requestId, 'R02')
   assert.equal(child.inputs.parentRunId, initial.id)
-  await button('需求与版本').click()
+  await button('更多').click()
+  await button('需求与锁定版本').click()
   await page.getByRole('link', { name: /查看原实例/ }).click()
   await page.waitForURL(initialUrl)
   await page.locator('dialog[open]').waitFor({ state: 'hidden' })
@@ -125,7 +141,7 @@ test('再次发起保留来源，更换需求时解除关联，人工合看隔�
   await page.route('**'+endpoint, route=>route.fulfill({json:{ok:true}}))
   const opened=page.waitForRequest(r=>r.url().endsWith(endpoint))
   await reveal.click()
-  assert.deepEqual((await opened).postDataJSON(),{digest})
+  assert.deepEqual((await opened).postDataJSON(),{digest,selection:['inputs',initial.nodes.inputs.attempt,initial.nodes.inputs.phase||'',digest,0].join(':')})
   let unexpected = false
   page.on('download', () => { unexpected = true })
   await page.route('**/runs/' + initial.id + '/artifacts/' + digest, route => route.fulfill({
