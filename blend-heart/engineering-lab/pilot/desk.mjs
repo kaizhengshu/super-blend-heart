@@ -8,7 +8,7 @@ const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const idOf=x=>/^wf-[a-f0-9]{32}$/.test(x)
 const same=(left,right)=>{const a=Buffer.from(left||''),b=Buffer.from(right);return a.length===b.length&&timingSafeEqual(a,b)}
 const safeRead=async path=>readFile(path,'utf8').then(JSON.parse).catch(e=>{if(e.code==='ENOENT')return null;throw e})
-const evidenceStyle=`.badge.unknown{background:#fff0d4;color:#714511}.unknown-next{font-weight:650}.unknown-next a{white-space:nowrap}main>article p{margin:6px 0}.qa-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}.qa-stats div{background:#f3f6f8;padding:7px 10px;border-radius:8px}.qa-stats dt{font-size:.82rem;color:#4e656b}.qa-stats dd{margin:0;font-weight:650}.badge.failed{background:#f9ece7;color:#862318}summary{cursor:pointer;padding:6px 0}article>details{margin-top:10px}article>details pre{max-height:24rem;overflow:auto}@media(max-width:500px){main{margin:22px auto;padding:0 14px}h1{font-size:27px}article{padding:13px 15px}}`
+const evidenceStyle=`.build-details{margin-top:5px}.build-details summary{width:fit-content;max-width:100%;color:#15584c;padding:4px 0}.build-details summary:focus-visible{outline:3px solid #db7d19;outline-offset:3px;border-radius:4px}.build-details summary code{white-space:nowrap}.build-details .build-full{background:#f3f6f8;padding:7px 10px;border-radius:8px}.build-full code{display:block;overflow-wrap:anywhere}.badge.unknown{background:#fff0d4;color:#714511}.unknown-next{font-weight:650}.unknown-next a{white-space:nowrap}main>article p{margin:6px 0}.qa-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}.qa-stats div{background:#f3f6f8;padding:7px 10px;border-radius:8px}.qa-stats dt{font-size:.82rem;color:#4e656b}.qa-stats dd{margin:0;font-weight:650}.badge.failed{background:#f9ece7;color:#862318}summary{cursor:pointer;padding:6px 0}article>details{margin-top:10px}article>details pre{max-height:24rem;overflow:auto}@media(max-width:500px){main{margin:22px auto;padding:0 14px}h1{font-size:27px}article{padding:13px 15px}}`
 function qaCard(record) {
   const {round,attempt,pass,summary,build}=record
   const source=record.candidateApp?.p06Supervision
@@ -23,6 +23,12 @@ function qaCard(record) {
   return `<article><h2>端到端验收</h2><span class="badge${pass===true?'':' failed'}">第 ${escape(round)} 轮 · ${pass===true?'通过':pass===false?'失败':'待核对'}</span>
     ${summary?`<p>${escape(summary)}</p>`:''}${stats}
     <details><summary>查看原始测试与日志</summary><pre>${escape(JSON.stringify(record,null,2))}</pre></details></article>`
+}
+function candidateVersion(candidate) {
+  const digest=typeof candidate.build==='string'?candidate.build:''
+  const short=digest.length>12?digest.slice(0,12)+'…':digest
+  return `<details class="build-details"><summary>第 ${escape(candidate.round)} 轮 · 制品 <code>${escape(short||'未登记')}</code></summary>
+    <p class="build-full">完整制品摘要<code>${escape(digest||'未登记')}</code></p></details>`
 }
 const style=`*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#132b32;font:16px/1.55 system-ui,sans-serif}main{margin:35px auto;padding:0 20px;max-width:940px}h1{font-size:34px;margin-bottom:3px}.muted,small{color:#4e656b}nav{margin:18px 0;display:flex;gap:16px;flex-wrap:wrap}a{color:#146456}article{background:white;border:1px solid #d0dfdf;border-radius:14px;margin:14px 0;padding:16px 22px}h2{font-size:20px;margin:0 0 8px}.badge{display:inline-block;padding:2px 9px;background:#daf1e9;border-radius:8px;color:#034437}button{border:0;border-radius:7px;background:#0b6956;color:white;padding:9px 14px;cursor:pointer;font:inherit}button:focus-visible,a:focus-visible{outline:3px solid #db7d19;outline-offset:3px}code{overflow-wrap:anywhere}form{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem}.err{color:#862318}.empty{padding:24px;border:1px dashed #778d8d;border-radius:14px}`
 export async function startPilotDesk({backend,out,control,storefront}){
@@ -147,7 +153,7 @@ export async function startPilotDesk({backend,out,control,storefront}){
         const unknown=pending&&lookup.completion==='unknown'
         const preview=ready&&control.preview(r.id,candidate.round,candidate.build)
         return `<article><h2>${escape(r.inputs.title||r.template.name)}</h2><span class="badge${unknown?' unknown':''}">${unknown?'结果待核实':r.status==='done'?'已归档 · 模拟上线通过':live&&ready?'本轮已部署 · 等融核确认':live&&pending?'部署处理中，等待回执':live?'等操作员部署':ready?'测试制品已部署':r.status==='running'?'流程运行中':'流程状态：'+escape(r.status)}</span>
-        ${candidate?`<p>第 ${candidate.round} 轮 · 制品 <code>${escape(candidate.build)}</code></p>`:''}
+        ${candidate?candidateVersion(candidate):''}
         ${unknown?'<p class="unknown-next">已登记原部署请求，但未收到回执。先 <a href="/">刷新核对原请求</a> 或查看本轮证据；不要重新部署。</p>':''}
         ${live&&candidate&&!pending&&(!ready||lookup?.mounted===false)?`<form method="post" action="/deploy"><input type="hidden" name="runId" value="${r.id}"><input type="hidden" name="round" value="${candidate.round}"><input type="hidden" name="build" value="${escape(candidate.build)}"><button>${ready?'恢复本轮测试环境':'部署并确认可测'}</button></form>`:''}
         ${live&&ready?'<p class="muted">现在回融核批准「人工部署测试环境并确认制品」。</p>':''}
