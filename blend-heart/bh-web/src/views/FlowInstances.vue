@@ -6,6 +6,7 @@ import {workflowApi} from '../workflows/client.js'
 import {useResource} from '../workflows/shared/useResource.js'
 import LoadNotice from '../workflows/shared/LoadNotice.vue'
 import RunList from '../workflows/lists/RunList.vue'
+import {createRunListReader} from '../workflows/lists/loadRunList.js'
 import OutputsList from '../workflows/lists/OutputsList.vue'
 import TaskGroups from '../workflows/lists/TaskGroups.vue'
 import '../workflows/workflow.css'
@@ -18,9 +19,10 @@ const switchTo=key=>({path:route.path,query:{...route.query,tab:key==='runs'?und
 // Keep the overview cheap without changing the rich payload required by
 // the outputs, scheduled jobs, and development-task tabs.
 const payload=computed(()=>current.value==='runs'?'list':current.value==='legacy'?'legacy':'details')
+const readList=createRunListReader(workflowApi.runList)
 const {value:data,loading,error,refresh}=useResource(signal=>{
  if(payload.value==='legacy')return null
- return (payload.value==='list'?workflowApi.runList:workflowApi.runs)(signal)
+ return (payload.value==='list'?readList:workflowApi.runs)(signal)
 },{interval:15000,watchKey:payload,enabled:()=>payload.value!=='legacy'})
 </script>
 <template>

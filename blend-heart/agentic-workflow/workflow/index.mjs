@@ -13,7 +13,7 @@ import { createCatalog } from './catalog.mjs'
 import { allNodes, materials,pick } from './definition.mjs'
 import { createMaterials } from './materials.mjs'
 import { createRepository } from './repository.mjs'
-import { ensure, digest,id, required, text, stringList, WorkflowError } from './data.mjs'
+import { ensure, digest,id, required, sha, text, stringList, WorkflowError } from './data.mjs'
 import {reschedule} from './scheduling.mjs'
 import {terminal} from './domain/snapshot.mjs'
 import {validatedHandoffSnapshot} from './domain/handoff-snapshot.mjs'
@@ -258,7 +258,9 @@ export function createWorkflow({
           if(!canListRun(row,key)){unavailable.push(key);continue}
           runs.push(view(row,false,true))
         }
-        return {runs:sortRecords(runs),...(unavailable.length&&{unavailable:unavailable.sort()})}
+        const overview={runs:sortRecords(runs),...(unavailable.length&&{unavailable:unavailable.sort()})}
+        const version=sha(JSON.stringify(overview))
+        return query.get('known')===version?{unchanged:true,version}:{...overview,version}
       }
     }
     const m=/^\/runs\/(wf-[a-f0-9]{32})(?:\/(.+))?$/.exec(path)

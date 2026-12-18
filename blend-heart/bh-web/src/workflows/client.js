@@ -41,7 +41,7 @@ const read=(path,signal)=>request(path,undefined,{signal})
 export const workflowApi={
   catalog:signal=>read("/catalog",signal),
   runs:signal=>read("/runs",signal),
-  runList:signal=>read("/runs?view=list",signal),
+  runList:(signal,known)=>read("/runs?"+new URLSearchParams({view:"list",...(known&&{known})}),signal),
   run:(id,signal)=>read(runPath(id),signal),
   material:(digest,signal)=>read("/materials/"+part(digest),signal),
   upload:(body,signal)=>request("/materials",body,{signal}),
