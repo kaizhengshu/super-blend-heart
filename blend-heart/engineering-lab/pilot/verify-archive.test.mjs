@@ -1,0 +1,83 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {dirname,join} from 'node:path'
+import {gzipSync,gunzipSync} from 'node:zlib'
+import {verifyArchive} from './verify-archive.mjs'
+
+const hash=x=>createHash('sha256').update(x).digest('hex')
+const json=(path,value)=>put(path,JSON.stringify(value))
+const put=(path,value)=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,value)}
+const read=path=>JSON.parse(readFileSync(path,'utf8'))
+function fixture(t){
+ const root=mkdtempSync(join(tmpdir(),'bh-archive-test-'))
+ t.after(()=>rmSync(root,{recursive:true,force:true}))
+ const ids=['coupon-quote','cross-border','flash-stock','merchant-settlement','multi-warehouse','return-refund']
+ const evidence=join(root,'evidence'), locations={}
+ const cases=ids.map((id,i)=>{
+  const runId='wf-'+String(i+1).padStart(32,'0'), rounds=id==='coupon-quote'?2:1
+  const dir=locations[id]=join(evidence,runId)
+  const delivery=join(root,'workflow-output',runId,'runs',runId)
+  const text=label=>{const digest=hash(label);put(join(delivery,'artifacts',digest+'.md'),label);return digest}
+  const technical={key:'design.technical',name:'contract.md',digest:text(id+' contract')}
+  const view={inputs:[{key:technical.key,files:[{name:technical.name,digest:technical.digest}]}]}
+  const gates=Object.fromEntries(['designReview','discovery','qaSign','releaseSign','stageSign'].map(k=>[k,
+    {status:'done',approval:{outcome:'approve',via:'human',note:'自动验收程序模拟操作者'}}]))
+  json(join(dir,'last-run.json'),{id:runId,status:'done',inputs:{requestId:runId},nodes:{...gates,accept:{status:'done',handoffSnapshot:view}}})
+  json(join(delivery,'manifest.json'),{id:runId,nodes:[{id:'accept',handoffSnapshot:view},
+    {id:'design',registeredArtifacts:[technical],operatorArchiveInventory:[{name:'review-draft.md',classification:'node-only'}]}]})
+  let build,traceId
+  for(let round=1;round<=rounds;round++){
+   const files=[{path:'sample.mjs',content:'export const round='+round}],sources=files.map(f=>({path:f.path,sha256:hash(f.content)}))
+   const packed=gzipSync(JSON.stringify({manifest:{id,runId,round,sources},files}))
+   build=hash(packed)
+   const shared={build,runId,round}, requestKey=hash(id+round), delegation={...shared,requestKey,deploymentId:'stage-'+requestKey}
+   traceId=id+'-QA-'+round
+   put(join(dir,'round-'+round+'-source.json.gz'),packed)
+   json(join(dir,'deploy-intent-'+round+'.json'),{...shared,requestKey})
+   json(join(dir,'stage-'+round+'.json'),delegation)
+   json(join(dir,'deploy-'+round+'.json'),{...delegation,target:'isolated-staging',reportDigest:text(id+' deployed '+round)})
+   json(join(dir,'quality-'+round+'.json'),{...shared,ok:true,testsPassed:52,sourceFingerprint:hash(JSON.stringify(sources)),reportDigest:text(id+' quality '+round)})
+   json(join(dir,'qa-'+round+'.json'),{...shared,candidateApp:{build},response:{traceId},log:{traceId},pass:round===rounds,
+     reportDigest:text(id+' QA '+round)})
+  }
+  json(join(dir,'candidate.json'),{build})
+  json(join(dir,'release.json'),{build,runId,round:rounds,target:'isolated-local-release',healthHttp:200,qaTrace:traceId,reportDigest:text(id+' released')})
+  return {id,runId,rounds,handoff:[{key:technical.key,file:technical.name,sha256:technical.digest}]}
+ })
+ json(join(evidence,'pilot-evidence.json'),{cases,imported:['catalog','gateway','inventory','storefront'],openCodeVersion:'1.18.19'})
+ return {root,dir:locations['multi-warehouse']}
+}
+
+test('offline archive verifier rehashes seven packages, validates six cases and all fixed handoffs',t=>{
+ const {root}=fixture(t)
+ const r=verifyArchive(root)
+ assert.equal(r.frozenPackages,7)
+ assert.equal(r.cases.length,6)
+ assert.ok(r.cases.every(c=>c.simulatedGates===5&&c.filesAtB===1))
+ assert.throws(()=>verifyArchive(root,{dynamic:true}),/交接文件数不符/)
+})
+
+test('rejects mismatched snapshots, deploy intent, QA Trace, final release and original package bytes',t=>{
+ const {root,dir}=fixture(t)
+ for(const [file,mutate,error] of [
+  ['last-run',x=>x.nodes.accept.handoffSnapshot.inputs[0].files.pop(),/档案绑定不符/],
+  ['deploy-1',x=>x.requestKey='0'.repeat(64),/部署意图与版本台回执不符/],
+  ['qa-1',x=>x.log.traceId='elsewhere',/QA 结论或 Trace 不符/],
+  ['release',x=>x.build='0'.repeat(64),/模拟上线没有绑定/],
+ ]){
+  const path=join(dir,file+'.json'),original=readFileSync(path),modified=read(path)
+  mutate(modified);json(path,modified)
+  assert.throws(()=>verifyArchive(root),error)
+  put(path,original)
+ }
+ const path=join(dir,'round-1-source.json.gz'),original=readFileSync(path),modified=Buffer.from(original)
+ modified[4]^=1 // gzip modification time; source still decompresses identically.
+ assert.deepEqual(gunzipSync(modified),gunzipSync(original))
+ put(path,modified)
+ assert.throws(()=>verifyArchive(root),/冻结源包摘要或轮次不符/)
+ put(path,original)
+ assert.equal(verifyArchive(root).frozenPackages,7)
+})
