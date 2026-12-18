@@ -312,7 +312,7 @@ function go(path) {
         </div>
       </el-header>
       <el-main class="main" :class="{ 'main--chat': isCompanion, 'main--editor': isCanvas, 'main--workbench': isWorkbench }">
-        <p v-if="versionReloadPending" class="bh-upgrade-notice" role="status">新版已就绪，当前编辑保留；保存后将自动刷新。</p>
+        <p v-if="versionReloadPending" class="bh-upgrade-notice" role="status">新版已就绪，当前操作结束后将自动刷新。</p>
         <router-view v-slot="{ Component }">
           <Transition name="bh-route" mode="out-in">
             <component :is="Component" :key="route.path.startsWith('/flows/') ? route.path : route.fullPath" />

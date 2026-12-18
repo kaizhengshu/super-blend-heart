@@ -13,6 +13,7 @@ const props=defineProps({template:{type:Object,required:true},catalog:{type:Obje
 const emit=defineEmits(['close','edit','refresh'])
 const router=useRouter()
 const panel=ref(),preview=shallowRef(null),busy=ref(false),failure=ref(''),stale=ref(false)
+const launching=ref(false),unconfirmed=ref(false),confirmLeave=ref(false)
 const payload=reactive({
  title:props.seed?.title||'',requirement:props.seed?.requirement||'',instructions:props.seed?.instructions||'',
  systemIds:[...(props.seed?.systemIds||[])], materials:[...(props.seed?.materials||[])],
@@ -93,7 +94,10 @@ const ready=computed(()=>!missingInput.value)
 const controller=new AbortController()
 let active=true
 onBeforeUnmount(()=>{active=false;controller.abort()})
-watch(()=>props.template.digest,()=>{preview.value=null;failure.value='模板已刷新，请再次预览。';stale.value=false})
+watch(()=>props.template.digest,()=>{
+ if(launching.value||unconfirmed.value)return // The exact submitted plan remains the only safe recovery target.
+ preview.value=null;failure.value='模板已刷新，请再次预览。';stale.value=false
+})
 function values(){
  const values=Object.fromEntries(launchFields.value.map(x=>[x.key,parameters[x.key]||'']))
  const topicTitles=Object.fromEntries(packs.value.filter(n=>titles[n.id]?.trim()).map(n=>[n.id,titles[n.id].trim()]))
@@ -103,8 +107,13 @@ function values(){
 // A passed-in seed belongs to another view and is also in-memory only.
 const initialInputs=JSON.stringify(values())
 useAutoReloadGuard(()=>busy.value||!!preview.value||!!props.seed||suggested.value||JSON.stringify(values())!==initialInputs)
-function back(){
+function close(){
  if(busy.value)return
+ if(unconfirmed.value){confirmLeave.value=true;return}
+ emit('close')
+}
+function back(){
+ if(busy.value||unconfirmed.value)return
  preview.value=null
  failure.value=''
  nextTick(()=>panel.value?.top())
@@ -130,19 +139,26 @@ async function launch(){
  const plan=preview.value
  if(!plan||busy.value)return
  busy.value=true
+ launching.value=true
  failure.value=''
  try{
    const result=await workflowApi.launch({...plan.request,token:plan.token,requestKey:plan.key})
    if(!result.run?.id)throw new Error('未收到流程编号，请核对运行记录。')
+   unconfirmed.value=false
    if(active)await router.push(detailPath(result.run.id))
  }catch(e){
-   failure.value=messageOf(e)
-   if(e.status===409){preview.value=null;stale.value=true}
- }finally{busy.value=false}
+   if(unconfirmed.value||e?.unknown||!e?.status||e.status>=500){
+     unconfirmed.value=true
+     failure.value='发起结果待核对。请按原计划核对；若上次未受理，将按同一请求发起。'
+   }else{
+     failure.value=messageOf(e)
+     if(e.status===409){preview.value=null;stale.value=true}
+   }
+ }finally{launching.value=false;busy.value=false}
 }
 </script>
 <template>
- <FlowDialog ref="panel" :title="preview?'核对启动计划':'从模板发起'" :busy="busy" wide @close="$emit('close')">
+ <FlowDialog ref="panel" :title="preview?'核对启动计划':'从模板发起'" :busy="busy" wide @close="close">
   <p v-if="noEdit" class="wf-note" :class="separateRequest?'warn':'info'">
    <template v-if="separateRequest">需求编号已更改，将作为另一项需求发起，不再关联原实例。</template>
    <template v-else>原实例 · <code>{{parentRunId}}</code>。新流程使用当前已发布的模板和公共节点，原实例保持不变。</template>
@@ -227,7 +243,7 @@ async function launch(){
      </div>
     </template>
     <template v-else>
-     <div class="wf-note info"><Check class="wf-icon"/> 计划已核对，确认后将发起实际任务。</div>
+     <div class="wf-note info"><Check class="wf-icon"/> {{unconfirmed?'原计划已保留，不另建新实例。':'计划已核对，确认后将发起实际任务。'}}</div>
      <div v-if="preview.inputs.requestId" class="wf-field">关联需求编号<code>{{preview.inputs.requestId}}</code></div>
      <div class="wf-field">需求标题<p>{{preview.inputs.title||'发起后自动提炼'}}</p></div>
      <div class="wf-field">需求<p class="wf-prose">{{preview.inputs.requirement}}</p></div>
@@ -253,9 +269,16 @@ async function launch(){
     <button v-if="stale" type="button" class="wf-btn small" @click="$emit('refresh')">刷新模板</button>
    </div>
    <small v-else-if="!preview" class="wf-flex">{{missingInput||'预览不派工，确认后执行。'}}</small>
-   <button type="button" class="wf-btn" :disabled="busy" @click="preview?back():$emit('close')">{{preview?'返回修改':'取消'}}</button>
-   <button v-if="preview" type="button" class="wf-btn primary" :disabled="busy" @click="launch"><VideoPlay/>{{busy?'发起中…':'确认发起'}}</button>
+   <button type="button" class="wf-btn" :disabled="busy||unconfirmed" @click="preview?back():close()">{{preview?'返回修改':'取消'}}</button>
+   <button v-if="preview" type="button" class="wf-btn primary" :disabled="busy" @click="launch"><VideoPlay/>{{busy?'处理中…':unconfirmed?'按原计划核对':'确认发起'}}</button>
    <button v-else type="button" class="wf-btn primary" :disabled="busy||!ready" @click="check"><View/>{{busy?'预览中…':'预览计划'}}</button>
+  </template>
+ </FlowDialog>
+ <FlowDialog v-if="confirmLeave" title="发起结果还未核实" @close="confirmLeave=false">
+  <p>关闭后，请先在运行记录中核对是否已发起，不要直接再提交一次。</p>
+  <template #footer>
+   <button type="button" class="wf-btn" autofocus @click="confirmLeave=false">保留此计划</button>
+   <button type="button" class="wf-btn" @click="$emit('close')">关闭计划</button>
   </template>
  </FlowDialog>
 </template>

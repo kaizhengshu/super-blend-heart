@@ -1,5 +1,6 @@
 <script setup>
 import SessionIdentity from './SessionIdentity.vue'
+import {useAutoReloadGuard} from '../../composables/useAutoReloadGuard.js'
 import {computed,inject,ref,nextTick,onBeforeUnmount,watch} from 'vue'
 import {Monitor,Promotion,Refresh,Bottom} from '@element-plus/icons-vue'
 import {workflowApi,messageOf} from '../client.js'
@@ -29,6 +30,12 @@ const {value:data,error,loading,refresh}=useResource(async signal=>{
  return workflowApi.session(runId,nodeId,signal,{...query,...(cursor?{after:cursor}:{})})
 },{interval:attempt?0:1500,enabled:()=>!older.value})
 const uncertain=computed(()=>view.feedback?.status==='unknown')
+// An automatic upgrade must not discard an unsent draft or the only receipt
+// the operator can use to distinguish an accepted request from a duplicate send.
+useAutoReloadGuard(()=>!props.historical && (
+ Boolean(view.draft.trim()) || Boolean(dialog.value) || view.pending ||
+ view.feedback?.status==='accepted' || uncertain.value
+))
 const viewport=()=>transcript.value?.getViewport()
 function atEnd(){
  const box=viewport()

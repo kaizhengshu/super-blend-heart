@@ -58,7 +58,7 @@ test('automatic base-version refresh keeps the exact document, attempt, filters 
   await dialog.dismiss()
  })
  version='v2'
- const deferred=page.getByText('新版已就绪，当前编辑保留；保存后将自动刷新。',{exact:true})
+ const deferred=page.getByText('新版已就绪，当前操作结束后将自动刷新。',{exact:true})
  const update=Promise.race([unload,deferred.waitFor().then(()=> 'deferred')])
  await page.clock.fastForward(21000)
  assert.equal(await update,'deferred','automatic updates must wait, not show a beforeunload prompt')
@@ -118,7 +118,7 @@ test('automatic refresh waits for a Pack editor to finish writing its actual sou
  await content.fill(edited)
  version='v2'
  await page.clock.fastForward(21000)
- await page.getByText('新版已就绪，当前编辑保留；保存后将自动刷新。',{exact:true}).waitFor()
+ await page.getByText('新版已就绪，当前操作结束后将自动刷新。',{exact:true}).waitFor()
  assert.equal(await content.inputValue(),edited)
  assert.equal(readFileSync(source,'utf8'),'# Pack 合成原件\n')
  await page.getByRole('button',{name:'保存到源文件',exact:true}).click()
