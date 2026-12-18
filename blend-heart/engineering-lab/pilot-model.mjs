@@ -213,7 +213,7 @@ export function receiptFrom(task, caseId, expectsBundle = false) {
   for (const dep of upstream) {
     for (const file of dep.artifacts || []) {
       const { artifactKey, relativePath, digest: proof, content, sourceAttempt, sourcePhase, manifestPath, manifestDigest: control } = file
-      if (relativePath==='review-draft.md'||file.name==='review-draft.md'||relativePath===bundle.relativePath)
+      if (relativePath==='review-draft.md'||file.name==='review-draft.md'||relativePath===bundle.relativePath||manifestPath)
         refuse('control-or-human-draft-leaked')
       if (artifactKey !== fixed.key && artifactKey !== bundle.key) continue
       if (file.origin!=='topic'||typeof content!=='string'||!digest(proof)||sha(content)!==proof||
@@ -226,10 +226,10 @@ export function receiptFrom(task, caseId, expectsBundle = false) {
       if (seen.has(relativePath)) refuse('duplicate-received-file')
       seen.add(relativePath)
       if (artifactKey === fixed.key) {
-        if (relativePath!==fixed.relativePath || manifestPath) refuse('wrong-technical-document')
+        if (relativePath!==fixed.relativePath || control) refuse('wrong-technical-document')
         fixedCount++
       } else {
-        if (!expected.includes(relativePath)||manifestPath!==bundle.relativePath||!digest(control)||
+        if (!expected.includes(relativePath)||!digest(control)||
             (manifestDigest&&manifestDigest!==control)) refuse('wrong-manifest-document')
         manifestDigest=control
         manifestCount++

@@ -5,6 +5,10 @@ import {join,relative} from 'node:path'
 import {atomic,ensure} from '../../../agentic-workflow/workflow/data.mjs'
 import {pick} from '../../../agentic-workflow/workflow/definition.mjs'
 
+// Operator audit fields are not needed to read an explicitly registered input.
+const strictInputFields=['artifactKey','name','origin','relativePath','digest','size','manifestDigest',
+  'sourceAttempt','sourcePhase','sourceBindingKey','releaseAttempt','releaseBindingKey']
+
 const phases={design:'详细设计。只提交设计依据，不修改代码，等待下一阶段。',implement:'按已确认的设计实施。完成实现后停止，等待单元测试阶段。',test:'补齐并执行单元测试，提交最终验证证据。'}
 
 export function taskPrompt(data,systems){
@@ -30,7 +34,7 @@ export function taskPrompt(data,systems){
     return '请读取 '+relative(data.root,name).replaceAll('\\','/')+' 全文（只读）'
   }
   const reference=stageDependencies(node,state.phase,data.dependencies).map(dep=>{
-    const read=f=>({...f,content:include(data.read(f.digest))})
+    const read=f=>({...(dep.role==='upstream'&&f.artifactKey?pick(f,strictInputFields):f),content:include(data.read(f.digest))})
     const minutes=dep.approval?.minutes
     return {...dep,artifacts:(dep.artifacts||[]).map(read),...(minutes&&{approval:{...dep.approval,minutes:read(minutes)}})}
   })

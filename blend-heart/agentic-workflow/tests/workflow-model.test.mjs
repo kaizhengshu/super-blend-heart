@@ -92,3 +92,16 @@ test('10/12 · 财务回答与技术重试意见传给执行和复核，新需�
  act('tick')
  assert.doesNotMatch(taskPrompt({...packet,state:r.nodes.account},[]),/退 667 分/)
 })
+
+test('被授权的正文和版本仍可读，执行提示不暴露清单路径、审批人或内部定位',()=>{
+ const prompt=taskPrompt({...data,node:{...node,inputRefs:[{nodeId:'source',type:'artifact',key:'design.bundle'}]},
+   read:d=>d==='sealed-file'?'本轮验收文档正文':assert.fail('不得读取未绑定内容'),
+   dependencies:[{role:'upstream',nodeId:'source',name:'设计',attempt:1,artifacts:[{artifactKey:'design.bundle',
+     origin:'topic',name:'接口.md',relativePath:'shared/接口.md',digest:'sealed-file',sourceAttempt:1,
+     sourceBindingKey:'binding-1',sourcePhase:'design',manifestDigest:'manifest-only-proof',
+     manifestPath:'internal/design-list.json',sourceApproval:{by:'internal-approver'},localLocator:'internal/private-path'}]}]},[])
+ assert.match(prompt,/shared\/接口\.md/)
+ assert.match(prompt,/manifest-only-proof/)
+ assert.match(prompt,/本轮验收文档正文/)
+ assert.doesNotMatch(prompt,/internal\/|sourceApproval|manifestPath|localLocator/)
+})

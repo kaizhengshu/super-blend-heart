@@ -1,3 +1,4 @@
+import { operatorArchiveInventory, registeredArtifacts } from './domain/handoff-snapshot.mjs'
 import { parseArtifactManifest, priorManifestPaths } from './domain/artifact-protocol.mjs'
 import {checkCases,checkDocument} from './program-check.mjs'
 import {assertEvidenceText,expectedFile} from './evidence-contract.mjs'
@@ -190,8 +191,11 @@ export function createDelivery(root,files){
           }
         }
       }
-      return {id:node.id,name:node.name,...pick(s,['status','attempt','phase','round','execution','reuse','approval','peer']),
-        summary:s.receipt?.summary,git:s.receipt?.git,...(s.status==='done'&&s.publishedArtifacts&&{publishedArtifacts:s.publishedArtifacts}),artifacts,phases,decisions:actions,attempts:attempts(s)}
+      const registered=registeredArtifacts(s),operatorRecords=operatorArchiveInventory(node,s)
+      return {id:node.id,name:node.name,...pick(s,['status','attempt','phase','round','execution','reuse','approval','peer','handoffSnapshot']),
+        summary:s.receipt?.summary,git:s.receipt?.git,...(s.status==='done'&&s.publishedArtifacts&&{publishedArtifacts:s.publishedArtifacts}),
+        ...(registered.length&&{registeredArtifacts:registered}),
+        ...(operatorRecords.length&&{operatorArchiveInventory:operatorRecords}),artifacts,phases,decisions:actions,attempts:attempts(s)}
     })
     saveJson(join(folder,'snapshot.json'),{template:run.template,inputs:run.inputs,origin:run.origin,events:run.events})
     atomic(join(folder,'overview.md'),reportOf(run,{archive:true}))

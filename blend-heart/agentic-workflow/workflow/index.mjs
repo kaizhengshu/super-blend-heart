@@ -13,6 +13,7 @@ import { createMaterials } from './materials.mjs'
 import { createRepository } from './repository.mjs'
 import { ensure, digest,id, required, text, stringList, WorkflowError } from './data.mjs'
 import {reschedule} from './scheduling.mjs'
+import {buildHandoffSnapshot} from './domain/handoff-snapshot.mjs'
 import {createRun,controls,affected,nodeDependencies} from './domain/index.mjs'
 
 import {createProposalJobs} from './assistant/jobs.mjs'
@@ -259,6 +260,25 @@ export function createWorkflow({
         const run=repo.load(key)
         if(!op)return {run:view(run)}
         if(op==='report')return {content:reportOf(view(run))}
+        const received=/^nodes\/([A-Za-z0-9][A-Za-z0-9_-]{0,95})\/handoff\/([a-f0-9]{64})$/.exec(op)
+        if(received){
+          const [,nodeId,hash]=received
+          const binding=query.get('binding')
+          const state=Object.hasOwn(run.nodes,nodeId)?run.nodes[nodeId]:null
+          const node=allNodes(run.template).find(n=>n.id===nodeId)
+          const denied='没有本次尝试可读的交接文件'
+          ensure(node&&state?.binding?.key&&/^[a-f0-9]{64}$/.test(binding||'')&&
+            state.binding.key===binding&&state.binding.nodeId===nodeId&&state.binding.attempt===state.attempt,denied,404)
+          // Older runs can use their recorded inputs, never the producer's live output.
+          const handoff=buildHandoffSnapshot(node,state.binding,state.boundInputs)
+          ensure(!state.handoffSnapshot||handoff&&digest(state.handoffSnapshot)===digest(handoff),denied,404)
+          ensure(handoff?.inputs?.some(input=>{
+            const phaseRefs=node.packProfile?.values?.filter(r=>r.source==='file'&&r.value?.nodeId===input.nodeId&&r.value?.key===input.key)||[]
+            return (!phaseRefs.length||phaseRefs.some(r=>!r.stage||r.stage===state.binding.phase))&&
+              input.files.some(file=>file.digest===hash)
+          }),denied,404)
+          return {content:delivery.read(run,hash)}
+        }
         if(op.startsWith('artifacts/'))return {content:delivery.read(run,op.slice(10))}
       }
       if(method==='POST'&&['commands','tick','impact','reschedule'].includes(op))return repo.exclusive(key,async()=>{

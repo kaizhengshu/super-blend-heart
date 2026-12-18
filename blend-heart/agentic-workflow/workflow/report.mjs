@@ -17,7 +17,7 @@ export function decisions(state){
 
 export function attempts(state){
   return [...state.history,state].filter(h=>h.attempt&&(h.binding||h.receipt||h.approval||h.execution?.runId)).map(h=>({
-    ...pick(h,['phase','round','attempt','status','note','reason','reuse','loopDecision','reviewIssue']),
+    ...pick(h,['phase','round','attempt','status','note','reason','reuse','loopDecision','reviewIssue','handoffSnapshot']),
     ...pick(h.execution||{},['jobId','runId','sessionId','topicId','adapter','stage']),
     ...pick(h.receipt||{},['summary','outcome','branch','commit','git','fields','artifacts','program','loopCheck','omitted']),
     bindingKey:h.binding?.key,inputDigest:h.binding?.inputDigest,

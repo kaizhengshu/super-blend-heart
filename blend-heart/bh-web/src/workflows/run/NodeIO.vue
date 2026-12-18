@@ -2,16 +2,20 @@
 import {computed} from 'vue'
 import Materials from '../shared/Materials.vue'
 import NodeFiles from './NodeFiles.vue'
+import ReceivedHandoff from './ReceivedHandoff.vue'
+import {hasMachineHandoff} from './receivedHandoff.js'
 import {nodeById} from '../present.js'
 
 const props=defineProps({run:{type:Object,required:true},node:{type:Object,required:true},state:{type:Object,required:true}})
 defineEmits(['output','select'])
-const dependencies=computed(()=>props.state.dependencies||[])
+const machine=computed(()=>hasMachineHandoff(props.node))
+const dependencies=computed(()=>(props.state.dependencies||[]).filter(dep=>!machine.value||dep.role!=='upstream'))
 const roleNames={upstream:'上游',phase:'本题前序阶段',rework:'返工依据'}
 const conflicts=computed(()=>(props.run.conflicts||[]).filter(g=>g.entries.some(e=>e.nodeId===props.node.id)))
 </script>
 <template>
  <div class="wf-stack io">
+  <ReceivedHandoff v-if="machine" :run-id="run.id" :node="node" :state="state" />
   <section v-if="node.kind!=='human'">
    <h4>预期产物</h4><p>{{node.expected||'按任务要求交付'}}</p>
   </section>
@@ -33,7 +37,7 @@ const conflicts=computed(()=>(props.run.conflicts||[]).filter(g=>g.entries.some(
      <button v-if="d.nodeId!==node.id" type="button" class="wf-btn small link" @click="$emit('select',d.nodeId)">查看节点 ↗</button>
     </details>
   </section>
-  <NodeFiles :run="run" :node="node" upstream compact @output="$emit('output',$event)"/>
+  <NodeFiles v-if="!machine" :run="run" :node="node" upstream compact @output="$emit('output',$event)"/>
   <section><h4>本次需求</h4><p class="wf-prose">{{run.inputs?.requirement}}</p></section>
   <section v-if="run.inputs?.instructions"><h4>补充执行要求</h4><p class="wf-prose">{{run.inputs.instructions}}</p></section>
   <section v-if="node.materials?.length"><h4>节点预设资料</h4><Materials :model-value="node.materials" readonly/></section>

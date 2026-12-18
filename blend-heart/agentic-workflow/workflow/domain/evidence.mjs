@@ -1,3 +1,4 @@
+import { buildHandoffSnapshot } from './handoff-snapshot.mjs'
 import { buildArtifactPublication, localArtifactIssue } from './artifact-protocol.mjs'
 import { feedback } from './feedback.mjs'
 import { hash } from './snapshot.mjs'
@@ -36,6 +37,8 @@ export function bind(run,node,state) {
   const inputDigest=hash({node,phase:state.phase,inputs:run.inputs,...feedback(state),dependencies})
   const identity={missionId:run.id,nodeId:node.id,attempt:state.attempt,inputDigest,...(state.phase&&{phase:state.phase})}
   state.binding={...identity,key:hash({...identity,revision:run.revision})}
+  const handoffSnapshot=buildHandoffSnapshot(node,state.binding,state.boundInputs)
+  if(handoffSnapshot)state.handoffSnapshot=handoffSnapshot
 }
 
 export function matches(state,receipt) {

@@ -54,6 +54,7 @@ export const workflowApi={
   reveal:(id,digest,selection)=>request(runPath(id)+"/open-folder",{digest,selection}),
   report:(id,signal)=>read(runPath(id)+"/report",signal),
   artifact:(id,digest,signal)=>read(runPath(id)+"/artifacts/"+part(digest),signal),
+  receivedArtifact:(id,nodeId,digest,binding,signal)=>read(runPath(id)+"/nodes/"+part(nodeId)+"/handoff/"+part(digest)+"?"+new URLSearchParams({binding}),signal),
   artifactDraft:(id,digest,selection,signal)=>read(runPath(id)+"/artifact-drafts/"+part(digest)+"?"+new URLSearchParams({selection}),signal),
   saveArtifactDraft:(id,digest,selection,revision,content)=>request(runPath(id)+"/artifact-drafts/"+part(digest),{selection,revision,content}),
   saveTemplate:body=>request("/templates",body),

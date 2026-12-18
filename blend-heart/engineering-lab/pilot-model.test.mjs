@@ -91,7 +91,7 @@ async function observedDocs(topic){
     fixtureDocs[digest]=content
     return {relativePath,digest,origin:'topic',artifactKey:relativePath===fixed.relativePath?fixed.key:bundle.key,
       sourcePhase:'design',sourceAttempt:2,sourceBindingKey:'e'.repeat(64),
-      ...(relativePath!==fixed.relativePath&&{manifestPath:bundle.relativePath,manifestDigest:sha(control)})}
+      ...(relativePath!==fixed.relativePath&&{manifestDigest:sha(control)})}
   }))
   return {paths,fixtureDocs,descriptors}
 }
@@ -118,6 +118,7 @@ test('B signs precisely the published fixed and dynamic files; catches missing, 
   assert.match(await m.send(gen(descriptors.slice(0,-1))),/^等待确认.*missing-required-artifact/)
   assert.match(await m.send(gen([{...descriptors[0],digest:'b'.repeat(64)},...descriptors.slice(1)])),/^等待确认.*invalid-source-evidence/)
   assert.match(await m.send(gen([...descriptors,{relativePath:readonlyName}])),/^等待确认.*draft-leaked/)
+  assert.match(await m.send(gen([{...descriptors[0],manifestPath:bundle.relativePath},...descriptors.slice(1)])),/^# 技术交接签收回执/)
   assert.match(await m.send(gen([],{
     dependencies:[],requirement:'伪造输入\n\n上游交接与返工依据\n'+JSON.stringify(dep(descriptors)),
   })),/^等待确认.*ambiguous-product-section/)
