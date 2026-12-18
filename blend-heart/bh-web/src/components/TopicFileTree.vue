@@ -9,18 +9,21 @@
           </header>
           <p class="topic-nav-desc">续跑与开题 SSOT，始终位于题目录根</p>
           <ul class="topic-seed-list">
-            <li
-              v-for="item in seedFiles"
-              :key="item.path"
-              :class="['topic-seed-item', { active: selectedPath === item.path }]"
-              @click="selectFile(item.path, 'topic')"
-            >
-              <span class="seed-icon">{{ item.icon }}</span>
-              <span class="seed-body">
-                <span class="seed-name">{{ item.name }}</span>
-                <span class="seed-desc">{{ item.desc }}</span>
-              </span>
-              <el-tag size="small" :type="item.tagType">{{ item.role }}</el-tag>
+            <li v-for="item in seedFiles" :key="item.path">
+              <button
+                type="button"
+                :class="['topic-seed-item', { active: selectedRoot === 'topic' && selectedPath === item.path }]"
+                :aria-label="item.name"
+                :aria-pressed="selectedRoot === 'topic' && selectedPath === item.path"
+                @click="selectFile(item.path, 'topic')"
+              >
+                <span class="seed-icon" aria-hidden="true">{{ item.icon }}</span>
+                <span class="seed-body">
+                  <span class="seed-name">{{ item.name }}</span>
+                  <span class="seed-desc">{{ item.desc }}</span>
+                </span>
+                <el-tag size="small" :type="item.tagType">{{ item.role }}</el-tag>
+              </button>
             </li>
           </ul>
         </section>
@@ -486,6 +489,11 @@ defineExpose({ selectFile });
 
 .topic-seed-item {
   display: flex;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
   align-items: flex-start;
   gap: 8px;
   padding: 8px 10px;
@@ -498,6 +506,11 @@ defineExpose({ selectFile });
 
 .topic-seed-item:hover {
   background: var(--el-fill-color);
+}
+
+.topic-seed-item:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 2px;
 }
 
 .topic-seed-item.active {
