@@ -694,6 +694,24 @@ const STATIC_TYPES = {
 };
 const TEXTUAL_STATIC = new Set([".html", ".js", ".mjs", ".css", ".svg", ".json", ".map", ".txt"]);
 
+const COMPRESSIBLE_STATIC = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css)$/;
+
+function staticEncoding(header, hasGzip) {
+  const prefs = new Map();
+  for (const item of String(header ?? "").toLowerCase().split(",")) {
+    const [name, ...params] = item.trim().split(/\s*;\s*/);
+    if (!name) continue;
+    const qParam = params.find(p => /^q\s*=/.test(p));
+    const q = qParam == null ? 1 : (/^q\s*=\s*(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(qParam)
+      ? Number(qParam.split("=")[1]) : 0);
+    // Contradictory duplicates are treated conservatively (q=0 wins).
+    prefs.set(name, Math.min(q, prefs.get(name) ?? 1));
+  }
+  const gzip = hasGzip ? (prefs.get("gzip") ?? prefs.get("*") ?? 0) : 0;
+  const identity = prefs.get("identity") ?? (prefs.get("*") === 0 ? 0 : 1);
+  return gzip > 0 && gzip >= identity ? "gzip" : identity > 0 ? "identity" : null;
+}
+
 /**
  * 托管 bh-web 构建产物。内容哈希资源（/assets/*）加 immutable 长缓存，
  * 避免低配机每次整页加载都重下 ~1.5MB；index.html 仍 no-cache 以便发新版即生效。
@@ -709,27 +727,53 @@ function serveStaticFile(req, res, filePath, urlPath) {
   if (!stat.isFile()) return json(res, 404, { error: "not_found" });
   const ext = path.extname(filePath).toLowerCase();
   const type = STATIC_TYPES[ext] || "application/octet-stream";
-  const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const candidate = COMPRESSIBLE_STATIC.test(urlPath);
+  let bodyPath = filePath;
+  let encoding = "identity";
+  let gzipStat;
+  if (candidate) {
+    // Build output is immutable; there is no per-request compression or fallback for non-assets.
+    try {
+      const sidecar = fs.lstatSync(filePath + ".gz");
+      if (sidecar.isFile() && sidecar.size < stat.size) gzipStat = sidecar;
+    } catch {}
+    encoding = staticEncoding(req.headers["accept-encoding"], !!gzipStat);
+    if (!encoding) {
+      res.writeHead(406, { Vary: "Accept-Encoding", "Cache-Control": "no-store" });
+      return res.end();
+    }
+    if (encoding === "gzip") bodyPath += ".gz";
+  }
+  const rawTag = `${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}`;
+  const etag = encoding === "gzip"
+    ? `W/"${rawTag}-gzip-${gzipStat.size.toString(16)}-${Math.floor(gzipStat.mtimeMs).toString(16)}"`
+    : `W/"${rawTag}"`;
   const lastModified = stat.mtime.toUTCString();
   const hashed = urlPath.startsWith("/assets/");
   const cacheControl = hashed ? "public, max-age=31536000, immutable" : "no-cache";
+  const headers = {
+    "Cache-Control": cacheControl, ETag: etag, "Last-Modified": lastModified,
+    ...(candidate && { Vary: "Accept-Encoding" }),
+  };
   const inm = req.headers["if-none-match"];
   const ims = req.headers["if-modified-since"];
+  const matchedTag = candidate
+    ? String(inm||"").split(",").some(tag => tag.trim() === "*" || tag.trim().replace(/^W\//, "") === etag.slice(2))
+    : inm === etag;
   if (
-    (inm && inm === etag) ||
-    (!inm && ims && new Date(ims).getTime() >= Math.floor(stat.mtimeMs / 1000) * 1000)
+    matchedTag ||
+    // Without an encoding-specific ETag, a browser could reuse a different representation.
+    (!candidate && !inm && ims && new Date(ims).getTime() >= Math.floor(stat.mtimeMs / 1000) * 1000)
   ) {
-    res.writeHead(304, { ETag: etag, "Last-Modified": lastModified, "Cache-Control": cacheControl });
+    res.writeHead(304, headers);
     return res.end();
   }
-  const contentType = type + (TEXTUAL_STATIC.has(ext) ? "; charset=utf-8" : "");
-  const body = fs.readFileSync(filePath);
+  const body = fs.readFileSync(bodyPath);
   res.writeHead(200, {
-    "Content-Type": contentType,
+    ...headers,
+    "Content-Type": type + (TEXTUAL_STATIC.has(ext) ? "; charset=utf-8" : ""),
     "Content-Length": String(body.length),
-    "Cache-Control": cacheControl,
-    ETag: etag,
-    "Last-Modified": lastModified,
+    ...(encoding === "gzip" && { "Content-Encoding": "gzip" }),
   });
   return res.end(body);
 }
@@ -2967,6 +3011,9 @@ async function handle(req, res) {
   // bh-web 静态托管（build 后）
   if (req.method === "GET" && fs.existsSync(WEB_DIST)) {
     const rel = pathname === "/" ? "/index.html" : pathname;
+    if (rel.endsWith(".gz") && COMPRESSIBLE_STATIC.test(rel.slice(0, -3))) {
+      return json(res, 404, { error: "not_found" });
+    }
     const filePath = path.join(WEB_DIST, rel.replace(/^\//, ""));
     if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
       return serveStaticFile(req, res, filePath, rel);
