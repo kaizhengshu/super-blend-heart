@@ -253,10 +253,10 @@ export function createWorkflow({
       case 'POST /runs':return launch(body)
       case 'GET /runs': {
         const sortRecords=runs=>runs.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))
-        if(query.get('view')==='outputs')return {runs:sortRecords(repo.keys().map(key=>{
+        if(query.get('view')==='outputs')return conditionalView({runs:sortRecords(repo.keys().map(key=>{
           const row=repo.load(key)
           return outputsView(row,publishedEvidenceIssue(row))
-        }))}
+        }))},query.get('known'))
         if(query.get('view')!=='list')return {runs:sortRecords(repo.keys().map(key=>view(repo.load(key),false)))}
         const runs=[],unavailable=[]
         for(const key of repo.keys()){

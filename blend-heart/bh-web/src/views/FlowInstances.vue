@@ -20,9 +20,10 @@ const switchTo=key=>({path:route.path,query:{...route.query,tab:key==='runs'?und
 // the rich view, and individual document reads retain their authorization.
 const payload=computed(()=>({runs:'list',outputs:'outputs',legacy:'legacy'})[current.value]||'details')
 const readList=createRunListReader(workflowApi.runList)
+const readOutputs=createRunListReader(workflowApi.outputRuns)
 const {value:data,loading,error,refresh}=useResource(signal=>{
  if(payload.value==='legacy')return null
- return (payload.value==='list'?readList:payload.value==='outputs'?workflowApi.outputRuns:workflowApi.runs)(signal)
+ return (payload.value==='list'?readList:payload.value==='outputs'?readOutputs:workflowApi.runs)(signal)
 },{interval:15000,watchKey:payload,enabled:()=>payload.value!=='legacy'})
 </script>
 <template>

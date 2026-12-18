@@ -42,7 +42,7 @@ const conditional=(view,known)=>"?"+new URLSearchParams({view,...(known&&{known}
 export const workflowApi={
   catalog:signal=>read("/catalog",signal),
   runs:signal=>read("/runs",signal),
-  outputRuns:signal=>read("/runs?view=outputs",signal),
+  outputRuns:(signal,known)=>read("/runs"+conditional("outputs",known),signal),
   runList:(signal,known)=>read("/runs"+conditional("list",known),signal),
   run:(id,signal)=>read(runPath(id),signal),
   runView:(id,signal,known)=>read(runPath(id)+conditional("detail",known),signal),

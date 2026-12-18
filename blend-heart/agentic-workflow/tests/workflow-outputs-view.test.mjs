@@ -50,8 +50,16 @@ test('outputs view preserves source versions, history and archived evidence with
  make.archive(run)
  const snapshot=join(runs,id+'.json')
  writeFileSync(snapshot,JSON.stringify(run))
- const list=async mode=>(await app.request('GET','/runs',{},views[mode])).runs[0]
- const fresh=await list('output'),rich=await list('rich')
+ const load=(mode,known)=>app.request('GET','/runs',{},new URLSearchParams({
+   ...Object.fromEntries(views[mode]),...(known&&{known})
+ }))
+ const list=async mode=>(await load(mode)).runs[0]
+ const original=await load('output'), baseVersion=original.version
+ assert.match(baseVersion,/^[a-f0-9]{64}$/)
+ assert.deepEqual(await load('output',baseVersion),{unchanged:true,version:baseVersion})
+ const originalRich=await load('rich',baseVersion)
+ assert.equal(originalRich.version,undefined)
+ const fresh=original.runs[0],rich=originalRich.runs[0]
  assert.equal(fresh.status,'done')
  assert.equal(fresh.template.name,'项目验收')
  assert.equal(fresh.template.version,'release-test-3')
@@ -72,16 +80,18 @@ test('outputs view preserves source versions, history and archived evidence with
  assert.equal(rich.nodes.api.history[0].execution.runId,'run-1')
  assert.equal((await app.request('GET','/runs/'+id+'/artifacts/'+digest)).content,stable)
  writeFileSync(join(folder,digest+'.md'),'已变化')
- const blocked=await list('output'), blockedRich=await list('rich')
+ const damaged=await load('output',baseVersion), blocked=damaged.runs[0],blockedRich=await list('rich')
+ assert.notEqual(damaged.version,baseVersion)
  assert.equal(blocked.status,'blocked')
  assert.equal(blocked.nodes.api.status,'unverified')
  assert.deepEqual(blocked.evidenceIssue,blockedRich.evidenceIssue)
  assert.match(blocked.evidenceIssue.message,/摘要发生变化/)
  await assert.rejects(app.request('GET','/runs/'+id+'/artifacts/'+digest),e=>e.status===409)
  writeFileSync(join(folder,digest+'.md'),stable)
- assert.equal((await list('output')).status,'done')
+ const restored=await load('output',damaged.version)
+ assert.deepEqual(restored,original)
  writeFileSync(snapshot,'{broken')
  for(const mode of ['rich','output']){
-   await assert.rejects(list(mode),e=>e.status===409&&e.code==='unreadable')
+   await assert.rejects(load(mode,baseVersion),e=>e.status===409&&e.code==='unreadable')
  }
 })
