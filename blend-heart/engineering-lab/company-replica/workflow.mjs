@@ -171,7 +171,7 @@ export async function initiate(backend,scenario=getScenario('mall')){
   return (await backend.api('/runs',{...start,token,requestKey:randomUUID()})).run
 }
 
-export async function replay({backend,replica,token,operator,initial,root,probe=false,probeStale=false,scenario=getScenario('mall')}){
+export async function replay({backend,replica,token,operator,initial,root,probe=false,probeStale=false,restartBackend,scenario=getScenario('mall')}){
   const path='/runs/'+initial.id, api=await operatorAPI(replica,token,operator)
   let run=initial
   const evidence={scenario:scenario.id,probe,probeStale}
@@ -233,6 +233,22 @@ export async function replay({backend,replica,token,operator,initial,root,probe=
     evidence.staleOperatorBuildRejected=!!previous
     evidence['round'+attempt]={deployment:d.data.build,version:d.data.version}
     previous=d.data
+    if(attempt===1&&restartBackend){
+      const before={revision:run.revision,stagingAttempt:run.nodes.staging.attempt,review:run.nodes.staging.review,
+        candidateAttempt:run.nodes.candidate.attempt,qaAttempt:run.nodes.qa.attempt}
+      backend=await restartBackend()
+      ;({run}=await backend.api(path))
+      assert.equal(run.id,initial.id)
+      assert.equal(run.revision,before.revision)
+      assert.equal(run.nodes.staging.attempt,before.stagingAttempt)
+      assert.equal(run.nodes.staging.review,before.review)
+      assert.equal(run.nodes.candidate.attempt,before.candidateAttempt)
+      assert.equal(run.nodes.qa.attempt,before.qaAttempt)
+      assert.equal(replica.snapshot().deployments.length,1)
+      assert.equal((await api('qa','/api/cases')).data.reports.length,0)
+      evidence.bhRestart={resumedSameApproval:true,externalReceiptPreserved:true,
+        deploymentsBeforeApproval:1,qaCallsBeforeApproval:0}
+    }
     if(attempt===1&&probe){
       await backend.api(path+'/commands',{revision:run.revision,type:'retry',nodeId:'deploy-proof'})
       await wait('qa',n=>n.status==='failed')

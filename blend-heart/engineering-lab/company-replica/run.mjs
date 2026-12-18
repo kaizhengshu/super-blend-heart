@@ -9,11 +9,12 @@ import {startCompanyReplica} from './platforms.mjs'
 import {initiate,prepareCompanyTemplate,replay,startWorkflowControl} from './workflow.mjs'
 import {getScenario} from './scenarios.mjs'
 
-const {values}=parseArgs({options:{runtime:{type:'string'},scenario:{type:'string'},prepare:{type:'boolean'},replay:{type:'boolean'},probe:{type:'boolean'},'probe-stale':{type:'boolean'},hold:{type:'boolean'},web:{type:'boolean'}}})
+const {values}=parseArgs({options:{runtime:{type:'string'},scenario:{type:'string'},prepare:{type:'boolean'},replay:{type:'boolean'},probe:{type:'boolean'},'probe-stale':{type:'boolean'},'probe-restart':{type:'boolean'},hold:{type:'boolean'},web:{type:'boolean'}}})
 const scenario=getScenario(values.scenario||'mall')
 assert.ok(!values.prepare||!values.replay,'--prepare 和 --replay 不能同时使用')
 assert.ok(values.runtime,'--runtime <隔离目录> 必填')
 assert.ok((!values.probe||values.replay)&&(!values['probe-stale']||values.replay||values.prepare),'--probe 仅用于自动验收；--probe-stale 也支持浏览器验收准备模式')
+assert.ok(!values['probe-restart']||(values.replay&&!values.probe),'--probe-restart 需配合 --replay，不可与提前签署探针混用')
 const dir=resolve(values.runtime);await mkdir(dir,{recursive:true})
 const root=await mkdtemp(join(dir,'company-replica-'))
 const operator=randomBytes(24).toString('hex'),serviceToken=randomBytes(32).toString('hex')
@@ -30,10 +31,12 @@ try{
   await cp(new URL('../projects/',import.meta.url),join(root,'projects'),{recursive:true})
   platform=await startCompanyReplica({root,operator,serviceToken,scenario})
   control=await startWorkflowControl({replica:platform,serviceToken,root,probeStale:values['probe-stale'],scenario})
-  bh=await startConsole({...isolated,env:{...clean,SUPERAGENT_ENABLED:'1',BH_BATCH_STUB:'1',HOME:isolated.home,
+  const startBh=()=>startConsole({...isolated,env:{...clean,SUPERAGENT_ENABLED:'1',BH_BATCH_STUB:'1',HOME:isolated.home,
     USERPROFILE:isolated.home,BH_CONFIG_HOME:isolated.home,BLEND_HEART_USER_CONFIG:isolated.home,
     BH_ISOLATED_DEV:'1',BH_WORKFLOW_PUBLISH:'0',BH_WORKFLOW_OUTPUT:join(root,'output'),
     BH_LAB_COMPANY_REPLICA:'1',BH_LAB_CONTROL_URL:control.url,BH_LAB_CONTROL_TOKEN:serviceToken}})
+  bh=await startBh()
+  const restartBackend=values['probe-restart']?async()=>{await bh.stop();bh=await startBh();return bh}:undefined
   await bh.http('/api/v1/config/systems/import/preview',{sourcePath:join(root,'projects')})
   const imported=await bh.http('/api/v1/config/systems/import',{sourcePath:join(root,'projects'),selections:[{id:scenario.systemId,folderName:scenario.systemId}]})
   assert.equal(imported.added[0]?.id,scenario.systemId)
@@ -45,7 +48,7 @@ try{
   await writeFile(join(root,'local-access.json'),JSON.stringify(access,null,2)+'\n',{mode:0o600})
   // These links are operator credentials: local runtime only, not included in acceptance artifacts.
   console.log('COMPANY_REPLICA_STARTED',JSON.stringify({runId:initial?.id??null,templateId:prepared?.id??null,scenario:scenario.id,ports:[new URL(bh.url).port,...['release','qa','log'].map(k=>new URL(platform[k]).port)],runtime:root}))
-  if(values.replay)console.log('COMPANY_REPLICA_VERIFIED',JSON.stringify(await replay({backend:bh,replica:platform,token:serviceToken,operator,initial,root,probe:values.probe,probeStale:values['probe-stale'],scenario})))
+  if(values.replay)console.log('COMPANY_REPLICA_VERIFIED',JSON.stringify(await replay({backend:bh,replica:platform,token:serviceToken,operator,initial,root,probe:values.probe,probeStale:values['probe-stale'],restartBackend,scenario})))
   if(!values.replay||values.hold){
     console.log('仅在本机打开，操作入口写在运行目录 local-access.json。Ctrl+C 停止。')
     if(!values.replay){

@@ -2,6 +2,7 @@
 import {computed,ref} from 'vue'
 import FlowDialog from '../shared/FlowDialog.vue'
 import Materials from '../shared/Materials.vue'
+import ReviewEvidence from './ReviewEvidence.vue'
 import {titleOf,nodeById} from '../present.js'
 import {actionTitle,guidance,requiresNote} from './commands.js'
 
@@ -18,6 +19,7 @@ const checklist=type==='approve'&&state.review!=='loop'?node.checklist||[]:[]
 const approval=type==='approve'||type==='reject'
 const requireConfirmation=['manualPass','reconcile','stop','verify'].includes(type)
 const evidencePending=type==='answer'&&state?.receipt?.reasonCode==='evidence_pending'
+const showEvidence=!!node&&(approval||type==='verify'||evidencePending)
 const noteLabel=evidencePending?'日志核对说明':({manualPass:'结果摘要与核实依据',approve:'确认意见',reject:'退回意见',answer:'你的答复',retry:'补充执行要求',select:'返工意见',resolve:'采用理由与修正要求',verify:'沿用依据',reconcile:'核实经过与已发生的操作'})[type]
 const canRestart=type==='retry'&&state.phase&&node.kind==='pack'
 const valid=computed(()=>(type!=='manualPass'||content.value.trim())&&!props.stale&&!props.busy&&(!requiresNote.has(type)||note.value.trim())&&checklist.every(c=>checked.value.includes(c))&&(!requireConfirmation||confirmed.value))
@@ -49,6 +51,7 @@ function submit(){
     <p v-if="node.acceptance" class="wf-prose"><b>验收条件</b><br/>{{node.acceptance}}</p>
    </template>
    <div v-if="state?.receipt?.summary" class="wf-prose">{{state.receipt.summary}}</div>
+   <ReviewEvidence v-if="showEvidence" :run="run" :node="node" :busy="busy"/>
    <div v-if="checklist.length" class="wf-stack checklist">
      <b>逐项核对</b>
      <label v-for="(c,i) in checklist" :key="i" class="wf-check">
