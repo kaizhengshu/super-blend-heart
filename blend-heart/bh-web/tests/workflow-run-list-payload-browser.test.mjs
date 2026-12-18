@@ -52,7 +52,7 @@ test('运行和产物使用专用投影，任务页继续请求富包，切回�
   assert.equal(projection.runs[0].nodes.sign.approval,undefined)
   assert.match(projection.version,/^[a-f0-9]{64}$/)
   const knownOutputs='?view=outputs&known='+projection.version
-  const [sameOutputs]=await Promise.all([page.waitForResponse(r=>isList(r,knownOutputs)),page.getByRole('button',{name:'刷新运行记录',exact:true}).click()])
+  const [sameOutputs]=await Promise.all([page.waitForResponse(r=>isList(r,knownOutputs)),page.getByRole('button',{name:'刷新产物',exact:true}).click()])
   assert.deepEqual(await sameOutputs.json(),{version:projection.version,unchanged:true})
   const [full]=await Promise.all([page.waitForResponse(r=>isList(r,'')),page.getByRole('link',{name:'定时任务',exact:true}).click()])
   const detail=await full.json()

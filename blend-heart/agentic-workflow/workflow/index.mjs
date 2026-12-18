@@ -1,6 +1,6 @@
 import {publicAttempt} from './report.mjs'
 import {canListRun,listControls,listNode,listRun} from './list-view.mjs'
-import {outputsView} from './outputs-view.mjs'
+import {canOutputRun,outputsView} from './outputs-view.mjs'
 import { documentName } from './evidence-contract.mjs'
 import { reportOf,createDelivery } from './delivery.mjs'
 import {createArtifactDrafts} from './artifact-drafts.mjs'
@@ -253,11 +253,8 @@ export function createWorkflow({
       case 'POST /runs':return launch(body)
       case 'GET /runs': {
         const sortRecords=runs=>runs.sort((a,b)=>b.createdAt.localeCompare(a.createdAt))
-        if(query.get('view')==='outputs')return conditionalView({runs:sortRecords(repo.keys().map(key=>{
-          const row=repo.load(key)
-          return outputsView(row,publishedEvidenceIssue(row))
-        }))},query.get('known'))
-        if(query.get('view')!=='list')return {runs:sortRecords(repo.keys().map(key=>view(repo.load(key),false)))}
+        const mode=query.get('view')
+        if(!['list','outputs'].includes(mode))return {runs:sortRecords(repo.keys().map(key=>view(repo.load(key),false)))}
         const runs=[],unavailable=[]
         for(const key of repo.keys()){
           let row
@@ -267,8 +264,8 @@ export function createWorkflow({
             unavailable.push(key)
             continue
           }
-          if(!canListRun(row,key)){unavailable.push(key);continue}
-          runs.push(view(row,false,true))
+          if(!canListRun(row,key)||mode==='outputs'&&!canOutputRun(row)){unavailable.push(key);continue}
+          runs.push(mode==='outputs'?outputsView(row,publishedEvidenceIssue(row)):view(row,false,true))
         }
         const overview={runs:sortRecords(runs),...(unavailable.length&&{unavailable:unavailable.sort()})}
         return conditionalView(overview,query.get('known'))

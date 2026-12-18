@@ -31,7 +31,7 @@ const {value:data,loading,error,refresh}=useResource(signal=>{
   <header class="wf-head">
     <h1>编排实例</h1>
     <div class="wf-row">
-     <button v-if="current!=='legacy'" type="button" class="wf-btn icon" :disabled="loading" title="刷新运行记录" aria-label="刷新运行记录" @click="refresh"><Refresh/></button>
+     <button v-if="current!=='legacy'" type="button" class="wf-btn icon" :disabled="loading" :title="current==='outputs'?'刷新产物':'刷新运行记录'" :aria-label="current==='outputs'?'刷新产物':'刷新运行记录'" @click="refresh"><Refresh/></button>
      <router-link to="/flows/templates" class="wf-btn primary"><Plus/>从模板发起</router-link>
     </div>
   </header>
@@ -48,7 +48,12 @@ const {value:data,loading,error,refresh}=useResource(signal=>{
     </p>
     <RunList v-if="data.runs.length||!data.unavailable?.length" :runs="data.runs"/>
    </template>
-   <OutputsList v-else-if="current==='outputs'" :runs="data.runs"/>
+   <template v-else-if="current==='outputs'">
+    <p v-if="data.unavailable?.length" class="wf-note warn" role="status">
+      有 {{data.unavailable.length}} 条流程记录暂不可读，只显示可读取的产物。
+    </p>
+    <OutputsList v-if="data.runs.length||!data.unavailable?.length" :runs="data.runs"/>
+   </template>
    <TaskGroups v-else :key="current" :mode="current" :runs="data.runs" @refresh="refresh"/>
   </template>
  </section>

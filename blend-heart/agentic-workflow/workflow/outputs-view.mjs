@@ -1,5 +1,19 @@
 import {pick} from './definition.mjs'
 
+const record=value=>!!value&&typeof value==='object'&&!Array.isArray(value)
+const optionalArray=(value,check)=>value==null||Array.isArray(value)&&value.every(check)
+const optionalTrace=(value,receipt)=>value==null||record(value)&&
+  optionalArray(value.git,record)&&(!receipt||optionalArray(value.artifacts,record))
+const canSummarize=state=>record(state)&&optionalTrace(state.execution,false)&&optionalTrace(state.receipt,true)
+
+// Validate only the shape used by this projection. Missing legacy metadata is
+// allowed, but a damaged history must not hide the other runs or be shown as fresh.
+export function canOutputRun(run){
+  return optionalArray(run.inputs.systemIds,value=>typeof value==='string')&&
+    Object.values(run.nodes).every(state=>canSummarize(state)&&
+      optionalArray(state.phaseSources,Number.isSafeInteger)&&optionalArray(state.history,canSummarize))
+}
+
 const git=rows=>rows.map(row=>pick(row,['systemId','branch','commit']))
 const trace=(row,keys)=>({...pick(row,keys),...(Array.isArray(row.git)&&{git:git(row.git)})})
 function attempt(state){

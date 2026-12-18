@@ -91,7 +91,25 @@ test('outputs view preserves source versions, history and archived evidence with
  const restored=await load('output',damaged.version)
  assert.deepEqual(restored,original)
  writeFileSync(snapshot,'{broken')
- for(const mode of ['rich','output']){
-   await assert.rejects(load(mode,baseVersion),e=>e.status===409&&e.code==='unreadable')
+ await assert.rejects(load('rich',baseVersion),e=>e.status===409&&e.code==='unreadable')
+ await assert.rejects(app.request('GET','/runs/'+id),e=>e.status===409&&e.code==='unreadable')
+ const partial=await load('output',baseVersion)
+ assert.deepEqual(partial.runs,[])
+ assert.deepEqual(partial.unavailable,[id])
+ assert.notEqual(partial.version,baseVersion)
+ assert.deepEqual(await load('output',partial.version),{unchanged:true,version:partial.version})
+ writeFileSync(snapshot,JSON.stringify({...run,createdAt:null}))
+ assert.deepEqual(await load('output',baseVersion),partial)
+ for(const corruptState of [
+   {...run,nodes:{...run.nodes,api:{...run.nodes.api,history:[null]}}},
+   {...run,nodes:{...run.nodes,api:{...run.nodes.api,history:{length:1}}}},
+   {...run,nodes:{...run.nodes,api:{...run.nodes.api,phaseSources:{length:1}}}},
+   {...run,nodes:{...run.nodes,api:{...run.nodes.api,receipt:{...run.nodes.api.receipt,artifacts:[null]}}}},
+   {...run,inputs:{...run.inputs,systemIds:{0:'store'}}}
+ ]){
+   writeFileSync(snapshot,JSON.stringify(corruptState))
+   assert.deepEqual(await load('output',baseVersion),partial)
  }
+ writeFileSync(snapshot,JSON.stringify(run))
+ assert.deepEqual(await load('output',partial.version),original)
 })
